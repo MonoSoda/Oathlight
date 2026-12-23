@@ -1,6 +1,6 @@
 # Oathlight
 
-Eigenständiges Strategiespiel für Android in einer eigenen Fantasywelt: Der Bund aus Menschen, Elfen und Zwergen stellt sich der Horde aus Goblins, Dunkelelfen und Ogern. Gelände und Taktik statt Basisbau.
+Eigenständiges Strategiespiel für Android in einer eigenen Fantasywelt: Der Bund aus Menschen, Elfen, Zwergen und Tiermenschen stellt sich der Horde aus Goblins, Orks, Untoten, Imps, Dunkelelfen und Ogern. Gelände und Taktik statt Basisbau.
 
 | Ordner | Inhalt |
 |---|---|

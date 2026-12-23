@@ -1,7 +1,7 @@
 class_name Levels
 extends RefCounted
 ## Alle Missionen als Daten: Karte, Doerfer, Truppen und Ziel.
-## Eine eigene Fantasywelt: Der Bund aus Menschen, Elfen und Zwergen gegen die Horde.
+## Eine eigene Fantasywelt: Der Bund aus Menschen, Elfen, Zwergen und Tiermenschen gegen die Horde.
 
 const N := -1
 const R := 0
@@ -11,11 +11,11 @@ const LIST: Array[Dictionary] = [
 	{
 		"kind": "capture", "symbol": "guard", "seed": 15,
 		"title": "Das Tal am Grauen Fluss", "goal": "Erobere die Schartenburg im Nordosten",
-		"brief": "Goblins haben das Tal überrannt. Führe den Bund der drei Völker, nimm Dörfer ein, hebe Truppen aus und stürme die Schartenburg.",
+		"brief": "Goblins haben das Tal überrannt. Führe den Bund der freien Völker, nimm Dörfer ein, hebe Truppen aus und stürme die Schartenburg.",
 		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Der Hauptmann nimmt es ein.",
 		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045),
 		"places": {
-			"Eichenhof": {"at": Vector2(-64, 58), "side": N, "folk": 44.0},
+			"Eichenhof": {"at": Vector2(-64, 58), "side": N, "folk": 44.0, "beastfolk": true},
 			"Steinkuppe": {"at": Vector2(-58, -44), "side": N, "folk": 50.0, "dwarven": true},
 			"Bachweiler": {"at": Vector2(62, 52), "side": G, "folk": 40.0},
 			"Schartenburg": {"at": Vector2(74, -66), "side": G, "folk": 50.0, "fort": true, "main": true},
@@ -37,7 +37,7 @@ const LIST: Array[Dictionary] = [
 		"troops": [
 			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)],
 			["goblin", Vector2(-58, -40)], ["darkelf", Vector2(44, 14)], ["goblin", Vector2(54, 48)], ["darkelf", Vector2(66, 58)],
-			["goblin", Vector2(74, -50)], ["goblin", Vector2(58, -66)], ["goblin", Vector2(84, -72)], ["darkelf", Vector2(76, -62)],
+			["goblin", Vector2(74, -50)], ["undead", Vector2(58, -66)], ["orc", Vector2(84, -72)], ["darkelf", Vector2(76, -62)],
 		],
 		"raid": {"first": 130.0, "every": 65.0, "squads": 1, "cap": 13},
 	},
@@ -49,7 +49,7 @@ const LIST: Array[Dictionary] = [
 		"start": Vector2(0, 14), "river": Vector3(999, 0, 0),
 		"places": {
 			"Raureifwacht": {"at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
-			"Erlenau": {"at": Vector2(62, 76), "side": N, "folk": 40.0},
+			"Erlenau": {"at": Vector2(62, 76), "side": N, "folk": 40.0, "beastfolk": true},
 			"Erzgrund": {"at": Vector2(-84, 52), "side": N, "folk": 40.0, "dwarven": true},
 			"Rabenstein": {"at": Vector2(-80, -80), "side": G, "folk": 50.0},
 			"Wolfsheide": {"at": Vector2(84, -74), "side": G, "folk": 50.0},
@@ -71,7 +71,7 @@ const LIST: Array[Dictionary] = [
 		"hills": [Vector4(-112, 104, 24, 8.0), Vector4(110, 110, 22, 7.0), Vector4(0, -114, 24, 6.0), Vector4(-116, -30, 16, 6.0), Vector4(116, -20, 16, 6.0)],
 		"troops": [
 			["captain", Vector2(0, 10)], ["guard", Vector2(0, -8)], ["dwarf", Vector2(0, 28)], ["archer", Vector2(8, 6)],
-			["goblin", Vector2(-80, -74)], ["goblin", Vector2(84, -68)],
+			["goblin", Vector2(-80, -74)], ["orc", Vector2(84, -68)],
 		],
 		"raid": {"first": 40.0, "every": 38.0, "squads": 2, "cap": 14, "growth": 1.5},
 	},

@@ -190,6 +190,6 @@ func show_camp(v: Village, m: Mission) -> void:
 	for kind: String in camp_buttons:
 		camp_buttons[kind].badge = str(m.cost(kind))
 		if kind == "guard":
-			camp_buttons[kind].caption = Squad.KINDS["dwarf" if v.dwarven else "guard"]["name"]
+			camp_buttons[kind].caption = Squad.KINDS[v.fighters()]["name"]
 		camp_buttons[kind].queue_redraw()
 		camp_buttons[kind].disabled = m.refusal(v, kind) != ""

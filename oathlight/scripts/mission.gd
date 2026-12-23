@@ -56,7 +56,7 @@ func start() -> void:
 		v.folk = level["places"][v.title]["folk"]
 		v.progress = 0.0
 	for g: Array in level["troops"]:
-		var s: Squad = spawn.call(g[0], g[1], 0.0 if g[0] in ["goblin", "darkelf"] else PI * 0.75)
+		var s: Squad = spawn.call(g[0], g[1], 0.0 if Squad.KINDS[g[0]]["side"] == Squad.EVIL else PI * 0.75)
 		s.home = g[1]
 	wave = 0
 	phase = ""
@@ -140,8 +140,8 @@ func recruit(v: Village, kind: String) -> Squad:
 		news.emit(why)
 		return null
 	v.folk -= cost(kind)
-	# Zwergendoerfer stellen Zwerge, sonst dienen Menschen. Die Werte sind gleich.
-	return spawn.call("dwarf" if kind == "guard" and v.dwarven else kind, _free_spot(v), PI / 2.0)
+	# Zwerge und Tiermenschen stellen in ihren Doerfern die Nahkaempfer, sonst dienen Menschen
+	return spawn.call(v.fighters() if kind == "guard" else kind, _free_spot(v), PI / 2.0)
 
 
 func _free_spot(v: Village) -> Vector2:
@@ -269,13 +269,22 @@ func _waves(delta: float) -> void:
 	reward.emit(offered)
 
 
+## Jeder dritte Trupp schiesst. Bei den uebrigen kommt mit jeder Welle ab der dritten
+## ein weiteres Volk dazu, bis das bunte Heer des Daemonenfuersten beisammen ist.
+static func horde_kind(i: int, age: int) -> String:
+	if i % 3 == 2:
+		return "darkelf"
+	var folk: Array[String] = ["goblin", "orc", "imp", "undead"]
+	return folk[(i - i / 3 + age) % clampi(age, 1, folk.size())]
+
+
 func _launch() -> void:
 	phase = "fight"
 	var n := mini(2 + wave / 2 + int(wave >= 7), 11)
 	var tough := 1.0 + 0.05 * wave + (0.1 * (wave - 9) if wave > 9 else 0.0)
 	var kinds: Array[String] = []
 	for i in n:
-		kinds.append("darkelf" if i % 3 == 2 else "goblin")
+		kinds.append(horde_kind(i, wave))
 	var boss := (wave + 1) % 5 == 0
 	if boss:
 		kinds.append("ogre")
@@ -357,7 +366,7 @@ func _raise_wave() -> void:
 	for v in villages:
 		if v.side != Squad.EVIL or fresh >= want or squads_of(Squad.EVIL) >= level["raid"]["cap"]:
 			continue
-		var kind := "darkelf" if (_raids + fresh) % 3 == 2 else "goblin"
+		var kind := horde_kind(_raids + fresh, _raids)
 		if v.folk < 24.0:
 			continue
 		v.folk -= 24.0

@@ -125,6 +125,8 @@ func _rules(m: Node) -> void:
 	var before := v.folk
 	var fresh := ms.recruit(v, "guard")
 	_check("Ausheben kostet Bewohner", fresh != null and is_equal_approx(v.folk, before - 24.0))
+	_check("Tierdorf stellt Tiermenschen", v.beastfolk and fresh.kind == "beastfolk")
+	_check("Zwergendorf stellt Zwerge", ms.villages[1].fighters() == "dwarf" and ms.villages[2].fighters() == "guard")
 	c.order(m.terrain.start)
 	_sim(m, 6.0)
 	_check("Ohne Hauptmann kein Ausheben", ms.recruit(v, "archer") == null)
@@ -308,6 +310,34 @@ func _guard(m: Node, c: Squad) -> void:
 			s.order(spot)
 
 
+## Alle neuen Voelker nebeneinander, darunter zum Vergleich die alten Trupps.
+func _peoples(m: Node) -> void:
+	var ms: Mission = m.mission
+	var mix := {}
+	for i in 8:
+		mix[Mission.horde_kind(i, 6)] = true
+	_check("Spaete Welle ist gemischt", mix.size() == 5 and Mission.horde_kind(2, 9) == "darkelf" and Mission.horde_kind(1, 0) == "goblin", str(mix.keys()))
+	for kind: String in Squad.KINDS:
+		_check("Text fuer " + kind, Lang.EN.has(Squad.KINDS[kind]["name"]))
+	var spot := Vector2(-30, -28)
+	var rows := [["beastfolk", "orc", "undead", "imp"], ["guard", "dwarf", "goblin", "darkelf"]]
+	for r in 2:
+		for i in 4:
+			ms.spawn.call(rows[r][i], spot + Vector2(i * 11.5 - 17.25, r * 9.0), 0.0)
+	m.hud.hide()
+	# Ohne Baeume, damit nichts die Figuren verdeckt
+	var woods: Array[Node] = m.terrain.get_children().filter(func(n: Node) -> bool: return n is MultiMeshInstance3D)
+	for n in woods:
+		n.hide()
+	await _look(m, spot + Vector2(0, 5), 44.0, "voelker")
+	await _look(m, spot + Vector2(0, 5), 62.0, "voelker_fern")
+	for i in 4:
+		await _look(m, spot + Vector2(i * 11.5 - 17.25, 0), 14.0, "volk_" + rows[0][i])
+	m.hud.show()
+	for n in woods:
+		n.show()
+
+
 ## Bedienung des Wellenmodus und Wirkung der Boons.
 func _wave_ui(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -371,6 +401,7 @@ func _wave_ui(m: Node) -> void:
 	var chief: Squad = ms.spawn.call("ogre", Vector2(0, 40), PI)
 	_sim(m, 0.5)
 	await _look(m, chief.pos, 26.0, "oger")
+	await _peoples(m)
 	ms.wave = 3
 	ms.finish()
 	_check("Niederlage nennt Wellen", ms.over and not ms.won)
