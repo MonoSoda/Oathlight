@@ -4,19 +4,19 @@ extends RefCounted
 
 const MAX := 2
 const LIST := {
-	"fire": {"symbol": "flame", "title": "Brandpfeile", "text": "Römische Pfeile setzen Feinde vier Sekunden lang in Brand."},
+	"fire": {"symbol": "flame", "title": "Brandpfeile", "text": "Elfenpfeile setzen Feinde vier Sekunden lang in Brand."},
 	"shade": {"symbol": "tree", "title": "Waldschatten", "text": "Im Wald verschwinden deine Trupps nach einem Kampf viel schneller."},
 	"thorns": {"symbol": "thorn", "title": "Dornenverhau", "text": "Feinde kommen rund um das Lager langsamer voran."},
-	"oath": {"symbol": "legion", "title": "Blutzoll", "text": "Legionäre teilen ein Viertel mehr aus. Dafür fasst das Lager 16 Bewohner weniger."},
+	"oath": {"symbol": "guard", "title": "Blutzoll", "text": "Schildträger teilen ein Viertel mehr aus. Dafür fasst das Lager 16 Bewohner weniger."},
 	"medic": {"symbol": "cross", "title": "Feldscher", "text": "Trupps im Lager erholen sich, Verwundete kehren zurück."},
 	"folk": {"symbol": "all", "title": "Zulauf", "text": "Neue Bewohner kommen deutlich schneller ins Lager."},
 	"height": {"symbol": "hill", "title": "Herren der Höhe", "text": "Der Vorteil von oben herab wird größer."},
-	"wall": {"symbol": "fort", "title": "Fester Stand", "text": "Legionäre, die nicht marschieren, stecken weniger Schaden ein."},
-	"reach": {"symbol": "archer", "title": "Lange Sehnen", "text": "Bogenschützen schießen vier Meter weiter."},
-	"signal": {"symbol": "horn", "title": "Hornsignal", "text": "Trupps nahe beim Centurio schlagen härter zu."},
+	"wall": {"symbol": "fort", "title": "Fester Stand", "text": "Schildträger, die nicht marschieren, stecken weniger Schaden ein."},
+	"reach": {"symbol": "archer", "title": "Lange Sehnen", "text": "Elfenschützen schießen vier Meter weiter."},
+	"signal": {"symbol": "horn", "title": "Hornsignal", "text": "Trupps nahe beim Hauptmann schlagen härter zu."},
 	"dread": {"symbol": "hold", "title": "Schreckmoment", "text": "Ein Hinterhalt überrumpelt länger und auch Feinde daneben."},
 	"last": {"symbol": "again", "title": "Kein Zurück", "text": "Trupps unter halber Stärke kämpfen viel härter. Dafür kostet jeder neue Trupp 3 Bewohner mehr."},
-	"cohort": {"symbol": "legion", "title": "Frische Kohorte", "text": "Ein Trupp Legionäre stößt sofort und kostenlos zu dir."},
+	"cohort": {"symbol": "guard", "title": "Hilfe der Zwerge", "text": "Ein Trupp Zwerge stößt sofort und kostenlos zu dir."},
 }
 
 

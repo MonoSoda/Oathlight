@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Anzeige und Knoepfe.
 
-signal find_centurion
+signal find_captain
 signal missions
 signal recruit(kind: String)
 signal reset
@@ -81,7 +81,7 @@ func _ready() -> void:
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 8)
 	sheet.add_child(trades)
-	for kind: String in ["legion", "archer", "centurion"]:
+	for kind: String in ["guard", "archer", "captain"]:
 		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
 		b.custom_minimum_size.x = 96
 		b.badge = str(Mission.COST[kind])
@@ -108,7 +108,7 @@ func _ready() -> void:
 	hold_button = _button(row, "hold", "Lauern")
 	hold_button.toggle_mode = true
 	hold_button.pressed.connect(func() -> void: hold_toggled.emit())
-	_button(row, "centurion", "Centurio").pressed.connect(func() -> void: find_centurion.emit())
+	_button(row, "captain", "Hauptmann").pressed.connect(func() -> void: find_captain.emit())
 	_button(row, "map", "Missionen").pressed.connect(func() -> void: missions.emit())
 	_button(row, "again", "Neustart").pressed.connect(func() -> void: reset.emit())
 	# Steht ausserhalb des Menues, damit es auch eingeklappt erreichbar bleibt
@@ -173,7 +173,7 @@ func tick(delta: float, squads: int, men: int) -> void:
 	_clock += delta
 	if _clock < 0.5:
 		return
-	stats.text = tr("%d FPS  ·  längstes Bild %.0f ms\n%d von %d Trupps, %d Soldaten") % [Engine.get_frames_per_second(), _worst * 1000.0, squads, Mission.MAX_ROME, men]
+	stats.text = tr("%d FPS  ·  längstes Bild %.0f ms\n%d von %d Trupps, %d Soldaten") % [Engine.get_frames_per_second(), _worst * 1000.0, squads, Mission.MAX_OWN, men]
 	_clock = 0.0
 	_worst = 0.0
 
@@ -182,12 +182,14 @@ func show_camp(v: Village, m: Mission) -> void:
 	camp.visible = v != null
 	if v == null:
 		return
-	var here := m.has_centurion(v)
+	var here := m.has_captain(v)
 	camp_title.text = tr("%s · %d Bewohner") % [tr(v.title), int(v.folk)]
-	if not here and m.centurion():
-		camp_title.text += "\n" + tr("Zum Ausheben den Centurio herschicken")
-	camp_buttons["centurion"].visible = m.centurion() == null
+	if not here and m.captain():
+		camp_title.text += "\n" + tr("Zum Ausheben den Hauptmann herschicken")
+	camp_buttons["captain"].visible = m.captain() == null
 	for kind: String in camp_buttons:
 		camp_buttons[kind].badge = str(m.cost(kind))
+		if kind == "guard":
+			camp_buttons[kind].caption = Squad.KINDS["dwarf" if v.dwarven else "guard"]["name"]
 		camp_buttons[kind].queue_redraw()
 		camp_buttons[kind].disabled = m.refusal(v, kind) != ""

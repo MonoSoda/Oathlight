@@ -55,6 +55,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_water()
 	_build_trees()
+	_build_wonders()
 
 
 func river_x(z: float) -> float:
@@ -266,8 +267,8 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 	var p := (a + b + c) / 3.0
 	var up := (c - a).cross(b - a).normalized().y
 	var speck := fposmod(sin(p.x * 12.9 + p.z * 78.2) * 43758.5, 1.0)
-	var col := Color("7f9a45").lerp(Color("a3ad55"), clampf(_noise.get_noise_2d(p.x * 2.0, p.z * 2.0) + 0.4, 0.0, 1.0))
-	col = col.lerp(Color("b9b56a"), clampf((p.y - 2.5) / 5.0, 0.0, 0.7))
+	var col := Color("5a9a68").lerp(Color("93b765"), clampf(_noise.get_noise_2d(p.x * 2.0, p.z * 2.0) + 0.4, 0.0, 1.0))
+	col = col.lerp(Color("a9bd8a"), clampf((p.y - 2.5) / 5.0, 0.0, 0.7))
 	var flat := Vector2(p.x, p.z)
 	for at in places:
 		# Festgetretener Boden macht das Dorf auch von weit oben erkennbar
@@ -278,7 +279,7 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 	if road:
 		col = Color("c2a873")
 	if up < 0.75:
-		col = Color("8d8468")
+		col = Color("837f93")
 	if p.y < -0.3:
 		col = Color("bda878") if p.y > -1.3 else Color("6d7a5c")
 	return col.darkened(speck * 0.09)
@@ -288,7 +289,7 @@ func _build_water() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(SIZE, SIZE)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.2, 0.47, 0.56, 0.78)
+	mat.albedo_color = Color(0.13, 0.62, 0.68, 0.76)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.roughness = 0.25
 	plane.material = mat
@@ -302,8 +303,8 @@ func _build_water() -> void:
 func _build_trees() -> void:
 	var fir := MeshKit.new()
 	fir.cone(Vector3(0, 0.5, 0), 0.22, 0.16, 1.0, 5, Color("6b4d31"))
-	fir.cone(Vector3(0, 2.0, 0), 1.25, 0.0, 2.4, 6, Color("3f6b3a"))
-	fir.cone(Vector3(0, 3.3, 0), 0.9, 0.0, 2.0, 6, Color("4f7d40"))
+	fir.cone(Vector3(0, 2.0, 0), 1.25, 0.0, 2.4, 6, Color("2f6f62"))
+	fir.cone(Vector3(0, 3.3, 0), 0.9, 0.0, 2.0, 6, Color("44917c"))
 	var oak := MeshKit.new()
 	oak.cone(Vector3(0, 0.7, 0), 0.26, 0.2, 1.4, 5, Color("6b4d31"))
 	var ball := SphereMesh.new()
@@ -311,7 +312,7 @@ func _build_trees() -> void:
 	ball.height = 2.2
 	ball.radial_segments = 6
 	ball.rings = 3
-	oak.add(ball, Transform3D(Basis(), Vector3(0, 2.3, 0)), Color("6f8f3c"))
+	oak.add(ball, Transform3D(Basis(), Vector3(0, 2.3, 0)), Color.WHITE)
 	_forest.resize(N * N)
 	tree_material.shader = load("res://scripts/tree.gdshader")
 	var chunks := {} # Vector3i(Teil x, Teil z, Baumart) -> Lagen
@@ -345,10 +346,119 @@ func _build_trees() -> void:
 	for key: Vector3i in chunks:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
 		mm.mesh = meshes[key.z]
 		mm.instance_count = chunks[key].size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, chunks[key][i])
+			# Laubbaeume in Gruen, Violett und Gold
+			var shade := Color.WHITE
+			if key.z == 1:
+				var pick := fposmod(sin(chunks[key][i].origin.x * 0.09) * 2.0 + cos(chunks[key][i].origin.z * 0.11) + 0.37 * i, 3.0)
+				shade = Color("6fa04a") if pick < 1.6 else (Color("a87cc4") if pick < 2.4 else Color("d9b04e"))
+			mm.set_instance_color(i, shade)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		add_child(node)
+
+
+## Leuchtkristalle, Pilze, Ruinen, Riesenbaeume und am Kartenrand schwebende Felsen.
+func _build_wonders() -> void:
+	var glow := MeshKit.new()
+	var solid := MeshKit.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = level["seed"] + 5
+	var stone := Color("b4b0bf")
+	var crystals := 0
+	var ruins := 0
+	for i in 900:
+		var p := Vector2(rng.randf_range(-116, 116), rng.randf_range(-116, 116))
+		var edge := maxf(absf(p.x), absf(p.y)) > 98.0
+		var wood := in_forest(p)
+		if not walkable(p) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0:
+			continue
+		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 24.0):
+			continue
+		var at := Vector3(p.x, height(p.x, p.y), p.y)
+		if wood:
+			if i % 3 == 0:
+				_mushroom(glow, solid, at, rng.randf_range(0.7, 1.3))
+		elif edge and i % 4 == 0:
+			_floating_rock(solid, glow, at + Vector3(0, rng.randf_range(9.0, 14.0), 0), rng.randf_range(1.8, 3.4))
+		elif edge and i % 4 == 1:
+			_giant_tree(solid, at, rng.randf_range(0.8, 1.15))
+			block(p, 1.8)
+		elif crystals < 26:
+			crystals += 1
+			_crystals(glow, at, rng)
+			block(p, 1.7)
+		elif ruins < 9:
+			ruins += 1
+			_ruin(solid, at, rng, stone)
+			block(p, 2.4)
+	var shine := StandardMaterial3D.new()
+	shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shine.vertex_color_use_as_albedo = true
+	shine.vertex_color_is_srgb = true
+	for part: Array in [[solid, MeshKit.paint_material()], [glow, shine]]:
+		var m := MeshInstance3D.new()
+		m.mesh = part[0].build(part[1])
+		add_child(m)
+
+
+func _spike(kit: MeshKit, at: Vector3, r: float, tall: float, lean: Basis, color: Color) -> void:
+	var c := CylinderMesh.new()
+	c.bottom_radius = r
+	c.top_radius = 0.0
+	c.height = tall
+	c.radial_segments = 5
+	c.rings = 0
+	# Jede Seite etwas anders hell, weil das Material selbst leuchtet und kein Licht annimmt
+	var arr := c.get_mesh_arrays()
+	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var t := Transform3D(lean, at + lean * Vector3(0, tall * 0.42, 0))
+	for i in range(0, idx.size(), 3):
+		kit.tri(t * pts[idx[i]], t * pts[idx[i + 1]], t * pts[idx[i + 2]], color.darkened(0.34 * absf(sin(i * 1.3))))
+
+
+func _crystals(kit: MeshKit, at: Vector3, rng: RandomNumberGenerator) -> void:
+	var tone: Color = [Color("7fe9f5"), Color("b79bff"), Color("8fd0ff")][rng.randi() % 3]
+	for i in 5:
+		var a := i * TAU / 4.0 + rng.randf()
+		var out := Vector3(sin(a), 0, cos(a)) * (0.0 if i == 0 else 0.7)
+		var lean := Basis(Vector3(cos(a), 0, -sin(a)), 0.0 if i == 0 else 0.45)
+		_spike(kit, at + out, 0.45 if i == 0 else 0.3, rng.randf_range(2.6, 3.4) if i == 0 else rng.randf_range(1.2, 2.0), lean, tone)
+
+
+func _mushroom(glow: MeshKit, solid: MeshKit, at: Vector3, s: float) -> void:
+	solid.cone(at + Vector3(0, 0.4 * s, 0), 0.16 * s, 0.11 * s, 0.9 * s, 5, Color("e8e2d0"))
+	glow.cone(at + Vector3(0, 0.95 * s, 0), 0.6 * s, 0.12 * s, 0.4 * s, 7, Color("6fd8c8"))
+
+
+func _floating_rock(solid: MeshKit, glow: MeshKit, at: Vector3, r: float) -> void:
+	solid.cone(at, r * 0.95, r, 0.5, 8, Color("7fb56c"))
+	solid.cone(at - Vector3(0, 0.25 + r * 0.7, 0), 0.1, r * 0.95, r * 1.4, 8, Color("8a8599"))
+	_spike(glow, at + Vector3(r * 0.3, 0.2, 0), 0.3, 1.6, Basis(), Color("7fe9f5"))
+
+
+func _giant_tree(kit: MeshKit, at: Vector3, s: float) -> void:
+	kit.cone(at + Vector3(0, 3.6, 0) * s, 1.3 * s, 0.6 * s, 7.6 * s, 7, Color("7b6a78"))
+	var ball := SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 1.7
+	ball.radial_segments = 8
+	ball.rings = 4
+	for c: Array in [[Vector3(0, 9.0, 0), 4.0, Color("5fae9b")], [Vector3(2.4, 7.6, 1.0), 2.6, Color("4f9a8c")], [Vector3(-2.2, 7.9, -1.0), 2.7, Color("76c0a4")]]:
+		kit.add(ball, Transform3D(Basis().scaled(Vector3.ONE * c[1] * s), at + c[0] * s), c[2])
+
+
+func _ruin(kit: MeshKit, at: Vector3, rng: RandomNumberGenerator, stone: Color) -> void:
+	for i in 5:
+		var a := i * TAU / 6.0
+		var p := Vector2(at.x + sin(a) * 2.2, at.z + cos(a) * 2.2)
+		var tall := rng.randf_range(0.8, 3.6)
+		var foot := Vector3(p.x, height(p.x, p.y), p.y)
+		kit.cone(foot + Vector3(0, 0.15, 0), 0.62, 0.55, 0.4, 6, stone.darkened(0.15))
+		kit.cone(foot + Vector3(0, tall / 2.0, 0), 0.42, 0.38, tall, 6, stone)
+	kit.box(at + Vector3(0.2, 0.25, 0), Vector3(2.0, 0.5, 0.7), stone.darkened(0.08))

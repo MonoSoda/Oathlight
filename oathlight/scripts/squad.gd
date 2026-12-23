@@ -5,16 +5,17 @@ extends Node3D
 
 const GAP := 1.25
 const FLOATS := 20 # 12 Lage, 4 Farbe, 4 Schrittdaten
-const ROME := 0
-const GAUL := 1
+const GOOD := 0
+const EVIL := 1
 const KINDS := {
-	"legion": {"name": "Legionäre", "side": ROME, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
-	"archer": {"name": "Bogenschützen", "side": ROME, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
-	"centurion": {"name": "Centurio", "side": ROME, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
-	"wagon": {"name": "Kornwagen", "side": ROME, "men": 1, "cols": 1, "hp": 400.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
-	"chief": {"name": "Häuptling", "side": GAUL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
-	"hunter": {"name": "Gallische Jäger", "side": GAUL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
-	"gaul": {"name": "Gallische Krieger", "side": GAUL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
+	"guard": {"name": "Schildwache", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
+	"dwarf": {"name": "Zwergenwache", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
+	"archer": {"name": "Elfenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
+	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
+	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 500.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
+	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
+	"darkelf": {"name": "Dunkelelfen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
+	"goblin": {"name": "Goblins", "side": EVIL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
 }
 
 static var _meshes := {}
@@ -25,7 +26,7 @@ static var _covers := {} # Einfaerbungen im Wald
 var terrain: Terrain
 var kind := ""
 var stats := {}
-var side := ROME
+var side := GOOD
 var pos := Vector2.ZERO
 var yaw := 0.0
 var path := PackedVector2Array()
@@ -41,8 +42,8 @@ var home := Vector2.ZERO
 var drag := 1.0 # Bremse durch Hindernisse
 var burn_t := 0.0
 var burn := 0.0
-var trait_name := "" # Besonderheit eines Haeuptlings
-var wave := false # gehoert zu einem gallischen Angriff
+var trait_name := "" # Besonderheit eines Ogers
+var wave := false # gehoert zu einem Angriff der Horde
 var marching := false
 var chasing := false
 var hold := false
@@ -136,7 +137,7 @@ func order(target: Vector2) -> bool:
 	return marching
 
 
-## Marsch ohne Rueckzugsverhalten, fuer die Gallier.
+## Marsch ohne Rueckzugsverhalten, fuer die Horde.
 func go(target: Vector2) -> void:
 	home = target
 	path = terrain.find_path(pos, target)
@@ -147,7 +148,7 @@ func go(target: Vector2) -> void:
 ## Rot heisst versteckt, helle Farben heissen im Wald, aber entdeckt.
 func set_cover(in_wood: bool) -> void:
 	var look: Material = null
-	if hidden and side == ROME:
+	if hidden and side == GOOD:
 		look = _covers["hidden"]
 	elif in_wood:
 		look = _covers[side]
@@ -329,118 +330,182 @@ func wake() -> void:
 	_settled = false
 
 
-static func _soldier_base(k: MeshKit, legs: Color, shoes: Color, hips: Color, chest: Color) -> void:
+static func _soldier_base(k: MeshKit, legs: Color, shoes: Color, hips: Color, chest: Color, skin := Color("d3a077")) -> void:
 	for s: float in [-1.0, 1.0]:
 		k.box(Vector3(s * 0.13, 0.45, 0), Vector3(0.18, 0.75, 0.2), legs, Vector2(s, 0.85))
 		k.box(Vector3(s * 0.13, 0.07, 0.04), Vector3(0.19, 0.14, 0.32), shoes, Vector2(s, 0.85))
 	k.box(Vector3(0, 0.88, 0), Vector3(0.52, 0.34, 0.36), hips)
 	k.box(Vector3(0, 1.26, 0), Vector3(0.56, 0.48, 0.38), chest)
-	k.box(Vector3(0, 1.65, 0.01), Vector3(0.27, 0.28, 0.27), Color("d3a077"))
+	k.box(Vector3(0, 1.65, 0.01), Vector3(0.27, 0.28, 0.27), skin)
+
+
+## Waffenarm mit Hand, schwingt im Kampf.
+static func _arms(k: MeshKit, sleeve: Color, skin: Color) -> void:
+	k.box(Vector3(0.37, 1.22, 0.05), Vector3(0.16, 0.46, 0.19), sleeve)
+	k.box(Vector3(-0.37, 1.22, 0.05), Vector3(0.16, 0.46, 0.19), sleeve, Vector2(2.0, 1.4))
+	k.box(Vector3(-0.39, 0.97, 0.12), Vector3(0.14, 0.14, 0.16), skin, Vector2(2.0, 1.4))
+
+
+## Schraeg abstehende Ohren, je nach Volk kurz oder lang.
+static func _ears(k: MeshKit, length: float, skin: Color) -> void:
+	for s: float in [-1.0, 1.0]:
+		var tip := Vector3(s * (0.13 + length), 1.7 + length * 0.55, -0.1)
+		k.tri(Vector3(s * 0.13, 1.76, 0.03), tip, Vector3(s * 0.13, 1.6, 0.03), skin)
+		k.tri(Vector3(s * 0.13, 1.6, 0.03), tip, Vector3(s * 0.13, 1.76, 0.03), skin)
+
+
+static func _bow(k: MeshKit, wood: Color, tall: float) -> void:
+	k.box(Vector3(0.32, 1.35, 0.55), Vector3(0.06, tall, 0.07), wood)
+	for s: float in [-1.0, 1.0]:
+		var limb := BoxMesh.new()
+		limb.size = Vector3(0.05, tall, 0.06)
+		k.add(limb, Transform3D(Basis(Vector3.RIGHT, -0.5 * s), Vector3(0.32, 1.35 + s * tall * 0.9, 0.55 - tall * 0.22)), wood)
 
 
 static func _make_meshes() -> void:
 	var skin := Color("d3a077")
-	var red := Color("ab3427")
-	var steel := Color("a9afb0")
-	var brass := Color("d6ae55")
+	var blue := Color("2f69b3")
+	var steel := Color("aab4c0")
+	var gold := Color("e0b85a")
 	var wood := Color("7a5a38")
 	var leather := Color("5a3d27")
+	var pale := Color("e9edf0")
 	var arm := Vector2(2.0, 1.4)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/soldier.gdshader")
 
+	# Menschen: Schildtraeger mit spitz zulaufendem Schild und Speer
 	var k := MeshKit.new()
-	_soldier_base(k, skin, leather, red, steel)
+	_soldier_base(k, Color("4d5a70"), leather, blue, steel)
+	_arms(k, steel, skin)
 	k.box(Vector3(0, 1.08, 0), Vector3(0.58, 0.08, 0.4), leather)
-	k.box(Vector3(0, 1.8, 0), Vector3(0.35, 0.18, 0.36), brass)
-	k.box(Vector3(0, 1.66, -0.19), Vector3(0.36, 0.12, 0.1), brass)
-	k.box(Vector3(-0.37, 1.2, 0.05), Vector3(0.15, 0.5, 0.18), skin, arm)
-	k.box(Vector3(-0.42, 1.15, 0.2), Vector3(0.05, 2.0, 0.05), wood, arm)
-	k.box(Vector3(-0.42, 2.35, 0.2), Vector3(0.035, 0.5, 0.035), steel, arm)
-	k.box(Vector3(0.24, 1.02, 0.34), Vector3(0.7, 1.08, 0.07), brass)
-	k.box(Vector3(0.24, 1.02, 0.36), Vector3(0.62, 1.0, 0.08), red)
-	k.box(Vector3(0.24, 1.02, 0.41), Vector3(0.08, 0.9, 0.03), brass)
-	k.box(Vector3(0.24, 1.02, 0.43), Vector3(0.22, 0.22, 0.08), brass)
-	_meshes["legion"] = k.build(mat)
+	k.box(Vector3(0, 1.79, -0.01), Vector3(0.34, 0.16, 0.35), steel)
+	k.cone(Vector3(0, 1.96, -0.01), 0.18, 0.02, 0.2, 6, steel)
+	k.box(Vector3(0, 1.66, 0.16), Vector3(0.05, 0.2, 0.04), steel)
+	k.box(Vector3(-0.42, 1.2, 0.2), Vector3(0.05, 2.0, 0.05), wood, arm)
+	k.box(Vector3(-0.42, 2.38, 0.2), Vector3(0.09, 0.4, 0.04), pale, arm)
+	k.box(Vector3(0.24, 1.25, 0.36), Vector3(0.68, 0.5, 0.07), pale)
+	var point := PrismMesh.new()
+	point.size = Vector3(0.68, 0.6, 0.07)
+	k.add(point, Transform3D(Basis(Vector3.BACK, PI), Vector3(0.24, 0.7, 0.36)), pale)
+	k.box(Vector3(0.24, 1.15, 0.41), Vector3(0.2, 0.68, 0.04), blue)
+	k.box(Vector3(0.24, 1.3, 0.42), Vector3(0.6, 0.14, 0.04), blue)
+	_meshes["guard"] = k.build(mat)
 
+	# Zwerge: kurz und breit, mit Bart, Rundschild und Axt
 	k = MeshKit.new()
-	_soldier_base(k, skin, leather, Color("c9bb93"), Color("d8cba6"))
-	k.box(Vector3(0, 1.1, 0), Vector3(0.58, 0.1, 0.4), red)
-	k.box(Vector3(0, 1.8, 0), Vector3(0.33, 0.14, 0.34), leather)
-	k.box(Vector3(0.12, 1.3, -0.26), Vector3(0.18, 0.6, 0.16), leather)
-	k.box(Vector3(0.12, 1.68, -0.26), Vector3(0.12, 0.18, 0.1), Color("efe6cf"))
-	k.box(Vector3(-0.35, 1.25, 0.08), Vector3(0.14, 0.45, 0.18), skin)
-	k.box(Vector3(0.32, 1.35, 0.26), Vector3(0.13, 0.14, 0.5), skin)
-	k.box(Vector3(0.32, 1.35, 0.55), Vector3(0.06, 0.6, 0.07), wood)
-	k.add(_plain_box(Vector3(0.05, 0.55, 0.06)), Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0.32, 1.86, 0.43)), wood)
-	k.add(_plain_box(Vector3(0.05, 0.55, 0.06)), Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0.32, 0.84, 0.43)), wood)
-	_meshes["archer"] = k.build(mat)
+	var copper := Color("b9753f")
+	var beard := Color("b5562c")
+	_soldier_base(k, Color("4a4540"), leather, blue, copper, skin)
+	_arms(k, steel, skin)
+	k.box(Vector3(0, 1.08, 0), Vector3(0.6, 0.12, 0.42), gold)
+	k.box(Vector3(0, 1.38, 0.2), Vector3(0.34, 0.5, 0.14), beard)
+	k.box(Vector3(0, 1.1, 0.23), Vector3(0.2, 0.22, 0.1), beard)
+	k.box(Vector3(0, 1.8, -0.01), Vector3(0.36, 0.16, 0.36), copper)
+	k.box(Vector3(0, 1.91, -0.01), Vector3(0.1, 0.12, 0.38), gold)
+	k.box(Vector3(-0.4, 1.35, 0.2), Vector3(0.07, 1.25, 0.07), wood, arm)
+	k.box(Vector3(-0.4, 1.86, 0.32), Vector3(0.06, 0.42, 0.34), pale, arm)
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.42
+	disc.bottom_radius = 0.42
+	disc.height = 0.09
+	disc.radial_segments = 8
+	disc.rings = 0
+	var front := Basis(Vector3.RIGHT, PI / 2.0)
+	k.add(disc, Transform3D(front, Vector3(0.25, 1.06, 0.36)), blue)
+	k.add(disc, Transform3D(front.scaled(Vector3(0.45, 0.45, 1.4)), Vector3(0.25, 1.06, 0.38)), gold)
+	_meshes["dwarf"] = k.build(mat, Vector3(1.28, 0.74, 1.22))
 
-	# Der Centurio steht allein und ist deshalb etwas groesser
+	# Elfen: hoch und schlank, langes Haar, heller Langbogen
 	k = MeshKit.new()
-	_soldier_base(k, skin, steel, Color("e8dcc0"), brass)
-	k.box(Vector3(0, 1.08, 0), Vector3(0.6, 0.1, 0.42), leather)
-	k.box(Vector3(0, 1.8, 0), Vector3(0.35, 0.18, 0.36), steel)
-	k.box(Vector3(0, 1.98, 0), Vector3(0.72, 0.22, 0.1), red)
-	k.box(Vector3(0, 1.02, -0.26), Vector3(0.66, 1.0, 0.08), red)
-	k.box(Vector3(0.36, 1.2, 0.05), Vector3(0.15, 0.5, 0.18), skin)
-	k.box(Vector3(-0.37, 1.2, 0.05), Vector3(0.15, 0.5, 0.18), skin, arm)
-	k.box(Vector3(-0.4, 1.0, 0.14), Vector3(0.2, 0.05, 0.1), brass, arm)
-	k.box(Vector3(-0.4, 1.4, 0.14), Vector3(0.09, 0.75, 0.03), Color("d9dedf"), arm)
-	_meshes["centurion"] = k.build(mat, 1.5)
+	var leaf := Color("3f8f86")
+	var fair := Color("e6c79f")
+	_soldier_base(k, Color("d9dccb"), leather, leaf, leaf, fair)
+	_arms(k, Color("d9dccb"), fair)
+	_ears(k, 0.17, fair)
+	k.box(Vector3(0, 1.1, 0), Vector3(0.58, 0.08, 0.4), gold)
+	k.box(Vector3(0, 1.82, -0.02), Vector3(0.3, 0.1, 0.31), Color("f0e0a8"))
+	k.box(Vector3(0, 1.5, -0.18), Vector3(0.3, 0.62, 0.09), Color("f0e0a8"))
+	k.box(Vector3(0, 1.0, -0.25), Vector3(0.56, 0.95, 0.06), blue)
+	_bow(k, pale, 0.68)
+	_meshes["archer"] = k.build(mat, Vector3(0.9, 1.1, 0.9))
 
-	var hair := Color("d9a441")
-	var green := Color("4c7a4a")
+	# Der Hauptmann steht allein und ist deshalb groesser
 	k = MeshKit.new()
-	_soldier_base(k, Color("5b6f94"), leather, Color("7d5f3c"), skin)
-	k.box(Vector3(0, 1.45, -0.02), Vector3(0.6, 0.12, 0.42), Color("8a6a44"))
-	k.box(Vector3(0, 1.82, -0.02), Vector3(0.33, 0.13, 0.34), hair)
-	k.box(Vector3(0, 1.58, -0.18), Vector3(0.33, 0.45, 0.1), hair)
-	k.box(Vector3(0, 1.57, 0.15), Vector3(0.24, 0.07, 0.06), hair)
-	k.box(Vector3(-0.37, 1.2, 0.05), Vector3(0.16, 0.5, 0.19), skin, arm)
-	k.box(Vector3(-0.4, 1.0, 0.14), Vector3(0.2, 0.05, 0.1), leather, arm)
-	k.box(Vector3(-0.4, 1.5, 0.14), Vector3(0.09, 0.95, 0.03), Color("c4c9ca"), arm)
-	var shield := CylinderMesh.new()
-	shield.top_radius = 0.5
-	shield.bottom_radius = 0.5
-	shield.height = 0.08
-	shield.radial_segments = 8
-	shield.rings = 0
-	var tall := Basis(Vector3.RIGHT, PI / 2.0).scaled(Vector3(0.62, 1.1, 1.0))
-	k.add(shield, Transform3D(tall, Vector3(0.26, 1.02, 0.34)), green)
-	k.box(Vector3(0.26, 1.02, 0.4), Vector3(0.07, 0.8, 0.05), wood)
-	k.box(Vector3(0.26, 1.02, 0.43), Vector3(0.18, 0.2, 0.06), steel)
-	_meshes["gaul"] = k.build(mat)
+	_soldier_base(k, steel, steel, pale, steel)
+	_arms(k, gold, skin)
+	k.box(Vector3(0, 1.26, 0.2), Vector3(0.3, 0.44, 0.04), blue)
+	k.box(Vector3(0, 1.8, -0.01), Vector3(0.34, 0.14, 0.34), steel)
+	for i in 5:
+		var a := i * TAU / 5.0
+		k.cone(Vector3(sin(a) * 0.15, 1.97, cos(a) * 0.15), 0.06, 0.0, 0.24, 4, gold)
+	k.box(Vector3(0, 1.0, -0.27), Vector3(0.78, 1.15, 0.08), blue)
+	k.box(Vector3(0, 0.46, -0.27), Vector3(0.8, 0.08, 0.1), gold)
+	k.box(Vector3(-0.4, 1.0, 0.14), Vector3(0.3, 0.06, 0.1), gold, arm)
+	k.box(Vector3(-0.4, 1.55, 0.14), Vector3(0.1, 1.05, 0.03), pale, arm)
+	_meshes["captain"] = k.build(mat, Vector3.ONE * 1.5)
 
-	# Haeuptling mit Umhang, Halsreif und langem Schwert
+	# Goblins: klein, grosse Ohren, Kapuze und zusammengeflickte Ausruestung
 	k = MeshKit.new()
-	_soldier_base(k, Color("7a3f5c"), leather, brass, Color("6f8f8a"))
-	k.box(Vector3(0, 1.1, 0), Vector3(0.6, 0.1, 0.42), leather)
-	k.box(Vector3(0, 0.98, -0.27), Vector3(0.8, 1.25, 0.1), Color("5a3f7a"))
-	k.box(Vector3(0, 1.5, 0), Vector3(0.44, 0.08, 0.42), brass)
-	k.cone(Vector3(0, 1.93, 0), 0.24, 0.05, 0.34, 7, brass)
-	k.box(Vector3(0, 1.56, 0.15), Vector3(0.26, 0.18, 0.08), hair)
-	k.box(Vector3(0.38, 1.2, 0.05), Vector3(0.17, 0.5, 0.2), skin)
-	k.box(Vector3(-0.38, 1.2, 0.05), Vector3(0.17, 0.5, 0.2), skin, arm)
-	k.box(Vector3(-0.41, 1.0, 0.14), Vector3(0.26, 0.06, 0.1), brass, arm)
-	k.box(Vector3(-0.41, 1.6, 0.14), Vector3(0.11, 1.15, 0.03), Color("dfe5e6"), arm)
-	_meshes["chief"] = k.build(mat, 1.65)
+	var moss := Color("93a653")
+	var rust := Color("8f4a2e")
+	_soldier_base(k, moss, Color("3d3128"), Color("5e4636"), rust, moss)
+	_arms(k, moss, moss)
+	_ears(k, 0.38, moss)
+	k.box(Vector3(0, 1.62, 0.18), Vector3(0.08, 0.1, 0.16), moss)
+	k.cone(Vector3(0, 1.92, -0.06), 0.23, 0.03, 0.34, 5, Color("5c3f63"))
+	k.box(Vector3(0.05, 1.42, 0.02), Vector3(0.6, 0.12, 0.42), Color("5c3f63"))
+	k.box(Vector3(-0.4, 1.3, 0.14), Vector3(0.07, 0.7, 0.07), wood, arm)
+	k.box(Vector3(-0.4, 1.75, 0.2), Vector3(0.05, 0.4, 0.24), Color("8d8f92"), arm)
+	k.box(Vector3(0.26, 1.05, 0.36), Vector3(0.56, 0.6, 0.07), wood)
+	k.box(Vector3(0.18, 1.12, 0.41), Vector3(0.24, 0.3, 0.04), Color("8d8f92"))
+	_meshes["goblin"] = k.build(mat, Vector3(0.95, 0.8, 0.95))
 
+	# Dunkelelfen: schlank, violette Haut, weisses Haar, schwarzer Bogen
 	k = MeshKit.new()
-	_soldier_base(k, Color("6d6a4c"), leather, green, Color("6f8a55"))
-	k.box(Vector3(0, 1.82, -0.02), Vector3(0.33, 0.13, 0.34), hair)
-	k.box(Vector3(0, 1.58, -0.18), Vector3(0.33, 0.4, 0.1), hair)
-	k.box(Vector3(0.12, 1.3, -0.28), Vector3(0.18, 0.6, 0.16), leather)
-	k.box(Vector3(-0.35, 1.25, 0.08), Vector3(0.14, 0.45, 0.18), skin)
-	k.box(Vector3(0.32, 1.35, 0.26), Vector3(0.13, 0.14, 0.5), skin)
-	k.box(Vector3(0.32, 1.35, 0.5), Vector3(0.06, 1.5, 0.07), wood)
-	_meshes["hunter"] = k.build(mat)
+	var dusk := Color("7a6a9c")
+	var night := Color("33283f")
+	_soldier_base(k, night, night, Color("4b2f52"), night, dusk)
+	_arms(k, dusk, dusk)
+	_ears(k, 0.2, dusk)
+	k.box(Vector3(0, 1.82, -0.02), Vector3(0.3, 0.1, 0.31), Color("eef0f6"))
+	k.box(Vector3(0, 1.45, -0.18), Vector3(0.28, 0.72, 0.09), Color("eef0f6"))
+	k.box(Vector3(0, 1.1, 0), Vector3(0.58, 0.07, 0.4), Color("c2456b"))
+	k.box(Vector3(0, 0.95, -0.25), Vector3(0.6, 0.85, 0.06), Color("5a2a50"))
+	_bow(k, Color("1f1a26"), 0.62)
+	_meshes["darkelf"] = k.build(mat, Vector3(0.9, 1.08, 0.9))
 
-	# Ochsenkarren mit Plane
+	# Oger mit Bauch, Hauern, Steinplatten auf den Schultern und Keule
+	k = MeshKit.new()
+	var hide := Color("a3826c")
+	var stone := Color("7d8288")
+	var bone := Color("ede3c8")
+	_soldier_base(k, hide, Color("6f5748"), Color("5a3b2b"), hide, hide)
+	_arms(k, hide, hide)
+	k.box(Vector3(0, 1.1, 0.12), Vector3(0.6, 0.5, 0.42), Color("b8967d"))
+	k.box(Vector3(0, 0.82, 0.2), Vector3(0.36, 0.44, 0.06), Color("5c3f63"))
+	k.box(Vector3(0, 1.57, 0.12), Vector3(0.24, 0.1, 0.12), Color("8a6a56"))
+	for s: float in [-1.0, 1.0]:
+		k.cone(Vector3(s * 0.09, 1.66, 0.19), 0.035, 0.0, 0.16, 4, bone)
+		k.box(Vector3(s * 0.4, 1.5, 0), Vector3(0.34, 0.16, 0.42), stone)
+		k.cone(Vector3(s * 0.44, 1.65, 0), 0.09, 0.0, 0.2, 4, stone)
+	k.box(Vector3(-0.4, 1.3, 0.16), Vector3(0.1, 0.8, 0.1), wood, arm)
+	k.box(Vector3(-0.4, 1.85, 0.16), Vector3(0.28, 0.6, 0.28), Color("5d4631"), arm)
+	k.box(Vector3(-0.4, 1.95, 0.16), Vector3(0.4, 0.08, 0.4), bone, arm)
+	_meshes["ogre"] = k.build(mat, Vector3(2.5, 2.05, 2.4))
+
+	# Ochsenkarren voller Leuchtkristalle
 	k = MeshKit.new()
 	k.box(Vector3(0, 1.0, -0.6), Vector3(1.7, 0.5, 3.0), wood)
-	k.box(Vector3(0, 1.75, -0.6), Vector3(1.6, 1.1, 2.7), Color("e6dcc0"))
-	k.box(Vector3(0, 2.4, -0.6), Vector3(1.1, 0.3, 2.7), Color("f2ead2"))
+	for i in 7:
+		var lean := Basis(Vector3.RIGHT, 0.35 * sin(i * 2.1)) * Basis(Vector3.BACK, 0.3 * cos(i * 1.7))
+		var gem := CylinderMesh.new()
+		gem.bottom_radius = 0.34
+		gem.top_radius = 0.0
+		gem.height = 1.3 + 0.35 * (i % 3)
+		gem.radial_segments = 5
+		gem.rings = 0
+		k.add(gem, Transform3D(lean, Vector3(0.45 * (i % 3 - 1), 1.75, -1.6 + i * 0.33)), [Color("6fe3f2"), Color("a7f3ff"), Color("8fb4ff")][i % 3])
 	k.box(Vector3(0, 0.9, 1.9), Vector3(0.12, 0.12, 2.4), leather)
 	for x: float in [-0.98, 0.98]:
 		for z: float in [-1.5, 0.4]:
@@ -458,7 +523,7 @@ static func _make_meshes() -> void:
 			k.box(Vector3(x * 0.55, 0.38, z), Vector3(0.4, 0.76, 0.2), Color("6b4d31"))
 	_meshes["wagon"] = k.build(mat)
 
-	for c: Array in [["hidden", Color(0.95, 0.12, 0.08, 0.72), true], [ROME, Color(1.0, 0.86, 0.55, 0.45), false], [GAUL, Color(0.3, 0.75, 0.35, 0.5), false]]:
+	for c: Array in [["hidden", Color(0.95, 0.12, 0.08, 0.72), true], [GOOD, Color(1.0, 0.86, 0.55, 0.45), false], [EVIL, Color(0.65, 0.25, 0.75, 0.5), false]]:
 		var cover := ShaderMaterial.new()
 		cover.shader = load("res://scripts/cover.gdshader")
 		cover.set_shader_parameter("tint", c[1])
@@ -466,18 +531,22 @@ static func _make_meshes() -> void:
 		_covers[c[0]] = cover
 
 	for s in 2:
-		var cloth: Color = [red, green][s]
 		var b := MeshKit.new()
 		b.box(Vector3(0, 1.7, 0), Vector3(0.08, 3.4, 0.08), wood)
-		if s == ROME:
-			b.box(Vector3(0, 3.2, 0), Vector3(1.1, 0.07, 0.07), wood)
-			b.box(Vector3(0, 2.7, 0.03), Vector3(0.95, 0.9, 0.05), cloth)
-			b.box(Vector3(0, 2.32, 0.03), Vector3(0.97, 0.12, 0.07), brass)
-			b.box(Vector3(0, 2.75, 0.03), Vector3(0.3, 0.3, 0.08), brass)
+		if s == GOOD:
+			# Langes Banner mit goldener Raute
+			b.box(Vector3(0, 3.2, 0), Vector3(1.0, 0.07, 0.07), gold)
+			b.box(Vector3(0, 2.62, 0.03), Vector3(0.85, 1.05, 0.05), blue)
+			var gem := BoxMesh.new()
+			gem.size = Vector3(0.36, 0.36, 0.09)
+			b.add(gem, Transform3D(Basis(Vector3.BACK, PI / 4.0), Vector3(0, 2.68, 0.03)), gold)
 		else:
-			b.box(Vector3(0.55, 2.95, 0), Vector3(1.05, 0.6, 0.05), cloth)
-			b.box(Vector3(0.55, 2.95, 0), Vector3(1.07, 0.14, 0.07), Color("e0c56a"))
-		b.cone(Vector3(0, 3.55, 0), 0.13, 0.0, 0.35, 4, brass)
+			# Zerfetztes Tuch und Hoerner
+			for i in 3:
+				b.box(Vector3(0.22 + i * 0.3, 2.95 - i * 0.05, 0), Vector3(0.28, 0.85 - i * 0.2, 0.05), Color("7a2f5c"))
+			for side_x: float in [-1.0, 1.0]:
+				b.box(Vector3(side_x * 0.22, 3.4, 0), Vector3(0.4, 0.09, 0.09), Color("ede3c8"))
+		b.cone(Vector3(0, 3.55, 0), 0.13, 0.0, 0.35, 4, gold if s == GOOD else Color("ede3c8"))
 		_banners[s] = b.build(MeshKit.paint_material())
 
 	var ring := TorusMesh.new()
@@ -490,9 +559,3 @@ static func _make_meshes() -> void:
 	glow.albedo_color = Color("ffd45c")
 	ring.material = glow
 	_disc = ring
-
-
-static func _plain_box(size: Vector3) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = size
-	return b

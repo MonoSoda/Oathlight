@@ -45,11 +45,12 @@ func cone(center: Vector3, r_bottom: float, r_top: float, height: float, sides: 
 	add(m, Transform3D(Basis(), center), color)
 
 
-func build(material: Material, size := 1.0) -> ArrayMesh:
-	if size != 1.0:
+func build(material: Material, size := Vector3.ONE) -> ArrayMesh:
+	if size != Vector3.ONE:
 		for i in _v.size():
 			_v[i] *= size
-			_uv[i].y *= size
+			_n[i] = (_n[i] / size).normalized()
+			_uv[i].y *= size.y
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = _v

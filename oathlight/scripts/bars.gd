@@ -23,14 +23,14 @@ func _draw() -> void:
 			continue
 		var p := cam.unproject_position(w)
 		var full: float = s.stats["men"] * s.stats["hp"]
-		if s.kind == "chief":
-			_text(font, Vector2(p.x, p.y + 20), tr("Häuptling"), 14, Color("ffb0a0"))
+		if s.kind == "ogre":
+			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
 		if s.kind == "wagon":
-			_text(font, Vector2(p.x, p.y + 20), tr("Kornwagen"), 13, Color("ffd45c"))
-		if s.kind == "centurion":
-			_text(font, Vector2(p.x, p.y + 20), tr("Centurio"), 13, Color("ffd45c"))
+			_text(font, Vector2(p.x, p.y + 20), tr("Kristallwagen"), 13, Color("ffd45c"))
+		if s.kind == "captain":
+			_text(font, Vector2(p.x, p.y + 20), tr("Hauptmann"), 13, Color("ffd45c"))
 		draw_rect(Rect2(p.x - 27, p.y - 1, 54, 8), Color("20281acc"))
-		draw_rect(Rect2(p.x - 26, p.y, 52.0 * clampf(s.hp / full, 0, 1), 6), Color("e4533f") if s.side == Squad.ROME else Color("6fb562"))
+		draw_rect(Rect2(p.x - 26, p.y, 52.0 * clampf(s.hp / full, 0, 1), 6), Color("5fb4f0") if s.side == Squad.GOOD else Color("e4533f"))
 		var note := ""
 		if s.ambush_t > 0.0:
 			note = tr("Hinterhalt!")
@@ -38,9 +38,9 @@ func _draw() -> void:
 			note = tr("überrumpelt")
 		elif s.hidden:
 			note = tr("versteckt")
-		elif s.side == Squad.ROME and s.position.y > 4.5:
+		elif s.side == Squad.GOOD and s.position.y > 4.5:
 			note = tr("Anhöhe")
-		if s.hold and s.side == Squad.ROME:
+		if s.hold and s.side == Squad.GOOD:
 			note += " · " + tr("lauert") if note != "" else tr("lauert")
 		if note != "":
 			_text(font, Vector2(p.x, p.y - 6), note, 13, Color("ffe08a") if s.ambush_t > 0.0 else Color("fff6dc"))
@@ -52,11 +52,11 @@ func _draw_village(v: Village, font: Font) -> void:
 		return
 	var p := cam.unproject_position(w)
 	_text(font, p, tr(v.title), 16, Color("fff6dc"))
-	if v.side == Squad.ROME:
+	if v.side == Squad.GOOD:
 		_text(font, p + Vector2(0, 16), tr("%d Bewohner") % int(v.folk), 13, Color("ffe08a"))
 	if v.progress > 0.0:
 		draw_rect(Rect2(p.x - 41, p.y + 21, 82, 10), Color("20281acc"))
-		draw_rect(Rect2(p.x - 40, p.y + 22, 80.0 * v.progress, 8), Color("e4533f") if v.taker == Squad.ROME else Color("6fb562"))
+		draw_rect(Rect2(p.x - 40, p.y + 22, 80.0 * v.progress, 8), Color("5fb4f0") if v.taker == Squad.GOOD else Color("e4533f"))
 
 
 func _text(font: Font, mid: Vector2, text: String, px: int, color: Color) -> void:

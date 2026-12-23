@@ -119,12 +119,12 @@ func _look() -> void:
 			if a.side != b.side and not b.seen:
 				b.seen = a.pos.distance_to(b.pos) < (SPOT_HIDDEN if b.hidden else SIGHT + (10.0 if ground(a) > ground(b) + UP else 0.0))
 	for s in squads:
-		s.visible = s.side == Squad.ROME or s.seen
+		s.visible = s.side == Squad.GOOD or s.seen
 
 
 func _think(s: Squad, delta: float) -> void:
-	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.ROME and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
-	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.GAUL and s.pos.distance_to(camp) < 34.0 else 1.0
+	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
+	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < 34.0 else 1.0
 	if s.burn_t > 0.0:
 		s.burn_t -= delta
 		_wound(s, s.burn * delta)
@@ -150,17 +150,17 @@ func _think(s: Squad, delta: float) -> void:
 	if s.foe and (s.foe.dead or not s.foe.seen):
 		s.foe = null
 	var t := s.foe
-	if ranged > 0.0 and s.side == Squad.ROME:
+	if ranged > 0.0 and s.side == Squad.GOOD:
 		ranged += 4.0 * boon("reach")
 	if near and ranged > 0.0 and ground(s) > ground(near) + UP:
 		ranged *= 1.3
 	if near and s.flee_t <= 0.0:
 		var reach := 11.0
-		if s.marching and s.side == Squad.ROME:
+		if s.marching and s.side == Squad.GOOD:
 			reach = CONTACT
 		elif s.hold:
 			reach = 5.5
-		elif s.side == Squad.GAUL:
+		elif s.side == Squad.EVIL:
 			reach = 22.0
 		elif ranged > 0.0:
 			reach = ranged
@@ -172,9 +172,9 @@ func _think(s: Squad, delta: float) -> void:
 		if s.chasing:
 			s.chasing = false
 			s.path.clear()
-			if s.side == Squad.ROME and s.pos.distance_to(s.home) > 1.5:
+			if s.side == Squad.GOOD and s.pos.distance_to(s.home) > 1.5:
 				s.order(s.home)
-		if s.side == Squad.GAUL and s.path.is_empty() and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
+		if s.side == Squad.EVIL and s.path.is_empty() and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
 			s.repath_t = 1.0
 			s.pace = 0.7
 			s.go(s.home)
@@ -212,10 +212,10 @@ func _surprise(s: Squad, t: Squad) -> void:
 		s.hidden = false
 		s.ambush_t = 6.0
 		var shock := 6.0
-		if s.side == Squad.ROME and boon("dread") > 0:
+		if s.side == Squad.GOOD and boon("dread") > 0:
 			shock += 2.0 * boon("dread")
 			for b in squads:
-				if b.side == Squad.GAUL and b.pos.distance_to(t.pos) < 9.0:
+				if b.side == Squad.EVIL and b.pos.distance_to(t.pos) < 9.0:
 					b.shaken_t = maxf(b.shaken_t, shock)
 		t.shaken_t = shock
 		ambushes += 1
@@ -234,27 +234,27 @@ func _factor(a: Squad, b: Squad) -> float:
 
 
 func _height_bonus(s: Squad) -> float:
-	return 1.3 + (0.15 * boon("height") if s.side == Squad.ROME else 0.0)
+	return 1.3 + (0.15 * boon("height") if s.side == Squad.GOOD else 0.0)
 
 
-## Boons und Haeuptlinge, die einen Trupp haerter zuschlagen lassen.
+## Boons und Oger, die einen Trupp haerter zuschlagen lassen.
 func _spirit(s: Squad) -> float:
 	var f := 1.0
-	if s.side == Squad.GAUL:
+	if s.side == Squad.EVIL:
 		if squads.any(func(c: Squad) -> bool: return c.trait_name == "roar" and not c.dead and c != s and c.pos.distance_to(s.pos) < 18.0):
 			f = 1.3
 		return f
-	if s.kind == "legion":
+	if s.kind in ["guard", "dwarf"]:
 		f += 0.25 * boon("oath")
 	if boon("last") > 0 and s.men * 2 < s._full:
 		f += 0.3 * boon("last")
-	if boon("signal") > 0 and squads.any(func(c: Squad) -> bool: return c.kind == "centurion" and not c.dead and c.pos.distance_to(s.pos) < 18.0):
+	if boon("signal") > 0 and squads.any(func(c: Squad) -> bool: return c.kind == "captain" and not c.dead and c.pos.distance_to(s.pos) < 18.0):
 		f += 0.15 * boon("signal")
 	return f
 
 
 func _wound(t: Squad, damage: float, arrow := false) -> void:
-	if t.kind == "legion" and t.path.is_empty():
+	if t.kind in ["guard", "dwarf"] and t.path.is_empty():
 		damage *= 1.0 - 0.18 * boon("wall")
 	if arrow and t.trait_name == "iron":
 		damage *= 0.4
@@ -292,7 +292,7 @@ func _fly(delta: float) -> void:
 		elif is_instance_valid(w["foe"]) and not w["foe"].dead:
 			var foe: Squad = w["foe"]
 			_wound(foe, w["dmg"], true)
-			if foe.side == Squad.GAUL and boon("fire") > 0:
+			if foe.side == Squad.EVIL and boon("fire") > 0:
 				foe.burn_t = 4.0
 				foe.burn = 2.5 * boon("fire")
 			# Wer beschossen wird und nichts zu tun hat, geht auf den Schuetzen los
@@ -315,7 +315,7 @@ func _fly(delta: float) -> void:
 		var p: Vector2 = b["p"]
 		var tilt := Basis(Vector3.UP, b["yaw"]) * Basis(Vector3.RIGHT, -(1.0 - b["t"]) * PI / 2.0)
 		_body_mm.set_instance_transform(i, Transform3D(tilt, Vector3(p.x, terrain.height(p.x, p.y), p.y)))
-		_body_mm.set_instance_color(i, Color("8e2f25") if b["side"] == Squad.ROME else Color("4c6a48"))
+		_body_mm.set_instance_color(i, Color("3a5f92") if b["side"] == Squad.GOOD else Color("5c3f63"))
 
 
 func _arc(w: Dictionary, q: float) -> Vector3:

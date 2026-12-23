@@ -117,27 +117,27 @@ func _rules(m: Node) -> void:
 	_check("Im Kampf nicht versteckt", not s.hidden)
 	await _look(m, s.pos, 34.0, "entdeckt")
 	m.start()
-	var c := ms.centurion()
+	var c := ms.captain()
 	var v := ms.villages[0]
 	c.order(v.at)
 	_sim(m, 25.0)
-	_check("Centurio nimmt Dorf ein", v.side == Squad.ROME)
+	_check("Hauptmann nimmt Dorf ein", v.side == Squad.GOOD)
 	var before := v.folk
-	var fresh := ms.recruit(v, "legion")
+	var fresh := ms.recruit(v, "guard")
 	_check("Ausheben kostet Bewohner", fresh != null and is_equal_approx(v.folk, before - 24.0))
 	c.order(m.terrain.start)
 	_sim(m, 6.0)
-	_check("Ohne Centurio kein Ausheben", ms.recruit(v, "archer") == null)
+	_check("Ohne Hauptmann kein Ausheben", ms.recruit(v, "archer") == null)
 	c.hurt(9999.0)
 	_sim(m, 0.2)
-	_check("Neuer Centurio moeglich", ms.centurion() == null and ms.recruit(v, "centurion") != null)
+	_check("Neuer Hauptmann moeglich", ms.captain() == null and ms.recruit(v, "captain") != null)
 	await _look(m, v.at, 50.0, "dorf")
-	await _look(m, Vector2(62, 52), 60.0, "gallierdorf")
+	await _look(m, Vector2(62, 52), 60.0, "hordenlager")
 	await _look(m, Vector2(74, -60), 75.0, "wallburg")
 	await _look(m, Vector2(12, 24), 95.0, "furt")
 	m.start()
 	_sim(m, 400.0)
-	_check("Ohne Zutun kein Absturz", true, "Roemer %d, vorbei %s" % [ms.squads_of(Squad.ROME), ms.over])
+	_check("Ohne Zutun kein Absturz", true, "Eigene %d, vorbei %s" % [ms.squads_of(Squad.GOOD), ms.over])
 
 
 func _touching(m: Node) -> void:
@@ -172,11 +172,11 @@ func _touching(m: Node) -> void:
 	await _tap(m.hud.map.global_position + m.hud.map.size * Vector2(0.8, 0.25))
 	_check("Karte verschiebt Kamera", cam.target.x > 60.0 and cam.target.z < -50.0 and m.chosen == had, str(cam.target))
 	m.start()
-	var c: Squad = m.mission.centurion()
+	var c: Squad = m.mission.captain()
 	c.pos = m.mission.villages[0].at
 	c.home = c.pos
-	m.mission.villages[0].side = Squad.ROME
-	m._find_centurion()
+	m.mission.villages[0].side = Squad.GOOD
+	m._find_captain()
 	await _wait(0.5)
 	var n: int = m.squads.size()
 	var b: Button = m.hud.camp_buttons["archer"]
@@ -209,8 +209,8 @@ func _touching(m: Node) -> void:
 		var play: Medal = m.hud.choice.plays[0]
 		await _tap(play.global_position + play.size / 2.0)
 		_check("Mission startet aus der Auswahl", not m.hud.choice.visible and m.mission.clock < 1.0)
-		c = m.mission.centurion()
-		m._find_centurion()
+		c = m.mission.captain()
+		m._find_captain()
 		_check("Wieder Deutsch", m.hud.goal.text.begins_with("Das Tal"))
 
 
@@ -234,14 +234,14 @@ func _bot(m: Node) -> void:
 			var u := Time.get_ticks_usec()
 			m.advance(0.05)
 			worst = maxi(worst, Time.get_ticks_usec() - u)
-		var c := ms.centurion()
-		var own := ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.ROME)
+		var c := ms.captain()
+		var own := ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD)
 		for v: Village in own:
 			if c == null:
-				c = ms.recruit(v, "centurion")
+				c = ms.recruit(v, "captain")
 				lost += 1
-			elif ms.has_centurion(v):
-				ms.recruit(v, "archer" if ms.squads_of(Squad.ROME) % 3 == 0 else "legion")
+			elif ms.has_captain(v):
+				ms.recruit(v, "archer" if ms.squads_of(Squad.GOOD) % 3 == 0 else "guard")
 		if c == null:
 			continue
 		if kind != "capture":
@@ -250,15 +250,15 @@ func _bot(m: Node) -> void:
 				shot = true
 				await _look(m, b.squads.filter(func(s: Squad) -> bool: return s.fighting)[0].pos, 48.0, "kampf%d" % Levels.current)
 			continue
-		var open := ms.villages.filter(func(v: Village) -> bool: return v.side != Squad.ROME)
+		var open := ms.villages.filter(func(v: Village) -> bool: return v.side != Squad.GOOD)
 		if open.is_empty():
 			continue
 		var next: Village = open[0]
-		var army := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME and s != c)
+		var army := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s != c)
 		var ready: bool = army.size() >= needs[ms.villages.find(next)] or own.is_empty()
 		var target: Vector2 = next.at if ready else own[-1].at
 		for v: Village in own:
-			if b.nearby(v.at, 40.0, Squad.GAUL) > 0:
+			if b.nearby(v.at, 40.0, Squad.EVIL) > 0:
 				target = v.at
 				ready = false
 		for i in army.size():
@@ -266,14 +266,14 @@ func _bot(m: Node) -> void:
 			var spot := target + Vector2.from_angle(i * 2.4) * (3.0 + i)
 			if s.foe == null and s.combat_t <= 0.0 and s.home.distance_to(target) > 14.0 and m.terrain.walkable(spot):
 				s.order(spot)
-		var safe := b.nearby(next.at, 26.0, Squad.GAUL) == 0
+		var safe := b.nearby(next.at, 26.0, Squad.EVIL) == 0
 		var go: Vector2 = target if not ready or safe else (target if not ready else (own[-1].at if not own.is_empty() else m.terrain.start))
 		if c.home.distance_to(go) > 1.0:
 			c.order(go)
 		if not shot and army.any(func(s: Squad) -> bool: return s.fighting) and army.size() > 5:
 			shot = true
 			await _look(m, army.filter(func(s: Squad) -> bool: return s.fighting)[0].pos, 40.0, "kampf0")
-	_check("Mission %d mit einfachem Spieler" % (Levels.current + 1), ms.won, "%.0f s, Wagen %d, Roemer %d, Gallier %d, Centurio verloren %d" % [ms.clock, ms.wagons.size(), ms.squads_of(Squad.ROME), ms.squads_of(Squad.GAUL), lost])
+	_check("Mission %d mit einfachem Spieler" % (Levels.current + 1), ms.won, "%.0f s, Wagen %d, Eigene %d, Feinde %d, Hauptmann verloren %d" % [ms.clock, ms.wagons.size(), ms.squads_of(Squad.GOOD), ms.squads_of(Squad.EVIL), lost])
 	if m.squads.size() > 0:
 		await _look(m, ms.wagons[0].pos if not ms.wagons.is_empty() and is_instance_valid(ms.wagons[0]) else ms.fort().at, 60.0, "ende%d" % Levels.current)
 	if kind == "waves":
@@ -294,13 +294,13 @@ func _guard(m: Node, c: Squad) -> void:
 		to = w.pos + (road[mini(w.get_meta("next"), road.size() - 1)] - w.pos).limit_length(14.0)
 		chief = w.pos
 		for v in ms.villages:
-			if v.side == Village.NONE and v.at.distance_to(w.pos) < 45.0 and m.battle.nearby(v.at, 20.0, Squad.GAUL) == 0:
+			if v.side == Village.NONE and v.at.distance_to(w.pos) < 45.0 and m.battle.nearby(v.at, 20.0, Squad.EVIL) == 0:
 				chief = v.at
 	if c.home.distance_to(chief) > 4.0:
 		c.order(chief)
 	var i := 0
 	for s: Squad in m.battle.squads:
-		if s.side != Squad.ROME or s == c or s.kind == "wagon":
+		if s.side != Squad.GOOD or s == c or s.kind == "wagon":
 			continue
 		i += 1
 		var spot := to + Vector2.from_angle(i * 2.4) * (3.0 + i)
@@ -317,11 +317,11 @@ func _wave_ui(m: Node) -> void:
 	await _shot("wellen_aufbau")
 	await _tap(m.hud.horn.global_position + m.hud.horn.size / 2.0)
 	await _wait(0.3)
-	_check("Horn ruft Welle", ms.phase == "fight" and ms.squads_of(Squad.GAUL) == 2)
+	_check("Horn ruft Welle", ms.phase == "fight" and ms.squads_of(Squad.EVIL) == 2)
 	for w in [1, 10]:
 		ms.wave = w - 1
 		for s: Squad in b.squads:
-			if s.side == Squad.GAUL:
+			if s.side == Squad.EVIL:
 				s.hurt(99999.0)
 		await _wait(0.5)
 		_check("Auswahl nach Welle %d" % w, m.hud.boons.visible and m.hud.boons.picks.size() == 3 and ms.phase == "boon")
@@ -353,7 +353,7 @@ func _wave_ui(m: Node) -> void:
 	s.pos = Vector2(0, 6)
 	s.home = s.pos
 	ms.phase = "fight"
-	var foe: Squad = ms.spawn.call("gaul", Vector2(100, 28), 0.0)
+	var foe: Squad = ms.spawn.call("goblin", Vector2(100, 28), 0.0)
 	_sim(m, 8.0)
 	_check("Feldscher bringt Verwundete zurueck", s.men > men, "%d -> %d" % [men, s.men])
 	foe.pos = Vector2(26, 0)
@@ -368,9 +368,9 @@ func _wave_ui(m: Node) -> void:
 	_check("Schaden bleibt gedeckelt", b._factor(s, foe) <= Battle.TOP_FACTOR, str(b._factor(s, foe)))
 	m.start()
 	_check("Neustart leert Belohnungen", b.boons.is_empty() and ms.wave == 0)
-	var chief: Squad = ms.spawn.call("chief", Vector2(0, 40), PI)
+	var chief: Squad = ms.spawn.call("ogre", Vector2(0, 40), PI)
 	_sim(m, 0.5)
-	await _look(m, chief.pos, 26.0, "haeuptling")
+	await _look(m, chief.pos, 26.0, "oger")
 	ms.wave = 3
 	ms.finish()
 	_check("Niederlage nennt Wellen", ms.over and not ms.won)

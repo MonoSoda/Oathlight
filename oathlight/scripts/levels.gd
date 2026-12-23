@@ -1,7 +1,7 @@
 class_name Levels
 extends RefCounted
 ## Alle Missionen als Daten: Karte, Doerfer, Truppen und Ziel.
-## Orte und Handlung sind erfunden und spielen zur Zeit der gallischen Feldzuege Roms.
+## Eine eigene Fantasywelt: Der Bund aus Menschen, Elfen und Zwergen gegen die Horde.
 
 const N := -1
 const R := 0
@@ -9,16 +9,16 @@ const G := 1
 
 const LIST: Array[Dictionary] = [
 	{
-		"kind": "capture", "symbol": "legion", "seed": 15,
-		"title": "Das Tal am Grauen Fluss", "goal": "Erobere die Wallburg im Nordosten",
-		"brief": "58 v. Chr. Ein Centurio soll mit wenigen Männern ein Tal sichern. Nimm Dörfer ein, hebe Truppen aus und stürme die Wallburg.",
-		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Der Centurio nimmt es ein.",
+		"kind": "capture", "symbol": "guard", "seed": 15,
+		"title": "Das Tal am Grauen Fluss", "goal": "Erobere die Schartenburg im Nordosten",
+		"brief": "Goblins haben das Tal überrannt. Führe den Bund der drei Völker, nimm Dörfer ein, hebe Truppen aus und stürme die Schartenburg.",
+		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Der Hauptmann nimmt es ein.",
 		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045),
 		"places": {
 			"Eichenhof": {"at": Vector2(-64, 58), "side": N, "folk": 44.0},
-			"Hochweiler": {"at": Vector2(-58, -44), "side": N, "folk": 50.0},
+			"Steinkuppe": {"at": Vector2(-58, -44), "side": N, "folk": 50.0, "dwarven": true},
 			"Bachweiler": {"at": Vector2(62, 52), "side": G, "folk": 40.0},
-			"Wallburg": {"at": Vector2(74, -66), "side": G, "folk": 50.0, "fort": true, "main": true},
+			"Schartenburg": {"at": Vector2(74, -66), "side": G, "folk": 50.0, "fort": true, "main": true},
 		},
 		"plateaus": [
 			[Vector4(-58, -44, 20, 6.5), [Vector2(0, 1)]],
@@ -35,22 +35,22 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-34, 54, 10), Vector3(-38, 20, 10), Vector3(38, 62, 9), Vector3(28, -50, 11), Vector3(-26, -56, 12), Vector3(94, 6, 13), Vector3(54, -14, 9), Vector3(-88, 30, 11)],
 		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(20, -112, 18, 5.0), Vector4(112, -20, 14, 5.0)],
 		"troops": [
-			["centurion", Vector2(-98, 92)], ["legion", Vector2(-91, 85)], ["archer", Vector2(-96, 101)],
-			["gaul", Vector2(-58, -40)], ["hunter", Vector2(44, 14)], ["gaul", Vector2(54, 48)], ["hunter", Vector2(66, 58)],
-			["gaul", Vector2(74, -50)], ["gaul", Vector2(58, -66)], ["gaul", Vector2(84, -72)], ["hunter", Vector2(76, -62)],
+			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)],
+			["goblin", Vector2(-58, -40)], ["darkelf", Vector2(44, 14)], ["goblin", Vector2(54, 48)], ["darkelf", Vector2(66, 58)],
+			["goblin", Vector2(74, -50)], ["goblin", Vector2(58, -66)], ["goblin", Vector2(84, -72)], ["darkelf", Vector2(76, -62)],
 		],
 		"raid": {"first": 130.0, "every": 65.0, "squads": 1, "cap": 13},
 	},
 	{
 		"kind": "hold", "symbol": "fort", "seed": 41, "time": 420.0,
-		"title": "Winterlager am Raureifhügel", "goal": "Halte das Lager, bis Verstärkung kommt",
-		"brief": "54 v. Chr. Im Winter erheben sich die Stämme. Dein Lager ist abgeschnitten. Halte es sieben Minuten, bis die Legion eintrifft.",
-		"hint": "Der Centurio hebt im Lager Truppen aus. Stelle Bogenschützen auf die Anhöhe und sperre die Rampen.",
+		"title": "Die Wacht am Raureifhügel", "goal": "Halte die Wacht, bis Verstärkung kommt",
+		"brief": "Im ersten Frost kommt die Horde aus den Bergen. Deine Wacht ist umstellt. Halte sie sieben Minuten, bis der Bund eintrifft.",
+		"hint": "Der Hauptmann hebt im Lager Truppen aus. Stelle Elfenschützen auf die Anhöhe und sperre die Rampen.",
 		"start": Vector2(0, 14), "river": Vector3(999, 0, 0),
 		"places": {
-			"Winterlager": {"at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
+			"Raureifwacht": {"at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
 			"Erlenau": {"at": Vector2(62, 76), "side": N, "folk": 40.0},
-			"Dornfeld": {"at": Vector2(-84, 52), "side": N, "folk": 40.0},
+			"Erzgrund": {"at": Vector2(-84, 52), "side": N, "folk": 40.0, "dwarven": true},
 			"Rabenstein": {"at": Vector2(-80, -80), "side": G, "folk": 50.0},
 			"Wolfsheide": {"at": Vector2(84, -74), "side": G, "folk": 50.0},
 		},
@@ -70,20 +70,20 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(18, -40, 9), Vector3(-18, -34, 7), Vector3(-22, 50, 10), Vector3(22, 54, 9), Vector3(-60, -20, 13), Vector3(62, -20, 14), Vector3(-50, 96, 12), Vector3(20, -96, 13)],
 		"hills": [Vector4(-112, 104, 24, 8.0), Vector4(110, 110, 22, 7.0), Vector4(0, -114, 24, 6.0), Vector4(-116, -30, 16, 6.0), Vector4(116, -20, 16, 6.0)],
 		"troops": [
-			["centurion", Vector2(0, 10)], ["legion", Vector2(0, -8)], ["legion", Vector2(0, 28)], ["archer", Vector2(8, 6)],
-			["gaul", Vector2(-80, -74)], ["gaul", Vector2(84, -68)],
+			["captain", Vector2(0, 10)], ["guard", Vector2(0, -8)], ["dwarf", Vector2(0, 28)], ["archer", Vector2(8, 6)],
+			["goblin", Vector2(-80, -74)], ["goblin", Vector2(84, -68)],
 		],
 		"raid": {"first": 40.0, "every": 38.0, "squads": 2, "cap": 14, "growth": 1.5},
 	},
 	{
 		"kind": "escort", "symbol": "wagon", "seed": 77,
-		"title": "Die Kornstraße", "goal": "Bringe mindestens zwei Kornwagen ins Depot",
-		"brief": "52 v. Chr. Die Legionen hungern. Führe drei Kornwagen durch Feindesland. In den Wäldern an der Straße lauern Gallier.",
+		"title": "Die Kristallstraße", "goal": "Bringe mindestens zwei Kristallwagen zum Wachturm",
+		"brief": "Das Licht der Wachtürme erlischt. Führe drei Wagen voller Leuchtkristalle durch Feindesland. In den Wäldern lauert die Horde.",
 		"hint": "Die Wagen fahren von selbst und halten, wenn Feinde nahe sind. Schicke deine Trupps voraus und durchsuche die Wälder.",
 		"start": Vector2(-88, 52), "river": Vector3(30, 9, 0.04),
 		"places": {
 			"Mühlbach": {"at": Vector2(-16, 40), "side": N, "folk": 52.0},
-			"Depot": {"at": Vector2(98, -72), "side": R, "folk": 20.0, "main": true},
+			"Wachturm": {"at": Vector2(98, -72), "side": R, "folk": 20.0, "main": true},
 			"Krähenhorst": {"at": Vector2(-10, -84), "side": G, "folk": 40.0},
 		},
 		"plateaus": [
@@ -98,20 +98,20 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-48, 58, 10), Vector3(-44, 24, 8), Vector3(14, 40, 9), Vector3(10, 2, 9), Vector3(44, 32, 9), Vector3(72, -14, 7), Vector3(104, -28, 9), Vector3(72, -50, 11), Vector3(-70, -50, 15)],
 		"hills": [Vector4(-100, -100, 26, 8.0), Vector4(50, -106, 20, 6.0), Vector4(-60, 104, 22, 7.0), Vector4(40, 100, 24, 6.0), Vector4(-108, 0, 16, 6.0)],
 		"troops": [
-			["centurion", Vector2(-86, 53)], ["legion", Vector2(-78, 44)], ["legion", Vector2(-94, 46)], ["legion", Vector2(-88, 64)], ["archer", Vector2(-80, 56)],
-			["gaul", Vector2(-48, 58)], ["gaul", Vector2(10, 2)], ["hunter", Vector2(14, 41)], ["gaul", Vector2(45, 32)],
-			["hunter", Vector2(56, -16)], ["gaul", Vector2(104, -28)], ["gaul", Vector2(72, -50)],
+			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)],
+			["goblin", Vector2(-48, 58)], ["goblin", Vector2(10, 2)], ["darkelf", Vector2(14, 41)], ["goblin", Vector2(45, 32)],
+			["darkelf", Vector2(56, -16)], ["goblin", Vector2(104, -28)], ["goblin", Vector2(72, -50)],
 		],
-		"raid": {"first": 100.0, "every": 80.0, "squads": 1, "cap": 11},
+		"raid": {"first": 120.0, "every": 95.0, "squads": 1, "cap": 10},
 	},
 	{
 		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,
 		"title": "Die letzte Palisade", "goal": "Überstehe zehn Angriffswellen",
-		"brief": "Wellenmodus. Nach jeder Welle wählst du eine von drei Belohnungen. Jede fünfte Welle führt ein Häuptling an.",
+		"brief": "Wellenmodus. Nach jeder Welle wählst du eine von drei Belohnungen. Jede fünfte Welle führt ein Oger an.",
 		"hint": "Die Übersichtskarte zeigt, woher der nächste Angriff kommt. Hebe Truppen aus und stelle sie auf.",
 		"start": Vector2(0, 8), "river": Vector3(999, 0, 0),
 		"places": {
-			"Palisade": {"at": Vector2(0, 0), "side": R, "folk": 62.0, "fort": true, "main": true},
+			"Palisade": {"at": Vector2(0, 0), "side": R, "folk": 62.0, "dwarven": true, "fort": true, "main": true},
 		},
 		"plateaus": [
 			[Vector4(0, 0, 24, 5.0), [Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]],
@@ -126,7 +126,7 @@ const LIST: Array[Dictionary] = [
 		],
 		"groves": [Vector3(-14, 56, 8), Vector3(16, 78, 9), Vector3(-56, -16, 9), Vector3(-74, 6, 9), Vector3(58, 17, 9), Vector3(74, 0, 8), Vector3(-34, 52, 10), Vector3(0, -56, 14), Vector3(-60, -74, 15), Vector3(66, -78, 15), Vector3(88, 82, 14), Vector3(-90, 78, 14)],
 		"hills": [Vector4(-112, 112, 24, 8.0), Vector4(112, 112, 24, 8.0), Vector4(0, -108, 30, 9.0), Vector4(-114, -108, 20, 7.0), Vector4(114, -100, 20, 7.0)],
-		"troops": [["centurion", Vector2(0, 5)], ["legion", Vector2(0, 28)], ["archer", Vector2(6, 12)]],
+		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 28)], ["archer", Vector2(6, 12)]],
 		"gates": [{"name": "Süden", "at": Vector2(-13, 100)}, {"name": "Westen", "at": Vector2(-100, -32)}, {"name": "Osten", "at": Vector2(100, 28)}],
 		"raid": {"first": 1e9, "every": 1e9, "squads": 0, "cap": 0},
 	},

@@ -5,7 +5,7 @@ extends Node3D
 const NONE := -1
 const MAX_FOLK := 72.0
 const GROWTH := 0.42 # neue Bewohner je Sekunde
-const COLORS := {NONE: Color("e9e2cc"), Squad.ROME: Color("ab3427"), Squad.GAUL: Color("4c7a4a")}
+const COLORS := {NONE: Color("e9e2cc"), Squad.GOOD: Color("2f69b3"), Squad.EVIL: Color("7a2f5c")}
 const FENCE := 14.6
 const FENCE_FORT := 20.5
 
@@ -15,6 +15,8 @@ var side := NONE: set = _set_side
 var folk := 40.0
 var progress := 0.0 # Einnahme von 0 bis 1
 var taker := NONE
+var dwarven := false # stellt Zwerge statt Menschen
+var horde := false # von der Horde erbaut
 var main := false # um dieses Dorf dreht sich die Mission
 var _cloth := StandardMaterial3D.new()
 var _t: Terrain
@@ -25,6 +27,8 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	title = text
 	at = data["at"]
 	main = data.get("main", false)
+	dwarven = data.get("dwarven", false)
+	horde = data["side"] == Squad.EVIL
 	position = Vector3(at.x, t.height(at.x, at.y), at.y)
 	var fort: bool = data.get("fort", false)
 	var kit := MeshKit.new()
@@ -57,6 +61,12 @@ func _fence(kit: MeshKit, flags: MeshKit, r: float, fort: bool) -> void:
 	var wood := Color("7a5836")
 	var dark := Color("5b4028")
 	var n := int(r * TAU / (0.95 if fort else 1.35))
+	if horde:
+		wood = Color("5a4650")
+		dark = Color("41333c")
+	elif dwarven:
+		wood = Color("8f959c")
+		dark = Color("767d86")
 	var tall := 3.2 if fort else 1.9
 	var open: Array[bool] = []
 	for i in n:
@@ -75,7 +85,7 @@ func _fence(kit: MeshKit, flags: MeshKit, r: float, fort: bool) -> void:
 			flags.box(g + Vector3(0, tall * 1.25, 0), Vector3(0.75, 1.3, 0.75), Color.WHITE)
 		else:
 			kit.cone(g + Vector3(0, tall / 2.0 - 0.2, 0), 0.26 if not fort else 0.45, 0.2 if not fort else 0.36, tall, 5, wood if i % 2 else dark)
-			kit.cone(g + Vector3(0, tall - 0.05, 0), 0.2 if not fort else 0.36, 0.0, 0.5, 5, Color("c9a26a"))
+			kit.cone(g + Vector3(0, tall - 0.05, 0), 0.2 if not fort else 0.36, 0.0, 0.9 if horde else 0.5, 5, Color("ede3c8") if horde else Color("c9a26a"))
 		_t.block(p, 1.3)
 		if not open[next]:
 			var q := _on_ground(at + Vector2.from_angle(next * TAU / n) * r)
@@ -90,6 +100,9 @@ func _fence(kit: MeshKit, flags: MeshKit, r: float, fort: bool) -> void:
 func _houses(kit: MeshKit, ring: float, fort: bool) -> void:
 	var clay := [Color("d8c69a"), Color("c7ab7c"), Color("e2d4b0")]
 	var straw := [Color("b98f43"), Color("a57a3a"), Color("8f6f42")]
+	if dwarven:
+		clay = [Color("a3a9b0"), Color("8f969e"), Color("b3b7bb")]
+		straw = [Color("4f6683"), Color("5b7494"), Color("445a75")]
 	var wood := Color("6b4d31")
 	var count := 9 if fort else 7
 	for i in count:
@@ -100,6 +113,10 @@ func _houses(kit: MeshKit, ring: float, fort: bool) -> void:
 		var turn := Basis(Vector3.UP, atan2(-c.x, -c.z)) # Tuer zum Dorfplatz
 		var wall: Color = clay[i % 3]
 		var roof: Color = straw[(i + 1) % 3]
+		if horde:
+			_tent(kit, c, i)
+			_t.block(p, 2.5)
+			continue
 		if i % 3 == 0:
 			# Langhaus
 			var body := BoxMesh.new()
@@ -122,8 +139,37 @@ func _houses(kit: MeshKit, ring: float, fort: bool) -> void:
 		_t.block(p, 2.5)
 
 
+## Fellzelt der Horde mit herausragenden Stangen und Knochen.
+func _tent(kit: MeshKit, c: Vector3, i: int) -> void:
+	var skins := [Color("8a5f4c"), Color("6d4a5c"), Color("96704f")]
+	kit.cone(c + Vector3(0, 1.6, 0), 2.6, 0.25, 3.6, 6, skins[i % 3])
+	for n in 5:
+		var dir := Vector3(sin(n * TAU / 5.0 + i), 0, cos(n * TAU / 5.0 + i))
+		var pole := CylinderMesh.new()
+		pole.bottom_radius = 0.14
+		pole.top_radius = 0.0
+		pole.height = 1.7
+		pole.radial_segments = 4
+		pole.rings = 0
+		kit.add(pole, Transform3D(Basis(dir.cross(Vector3.UP), -0.7), c + dir * 0.55 + Vector3(0, 3.8, 0)), Color("4a3a30"))
+		kit.add(pole, Transform3D(Basis(dir.cross(Vector3.UP), -0.9), c + dir * 2.6 + Vector3(0, 0.6, 0)), Color("ede3c8"))
+
+
 ## Brunnen, Heu und Holzstapel am Dorfplatz.
 func _square(kit: MeshKit) -> void:
+	if horde:
+		# Klobiger Totempfahl und Feuerstelle
+		var t := Vector3(3.6, 0, 3.0)
+		for i in 4:
+			kit.box(t + Vector3(0, 0.6 + i * 1.1, 0), Vector3(1.1 - i * 0.12, 1.0, 1.1 - i * 0.12), [Color("5d4631"), Color("7a2f5c"), Color("7d5a3a"), Color("8f4a2e")][i])
+			for x: float in [-0.22, 0.22]:
+				kit.box(t + Vector3(x, 0.75 + i * 1.1, 0.56 - i * 0.06), Vector3(0.18, 0.18, 0.06), Color("ffcf5a"))
+		for x: float in [-1.0, 1.0]:
+			kit.box(t + Vector3(x * 0.8, 4.5, 0), Vector3(1.0, 0.24, 0.24), Color("ede3c8"))
+			kit.cone(t + Vector3(x * 1.25, 4.95, 0), 0.16, 0.0, 0.9, 4, Color("ede3c8"))
+		kit.cone(Vector3(-3.8, 0.2, 3.0), 1.1, 0.9, 0.4, 7, Color("5b5a60"))
+		kit.cone(Vector3(-3.8, 0.9, 3.0), 0.6, 0.0, 1.4, 5, Color("ff9a3c"))
+		return
 	var stone := Color("a8a498")
 	var w := Vector3(3.4, 0, 3.0)
 	kit.cone(w + Vector3(0, 0.45, 0), 1.0, 0.95, 0.95, 8, stone)

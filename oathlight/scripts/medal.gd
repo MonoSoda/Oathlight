@@ -1,11 +1,11 @@
 class_name Medal
 extends Button
-## Runde Schaltflaeche wie eine Bronzemuenze, mit selbst gezeichnetem Symbol.
+## Runde Schaltflaeche wie ein gefasster Edelstein, mit selbst gezeichnetem Symbol.
 
 const R := 27.0
-const DARK := Color("2b1a14")
-const RED := Color("7c2219")
-const LIT := Color("b23a28")
+const DARK := Color("161c2c")
+const RED := Color("203f6b")
+const LIT := Color("3a78b8")
 const BRONZE := Color("c8964a")
 const SHINE := Color("f0cf86")
 const PALE := Color("f6e7c1")
@@ -80,19 +80,12 @@ func _symbol(ink: Color) -> void:
 			draw_colored_polygon(lid, ink)
 			draw_circle(Vector2.ZERO, 5.6, DARK, true, -1.0, true)
 			draw_circle(Vector2(1.6, -1.8), 1.7, ink)
-		"centurion":
-			var plume := PackedVector2Array()
-			for i in 13:
-				plume.append(Vector2.from_angle(PI + i * PI / 12.0) * Vector2(14, 14) + Vector2(0, -1))
-			for i in range(12, -1, -1):
-				plume.append(Vector2.from_angle(PI + i * PI / 12.0) * Vector2(9.5, 9.5) + Vector2(0, -1))
-			draw_colored_polygon(plume, SHINE)
-			var dome := PackedVector2Array()
-			for i in 13:
-				dome.append(Vector2.from_angle(PI + i * PI / 12.0) * 8.5)
-			dome.append_array([Vector2(8.5, 5), Vector2(6, 12), Vector2(3, 12), Vector2(3, 3), Vector2(-3, 3), Vector2(-3, 12), Vector2(-6, 12), Vector2(-8.5, 5)])
-			draw_colored_polygon(dome, ink)
-			draw_line(Vector2(-9.5, 0), Vector2(9.5, 0), DARK, 1.6)
+		"captain":
+			# Helm mit Zackenreif
+			draw_colored_polygon(PackedVector2Array([Vector2(-10, -5), Vector2(-11, -15), Vector2(-5, -9), Vector2(0, -16), Vector2(5, -9), Vector2(11, -15), Vector2(10, -5)]), SHINE)
+			draw_colored_polygon(PackedVector2Array([Vector2(-9, -4), Vector2(9, -4), Vector2(9, 7), Vector2(4, 13), Vector2(-4, 13), Vector2(-9, 7)]), ink)
+			draw_line(Vector2(-7, 2), Vector2(7, 2), DARK, 2.6)
+			draw_line(Vector2(0, 2), Vector2(0, 12), DARK, 2.0)
 		"sun":
 			draw_circle(Vector2.ZERO, 6.0, ink, true, -1.0, true)
 			for i in 8:
@@ -102,13 +95,12 @@ func _symbol(ink: Color) -> void:
 			draw_arc(Vector2.ZERO, 9.5, -PI * 0.3, PI * 1.35, 24, ink, 3.2, true)
 			var tip := Vector2.from_angle(-PI * 0.3) * 9.5
 			draw_colored_polygon(PackedVector2Array([tip + Vector2(-7.5, -1), tip + Vector2(3.5, -6.5), tip + Vector2(3, 5.5)]), ink)
-		"legion":
+		"guard":
 			draw_line(Vector2(11, -14), Vector2(11, 14), ink, 2.0, true)
 			draw_colored_polygon(PackedVector2Array([Vector2(8.5, -11), Vector2(11, -17), Vector2(13.5, -11)]), SHINE)
-			draw_rect(Rect2(-11, -12, 17, 24), SHINE)
-			draw_rect(Rect2(-9.5, -10.5, 14, 21), LIT)
-			draw_line(Vector2(-2.5, -10), Vector2(-2.5, 10), SHINE, 1.6)
-			draw_circle(Vector2(-2.5, 0), 3.6, ink, true, -1.0, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(-12, -11), Vector2(7, -11), Vector2(7, 2), Vector2(-2.5, 14), Vector2(-12, 2)]), SHINE)
+			draw_colored_polygon(PackedVector2Array([Vector2(-10, -9), Vector2(5, -9), Vector2(5, 1), Vector2(-2.5, 10.5), Vector2(-10, 1)]), LIT)
+			draw_colored_polygon(PackedVector2Array([Vector2(-2.5, -7), Vector2(1, -1), Vector2(-2.5, 6), Vector2(-6, -1)]), ink)
 		"archer":
 			draw_arc(Vector2(-6, 0), 14.0, -PI * 0.4, PI * 0.4, 20, SHINE, 3.0, true)
 			var a := Vector2(-6, 0) + Vector2.from_angle(-PI * 0.4) * 14.0

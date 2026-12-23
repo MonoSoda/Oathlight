@@ -44,9 +44,9 @@ func _draw() -> void:
 		draw_rect(Rect2(_spot(v.at) - Vector2(4, 4), Vector2(8, 8)), Village.COLORS[v.side])
 	for s in squads:
 		if s.visible and not s.dead:
-			var big := 3.6 if s.kind == "centurion" else 2.6
+			var big := 3.6 if s.kind == "captain" else 2.6
 			draw_circle(_spot(s.pos), big + 1.0, Color("20281a"))
-			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind == "centurion" else (Color("ff6a4a") if s.side == Squad.ROME else Color("8ff07c")))
+			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind == "captain" else (Color("7cc8ff") if s.side == Squad.GOOD else Color("ff6a4a")))
 	for g in alarms:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
 		draw_circle(_spot(g["at"]), 7.0 + 3.0 * beat, Color(0.95, 0.2, 0.12, 0.45))
