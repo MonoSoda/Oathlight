@@ -1,0 +1,121 @@
+extends Node
+## Selbsttest am PC: Godot mit "-- --test <Ordner>" starten.
+
+var _dir := ""
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	_dir = a[a.find("--test") + 1]
+	await _wait(0.6)
+	await _run()
+	get_tree().quit()
+
+
+func _wait(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func _touch(p: Vector2, down: bool, i := 0) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = p
+	e.pressed = down
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _drag(p: Vector2, i := 0) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = p
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _tap(p: Vector2) -> void:
+	await _touch(p, true)
+	await _touch(p, false)
+
+
+func _shot(n: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_dir.path_join(n + ".png"))
+
+
+func _check(n: String, ok: bool, info := "") -> void:
+	print("TEST ", "OK     " if ok else "FEHLER ", n, " ", info)
+
+
+func _run() -> void:
+	var m := get_parent()
+	var cam: CameraRig = m.cam
+	var t: Terrain = m.terrain
+	var s: Squad = m.squads[0]
+	var at := func(p: Vector2) -> Vector2: return cam.unproject_position(Vector3(p.x, t.height(p.x, p.y) + 0.5, p.y))
+	await _tap(at.call(s.pos))
+	_check("Antippen waehlt aus", m.chosen == s)
+	var goal := s.pos + Vector2(6, 5)
+	await _tap(at.call(goal))
+	_check("Bodentipp gibt Befehl", not s.path.is_empty() and s.path[-1].distance_to(goal) < 1.5, str(s.path))
+	await _wait(1.2)
+	await _shot("marsch")
+	await _wait(3.5)
+	_check("Trupp kommt an", s.pos.distance_to(goal) < 1.5 and s._settled, str(s.pos))
+	var x0 := cam.target.x
+	await _touch(Vector2(500, 300), true)
+	await _drag(Vector2(460, 300))
+	await _drag(Vector2(380, 300))
+	await _touch(Vector2(380, 300), false)
+	_check("Ein Finger schiebt", cam.target.x > x0 + 1.0 and s.path.is_empty())
+	var d0 := cam.dist
+	await _touch(Vector2(400, 300), true, 0)
+	await _touch(Vector2(500, 300), true, 1)
+	await _drag(Vector2(600, 300), 1)
+	await _touch(Vector2(600, 300), false, 1)
+	await _touch(Vector2(400, 300), false, 0)
+	_check("Zwei Finger zoomen", cam.dist < d0, "%.1f -> %.1f" % [d0, cam.dist])
+	var far_side := Vector2(40, Terrain.path_z(40))
+	var ok := s.order(far_side)
+	var wet := false
+	var prev := s.pos
+	for p in s.path:
+		for k in 20:
+			var q := prev.lerp(p, k / 20.0)
+			wet = wet or t.height(q.x, q.y) < Terrain.DEEP - 0.3
+		prev = p
+	_check("Weg ueber die Furt", ok and s.path[-1].distance_to(far_side) < 2.0 and not wet, str(s.path.size()) + " Punkte")
+	Engine.time_scale = 4.0
+	await _wait(9.0)
+	cam.target = Vector3(s.pos.x, 0, s.pos.y)
+	cam.dist = 26.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _shot("furt")
+	await _wait(16.0)
+	Engine.time_scale = 1.0
+	_check("Trupp hat den Fluss ueberquert", s.pos.distance_to(far_side) < 2.0, str(s.pos))
+	cam.target = Vector3(0, 0, 0)
+	cam.dist = 75.0
+	await _wait(0.4)
+	await _shot("uebersicht")
+	for size: Vector2i in [Vector2i(378, 930), Vector2i(930, 378), Vector2i(707, 823)]:
+		get_window().size = size
+		cam.target = Vector3(s.pos.x, 0, s.pos.y)
+		cam.dist = 34.0
+		await _wait(0.5)
+		await _shot("%dx%d" % [size.x, size.y])
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	for n in 8:
+		m._more()
+	cam.target = Vector3.ZERO
+	cam.dist = 75.0
+	await _wait(3.0)
+	var cpu := 0.0
+	for i in 60:
+		await get_tree().process_frame
+		cpu += Performance.get_monitor(Performance.TIME_PROCESS) / 60.0
+	print("TEST LAST   ", m.squads.size(), " Trupps, FPS ", Engine.get_frames_per_second(), ", Skriptzeit ms ", snappedf(cpu * 1000.0, 0.01), ", Zeichenaufrufe ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	await _shot("last")

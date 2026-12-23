@@ -1,0 +1,7 @@
+# Signaturschluessel, Pakete und Zwischenstaende bleiben lokal
+*.keystore
+*.apk
+*.idsig
+.godot/
+build/
+.claude/
