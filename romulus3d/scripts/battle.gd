@@ -1,21 +1,17 @@
 class_name Battle
 extends Node3D
-## Kampfregeln: Sicht, Verstecke, Nahkampf, Pfeile und das Verhalten der Gallier.
-
-signal ended(won: bool, reason: String)
+## Kampfregeln: Sicht, Verstecke, Nahkampf, Pfeile und Hoehenvorteil.
 
 const CONTACT := 4.6
 const SIGHT := 30.0
 const SPOT_HIDDEN := 7.5 # so nah muss man an einen versteckten Trupp heran
 const PACE := 0.8
+const UP := 2.0 # ab diesem Unterschied zaehlt die Anhoehe
 const ARROWS := 160
 const BODIES := 160
 
 var terrain: Terrain
 var squads: Array[Squad] = []
-var wait := 20.0 # Sekunden, bis die Kolonne losmarschiert
-var over := false
-var goal := Vector2.ZERO
 var ambushes := 0
 
 var _look_t := 0.0
@@ -27,7 +23,6 @@ var _body_mm := MultiMesh.new()
 
 func setup(t: Terrain) -> void:
 	terrain = t
-	goal = Vector2(11, Terrain.path_z(11))
 	var stick := BoxMesh.new()
 	stick.size = Vector3(0.06, 0.06, 1.0)
 	var pale := StandardMaterial3D.new()
@@ -51,18 +46,13 @@ func _make_multi(mm: MultiMesh, mesh: Mesh, amount: int) -> void:
 	mm.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.custom_aabb = AABB(Vector3(-64, -4, -64), Vector3(128, 40, 128))
+	node.custom_aabb = AABB(Vector3(-Terrain.HALF, -4, -Terrain.HALF), Vector3(Terrain.SIZE, 40, Terrain.SIZE))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
 
 func add(s: Squad) -> void:
 	squads.append(s)
-	if s.side == Squad.GAUL:
-		s.pace = 0.6
-		for x: float in [-30.0, -20.0, -10.0, 0.0, 11.0]:
-			if x > s.pos.x + 4.0:
-				s.route.append(Vector2(x, Terrain.path_z(x)))
 
 
 func clear() -> void:
@@ -71,8 +61,6 @@ func clear() -> void:
 	_bodies.clear()
 	_arrow_mm.visible_instance_count = 0
 	_body_mm.visible_instance_count = 0
-	wait = 20.0
-	over = false
 	ambushes = 0
 	_look_t = 0.0
 
@@ -87,7 +75,6 @@ func count(side: int) -> int:
 func step(delta: float) -> void:
 	if squads.is_empty():
 		return
-	wait -= delta
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.2
@@ -98,32 +85,31 @@ func step(delta: float) -> void:
 	_separate(delta)
 	_fly(delta)
 	_bury()
-	if over:
-		return
-	if count(Squad.GAUL) == 0:
-		_end(true, "Sieg! Die Kolonne ist geschlagen.")
-	elif count(Squad.ROME) == 0:
-		_end(false, "Niederlage. Deine Truppen sind gefallen.")
-	else:
-		for s in squads:
-			if s.side == Squad.GAUL and s.pos.distance_to(goal) < 3.0:
-				_end(false, "Niederlage. Die Gallier haben die Furt erreicht.")
-				return
 
 
-func _end(won: bool, text: String) -> void:
-	over = true
-	ended.emit(won, text)
+## Wie viele Trupps einer Seite im Umkreis stehen.
+func nearby(at: Vector2, radius: float, side: int) -> int:
+	var n := 0
+	for s in squads:
+		if s.side == side and not s.dead and s.pos.distance_to(at) < radius:
+			n += 1
+	return n
+
+
+func ground(s: Squad) -> float:
+	return terrain.height(s.pos.x, s.pos.y)
 
 
 func _look() -> void:
 	for s in squads:
-		s.hidden = terrain.in_forest(s.pos) and s.combat_t <= 0.0
+		var wood := terrain.in_forest(s.pos)
+		s.hidden = wood and s.combat_t <= 0.0
+		s.set_cover(wood)
 		s.seen = false
 	for a in squads:
 		for b in squads:
 			if a.side != b.side and not b.seen:
-				b.seen = a.pos.distance_to(b.pos) < (SPOT_HIDDEN if b.hidden else SIGHT)
+				b.seen = a.pos.distance_to(b.pos) < (SPOT_HIDDEN if b.hidden else SIGHT + (10.0 if ground(a) > ground(b) + UP else 0.0))
 	for s in squads:
 		s.visible = s.side == Squad.ROME or s.seen
 
@@ -136,6 +122,8 @@ func _think(s: Squad, delta: float) -> void:
 	s.repath_t -= delta
 	s.hidden_t = 2.5 if s.hidden else s.hidden_t - delta
 	s.fighting = false
+	if s.kind == "wagon":
+		return
 	var ranged: float = s.stats["range"]
 	var near: Squad = null
 	var nd := INF
@@ -148,9 +136,11 @@ func _think(s: Squad, delta: float) -> void:
 	if s.foe and (s.foe.dead or not s.foe.seen):
 		s.foe = null
 	var t := s.foe
+	if near and ranged > 0.0 and ground(s) > ground(near) + UP:
+		ranged *= 1.3
 	if near and s.flee_t <= 0.0:
 		var reach := 11.0
-		if s.marching:
+		if s.marching and s.side == Squad.ROME:
 			reach = CONTACT
 		elif s.hold:
 			reach = 5.5
@@ -168,11 +158,10 @@ func _think(s: Squad, delta: float) -> void:
 			s.path.clear()
 			if s.side == Squad.ROME and s.pos.distance_to(s.home) > 1.5:
 				s.order(s.home)
-		if s.side == Squad.GAUL and wait <= 0.0 and s.path.is_empty() and not s.route.is_empty():
-			if s.pos.distance_to(s.route[0]) < 2.5 and s.route.size() > 1:
-				s.route.remove_at(0)
-			s.path = terrain.find_path(s.pos, s.route[0])
-			s.pace = 0.6
+		if s.side == Squad.GAUL and s.path.is_empty() and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
+			s.repath_t = 1.0
+			s.pace = 0.7
+			s.go(s.home)
 		return
 	var d := s.pos.distance_to(t.pos)
 	s.pace = 1.0
@@ -217,8 +206,8 @@ func _factor(a: Squad, b: Squad) -> float:
 	var from := atan2(a.pos.x - b.pos.x, a.pos.y - b.pos.y)
 	if absf(angle_difference(b.yaw, from)) > 1.9:
 		f *= 1.5
-	if terrain.height(a.pos.x, a.pos.y) > terrain.height(b.pos.x, b.pos.y) + 1.5:
-		f *= 1.2
+	if ground(a) > ground(b) + UP:
+		f *= 1.3
 	return f
 
 
@@ -231,6 +220,8 @@ func _wound(t: Squad, damage: float) -> void:
 
 func _shoot(s: Squad, t: Squad) -> void:
 	var f := 2.0 if s.ambush_t > 0.0 else 1.0
+	if ground(s) > ground(t) + UP:
+		f *= 1.3
 	if terrain.in_forest(t.pos):
 		f *= 0.5
 	var time := 0.5 + s.pos.distance_to(t.pos) / 28.0
@@ -241,7 +232,7 @@ func _shoot(s: Squad, t: Squad) -> void:
 		var b := t._men[randi_range(0, t.men - 1)] if t.men > 0 else t.pos
 		_arrows.append({
 			"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5, a.y), "b": Vector3(b.x, terrain.height(b.x, b.y) + 0.8, b.y),
-			"t": -randf() * 0.3, "time": time, "foe": t, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
+			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
 		})
 
 
@@ -252,7 +243,11 @@ func _fly(delta: float) -> void:
 		if w["t"] < w["time"]:
 			keep.append(w)
 		elif is_instance_valid(w["foe"]) and not w["foe"].dead:
-			_wound(w["foe"], w["dmg"])
+			var foe: Squad = w["foe"]
+			_wound(foe, w["dmg"])
+			# Wer beschossen wird und nichts zu tun hat, geht auf den Schuetzen los
+			if foe.foe == null and not foe.marching and not foe.hold and is_instance_valid(w["by"]) and w["by"].seen:
+				foe.foe = w["by"]
 	_arrows = keep
 	_arrow_mm.visible_instance_count = keep.size()
 	for i in keep.size():

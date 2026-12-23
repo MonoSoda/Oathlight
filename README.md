@@ -5,7 +5,7 @@ Eigenständiges Strategiespiel für Android: römische Trupps, Gelände und Takt
 | Ordner | Inhalt |
 |---|---|
 | `romulus/` | 2D-Prototyp (JavaScript in einer kleinen Android-App). Bauen mit `tools/build.ps1`, im Browser ansehen mit `tools/serve.ps1`. |
-| `romulus3d/` | Neue 3D-Version mit Godot 4.8. Bisher ein Beispielkampf: Römer lauern im Wald einer gallischen Kolonne auf. |
+| `romulus3d/` | Neue 3D-Version mit Godot 4.8. Erste Mission „Das Tal am Grauen Fluss“: Dörfer einnehmen, mit dem Centurio Truppen ausheben, Anhöhen und Wald nutzen, Wallburg erobern. |
 
 ## 3D-Version öffnen
 
@@ -13,6 +13,6 @@ Eigenständiges Strategiespiel für Android: römische Trupps, Gelände und Takt
 2. **Importieren** wählen und `romulus3d/project.godot` öffnen.
 3. Mit **F5** starten. Maus: Klick = tippen, Ziehen = Karte schieben, Mausrad = Zoom.
 
-Selbsttest: `godot --path romulus3d -- --test <vorhandener Ordner für Bilder>`
+Selbsttest: `godot --path romulus3d -- --test <vorhandener Ordner für Bilder>`, mit `--bot` am Ende spielt ein einfacher Testspieler die ganze Mission.
 
 Signaturschlüssel und fertige APK-Dateien liegen absichtlich nicht im Repository.

@@ -51,122 +51,237 @@ func _check(n: String, ok: bool, info := "") -> void:
 
 func _run() -> void:
 	var m := get_parent()
+	TranslationServer.set_locale("de")
+	m.start()
+	if "--bot" in OS.get_cmdline_user_args():
+		await _bot(m)
+	else:
+		await _rules(m)
+		await _touching(m)
+
+
+func _look(m: Node, p: Vector2, dist: float, name: String) -> void:
+	m.cam.look_to(p)
+	m.cam.dist = dist
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _shot(name)
+
+
+func _sim(m: Node, secs: float) -> void:
+	for i in int(secs * 20.0):
+		m.advance(0.05)
+
+
+## Wege, Verstecke, Anhoehen und Doerfer, ohne Bedienung.
+func _rules(m: Node) -> void:
+	m.manual = true
+	var t: Terrain = m.terrain
+	var ms: Mission = m.mission
+	for v in ms.villages:
+		var way := t.find_path(m.terrain.start, v.at)
+		_check("Weg nach " + v.title, not way.is_empty() and way[-1].distance_to(v.at) < 2.0, "%d Punkte" % way.size())
+	for plateau: Array in m.terrain.level["plateaus"]:
+		var top := Vector2(plateau[0].x, plateau[0].y)
+		var way := t.find_path(m.terrain.start, top)
+		_check("Rampe begehbar", way[-1].distance_to(top) < 2.0)
+		var side: Vector2 = (plateau[1][0] as Vector2).rotated(PI * 0.8)
+		var cliff := false
+		for k in 24:
+			cliff = cliff or not t.walkable(top + side * (plateau[0].z - 6.0 + k * 0.5))
+		_check("Steilhang gesperrt", cliff)
+	var s: Squad = m.squads[1]
+	_check("Wald ist begehbar", t.in_forest(Vector2(-34, 54)) and t.walkable(Vector2(-34, 54)))
+	s.pos = Vector2(-34, 54)
+	s.home = s.pos
+	for i in s.men:
+		s._men[i] = s._slot(i)
+	_sim(m, 2.0)
+	_check("Trupp im Wald versteckt", s.hidden and s._body.material_overlay == Squad._covers["hidden"])
+	await _look(m, s.pos, 34.0, "versteckt")
+	s.combat_t = 3.0
+	_sim(m, 0.4)
+	_check("Im Kampf nicht versteckt", not s.hidden)
+	await _look(m, s.pos, 34.0, "entdeckt")
+	m.start()
+	var c := ms.centurion()
+	var v := ms.villages[0]
+	c.order(v.at)
+	_sim(m, 25.0)
+	_check("Centurio nimmt Dorf ein", v.side == Squad.ROME)
+	var before := v.folk
+	var fresh := ms.recruit(v, "legion")
+	_check("Ausheben kostet Bewohner", fresh != null and is_equal_approx(v.folk, before - 24.0))
+	c.order(m.terrain.start)
+	_sim(m, 6.0)
+	_check("Ohne Centurio kein Ausheben", ms.recruit(v, "archer") == null)
+	c.hurt(9999.0)
+	_sim(m, 0.2)
+	_check("Neuer Centurio moeglich", ms.centurion() == null and ms.recruit(v, "centurion") != null)
+	await _look(m, v.at, 50.0, "dorf")
+	await _look(m, Vector2(62, 52), 60.0, "gallierdorf")
+	await _look(m, Vector2(74, -60), 75.0, "wallburg")
+	await _look(m, Vector2(12, 24), 95.0, "furt")
+	m.start()
+	_sim(m, 400.0)
+	_check("Ohne Zutun kein Absturz", true, "Roemer %d, vorbei %s" % [ms.squads_of(Squad.ROME), ms.over])
+
+
+func _touching(m: Node) -> void:
+	m.start()
+	m.manual = false
 	var cam: CameraRig = m.cam
 	var t: Terrain = m.terrain
-	await _battle(m)
-	m.manual = false
-	m.start(false)
-	await _wait(0.3)
-	var s: Squad = m.squads[0]
+	await _wait(0.4)
 	var at := func(p: Vector2) -> Vector2: return cam.unproject_position(Vector3(p.x, t.height(p.x, p.y) + 0.5, p.y))
+	var s: Squad = m.squads[1]
 	await _tap(at.call(s.pos))
 	_check("Antippen waehlt aus", m.chosen == [s])
-	var goal := s.pos + Vector2(6, 5)
+	var goal := s.pos + Vector2(6, -5)
 	await _tap(at.call(goal))
-	_check("Bodentipp gibt Befehl", not s.path.is_empty() and s.path[-1].distance_to(goal) < 1.5, str(s.path))
-	await _wait(1.2)
-	await _shot("marsch")
-	await _wait(3.5)
-	_check("Trupp kommt an", s.pos.distance_to(goal) < 1.5 and s._settled, str(s.pos))
+	_check("Bodentipp gibt Befehl", not s.path.is_empty() and s.path[-1].distance_to(goal) < 1.5)
+	await _wait(5.0)
+	_check("Trupp kommt an", s.pos.distance_to(goal) < 1.5, str(s.pos))
 	var x0 := cam.target.x
 	await _touch(Vector2(500, 300), true)
 	await _drag(Vector2(460, 300))
 	await _drag(Vector2(380, 300))
 	await _touch(Vector2(380, 300), false)
-	_check("Ein Finger schiebt", cam.target.x > x0 + 1.0 and s.path.is_empty())
+	_check("Ein Finger schiebt", cam.target.x > x0 + 1.0)
 	var d0 := cam.dist
 	await _touch(Vector2(400, 300), true, 0)
 	await _touch(Vector2(500, 300), true, 1)
 	await _drag(Vector2(600, 300), 1)
 	await _touch(Vector2(600, 300), false, 1)
 	await _touch(Vector2(400, 300), false, 0)
-	_check("Zwei Finger zoomen", cam.dist < d0, "%.1f -> %.1f" % [d0, cam.dist])
-	var far_side := Vector2(40, Terrain.path_z(40))
-	var ok := s.order(far_side)
-	var wet := false
-	var prev := s.pos
-	for p in s.path:
-		for k in 20:
-			var q := prev.lerp(p, k / 20.0)
-			wet = wet or t.height(q.x, q.y) < Terrain.DEEP - 0.3
-		prev = p
-	_check("Weg ueber die Furt", ok and s.path[-1].distance_to(far_side) < 2.0 and not wet, str(s.path.size()) + " Punkte")
-	Engine.time_scale = 4.0
-	await _wait(9.0)
-	cam.target = Vector3(s.pos.x, 0, s.pos.y)
-	cam.dist = 26.0
-	await get_tree().process_frame
-	await get_tree().process_frame
-	await _shot("furt")
-	await _wait(16.0)
-	Engine.time_scale = 1.0
-	_check("Trupp hat den Fluss ueberquert", s.pos.distance_to(far_side) < 2.0, str(s.pos))
-	cam.target = Vector3(0, 0, 0)
-	cam.dist = 75.0
-	await _wait(0.4)
-	await _shot("uebersicht")
-	for size: Vector2i in [Vector2i(378, 930), Vector2i(930, 378), Vector2i(707, 823)]:
+	_check("Zwei Finger zoomen", cam.dist < d0)
+	var had: Array = m.chosen.duplicate()
+	await _tap(m.hud.map.global_position + m.hud.map.size * Vector2(0.8, 0.25))
+	_check("Karte verschiebt Kamera", cam.target.x > 60.0 and cam.target.z < -50.0 and m.chosen == had, str(cam.target))
+	m.start()
+	var c: Squad = m.mission.centurion()
+	c.pos = m.mission.villages[0].at
+	c.home = c.pos
+	m.mission.villages[0].side = Squad.ROME
+	m._find_centurion()
+	await _wait(0.5)
+	var n: int = m.squads.size()
+	var b: Button = m.hud.camp_buttons["archer"]
+	_check("Dorfleiste offen", b.is_visible_in_tree() and not b.disabled)
+	await _tap(b.global_position + b.size / 2.0)
+	_check("Knopf hebt Trupp aus", m.squads.size() == n + 1)
+	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
 		get_window().size = size
-		cam.target = Vector3(s.pos.x, 0, s.pos.y)
-		cam.dist = 34.0
 		await _wait(0.5)
 		await _shot("%dx%d" % [size.x, size.y])
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	for n in 8:
-		m._more()
-	cam.target = Vector3.ZERO
-	cam.dist = 75.0
-	await _wait(3.0)
-	var cpu := 0.0
-	for i in 60:
-		await get_tree().process_frame
-		cpu += Performance.get_monitor(Performance.TIME_PROCESS) / 60.0
-	print("TEST LAST   ", m.squads.size(), " Trupps, FPS ", Engine.get_frames_per_second(), ", Skriptzeit ms ", snappedf(cpu * 1000.0, 0.01), ", Zeichenaufrufe ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
-	await _shot("last")
-
-func _run_battle(m: Node, plan: String) -> Array:
-	m.start(true)
-	var b: Battle = m.battle
-	var a := m.squads[0] as Squad
-	var c := m.squads[1] as Squad
-	var d := m.squads[2] as Squad
-	var spots := [Vector2(-14, 9), Vector2(-16, -11), Vector2(-9, 13)]
-	if plan == "wald":
-		for i in 3:
-			var q: Squad = [a, c, d][i]
-			q.hold = true
-			q.order(spots[i])
-	var t := 0.0
-	var spotted := false
-	var sprung := false
-	var shot := false
-	while not b.over and t < 240.0:
-		m.advance(1.0 / 30.0)
-		t += 1.0 / 30.0
-		if plan == "wald" and not sprung:
-			var mine := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME)
-			if t > 15.0:
-				spotted = spotted or mine.any(func(s: Squad) -> bool: return s.seen)
-			var close := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GAUL and s.pos.x > -19.0)
-			if t > 16.0 and not shot:
-				shot = true
-				await _shot("versteck")
-			if not close.is_empty():
-				sprung = true
-				for s: Squad in mine:
-					s.hold = false
-					s.attack(close[0])
-		elif sprung and shot and b.count(Squad.GAUL) < 75:
-			shot = false
-			await get_tree().process_frame
-			await _shot("kampf")
-	return [b.over, b.count(Squad.ROME), b.count(Squad.GAUL), snappedf(t, 0.1), b.ambushes, spotted]
+		var fold: Button = m.hud.menu_button
+		var mid := fold.global_position + fold.size / 2.0
+		await _tap(mid)
+		await _wait(0.2)
+		_check("Menue eingeklappt", not m.hud.hold_button.is_visible_in_tree() and fold.get_global_rect().has_point(mid))
+		await _shot("%dx%d_zu" % [size.x, size.y])
+		await _tap(mid)
+		_check("Menue wieder offen", m.hud.hold_button.is_visible_in_tree())
+		m.hud.choice.language.emit()
+		m.hud.choice.hide()
+		await _wait(0.6)
+		_check("Englisch", m.hud.goal.text.begins_with("The Valley") and m.hud.camp_title.text.begins_with("Oakstead"))
+		await _shot("%dx%d_en" % [size.x, size.y])
+		m.hud.choice.language.emit()
+		m.hud.choice.hide()
+		await _wait(0.2)
+		m._open_menu()
+		await _wait(0.2)
+		await _shot("%dx%d_menue" % [size.x, size.y])
+		var play: Medal = m.hud.choice.plays[0]
+		await _tap(play.global_position + play.size / 2.0)
+		_check("Mission startet aus der Auswahl", not m.hud.choice.visible and m.mission.clock < 1.0)
+		c = m.mission.centurion()
+		m._find_centurion()
+		_check("Wieder Deutsch", m.hud.goal.text.begins_with("Das Tal"))
 
 
-func _battle(m: Node) -> void:
+## Ein einfacher Spieler, der Dorf fuer Dorf vorrueckt und so die Balance prueft.
+func _bot(m: Node) -> void:
 	m.manual = true
-	var t: Terrain = m.terrain
-	_check("Wald ist begehbar", t.in_forest(Vector2(-14, 9)) and t.walkable(Vector2(-14, 9)))
-	for plan: String in ["wald", "wald", "wald", "warten", "warten"]:
-		var r := await _run_battle(m, plan)
-		_check("Kampf " + plan, r[0], "Roemer %d, Gallier %d, %s s, Hinterhalte %d, vorher entdeckt %s" % r.slice(1))
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	m.start()
+	var needs := [0, 4, 7, 9]
+	var t0 := Time.get_ticks_msec()
+	var worst := 0
+	var shot := false
+	var lost := 0
+	var kind: String = ms.level["kind"]
+	await _look(m, Vector2.ZERO, 95.0, "karte%d" % Levels.current)
+	while not ms.over and ms.clock < 1500.0:
+		for i in 40:
+			var u := Time.get_ticks_usec()
+			m.advance(0.05)
+			worst = maxi(worst, Time.get_ticks_usec() - u)
+		var c := ms.centurion()
+		var own := ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.ROME)
+		for v: Village in own:
+			if c == null:
+				c = ms.recruit(v, "centurion")
+				lost += 1
+			elif ms.has_centurion(v):
+				ms.recruit(v, "archer" if ms.squads_of(Squad.ROME) % 3 == 0 else "legion")
+		if c == null:
+			continue
+		if kind != "capture":
+			_guard(m, c)
+			if not shot and ms.clock > 60.0 and b.squads.any(func(s: Squad) -> bool: return s.fighting):
+				shot = true
+				await _look(m, b.squads.filter(func(s: Squad) -> bool: return s.fighting)[0].pos, 48.0, "kampf%d" % Levels.current)
+			continue
+		var open := ms.villages.filter(func(v: Village) -> bool: return v.side != Squad.ROME)
+		if open.is_empty():
+			continue
+		var next: Village = open[0]
+		var army := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME and s != c)
+		var ready: bool = army.size() >= needs[ms.villages.find(next)] or own.is_empty()
+		var target: Vector2 = next.at if ready else own[-1].at
+		for i in army.size():
+			var s: Squad = army[i]
+			var spot := target + Vector2.from_angle(i * 2.4) * (3.0 + i)
+			if s.foe == null and s.combat_t <= 0.0 and s.home.distance_to(target) > 14.0 and m.terrain.walkable(spot):
+				s.order(spot)
+		var safe := b.nearby(next.at, 26.0, Squad.GAUL) == 0
+		var go: Vector2 = target if not ready or safe else (own[-1].at if not own.is_empty() else m.terrain.start)
+		if c.home.distance_to(go) > 1.0:
+			c.order(go)
+		if not shot and army.any(func(s: Squad) -> bool: return s.fighting) and army.size() > 5:
+			shot = true
+			await _look(m, army.filter(func(s: Squad) -> bool: return s.fighting)[0].pos, 40.0, "kampf0")
+	_check("Mission %d mit einfachem Spieler" % (Levels.current + 1), ms.won, "%.0f s, Wagen %d, Roemer %d, Gallier %d, Centurio verloren %d" % [ms.clock, ms.wagons.size(), ms.squads_of(Squad.ROME), ms.squads_of(Squad.GAUL), lost])
+	if m.squads.size() > 0:
+		await _look(m, ms.wagons[0].pos if not ms.wagons.is_empty() and is_instance_valid(ms.wagons[0]) else ms.fort().at, 60.0, "ende%d" % Levels.current)
+	for v in ms.villages:
+		print("  ", v.title, " ", v.side, " ", int(v.folk))
+	print("  Rechenzeit %d ms, laengster Schritt %.1f ms" % [Time.get_ticks_msec() - t0, worst / 1000.0])
+
+
+## Haelt den Trupp am Lager oder am vordersten Wagen zusammen.
+func _guard(m: Node, c: Squad) -> void:
+	var ms: Mission = m.mission
+	var to: Vector2 = ms.fort().at
+	var chief := to
+	if not ms.wagons.is_empty() and is_instance_valid(ms.wagons[0]):
+		var w := ms.wagons[0]
+		var road: Array = ms.level["roads"][0]
+		to = w.pos + (road[mini(w.get_meta("next"), road.size() - 1)] - w.pos).limit_length(14.0)
+		chief = w.pos
+		for v in ms.villages:
+			if v.side == Village.NONE and v.at.distance_to(w.pos) < 45.0 and m.battle.nearby(v.at, 20.0, Squad.GAUL) == 0:
+				chief = v.at
+	if c.home.distance_to(chief) > 4.0:
+		c.order(chief)
+	var i := 0
+	for s: Squad in m.battle.squads:
+		if s.side != Squad.ROME or s == c or s.kind == "wagon":
+			continue
+		i += 1
+		var spot := to + Vector2.from_angle(i * 2.4) * (3.0 + i)
+		if s.foe == null and s.combat_t <= 0.0 and s.home.distance_to(to) > 16.0 and m.terrain.walkable(spot):
+			s.order(spot)

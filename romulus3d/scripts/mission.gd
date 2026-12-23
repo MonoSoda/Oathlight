@@ -1,0 +1,268 @@
+class_name Mission
+extends Node3D
+## Regeln der Missionen: Doerfer einnehmen, Truppen ausheben, gallische Angriffe
+## und die drei Ziele erobern, halten und geleiten.
+
+signal ended(won: bool, text: String)
+signal news(text: String)
+
+const REACH := 9.0 # so nah muss der Centurio am Dorfplatz stehen
+const GUARD := 15.0 # Feinde in diesem Umkreis verhindern die Einnahme
+const COST := {"legion": 24, "archer": 16, "centurion": 12}
+const MAX_ROME := 12
+
+var level := {}
+var wagons: Array[Squad] = []
+var terrain: Terrain
+var battle: Battle
+var spawn: Callable # (Art, Ort, Blickrichtung) -> Squad
+var villages: Array[Village] = []
+var over := false
+var won := false
+var clock := 0.0
+var _raid_t := 0.0
+var _raids := 0
+var _plan_t := 0.0
+var _convoy_t := 0.0
+
+
+func setup(t: Terrain, b: Battle, make: Callable) -> void:
+	terrain = t
+	battle = b
+	spawn = make
+	level = Levels.now()
+	for title: String in level["places"]:
+		var v := Village.new()
+		add_child(v)
+		v.setup(terrain, title, level["places"][title])
+		villages.append(v)
+
+
+func start() -> void:
+	over = false
+	won = false
+	clock = 0.0
+	_raid_t = level["raid"]["first"]
+	_raids = 0
+	for v in villages:
+		v.side = level["places"][v.title]["side"]
+		v.folk = level["places"][v.title]["folk"]
+		v.progress = 0.0
+	for g: Array in level["troops"]:
+		var s: Squad = spawn.call(g[0], g[1], 0.0 if g[0] in ["gaul", "hunter"] else PI * 0.75)
+		s.home = g[1]
+	wagons.clear()
+	if level["kind"] == "escort":
+		var road: Array = level["roads"][0]
+		for i in 3:
+			var at: Vector2 = road[0].lerp(road[1], 0.4 - i * 0.18)
+			var w: Squad = spawn.call("wagon", at, atan2(road[1].x - road[0].x, road[1].y - road[0].y))
+			w.set_meta("next", 1)
+			wagons.append(w)
+
+
+func fort() -> Village:
+	for v in villages:
+		if v.main:
+			return v
+	return villages[-1]
+
+
+## Was unter dem Auftrag angezeigt wird.
+func status() -> String:
+	if level["kind"] == "hold":
+		var left := maxi(0, ceili(level["time"] - clock))
+		return tr("Noch %d:%02d") % [left / 60, left % 60]
+	if level["kind"] == "escort":
+		return tr("Kornwagen: %d von 3") % wagons.size()
+	return ""
+
+
+func centurion() -> Squad:
+	for s in battle.squads:
+		if s.kind == "centurion" and not s.dead:
+			return s
+	return null
+
+
+func has_centurion(v: Village) -> bool:
+	var c := centurion()
+	return c != null and c.pos.distance_to(v.at) < REACH
+
+
+func squads_of(side: int) -> int:
+	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon").size()
+
+
+## Leer, wenn das Ausheben moeglich ist, sonst der Grund.
+func refusal(v: Village, kind: String) -> String:
+	if over or v.side != Squad.ROME:
+		return tr("Das Dorf gehört dir nicht.")
+	if kind == "centurion":
+		if centurion():
+			return tr("Du hast schon einen Centurio.")
+	elif not has_centurion(v):
+		return tr("Nur der Centurio kann hier Truppen ausheben.")
+	if v.folk < COST[kind]:
+		return tr("Zu wenige Bewohner.")
+	if squads_of(Squad.ROME) >= MAX_ROME:
+		return tr("Mehr als %d Trupps kannst du nicht führen.") % MAX_ROME
+	return ""
+
+
+func recruit(v: Village, kind: String) -> Squad:
+	var why := refusal(v, kind)
+	if why != "":
+		news.emit(why)
+		return null
+	v.folk -= COST[kind]
+	return spawn.call(kind, _free_spot(v), PI / 2.0)
+
+
+func _free_spot(v: Village) -> Vector2:
+	for r: float in [5.0, 7.5, 18.0, 24.0]:
+		for i in 8:
+			var p := v.at + Vector2.from_angle(PI / 2.0 + i * TAU / 8.0) * r
+			if terrain.walkable(p) and not battle.squads.any(func(s: Squad) -> bool: return s.pos.distance_to(p) < 5.0):
+				return p
+	return v.at
+
+
+func step(delta: float) -> void:
+	if over:
+		return
+	clock += delta
+	for v in villages:
+		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.GAUL else 1.0) * delta, Village.MAX_FOLK)
+		_occupy(v, delta)
+	if level["kind"] == "escort":
+		_convoy(delta)
+	_plan_t -= delta
+	if _plan_t <= 0.0:
+		_plan_t = 1.5
+		_lead_waves()
+	_raid_t -= delta
+	if _raid_t <= 0.0:
+		_raid_t = level["raid"]["every"]
+		_raise_wave()
+	var c := centurion()
+	if c and c.combat_t <= 0.0 and villages.any(func(v: Village) -> bool: return v.side == Squad.ROME and has_centurion(v)):
+		c.hp = minf(c.hp + 6.0 * delta, c.stats["hp"])
+	if not over:
+		_judge(c)
+
+
+func _judge(c: Squad) -> void:
+	if level["kind"] == "hold":
+		if clock >= level["time"]:
+			_end(true, tr("Sieg! Die Legion ist da, das Lager ist gerettet."))
+		return
+	if level["kind"] == "escort":
+		return
+	var home := villages.any(func(v: Village) -> bool: return v.side == Squad.ROME)
+	if c == null and not home:
+		_end(false, tr("Niederlage. Ohne Centurio und ohne Dorf ist das Tal verloren."))
+
+
+func _occupy(v: Village, delta: float) -> void:
+	var rome := battle.nearby(v.at, GUARD, Squad.ROME) > 0
+	var gaul := battle.nearby(v.at, GUARD, Squad.GAUL) > 0
+	var by := Village.NONE
+	if has_centurion(v) and not gaul and v.side != Squad.ROME:
+		by = Squad.ROME
+	elif gaul and not rome and v.side == Squad.ROME:
+		by = Squad.GAUL
+	if by == Village.NONE:
+		v.progress = maxf(v.progress - delta * 0.3, 0.0)
+		return
+	if by != v.taker:
+		v.progress = 0.0
+	v.taker = by
+	v.progress += delta / (6.0 if by == Squad.ROME else 10.0)
+	if v.progress < 1.0:
+		return
+	v.progress = 0.0
+	v.side = by
+	if v == fort() and level["kind"] == "hold" and by == Squad.GAUL:
+		_end(false, tr("Niederlage. Das Lager ist gefallen."))
+	elif level["kind"] == "hold" and not villages.any(func(w: Village) -> bool: return w.side == Squad.GAUL):
+		_end(true, tr("Sieg! Kein gallisches Dorf bedroht das Lager mehr."))
+	elif v == fort() and level["kind"] == "capture" and by == Squad.ROME:
+		_end(true, tr("Sieg! Die Wallburg ist gefallen, das Tal gehört Rom."))
+	elif by == Squad.ROME:
+		news.emit(tr("%s gehört jetzt dir. Der Centurio kann hier Truppen ausheben.") % tr(v.title))
+	else:
+		news.emit(tr("Die Gallier haben %s zurückerobert!") % tr(v.title))
+
+
+## Die Wagen folgen der Strasse, halten Abstand und warten, solange Feinde nahe sind.
+func _convoy(delta: float) -> void:
+	_convoy_t -= delta
+	if _convoy_t > 0.0:
+		return
+	_convoy_t = 0.4
+	wagons = wagons.filter(func(w: Squad) -> bool: return is_instance_valid(w) and not w.dead)
+	if wagons.size() < 2:
+		_end(false, tr("Niederlage. Zu viele Kornwagen sind verloren."))
+		return
+	var road: Array = level["roads"][0]
+	var arrived := 0
+	for i in wagons.size():
+		var w := wagons[i]
+		var next: int = w.get_meta("next")
+		if next < road.size() and w.pos.distance_to(road[next]) < 4.0 + (i * 5.0 if next == road.size() - 1 else 0.0):
+			next += 1
+			w.set_meta("next", next)
+			w.path.clear()
+		if next >= road.size():
+			arrived += 1
+			w.path.clear()
+			continue
+		var danger := battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GAUL and s.seen and s.pos.distance_to(w.pos) < 27.0)
+		var crowded := i > 0 and wagons[i - 1].pos.distance_to(w.pos) < 7.5
+		if clock < 20.0 or danger or crowded:
+			w.path.clear()
+		elif w.path.is_empty():
+			w.go(road[next])
+	if arrived == wagons.size():
+		_end(true, tr("Sieg! Das Korn ist im Depot, die Legionen können essen."))
+
+
+func _raise_wave() -> void:
+	var fresh := 0
+	var want: int = 1 if _raids < 1 else level["raid"]["squads"] + int(_raids >= 6)
+	for v in villages:
+		if v.side != Squad.GAUL or fresh >= want or squads_of(Squad.GAUL) >= level["raid"]["cap"]:
+			continue
+		var kind := "hunter" if (_raids + fresh) % 3 == 2 else "gaul"
+		if v.folk < 24.0:
+			continue
+		v.folk -= 24.0
+		var s: Squad = spawn.call(kind, _free_spot(v), -PI / 2.0)
+		s.wave = true
+		fresh += 1
+	_raids += 1
+
+
+func _lead_waves() -> void:
+	for s in battle.squads:
+		if not s.wave or s.dead or s.foe or s.chasing or s.combat_t > 0.0:
+			continue
+		var best := Vector2.INF
+		for v in villages:
+			if v.side == Squad.ROME and (best == Vector2.INF or s.pos.distance_to(v.at) < s.pos.distance_to(best)):
+				best = v.at
+		# Der Tross ist die lohnendere Beute
+		for w in wagons:
+			if s.pos.distance_to(w.pos) < 90.0 or best == Vector2.INF:
+				best = w.pos
+				break
+		if best != Vector2.INF and s.home.distance_to(best) > 1.0:
+			s.pace = 0.75
+			s.go(best)
+
+
+func _end(win: bool, text: String) -> void:
+	over = true
+	won = win
+	ended.emit(win, text)

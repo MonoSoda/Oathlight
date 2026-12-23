@@ -10,12 +10,16 @@ const GAUL := 1
 const KINDS := {
 	"legion": {"name": "Legionäre", "side": ROME, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Bogenschützen", "side": ROME, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
+	"centurion": {"name": "Centurio", "side": ROME, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
+	"wagon": {"name": "Kornwagen", "side": ROME, "men": 1, "cols": 1, "hp": 220.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
+	"hunter": {"name": "Gallische Jäger", "side": GAUL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"gaul": {"name": "Gallische Krieger", "side": GAUL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
 }
 
 static var _meshes := {}
 static var _banners := {}
 static var _disc: Mesh
+static var _covers := {} # Einfaerbungen im Wald
 
 var terrain: Terrain
 var kind := ""
@@ -33,7 +37,7 @@ var men := 0
 var hp := 0.0
 var foe: Squad
 var home := Vector2.ZERO
-var route := PackedVector2Array()
+var wave := false # gehoert zu einem gallischen Angriff
 var marching := false
 var chasing := false
 var hold := false
@@ -63,6 +67,8 @@ var _disc_node := MultiMeshInstance3D.new()
 var _banner := MeshInstance3D.new()
 var _settled := false
 var _swing := 0.0
+var _crouch := 0.0
+var _body := MultiMeshInstance3D.new()
 
 
 func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
@@ -95,16 +101,16 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_discs.transform_format = MultiMesh.TRANSFORM_3D
 	_discs.mesh = _disc
 	_discs.instance_count = men
-	var body := MultiMeshInstance3D.new()
-	body.multimesh = _mm
-	body.custom_aabb = AABB(Vector3(-14, -6, -14), Vector3(28, 14, 28))
-	add_child(body)
+	_body.multimesh = _mm
+	_body.custom_aabb = AABB(Vector3(-14, -6, -14), Vector3(28, 14, 28))
+	add_child(_body)
 	_disc_node.multimesh = _discs
-	_disc_node.custom_aabb = body.custom_aabb
+	_disc_node.custom_aabb = _body.custom_aabb
 	_disc_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_disc_node.visible = false
 	add_child(_disc_node)
 	_banner.mesh = _banners[side]
+	_banner.visible = type != "wagon"
 	add_child(_banner)
 	_place(0.0)
 
@@ -121,6 +127,26 @@ func order(target: Vector2) -> bool:
 		if combat_t > 0.0:
 			flee_t = 3.0
 	return marching
+
+
+## Marsch ohne Rueckzugsverhalten, fuer die Gallier.
+func go(target: Vector2) -> void:
+	home = target
+	path = terrain.find_path(pos, target)
+	_settled = false
+
+
+## Im Wald bleiben die Baeume stehen, dafuer scheint der Trupp einfarbig durch.
+## Rot heisst versteckt, helle Farben heissen im Wald, aber entdeckt.
+func set_cover(in_wood: bool) -> void:
+	var look: Material = null
+	if hidden and side == ROME:
+		look = _covers["hidden"]
+	elif in_wood:
+		look = _covers[side]
+	if _body.material_overlay != look:
+		_body.material_overlay = look
+		_settled = false
 
 
 func attack(target: Squad) -> void:
@@ -211,6 +237,10 @@ func _place(delta: float) -> void:
 	position = Vector3(pos.x, ground, pos.y)
 	var busy := not path.is_empty() or fighting
 	var rage := 1.0 if fighting else 0.0
+	var low := 1.0 if hidden else 0.0
+	_crouch = move_toward(_crouch, low, 2.5 * delta) if delta > 0.0 else low
+	if _crouch != low:
+		busy = true
 	for i in men:
 		var p := _men[i]
 		var to := _slot(i) - p
@@ -243,6 +273,7 @@ func _place(delta: float) -> void:
 		_buf[o + 16] = _phase[i]
 		_buf[o + 17] = _walk[i]
 		_buf[o + 18] = rage
+		_buf[o + 19] = _crouch
 		if selected:
 			o = i * 12
 			_disc_buf[o] = 1.0
@@ -313,6 +344,19 @@ static func _make_meshes() -> void:
 	k.add(_plain_box(Vector3(0.05, 0.55, 0.06)), Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0.32, 0.84, 0.43)), wood)
 	_meshes["archer"] = k.build(mat)
 
+	# Der Centurio steht allein und ist deshalb etwas groesser
+	k = MeshKit.new()
+	_soldier_base(k, skin, steel, Color("e8dcc0"), brass)
+	k.box(Vector3(0, 1.08, 0), Vector3(0.6, 0.1, 0.42), leather)
+	k.box(Vector3(0, 1.8, 0), Vector3(0.35, 0.18, 0.36), steel)
+	k.box(Vector3(0, 1.98, 0), Vector3(0.72, 0.22, 0.1), red)
+	k.box(Vector3(0, 1.02, -0.26), Vector3(0.66, 1.0, 0.08), red)
+	k.box(Vector3(0.36, 1.2, 0.05), Vector3(0.15, 0.5, 0.18), skin)
+	k.box(Vector3(-0.37, 1.2, 0.05), Vector3(0.15, 0.5, 0.18), skin, arm)
+	k.box(Vector3(-0.4, 1.0, 0.14), Vector3(0.2, 0.05, 0.1), brass, arm)
+	k.box(Vector3(-0.4, 1.4, 0.14), Vector3(0.09, 0.75, 0.03), Color("d9dedf"), arm)
+	_meshes["centurion"] = k.build(mat, 1.5)
+
 	var hair := Color("d9a441")
 	var green := Color("4c7a4a")
 	k = MeshKit.new()
@@ -335,6 +379,45 @@ static func _make_meshes() -> void:
 	k.box(Vector3(0.26, 1.02, 0.4), Vector3(0.07, 0.8, 0.05), wood)
 	k.box(Vector3(0.26, 1.02, 0.43), Vector3(0.18, 0.2, 0.06), steel)
 	_meshes["gaul"] = k.build(mat)
+
+	k = MeshKit.new()
+	_soldier_base(k, Color("6d6a4c"), leather, green, Color("6f8a55"))
+	k.box(Vector3(0, 1.82, -0.02), Vector3(0.33, 0.13, 0.34), hair)
+	k.box(Vector3(0, 1.58, -0.18), Vector3(0.33, 0.4, 0.1), hair)
+	k.box(Vector3(0.12, 1.3, -0.28), Vector3(0.18, 0.6, 0.16), leather)
+	k.box(Vector3(-0.35, 1.25, 0.08), Vector3(0.14, 0.45, 0.18), skin)
+	k.box(Vector3(0.32, 1.35, 0.26), Vector3(0.13, 0.14, 0.5), skin)
+	k.box(Vector3(0.32, 1.35, 0.5), Vector3(0.06, 1.5, 0.07), wood)
+	_meshes["hunter"] = k.build(mat)
+
+	# Ochsenkarren mit Plane
+	k = MeshKit.new()
+	k.box(Vector3(0, 1.0, -0.6), Vector3(1.7, 0.5, 3.0), wood)
+	k.box(Vector3(0, 1.75, -0.6), Vector3(1.6, 1.1, 2.7), Color("e6dcc0"))
+	k.box(Vector3(0, 2.4, -0.6), Vector3(1.1, 0.3, 2.7), Color("f2ead2"))
+	k.box(Vector3(0, 0.9, 1.9), Vector3(0.12, 0.12, 2.4), leather)
+	for x: float in [-0.98, 0.98]:
+		for z: float in [-1.5, 0.4]:
+			var wheel := CylinderMesh.new()
+			wheel.top_radius = 0.62
+			wheel.bottom_radius = 0.62
+			wheel.height = 0.16
+			wheel.radial_segments = 10
+			wheel.rings = 0
+			k.add(wheel, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(x, 0.62, z)), leather)
+		k.box(Vector3(x * 0.55, 1.05, 2.3), Vector3(0.7, 0.75, 1.5), Color("8d6847"))
+		k.box(Vector3(x * 0.55, 1.3, 3.2), Vector3(0.45, 0.45, 0.55), Color("7a583b"))
+		k.box(Vector3(x * 0.55, 1.6, 3.2), Vector3(0.95, 0.1, 0.1), Color("efe6cf"))
+		for z: float in [1.75, 2.85]:
+			k.box(Vector3(x * 0.55, 0.38, z), Vector3(0.4, 0.76, 0.2), Color("6b4d31"))
+	_meshes["wagon"] = k.build(mat)
+
+	for c: Array in [["hidden", Color(0.95, 0.12, 0.08, 0.72), true], [ROME, Color(1.0, 0.86, 0.55, 0.45), false], [GAUL, Color(0.3, 0.75, 0.35, 0.5), false]]:
+		var cover := ShaderMaterial.new()
+		cover.shader = load("res://scripts/cover.gdshader")
+		cover.set_shader_parameter("tint", c[1])
+		cover.set_shader_parameter("fade_in", c[2])
+		_covers[c[0]] = cover
 
 	for s in 2:
 		var cloth: Color = [red, green][s]

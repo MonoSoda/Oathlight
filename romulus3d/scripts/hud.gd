@@ -1,10 +1,11 @@
 class_name Hud
 extends CanvasLayer
-## Anzeige und Knoepfe der Testszene.
+## Anzeige und Knoepfe.
 
-signal more_squads
+signal find_centurion
+signal missions
+signal recruit(kind: String)
 signal reset
-signal shadows(on: bool)
 signal all_squads
 signal hold_toggled
 
@@ -12,7 +13,14 @@ var stats := Label.new()
 var hint := Label.new()
 var goal := Label.new()
 var hold_button: Button
+var menu_button: Medal
+var menu := HFlowContainer.new() # die einklappbaren Befehle
 var bars := Bars.new()
+var choice := MissionMenu.new()
+var map := Minimap.new()
+var camp := PanelContainer.new()
+var camp_title := Label.new()
+var camp_buttons := {}
 var _box := MarginContainer.new()
 var _worst := 0.0
 var _clock := 0.0
@@ -28,41 +36,97 @@ func _ready() -> void:
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.add_child(col)
-	_label(goal, 17)
-	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(goal)
-	_label(stats, 13)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top)
+	var info := VBoxContainer.new()
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var board := PanelContainer.new()
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.add_theme_stylebox_override("panel", Medal.plate(0.55))
+	board.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	board.add_child(info)
+	top.add_child(board)
+	var gap := Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
+	map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(map)
+	style(goal, 17)
+	info.add_child(goal)
+	style(stats, 13)
 	stats.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	col.add_child(stats)
+	info.add_child(stats)
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(space)
-	_label(hint, 16)
+	camp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camp.visible = false
+	camp.custom_minimum_size.x = 230
+	camp.add_theme_stylebox_override("panel", Medal.plate())
+	var sheet := VBoxContainer.new()
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camp.add_child(sheet)
+	camp.size_flags_vertical = Control.SIZE_SHRINK_END
+	style(camp_title, 16)
+	camp_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sheet.add_child(camp_title)
+	var trades := HFlowContainer.new()
+	trades.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trades.add_theme_constant_override("h_separation", 4)
+	trades.add_theme_constant_override("v_separation", 8)
+	sheet.add_child(trades)
+	for kind: String in ["legion", "archer", "centurion"]:
+		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
+		b.custom_minimum_size.x = 96
+		b.badge = str(Mission.COST[kind])
+		b.pressed.connect(func() -> void: recruit.emit(kind))
+		camp_buttons[kind] = b
+	style(hint, 16)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(hint)
-	var row := HFlowContainer.new()
+	# Querformat: Dorf unten links, Befehle unten rechts, die Mitte bleibt frei
+	var bottom := HBoxContainer.new()
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(bottom)
+	bottom.add_child(camp)
+	var row := menu
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.alignment = FlowContainer.ALIGNMENT_END
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("h_separation", 4)
 	row.add_theme_constant_override("v_separation", 8)
-	col.add_child(row)
-	_button(row, "Alle").pressed.connect(func() -> void: all_squads.emit())
-	hold_button = _button(row, "Lauern")
+	bottom.add_child(row)
+	_button(row, "all", "Alle").pressed.connect(func() -> void: all_squads.emit())
+	hold_button = _button(row, "hold", "Lauern")
 	hold_button.toggle_mode = true
 	hold_button.pressed.connect(func() -> void: hold_toggled.emit())
-	_button(row, "+10 Trupps").pressed.connect(func() -> void: more_squads.emit())
-	var sh := _button(row, "Schatten")
-	sh.toggle_mode = true
-	sh.button_pressed = true
-	sh.toggled.connect(func(on: bool) -> void: shadows.emit(on))
-	_button(row, "Neu starten").pressed.connect(func() -> void: reset.emit())
+	_button(row, "centurion", "Centurio").pressed.connect(func() -> void: find_centurion.emit())
+	_button(row, "map", "Missionen").pressed.connect(func() -> void: missions.emit())
+	_button(row, "again", "Neustart").pressed.connect(func() -> void: reset.emit())
+	menu_button = _button(bottom, "close", "Einklappen")
+	menu_button.size_flags_vertical = Control.SIZE_SHRINK_END
+	menu_button.pressed.connect(_fold)
+	add_child(choice)
 	get_window().size_changed.connect(_fit)
 	_fit()
 
 
-func _label(l: Label, size: int) -> void:
+## Eingeklappt bleibt nur der Menueknopf stehen. Die Dorfleiste erscheint weiter bei Bedarf.
+func _fold() -> void:
+	# Unsichtbar statt entfernt, damit der Knopf an seinem Platz bleibt
+	for b: Button in menu.get_children():
+		b.visible = not b.visible
+	var open := (menu.get_child(0) as Button).visible
+	menu_button.symbol = "close" if open else "open"
+	menu_button.caption = "Einklappen" if open else "Menü"
+
+
+static func style(l: Label, size: int) -> void:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", Color("fff6dc"))
 	l.add_theme_color_override("font_outline_color", Color("20281a"))
@@ -70,18 +134,8 @@ func _label(l: Label, size: int) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _button(row: Control, text: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(96, 50)
-	b.add_theme_font_size_override("font_size", 16)
-	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		var s := StyleBoxFlat.new()
-		s.bg_color = Color("8f2c21") if state.contains("pressed") else Color("2a3322e6")
-		s.set_corner_radius_all(8)
-		s.set_content_margin_all(10)
-		b.add_theme_stylebox_override(state, s)
+func _button(row: Control, symbol: String, text: String) -> Medal:
+	var b := Medal.new(symbol, text)
 	row.add_child(b)
 	return b
 
@@ -107,6 +161,19 @@ func tick(delta: float, squads: int, men: int) -> void:
 	_clock += delta
 	if _clock < 0.5:
 		return
-	stats.text = "%d FPS  ·  längstes Bild %.0f ms\n%d %s, %d Soldaten" % [Engine.get_frames_per_second(), _worst * 1000.0, squads, "Trupp" if squads == 1 else "Trupps", men]
+	stats.text = tr("%d FPS  ·  längstes Bild %.0f ms\n%d von %d Trupps, %d Soldaten") % [Engine.get_frames_per_second(), _worst * 1000.0, squads, Mission.MAX_ROME, men]
 	_clock = 0.0
 	_worst = 0.0
+
+
+func show_camp(v: Village, m: Mission) -> void:
+	camp.visible = v != null
+	if v == null:
+		return
+	var here := m.has_centurion(v)
+	camp_title.text = tr("%s · %d Bewohner") % [tr(v.title), int(v.folk)]
+	if not here and m.centurion():
+		camp_title.text += "\n" + tr("Zum Ausheben den Centurio herschicken")
+	camp_buttons["centurion"].visible = m.centurion() == null
+	for kind: String in camp_buttons:
+		camp_buttons[kind].disabled = m.refusal(v, kind) != ""

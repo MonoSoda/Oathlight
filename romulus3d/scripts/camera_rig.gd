@@ -5,7 +5,7 @@ extends Camera3D
 signal tapped(screen_pos: Vector2)
 
 const NEAR_DIST := 14.0
-const FAR_DIST := 75.0
+const FAR_DIST := 95.0
 const TAP_SLOP := 14.0
 
 var terrain: Terrain
@@ -21,7 +21,7 @@ var _glide := Vector3.ZERO
 
 func _ready() -> void:
 	near = 1.0
-	far = 260.0
+	far = 320.0
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	apply()
@@ -42,6 +42,12 @@ func apply() -> void:
 	var pitch := deg_to_rad(lerpf(46.0, 62.0, inverse_lerp(NEAR_DIST, FAR_DIST, dist)))
 	position = target + Vector3(0, sin(pitch), cos(pitch)) * dist
 	rotation = Vector3(-pitch, 0, 0)
+
+
+func look_to(p: Vector2) -> void:
+	target = Vector3(p.x, maxf(terrain.height(p.x, p.y), 0.0), p.y)
+	_glide = Vector3.ZERO
+	apply()
 
 
 func _process(delta: float) -> void:

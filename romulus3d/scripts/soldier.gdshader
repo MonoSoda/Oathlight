@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 
-// INSTANCE_CUSTOM: x = Versatz, y = Lauftempo 0..1, z = kaempft 0..1
+// INSTANCE_CUSTOM: x = Versatz, y = Lauftempo 0..1, z = kaempft 0..1, w = geduckt 0..1
 // UV.x: -1/1 = Bein, 2 = Waffenarm. UV.y = Hoehe des Gelenks.
 void vertex() {
 	float walk = INSTANCE_CUSTOM.y;
@@ -14,6 +14,8 @@ void vertex() {
 	VERTEX.y = UV.y + y * cos(a) - z * sin(a);
 	VERTEX.z = y * sin(a) + z * cos(a) + fight * max(hit, 0.0) * 0.3;
 	VERTEX.y += abs(cos(beat)) * 0.06 * walk;
+	VERTEX.y *= 1.0 - 0.28 * INSTANCE_CUSTOM.w;
+	VERTEX.z += VERTEX.y * 0.18 * INSTANCE_CUSTOM.w;
 }
 
 void fragment() {

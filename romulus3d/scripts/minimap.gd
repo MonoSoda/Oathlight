@@ -1,0 +1,52 @@
+class_name Minimap
+extends Control
+## Uebersichtskarte. Antippen oder Ziehen verschiebt die Kamera.
+
+signal jump(to: Vector2)
+
+var tex: Texture2D
+var squads: Array[Squad] = []
+var villages: Array[Village] = []
+var cam: CameraRig
+var _held := false
+
+
+func _ready() -> void:
+	custom_minimum_size = Vector2(132, 132)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
+		_held = e.pressed
+	elif not (_held and (e is InputEventScreenDrag or e is InputEventMouseMotion)):
+		return
+	accept_event()
+	if _held:
+		jump.emit((e.position / size - Vector2(0.5, 0.5)) * Terrain.SIZE)
+
+
+func _spot(p: Vector2) -> Vector2:
+	return (p / Terrain.SIZE + Vector2(0.5, 0.5)) * size
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2(-3, -3), size + Vector2(6, 6)), Medal.BRONZE)
+	if tex:
+		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
+	for v in villages:
+		draw_rect(Rect2(_spot(v.at) - Vector2(5, 5), Vector2(10, 10)), Color("20281a"))
+		draw_rect(Rect2(_spot(v.at) - Vector2(4, 4), Vector2(8, 8)), Village.COLORS[v.side])
+	for s in squads:
+		if s.visible and not s.dead:
+			var big := 3.6 if s.kind == "centurion" else 2.6
+			draw_circle(_spot(s.pos), big + 1.0, Color("20281a"))
+			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind == "centurion" else (Color("ff6a4a") if s.side == Squad.ROME else Color("8ff07c")))
+	if cam:
+		var half := Vector2(cam.dist, cam.dist) * 0.42 / Terrain.SIZE * size
+		var mid := _spot(Vector2(cam.target.x, cam.target.z))
+		draw_rect(Rect2(mid - half, half * 2.0).intersection(Rect2(Vector2.ZERO, size)), Color("fff6dc"), false, 1.5)

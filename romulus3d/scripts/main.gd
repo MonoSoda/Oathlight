@@ -1,22 +1,29 @@
 extends Node3D
-## Beispielkampf: Eine gallische Kolonne zieht zur Furt, die Roemer koennen ihr auflauern.
+## Verbindet Gelaende, Kamera, Mission und Bedienung.
 
-const START := Vector2(2, 7)
 const MAX_SQUADS := 81
 
 var terrain := Terrain.new()
 var cam := CameraRig.new()
 var hud := Hud.new()
 var battle := Battle.new()
+var mission := Mission.new()
+var camp: Village # angetipptes Dorf
 var sun := DirectionalLight3D.new()
 var squads: Array[Squad] = [] # alle Trupps, auch die des Belastungstests
 var chosen: Array[Squad] = []
 var manual := false # im Selbsttest wird von Hand weitergerechnet
 var _marker := MeshInstance3D.new()
 var _marker_t := 0.0
+var _result := ""
+var _result_t := 0.0
 
 
 func _ready() -> void:
+	Lang.setup()
+	var args := OS.get_cmdline_user_args()
+	if "--level" in args:
+		Levels.current = int(args[args.find("--level") + 1])
 	_light()
 	add_child(terrain)
 	cam.terrain = terrain
@@ -24,18 +31,44 @@ func _ready() -> void:
 	cam.make_current()
 	add_child(battle)
 	battle.setup(terrain)
+	add_child(mission)
+	mission.setup(terrain, battle, func(kind: String, at: Vector2, facing: float) -> Squad:
+		var s := _spawn(kind, at, facing)
+		battle.add(s)
+		return s)
 	add_child(hud)
 	hud.bars.cam = cam
+	hud.bars.villages = mission.villages
+	hud.map.cam = cam
+	hud.map.villages = mission.villages
+	hud.map.tex = ImageTexture.create_from_image(terrain.map_image)
+	hud.map.jump.connect(func(to: Vector2) -> void: cam.look_to(to))
 	_make_marker()
 	cam.tapped.connect(_on_tap)
-	hud.more_squads.connect(_more)
-	hud.reset.connect(func() -> void: start(true))
-	hud.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
-	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME)))
+	hud.find_centurion.connect(_find_centurion)
+	hud.recruit.connect(_recruit)
+	hud.choice.language.connect(func() -> void:
+		Lang.toggle()
+		hud.hint.text = ""
+		_open_menu())
+	hud.choice.chosen.connect(_play)
+	hud.missions.connect(_open_menu)
+	hud.reset.connect(start)
+	hud.choice.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
+	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME and s.kind != "wagon")))
 	hud.hold_toggled.connect(_toggle_hold)
-	battle.ended.connect(func(_won: bool, text: String) -> void: hud.hint.text = text + " Tippe auf „Neu starten“ für einen neuen Versuch.")
-	start(true)
-	if "--test" in OS.get_cmdline_user_args():
+	mission.news.connect(func(text: String) -> void: hud.hint.text = text)
+	mission.ended.connect(func(win: bool, text: String) -> void:
+		hud.hint.text = text
+		if win:
+			Lang.mark_won(Levels.current)
+		_result = text
+		_result_t = 3.0)
+	start()
+	if "--test" not in args and Levels.ask:
+		_open_menu()
+	Levels.ask = false
+	if "--test" in args:
 		add_child(load("res://scripts/selftest.gd").new())
 
 
@@ -54,7 +87,7 @@ func _light() -> void:
 	sun.light_energy = 0.82
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 95.0
+	sun.directional_shadow_max_distance = 130.0
 	add_child(sun)
 
 
@@ -83,21 +116,32 @@ func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
 	return s
 
 
-func start(with_enemies: bool) -> void:
+func _open_menu() -> void:
+	hud.choice.open(_result, not mission.over)
+
+
+func _play(index: int) -> void:
+	hud.choice.hide()
+	if index == Levels.current:
+		start()
+		return
+	Levels.current = index
+	get_tree().reload_current_scene()
+
+
+func start() -> void:
+	_result = ""
+	_result_t = 0.0
 	for s in squads:
 		s.queue_free()
 	squads.clear()
 	chosen.clear()
 	battle.clear()
-	battle.add(_spawn("legion", START, -PI / 2.0))
-	battle.add(_spawn("legion", START + Vector2(-1, -11), -PI / 2.0))
-	battle.add(_spawn("archer", START + Vector2(6, -5), -PI / 2.0))
-	if with_enemies:
-		for x: float in [-33, -41, -49, -57]:
-			battle.add(_spawn("gaul", Vector2(x, Terrain.path_z(x)), PI / 2.0))
-	cam.target = Vector3(-7, 0, 3)
-	cam.dist = 42.0
-	hud.hint.text = "Tippe einen Trupp an und schicke ihn in den Wald am Weg. Dort ist er versteckt."
+	camp = null
+	mission.start()
+	cam.look_to(terrain.start)
+	cam.dist = 46.0
+	hud.hint.text = tr(mission.level["hint"])
 	hud.hold_button.set_pressed_no_signal(false)
 
 
@@ -105,12 +149,28 @@ func start(with_enemies: bool) -> void:
 func _more() -> void:
 	for i in 10:
 		if squads.size() >= MAX_SQUADS:
-			hud.hint.text = "Mehr als %d Trupps gibt es im Test nicht." % MAX_SQUADS
 			return
-		var p := Vector2(randf_range(-50, 50), randf_range(-50, 50))
+		var p := Vector2(randf_range(-90, 90), randf_range(-90, 90))
 		while not terrain.walkable(p):
-			p = Vector2(randf_range(-50, 50), randf_range(-50, 50))
+			p = Vector2(randf_range(-90, 90), randf_range(-90, 90))
 		_spawn("legion", p, randf() * TAU).roaming = true
+
+
+func _find_centurion() -> void:
+	var c := mission.centurion()
+	if c == null:
+		hud.hint.text = tr("Dein Centurio ist gefallen. Tippe eines deiner Dörfer an, um einen neuen auszuheben.")
+		return
+	cam.look_to(c.pos)
+	_choose([c])
+
+
+func _recruit(kind: String) -> void:
+	if camp == null:
+		return
+	var s := mission.recruit(camp, kind)
+	if s:
+		hud.hint.text = tr("%s: ausgehoben und bereit.") % tr(s.stats["name"])
 
 
 func _choose(list: Array) -> void:
@@ -126,11 +186,11 @@ func _choose(list: Array) -> void:
 func _toggle_hold() -> void:
 	if chosen.is_empty():
 		hud.hold_button.set_pressed_no_signal(false)
-		hud.hint.text = "Wähle zuerst einen Trupp aus."
+		hud.hint.text = tr("Wähle zuerst einen Trupp aus.")
 		return
 	for s in chosen:
 		s.hold = hud.hold_button.button_pressed
-	hud.hint.text = "Der Trupp greift erst an, wenn der Feind ganz nah ist oder du es befiehlst." if hud.hold_button.button_pressed else ""
+	hud.hint.text = tr("Der Trupp greift erst an, wenn der Feind ganz nah ist oder du es befiehlst.") if hud.hold_button.button_pressed else ""
 
 
 func _on_tap(at: Vector2) -> void:
@@ -138,7 +198,7 @@ func _on_tap(at: Vector2) -> void:
 	var best: Squad = null
 	var reach := 42.0
 	for s in battle.squads:
-		if not s.visible or (s.side == Squad.GAUL and chosen.is_empty()):
+		if not s.visible or s.kind == "wagon" or (s.side == Squad.GAUL and chosen.is_empty()):
 			continue
 		for m in s._men:
 			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + 0.9, m.y)).distance_to(at)
@@ -149,17 +209,27 @@ func _on_tap(at: Vector2) -> void:
 		for s in chosen:
 			s.attack(best)
 		_mark(best.pos, Color("ff6a4a"))
-		hud.hint.text = "Angriff!"
+		hud.hint.text = tr("Angriff!")
 		return
 	if best:
 		_choose([] if chosen.size() == 1 and chosen[0] == best else [best])
-		hud.hint.text = "%s: Tippe auf den Boden zum Marschieren oder auf Feinde zum Angreifen." % best.stats["name"] if best.selected else ""
-		return
-	if chosen.is_empty():
+		hud.hint.text = tr("%s: Tippe auf den Boden zum Marschieren oder auf Feinde zum Angreifen.") % tr(best.stats["name"]) if best.selected else ""
 		return
 	var p := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
-	if p != Vector3.INF:
-		_send(Vector2(p.x, p.z))
+	if p == Vector3.INF:
+		return
+	var q := Vector2(p.x, p.z)
+	if not chosen.is_empty():
+		_send(q)
+		return
+	camp = null
+	for v in mission.villages:
+		if q.distance_to(v.at) < 14.0:
+			if v.side == Squad.ROME:
+				camp = v
+				hud.hint.text = ""
+			else:
+				hud.hint.text = tr("%s: Schicke deinen Centurio auf den Dorfplatz. Vorher müssen alle Feinde dort weg sein.") % tr(v.title)
 
 
 ## Mehrere Trupps stellen sich am Ziel nebeneinander auf.
@@ -167,18 +237,27 @@ func _send(target: Vector2) -> void:
 	var mid := Vector2.ZERO
 	for s in chosen:
 		mid += s.pos / chosen.size()
+	# Der Centurio geht genau ans Ziel, damit er das Dorf einnehmen kann
+	var c := mission.centurion()
+	if c in chosen:
+		chosen.erase(c)
+		chosen.insert(chosen.size() / 2, c)
 	var across := (target - mid).normalized().orthogonal()
 	var any := false
 	for i in chosen.size():
-		var spot := target + across * (i - (chosen.size() - 1) / 2.0) * 10.5
+		var spot := target + across * (i - (chosen.size() - 1) / 2.0) * 9.0
+		if chosen[i] == c:
+			spot = target
 		any = chosen[i].order(spot if terrain.walkable(spot) else target) or any
 	if not any:
 		return
 	_mark(target, Color("ffd45c"))
 	if terrain.in_forest(target):
-		hud.hint.text = "Im Wald ist der Trupp langsamer, aber versteckt."
+		hud.hint.text = tr("Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.")
+	elif terrain.height(target.x, target.y) > 4.5:
+		hud.hint.text = tr("Von der Anhöhe schießen Bogenschützen weiter, und alle treffen härter.")
 	elif chosen.size() == 1 and chosen[0].home.distance_to(target) > 2.0:
-		hud.hint.text = "Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran."
+		hud.hint.text = tr("Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran.")
 	else:
 		hud.hint.text = ""
 
@@ -191,6 +270,7 @@ func _mark(p: Vector2, color: Color) -> void:
 
 func advance(delta: float) -> void:
 	battle.step(delta)
+	mission.step(delta)
 	for s in squads:
 		if not s.dead:
 			s.step(delta)
@@ -203,25 +283,31 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if not manual:
+	if not manual and not hud.choice.visible:
 		advance(delta)
+		# Nach dem Ende kurz das Schlachtfeld zeigen, dann die Auswahl
+		if _result_t > 0.0:
+			_result_t -= delta
+			if _result_t <= 0.0:
+				_open_menu()
 	var men := 0
 	for s in squads:
-		men += s.men
-	hud.tick(delta, squads.size(), men)
+		men += s.men if s.side == Squad.ROME and s.kind != "wagon" else 0
+	hud.tick(delta, mission.squads_of(Squad.ROME), men)
 	hud.bars.squads = battle.squads
-	var gauls := battle.count(Squad.GAUL)
-	hud.goal.text = "Halte die gallische Kolonne vor der Furt auf"
-	if battle.wait > 0.0 and gauls > 0:
-		hud.goal.text += "\nSie bricht in %d Sekunden auf" % ceili(battle.wait)
-	else:
-		hud.goal.text += "\nRömer: %d  ·  Gallier: %d" % [battle.count(Squad.ROME), gauls]
-	var spots := PackedVector4Array()
-	for s in battle.squads:
-		if s.side == Squad.ROME and spots.size() < 8:
-			spots.append(Vector4(s.pos.x, 0, s.pos.y, 9.0))
-	spots.resize(8)
-	terrain.tree_material.set_shader_parameter("spots", spots)
+	hud.map.squads = battle.squads
+	hud.goal.text = tr(mission.level["title"]) + "\n" + tr(mission.level["goal"])
+	if mission.status() != "":
+		hud.goal.text += "\n" + mission.status()
+	# Steht der ausgewaehlte Centurio in einem eigenen Dorf, geht dessen Leiste von selbst auf
+	if chosen.any(func(s: Squad) -> bool: return s.kind == "centurion"):
+		camp = null
+		for v in mission.villages:
+			if mission.has_centurion(v):
+				camp = v
+	if camp and camp.side != Squad.ROME:
+		camp = null
+	hud.show_camp(camp, mission)
 	_marker_t -= delta
 	_marker.visible = _marker_t > 0.0
 	_marker.scale = Vector3.ONE * (0.6 + maxf(_marker_t, 0.0))
