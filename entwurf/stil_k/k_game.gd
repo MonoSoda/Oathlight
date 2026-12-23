@@ -1,0 +1,13 @@
+class_name KGame
+extends RefCounted
+## Spielfassung der K-Figuren fuer MultiMesh und soldier.gdshader. Netze sind fertig gebacken, nur dieser Ordner wird gebraucht.
+
+const KINDS := ["guard", "archer", "dwarf", "captain", "hare", "wolf", "wolf_beast", "cat", "goblin", "darkelf", "orc", "undead", "imp", "ogre"]
+
+
+## Eine Flaeche, Fuesse auf y = 0, Blick nach +Z. Material setzt der Aufrufer oder gibt es mit.
+static func build(kind: String, material: Material = null) -> ArrayMesh:
+	var mesh := (load((KGame as Script).resource_path.get_base_dir().path_join("game/%s.res" % kind)) as ArrayMesh).duplicate() as ArrayMesh
+	if material:
+		mesh.surface_set_material(0, material)
+	return mesh
