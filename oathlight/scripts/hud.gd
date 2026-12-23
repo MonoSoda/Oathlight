@@ -7,6 +7,7 @@ signal missions
 signal recruit(kind: String)
 signal reset
 signal next_wave
+signal use_skill
 signal all_squads
 signal hold_toggled
 
@@ -20,6 +21,7 @@ var bars := Bars.new()
 var choice := MissionMenu.new()
 var boons := BoonMenu.new()
 var horn: Medal
+var skill: Medal # Faehigkeit der ausgewaehlten Trupps
 var map := Minimap.new()
 var camp := PanelContainer.new()
 var camp_title := Label.new()
@@ -81,7 +83,7 @@ func _ready() -> void:
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 8)
 	sheet.add_child(trades)
-	for kind: String in ["guard", "archer", "captain"]:
+	for kind: String in ["guard", "hare", "wolf", "cat", "archer", "captain"]:
 		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
 		b.custom_minimum_size.x = 96
 		b.badge = str(Mission.COST[kind])
@@ -111,6 +113,11 @@ func _ready() -> void:
 	_button(row, "captain", "Hauptmann").pressed.connect(func() -> void: find_captain.emit())
 	_button(row, "map", "Missionen").pressed.connect(func() -> void: missions.emit())
 	_button(row, "again", "Neustart").pressed.connect(func() -> void: reset.emit())
+	skill = _button(bottom, "claw", "Fähigkeit")
+	skill.custom_minimum_size.x = 100
+	skill.size_flags_vertical = Control.SIZE_SHRINK_END
+	skill.visible = false
+	skill.pressed.connect(func() -> void: use_skill.emit())
 	# Steht ausserhalb des Menues, damit es auch eingeklappt erreichbar bleibt
 	horn = _button(bottom, "horn", "Nächste Welle")
 	horn.custom_minimum_size.x = 92
@@ -178,6 +185,22 @@ func tick(delta: float, squads: int, men: int) -> void:
 	_worst = 0.0
 
 
+## Zeigt den Knopf nur, wenn ein ausgewaehlter Trupp eine Faehigkeit hat.
+func show_skill(list: Array[Squad]) -> void:
+	var able := list.filter(func(s: Squad) -> bool: return s.kind in Squad.SKILLS and not s.dead)
+	skill.visible = not able.is_empty()
+	if able.is_empty():
+		return
+	var same := able.all(func(s: Squad) -> bool: return s.kind == able[0].kind)
+	var wait := INF
+	for s: Squad in able:
+		wait = minf(wait, s.skill_wait)
+	skill.caption = Squad.SKILLS[able[0].kind]["name"] if same else "Fähigkeit"
+	skill.badge = str(ceili(wait)) if wait > 0.0 else ""
+	skill.disabled = wait > 0.0
+	skill.queue_redraw()
+
+
 func show_camp(v: Village, m: Mission) -> void:
 	camp.visible = v != null
 	if v == null:
@@ -186,8 +209,8 @@ func show_camp(v: Village, m: Mission) -> void:
 	camp_title.text = tr("%s · %d Bewohner") % [tr(v.title), int(v.folk)]
 	if not here and m.captain():
 		camp_title.text += "\n" + tr("Zum Ausheben den Hauptmann herschicken")
-	camp_buttons["captain"].visible = m.captain() == null
 	for kind: String in camp_buttons:
+		camp_buttons[kind].visible = kind in v.troops() and (kind != "captain" or m.captain() == null)
 		camp_buttons[kind].badge = str(m.cost(kind))
 		if kind == "guard":
 			camp_buttons[kind].caption = Squad.KINDS[v.fighters()]["name"]

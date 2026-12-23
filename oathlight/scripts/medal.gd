@@ -71,6 +71,28 @@ func _symbol(ink: Color) -> void:
 				draw_rect(Rect2(x - 5.5, y - 9.5, 11, 19), DARK)
 				draw_rect(Rect2(x - 4.5, y - 8.5, 9, 17), ink)
 				draw_circle(Vector2(x, y), 2.2, RED)
+		"claw":
+			for x: float in [-9.0, 0.0, 9.0]:
+				draw_colored_polygon(PackedVector2Array([Vector2(x + 5, -14), Vector2(x + 2, 2), Vector2(x - 6, 14), Vector2(x - 1, 0)]), ink)
+		"hare":
+			for x: float in [-5.0, 5.0]:
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 3, 0), Vector2(x * 1.3 - 3, -14), Vector2(x * 1.3, -17), Vector2(x * 1.3 + 3, -14), Vector2(x + 3, 0)]), ink)
+			draw_circle(Vector2(0, 5), 9.0, ink, true, -1.0, true)
+			for x: float in [-3.6, 3.6]:
+				draw_circle(Vector2(x, 3), 1.7, DARK)
+			draw_circle(Vector2(0, 8), 1.6, LIT)
+		"wolf":
+			draw_colored_polygon(PackedVector2Array([Vector2(-13, -15), Vector2(-4, -8), Vector2(4, -8), Vector2(13, -15), Vector2(12, 1), Vector2(4, 9), Vector2(0, 15), Vector2(-4, 9), Vector2(-12, 1)]), ink)
+			draw_line(Vector2(-8, -2), Vector2(-3, 1), DARK, 2.4)
+			draw_line(Vector2(8, -2), Vector2(3, 1), DARK, 2.4)
+			draw_circle(Vector2(0, 12), 2.0, DARK)
+		"cat":
+			draw_colored_polygon(PackedVector2Array([Vector2(-11, -14), Vector2(-4, -7), Vector2(4, -7), Vector2(11, -14), Vector2(12, 3), Vector2(6, 11), Vector2(-6, 11), Vector2(-12, 3)]), ink)
+			for x: float in [-1.0, 1.0]:
+				draw_circle(Vector2(x * 5, 0), 2.2, DARK)
+				for y: float in [5.0, 8.0]:
+					draw_line(Vector2(x * 6, y), Vector2(x * 16, y - 1), SHINE, 1.2)
+			draw_circle(Vector2(0, 5), 1.6, LIT)
 		"hold":
 			var lid := PackedVector2Array()
 			for i in 13:

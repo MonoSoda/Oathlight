@@ -10,7 +10,9 @@ const EVIL := 1
 const KINDS := {
 	"guard": {"name": "Schildwache", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"dwarf": {"name": "Zwergenwache", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
-	"beastfolk": {"name": "Tiermenschen", "side": GOOD, "men": 20, "cols": 7, "hp": 10.0, "atk": 1.04, "speed": 5.6, "range": 0.0, "shot": 0.0},
+	"hare": {"name": "Hasenvolk", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
+	"wolf": {"name": "Wolfsvolk", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
+	"cat": {"name": "Katzenvolk", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 650.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
@@ -20,6 +22,13 @@ const KINDS := {
 	"orc": {"name": "Orks", "side": EVIL, "men": 18, "cols": 6, "hp": 13.0, "atk": 0.72, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"undead": {"name": "Untote", "side": EVIL, "men": 24, "cols": 8, "hp": 11.5, "atk": 0.42, "speed": 3.4, "range": 0.0, "shot": 0.0},
 	"imp": {"name": "Imps", "side": EVIL, "men": 28, "cols": 7, "hp": 6.5, "atk": 0.54, "speed": 5.6, "range": 0.0, "shot": 0.0},
+}
+
+# Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden
+const SKILLS := {
+	"hare": {"name": "Spähen", "time": 8.0, "wait": 30.0, "text": "Das Hasenvolk lauscht: Versteckte Feinde werden schon aus großer Entfernung entdeckt."},
+	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Das Wolfsvolk verwandelt sich und stürzt sich auf den nächsten Feind. Befehle hört es erst danach wieder."},
+	"cat": {"name": "Schattenpfote", "time": 8.0, "wait": 40.0, "text": "Das Katzenvolk schleicht: Es ist auch ohne Wald versteckt, bis es angreift."},
 }
 
 static var _meshes := {}
@@ -62,6 +71,10 @@ var shaken_t := 0.0 # ueberrumpelt: teilt kaum aus
 var hidden_t := 0.0
 var volley_t := 0.0
 var repath_t := 0.0
+
+var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
+var skill_wait := 0.0
+var tired_t := 0.0 # erschoepft nach der Raserei
 
 var _cols := 8
 var _full := 0 # Sollstaerke
@@ -129,6 +142,8 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 
 ## Marschbefehl des Spielers.
 func order(target: Vector2) -> bool:
+	if raging():
+		return false
 	path = terrain.find_path(pos, target)
 	_settled = false
 	foe = null
@@ -161,7 +176,40 @@ func set_cover(in_wood: bool) -> void:
 		_settled = false
 
 
+func raging() -> bool:
+	return kind == "wolf" and skill_t > 0.0
+
+
+func use_skill() -> bool:
+	if dead or kind not in SKILLS or skill_wait > 0.0:
+		return false
+	skill_t = SKILLS[kind]["time"]
+	skill_wait = SKILLS[kind]["wait"]
+	if kind == "wolf":
+		_mm.mesh = _meshes["wolf_beast"]
+		marching = false
+		path.clear()
+		flee_t = 0.0
+		_settled = false
+	return true
+
+
+func tick_skill(delta: float) -> void:
+	skill_wait = maxf(skill_wait - delta, 0.0)
+	tired_t = maxf(tired_t - delta, 0.0)
+	if skill_t <= 0.0:
+		return
+	skill_t -= delta
+	if skill_t <= 0.0 and kind == "wolf":
+		_mm.mesh = _meshes["wolf"]
+		tired_t = 8.0
+		foe = null
+		home = pos
+
+
 func attack(target: Squad) -> void:
+	if raging():
+		return
 	foe = target
 	marching = false
 	flee_t = 0.0
@@ -390,65 +438,105 @@ static func _bow(k: MeshKit, wood: Color, tall: float) -> void:
 		k.add(limb, Transform3D(Basis(Vector3.RIGHT, -0.5 * s), Vector3(0.32, 1.35 + s * tall * 0.9, 0.55 - tall * 0.22)), wood)
 
 
-## Tiermenschen: Wolf, Katze und Hase stecken in einem Modell. Die Deckkraft der
-## Farbe nennt die Art (0.2, 0.4, 0.6), der Shader zeigt je Soldat nur eine davon.
+## Grundkoerper des Tiervolks mit Fell, Pfoten und Kopf.
+static func _beast_base(k: MeshKit, fur: Color, cloth: Color, wide := 1.0) -> void:
+	var dark := fur.darkened(0.35)
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(s * 0.14 * wide, 0.45, 0), Vector3(0.19 * wide, 0.75, 0.22), fur, Vector2(s, 0.85))
+		k.box(Vector3(s * 0.14 * wide, 0.07, 0.07), Vector3(0.2, 0.14, 0.4), dark, Vector2(s, 0.85))
+		k.box(Vector3(s * 0.1, 1.76, 0.195), Vector3(0.07, 0.07, 0.03), Color("241f22"))
+		k.box(Vector3(s * 0.38 * wide, 1.2, 0.06), Vector3(0.16 * wide, 0.5, 0.19), fur, Vector2(2.0, 1.4) if s < 0.0 else Vector2.ZERO)
+	k.box(Vector3(0, 0.9, 0), Vector3(0.5 * wide, 0.3, 0.36), cloth)
+	k.box(Vector3(0, 1.26, 0), Vector3(0.54 * wide, 0.48, 0.36), cloth)
+	k.box(Vector3(0, 1.72, 0.02), Vector3(0.36, 0.34, 0.34), fur)
+
+
 static func _make_beastfolk(mat: Material) -> void:
-	var k := MeshKit.new()
 	var arm := Vector2(2.0, 1.4)
 	var hide := Color("8a5a34")
-	var sash := Color("2f69b3")
+	var blue := Color("2f69b3")
 	var blade := Color("e9edf0")
-	k.box(Vector3(0, 0.9, 0), Vector3(0.5, 0.3, 0.36), hide)
-	k.box(Vector3(0, 1.26, 0), Vector3(0.54, 0.48, 0.36), hide)
-	k.box(Vector3(0, 1.04, 0), Vector3(0.58, 0.12, 0.42), sash)
-	k.box(Vector3(0, 1.46, 0), Vector3(0.62, 0.13, 0.42), sash)
-	k.box(Vector3(0.12, 0.72, 0.2), Vector3(0.2, 0.5, 0.05), sash)
-	# Zwei breite Messer
-	k.box(Vector3(-0.42, 0.98, 0.3), Vector3(0.07, 0.09, 0.3), Color("5a3d27"), arm)
-	k.box(Vector3(-0.42, 1.02, 0.68), Vector3(0.05, 0.17, 0.52), blade, arm)
-	k.box(Vector3(0.42, 0.98, 0.3), Vector3(0.07, 0.09, 0.3), Color("5a3d27"))
-	k.box(Vector3(0.42, 1.02, 0.68), Vector3(0.05, 0.17, 0.52), blade)
-	var furs := [Color("8b95a3"), Color("c99a5e"), Color("f1e6d2")]
-	for i in 3:
-		var tag := 0.2 * (i + 1)
-		var fur := Color(furs[i], tag)
-		var dark := Color((furs[i] as Color).darkened(0.35), tag)
-		var light := Color((furs[i] as Color).lightened(0.55), tag)
-		var pink := Color("d98f86", tag)
-		for s: float in [-1.0, 1.0]:
-			k.box(Vector3(s * 0.14, 0.45, 0), Vector3(0.19, 0.75, 0.22), fur, Vector2(s, 0.85))
-			k.box(Vector3(s * 0.14, 0.07, 0.07), Vector3(0.2, 0.14, 0.4), dark, Vector2(s, 0.85))
-			k.box(Vector3(s * 0.1, 1.76, 0.195), Vector3(0.07, 0.07, 0.03), Color("241f22", tag))
-			k.box(Vector3(s * 0.38, 1.2, 0.06), Vector3(0.16, 0.5, 0.19), fur, arm if s < 0.0 else Vector2.ZERO)
-		k.box(Vector3(0, 1.72, 0.02), Vector3(0.36, 0.34, 0.34), fur)
-		if i == 0:
-			# Wolf: lange Schnauze, Nackenfell, buschige Rute
-			k.box(Vector3(0, 1.65, 0.3), Vector3(0.19, 0.16, 0.32), light)
-			k.box(Vector3(0, 1.71, 0.46), Vector3(0.1, 0.07, 0.06), Color("2a2a30", tag))
-			k.box(Vector3(0, 1.58, -0.14), Vector3(0.5, 0.36, 0.26), dark)
-			_tilt(k, Vector3(0, 0.88, -0.48), Vector3(0.24, 0.24, 0.75), Vector3(-0.5, 0, 0), dark)
-			_tilt(k, Vector3(0, 0.68, -0.84), Vector3(0.16, 0.16, 0.22), Vector3(-0.5, 0, 0), light)
-			for s: float in [-1.0, 1.0]:
-				_tilt(k, Vector3(s * 0.13, 2.0, -0.02), Vector3(0.2, 0.36, 0.2), Vector3(0, 0, -s * 0.12), dark, Vector2.ZERO, true)
-		elif i == 1:
-			# Katze: breite Ohren, Streifen, hochgestellter duenner Schwanz
-			k.box(Vector3(0, 1.64, 0.21), Vector3(0.2, 0.13, 0.12), light)
-			for z: float in [-0.1, 0.06]:
-				k.box(Vector3(0, 1.9, z), Vector3(0.3, 0.03, 0.06), dark)
-			_tilt(k, Vector3(0, 0.95, -0.4), Vector3(0.09, 0.09, 0.5), Vector3(0.45, 0, 0), fur)
-			k.box(Vector3(0, 1.4, -0.62), Vector3(0.09, 0.75, 0.09), fur)
-			k.box(Vector3(0, 1.82, -0.62), Vector3(0.1, 0.16, 0.1), dark)
-			for s: float in [-1.0, 1.0]:
-				_flap(k, Vector3(s * 0.02, 1.86, 0), Vector3(s * 0.24, 1.8, 0), Vector3(s * 0.22, 2.12, -0.03), dark)
-				_flap(k, Vector3(s * 0.02, 1.86, 0), Vector3(s * 0.22, 2.12, -0.03), Vector3(s * 0.12, 1.86, -0.14), fur)
-		else:
-			# Hase: sehr lange Ohren und Stummelschwanz
-			k.box(Vector3(0, 1.64, 0.21), Vector3(0.18, 0.15, 0.12), light)
-			k.box(Vector3(0, 0.92, -0.26), Vector3(0.22, 0.22, 0.2), light)
-			for s: float in [-1.0, 1.0]:
-				_tilt(k, Vector3(s * 0.15, 2.24, -0.08), Vector3(0.13, 0.75, 0.09), Vector3(-0.2, 0, -s * 0.18), fur)
-				_tilt(k, Vector3(s * 0.15, 2.24, -0.03), Vector3(0.07, 0.6, 0.05), Vector3(-0.2, 0, -s * 0.18), pink)
-	_meshes["beastfolk"] = k.build(mat, Vector3(1.05, 0.98, 1.05))
+	var wood := Color("7a5a38")
+
+	# Hasen: schlank, sehr lange Ohren, langer Speer mit blauem Wimpel
+	var k := MeshKit.new()
+	var fur := Color("f1e6d2")
+	_beast_base(k, fur, Color("5f8fc4"), 0.85)
+	k.box(Vector3(0, 1.05, 0), Vector3(0.5, 0.1, 0.4), hide)
+	k.box(Vector3(0, 1.64, 0.21), Vector3(0.18, 0.15, 0.12), Color.WHITE)
+	k.box(Vector3(0, 0.92, -0.26), Vector3(0.22, 0.22, 0.2), Color.WHITE)
+	for s: float in [-1.0, 1.0]:
+		_tilt(k, Vector3(s * 0.15, 2.24, -0.08), Vector3(0.13, 0.75, 0.09), Vector3(-0.2, 0, -s * 0.18), fur)
+		_tilt(k, Vector3(s * 0.15, 2.24, -0.03), Vector3(0.07, 0.6, 0.05), Vector3(-0.2, 0, -s * 0.18), Color("d98f86"))
+	k.box(Vector3(-0.38, 1.45, 0.2), Vector3(0.05, 2.7, 0.05), wood, arm)
+	k.box(Vector3(-0.38, 2.95, 0.2), Vector3(0.1, 0.36, 0.04), blade, arm)
+	k.box(Vector3(-0.38, 2.6, 0.05), Vector3(0.04, 0.2, 0.3), blue, arm)
+	_meshes["hare"] = k.build(mat, Vector3(0.95, 0.95, 0.95))
+
+	# Woelfe: breit, Nackenfell, zwei kurze Aexte
+	k = MeshKit.new()
+	fur = Color("8b95a3")
+	_beast_base(k, fur, hide, 1.2)
+	k.box(Vector3(0, 1.05, 0), Vector3(0.68, 0.14, 0.44), blue)
+	_wolf_head(k, fur, Color("241f22"))
+	for s: float in [-1.0, 1.0]:
+		var limb := arm if s < 0.0 else Vector2.ZERO
+		k.box(Vector3(s * 0.5, 0.98, 0.35), Vector3(0.07, 0.07, 0.75), wood, limb)
+		k.box(Vector3(s * 0.5, 1.06, 0.66), Vector3(0.05, 0.36, 0.22), blade, limb)
+	_meshes["wolf"] = k.build(mat, Vector3(1.1, 1.05, 1.1))
+
+	# Tierform: gross und gebeugt, Pranken statt Waffen, gluehende Augen
+	k = MeshKit.new()
+	fur = Color("5f6876")
+	var dark := fur.darkened(0.35)
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(s * 0.2, 0.42, -0.1), Vector3(0.26, 0.8, 0.32), fur, Vector2(s, 0.8))
+		k.box(Vector3(s * 0.2, 0.08, 0.05), Vector3(0.26, 0.16, 0.5), dark, Vector2(s, 0.8))
+		var limb := arm if s < 0.0 else Vector2.ZERO
+		k.box(Vector3(s * 0.56, 1.0, 0.3), Vector3(0.26, 0.9, 0.28), fur, limb)
+		k.box(Vector3(s * 0.56, 0.5, 0.42), Vector3(0.32, 0.22, 0.34), dark, limb)
+		for c: float in [-0.1, 0.0, 0.1]:
+			k.box(Vector3(s * 0.56 + c, 0.4, 0.66), Vector3(0.05, 0.07, 0.2), blade, limb)
+	k.box(Vector3(0, 0.95, -0.12), Vector3(0.6, 0.45, 0.5), fur)
+	k.box(Vector3(0, 1.32, 0.05), Vector3(0.95, 0.6, 0.66), fur)
+	k.box(Vector3(0, 1.62, -0.1), Vector3(0.75, 0.24, 0.6), dark)
+	k.box(Vector3(0, 0.82, -0.1), Vector3(0.64, 0.16, 0.54), blue)
+	k.box(Vector3(0, 1.72, 0.32), Vector3(0.42, 0.36, 0.4), fur)
+	_wolf_head(k, fur, Color("ffb52e"), 0.3)
+	_meshes["wolf_beast"] = k.build(mat, Vector3(1.45, 1.35, 1.45))
+
+	# Katzen: schmal, kurzer Umhang, zwei Dolche, hochgestellter Schwanz
+	k = MeshKit.new()
+	fur = Color("c99a5e")
+	dark = fur.darkened(0.4)
+	_beast_base(k, fur, Color("34496b"), 0.88)
+	k.box(Vector3(0, 1.05, 0), Vector3(0.5, 0.1, 0.4), Color("e0b85a"))
+	k.box(Vector3(0, 1.22, -0.22), Vector3(0.52, 0.55, 0.06), blue)
+	k.box(Vector3(0, 1.64, 0.21), Vector3(0.2, 0.13, 0.12), fur.lightened(0.5))
+	for z: float in [-0.1, 0.06]:
+		k.box(Vector3(0, 1.9, z), Vector3(0.3, 0.03, 0.06), dark)
+	_tilt(k, Vector3(0, 0.95, -0.42), Vector3(0.09, 0.09, 0.5), Vector3(0.45, 0, 0), fur)
+	k.box(Vector3(0, 1.4, -0.64), Vector3(0.09, 0.75, 0.09), fur)
+	k.box(Vector3(0, 1.82, -0.64), Vector3(0.1, 0.16, 0.1), dark)
+	for s: float in [-1.0, 1.0]:
+		_flap(k, Vector3(s * 0.02, 1.86, 0), Vector3(s * 0.24, 1.8, 0), Vector3(s * 0.22, 2.12, -0.03), dark)
+		_flap(k, Vector3(s * 0.02, 1.86, 0), Vector3(s * 0.22, 2.12, -0.03), Vector3(s * 0.12, 1.86, -0.14), fur)
+		k.box(Vector3(s * 0.36, 1.0, 0.42), Vector3(0.05, 0.1, 0.5), blade, arm if s < 0.0 else Vector2.ZERO)
+	_meshes["cat"] = k.build(mat, Vector3(0.98, 0.97, 0.98))
+
+
+## Schnauze, Ohren, Nackenfell und Rute. push schiebt den Kopf der Tierform nach vorn.
+static func _wolf_head(k: MeshKit, fur: Color, eyes: Color, push := 0.0) -> void:
+	var dark := fur.darkened(0.35)
+	var light := fur.lightened(0.55)
+	k.box(Vector3(0, 1.65, 0.3 + push), Vector3(0.19, 0.16, 0.32), light)
+	k.box(Vector3(0, 1.71, 0.46 + push), Vector3(0.1, 0.07, 0.06), Color("2a2a30"))
+	k.box(Vector3(0, 1.58, -0.14), Vector3(0.56, 0.36, 0.26), dark)
+	_tilt(k, Vector3(0, 0.88, -0.48), Vector3(0.24, 0.24, 0.75), Vector3(-0.5, 0, 0), dark)
+	_tilt(k, Vector3(0, 0.68, -0.84), Vector3(0.16, 0.16, 0.22), Vector3(-0.5, 0, 0), light)
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(s * 0.12, 1.78, 0.2 + push * 1.1), Vector3(0.09, 0.07, 0.04), eyes)
+		_tilt(k, Vector3(s * 0.13, 2.0, -0.02 + push), Vector3(0.2, 0.36, 0.2), Vector3(0, 0, -s * 0.12), dark, Vector2.ZERO, true)
 
 
 ## Orks: breit und gebeugt, ziegelrote Haut, Borstenkamm, Eisenplatten und Langaxt.

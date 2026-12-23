@@ -23,11 +23,6 @@ void vertex() {
 	VERTEX.y += abs(cos(beat)) * 0.06 * walk;
 	VERTEX.y *= 1.0 - 0.28 * INSTANCE_CUSTOM.w;
 	VERTEX.z += VERTEX.y * 0.18 * INSTANCE_CUSTOM.w;
-	// Mischtrupps: Deckkraft 0.2, 0.4 oder 0.6 gehoert zu je einer Art, volle Deckkraft zu allen
-	float tribe = 0.2 * (1.0 + floor(fract(INSTANCE_CUSTOM.x * 5.7) * 3.0));
-	if (COLOR.a < 0.9 && abs(COLOR.a - tribe) > 0.1) {
-		VERTEX = vec3(0.0);
-	}
 }
 
 void fragment() {

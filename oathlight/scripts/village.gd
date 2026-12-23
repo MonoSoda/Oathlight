@@ -48,9 +48,16 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	add_child(cloth)
 
 
-## Welches Volk hier die Nahkaempfer stellt.
+## Wer sich hier ausheben laesst.
+func troops() -> Array[String]:
+	if beastfolk:
+		return ["hare", "wolf", "cat", "archer", "captain"]
+	return ["guard", "archer", "captain"]
+
+
+## Die Nahkaempfer dieses Dorfes.
 func fighters() -> String:
-	return "dwarf" if dwarven else ("beastfolk" if beastfolk else "guard")
+	return "dwarf" if dwarven else ("wolf" if beastfolk else "guard")
 
 
 func _set_side(to: int) -> void:

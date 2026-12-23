@@ -9,7 +9,7 @@ signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
 const GUARD := 15.0 # Feinde in diesem Umkreis verhindern die Einnahme
-const COST := {"guard": 24, "archer": 16, "captain": 12}
+const COST := {"guard": 24, "dwarf": 24, "hare": 20, "wolf": 26, "cat": 22, "archer": 16, "captain": 12}
 const MAX_OWN := 12
 
 var level := {}
@@ -135,13 +135,15 @@ func cost(kind: String) -> int:
 
 
 func recruit(v: Village, kind: String) -> Squad:
+	# In Zwergendoerfern melden sich Zwerge statt Menschen
+	if kind == "guard":
+		kind = v.fighters()
 	var why := refusal(v, kind)
 	if why != "":
 		news.emit(why)
 		return null
 	v.folk -= cost(kind)
-	# Zwerge und Tiermenschen stellen in ihren Doerfern die Nahkaempfer, sonst dienen Menschen
-	return spawn.call(v.fighters() if kind == "guard" else kind, _free_spot(v), PI / 2.0)
+	return spawn.call(kind, _free_spot(v), PI / 2.0)
 
 
 func _free_spot(v: Village) -> Vector2:

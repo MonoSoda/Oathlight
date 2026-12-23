@@ -124,8 +124,8 @@ func _rules(m: Node) -> void:
 	_check("Hauptmann nimmt Dorf ein", v.side == Squad.GOOD)
 	var before := v.folk
 	var fresh := ms.recruit(v, "guard")
-	_check("Ausheben kostet Bewohner", fresh != null and is_equal_approx(v.folk, before - 24.0))
-	_check("Tierdorf stellt Tiermenschen", v.beastfolk and fresh.kind == "beastfolk")
+	_check("Ausheben kostet Bewohner", fresh != null and is_equal_approx(v.folk, before - 26.0))
+	_check("Tierdorf stellt Tiermenschen", v.beastfolk and fresh.kind == "wolf")
 	_check("Zwergendorf stellt Zwerge", ms.villages[1].fighters() == "dwarf" and ms.villages[2].fighters() == "guard")
 	c.order(m.terrain.start)
 	_sim(m, 6.0)
@@ -243,6 +243,9 @@ func _bot(m: Node) -> void:
 				c = ms.recruit(v, "captain")
 				lost += 1
 			elif ms.has_captain(v):
+				for w: Squad in b.squads:
+					if w.kind == "wolf" and w.fighting:
+						w.use_skill()
 				ms.recruit(v, "archer" if ms.squads_of(Squad.GOOD) % 3 == 0 else "guard")
 		if c == null:
 			continue
@@ -320,10 +323,11 @@ func _peoples(m: Node) -> void:
 	for kind: String in Squad.KINDS:
 		_check("Text fuer " + kind, Lang.EN.has(Squad.KINDS[kind]["name"]))
 	var spot := Vector2(-30, -28)
-	var rows := [["beastfolk", "orc", "undead", "imp"], ["guard", "dwarf", "goblin", "darkelf"]]
+	var rows := [["hare", "wolf", "cat", "archer"], ["orc", "undead", "imp", "goblin"]]
 	for r in 2:
 		for i in 4:
 			ms.spawn.call(rows[r][i], spot + Vector2(i * 11.5 - 17.25, r * 9.0), 0.0)
+	await _skills(m)
 	m.hud.hide()
 	# Ohne Baeume, damit nichts die Figuren verdeckt
 	var woods: Array[Node] = m.terrain.get_children().filter(func(n: Node) -> bool: return n is MultiMeshInstance3D)
@@ -336,6 +340,38 @@ func _peoples(m: Node) -> void:
 	m.hud.show()
 	for n in woods:
 		n.show()
+
+
+## Faehigkeiten des Tiervolks: Wirkung, Abklingzeit und Knopf.
+func _skills(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var wolf: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "wolf")[-1]
+	var cat: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "cat")[-1]
+	var hare: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "hare")[-1]
+	for s in b.squads:
+		if s.side == Squad.EVIL:
+			s.pos = Vector2(110, 110) # aus dem Weg
+	m._choose([wolf])
+	m.hud.show_skill(m.chosen)
+	await _wait(0.2)
+	_check("Knopf zeigt Raserei", m.hud.skill.is_visible_in_tree() and m.hud.skill.caption == "Raserei")
+	await _tap(m.hud.skill.global_position + m.hud.skill.size / 2.0)
+	_check("Wolfsvolk verwandelt sich", wolf.raging() and wolf._mm.mesh == Squad._meshes["wolf_beast"] and not wolf.order(Vector2.ZERO))
+	_check("Raserei schlaegt haerter zu", is_equal_approx(b._spirit(wolf), 1.6), str(b._spirit(wolf)))
+	await _look(m, wolf.pos, 16.0, "raserei")
+	_check("Abklingzeit sperrt den Knopf", not wolf.use_skill() and m.hud.skill.disabled)
+	wolf.tick_skill(10.0)
+	_check("Danach erschoepft und wieder normal", not wolf.raging() and wolf._mm.mesh == Squad._meshes["wolf"] and b._spirit(wolf) < 0.8)
+	cat.combat_t = 0.0
+	cat.use_skill()
+	b._look()
+	_check("Schattenpfote versteckt ohne Wald", cat.hidden)
+	cat.combat_t = 2.0
+	b._look()
+	_check("Angriff verraet das Katzenvolk", not cat.hidden)
+	_check("Spaehen sieht weiter", is_equal_approx(b._spot(hare), 7.5) and hare.use_skill() and is_equal_approx(b._spot(hare), 18.0))
+	m._choose([])
 
 
 ## Bedienung des Wellenmodus und Wirkung der Boons.

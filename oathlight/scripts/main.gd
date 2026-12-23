@@ -53,6 +53,7 @@ func _ready() -> void:
 		_open_menu())
 	hud.choice.chosen.connect(_play)
 	hud.missions.connect(_open_menu)
+	hud.use_skill.connect(_use_skill)
 	hud.next_wave.connect(mission.call_wave)
 	hud.boons.picked.connect(mission.pick)
 	hud.boons.finished.connect(mission.finish)
@@ -194,6 +195,15 @@ func _choose(list: Array) -> void:
 	hud.hold_button.set_pressed_no_signal(not chosen.is_empty() and chosen.all(func(s: Squad) -> bool: return s.hold))
 
 
+func _use_skill() -> void:
+	var told := ""
+	for s in chosen:
+		if s.use_skill():
+			told = tr(Squad.SKILLS[s.kind]["text"])
+	if told != "":
+		hud.hint.text = told
+
+
 func _toggle_hold() -> void:
 	if chosen.is_empty():
 		hud.hold_button.set_pressed_no_signal(false)
@@ -319,6 +329,7 @@ func _process(delta: float) -> void:
 	if camp and camp.side != Squad.GOOD:
 		camp = null
 	hud.show_camp(camp, mission)
+	hud.show_skill(chosen)
 	hud.horn.visible = mission.phase == "build"
 	hud.map.alarms = mission.gates if mission.phase == "build" else ([] as Array[Dictionary])
 	_marker_t -= delta

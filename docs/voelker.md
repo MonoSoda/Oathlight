@@ -9,7 +9,9 @@ Stand: Vorschlag. Im Spiel sind bisher nur die mit ✔ markierten Völker. Jedes
 | Menschen ✔ | Schildwache, Hauptmann | vielseitig, stellen den Anführer |
 | Elfen ✔ | Schützen | große Reichweite |
 | Zwerge ✔ | schwere Nahkämpfer | zäh, gut an Toren und Rampen (bisher gleiche Werte wie Menschen) |
-| Tiermenschen ✔ | schnelle Plänkler | Wolfs-, Katzen- und Hasenleute, schnell im Wald, wenig Schutz |
+| Hasenvolk ✔ | Kundschafter | sehr schnell, Speere, spürt mit „Spähen“ versteckte Feinde auf |
+| Wolfsvolk ✔ | Berserker | hoher Angriff, verwandelt sich mit „Raserei“ für kurze Zeit in die Tierform |
+| Katzenvolk ✔ | Schleicher | versteckt sich mit „Schattenpfote“ auch ohne Wald |
 | Feenwesen | Unterstützung | heilen langsam, halten kaum etwas aus |
 | Baumhirten | langsame Riesen | im Wald nicht zu entdecken, anfällig für Feuer |
 | Drachenblütige | seltene Elite | kleiner Trupp mit Feueratem auf kurze Entfernung |

@@ -104,6 +104,11 @@ func nearby(at: Vector2, radius: float, side: int) -> int:
 	return n
 
 
+## So nah muss dieser Trupp an ein Versteck heran, um es zu entdecken.
+func _spot(s: Squad) -> float:
+	return 18.0 if s.kind == "hare" and s.skill_t > 0.0 else SPOT_HIDDEN
+
+
 func ground(s: Squad) -> float:
 	return terrain.height(s.pos.x, s.pos.y)
 
@@ -111,13 +116,14 @@ func ground(s: Squad) -> float:
 func _look() -> void:
 	for s in squads:
 		var wood := terrain.in_forest(s.pos)
-		s.hidden = wood and s.combat_t <= 0.0
-		s.set_cover(wood)
+		var shadow := s.kind == "cat" and s.skill_t > 0.0
+		s.hidden = (wood or shadow) and s.combat_t <= 0.0
+		s.set_cover(wood or shadow)
 		s.seen = false
 	for a in squads:
 		for b in squads:
 			if a.side != b.side and not b.seen:
-				b.seen = a.pos.distance_to(b.pos) < (SPOT_HIDDEN if b.hidden else SIGHT + (10.0 if ground(a) > ground(b) + UP else 0.0))
+				b.seen = a.pos.distance_to(b.pos) < (_spot(a) if b.hidden else SIGHT + (10.0 if ground(a) > ground(b) + UP else 0.0))
 	for s in squads:
 		s.visible = s.side == Squad.GOOD or s.seen
 
@@ -125,6 +131,10 @@ func _look() -> void:
 func _think(s: Squad, delta: float) -> void:
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < 34.0 else 1.0
+	s.tick_skill(delta)
+	if s.raging():
+		s.drag *= 1.25
+		s.shaken_t = 0.0
 	if s.burn_t > 0.0:
 		s.burn_t -= delta
 		_wound(s, s.burn * delta)
@@ -156,7 +166,9 @@ func _think(s: Squad, delta: float) -> void:
 		ranged *= 1.3
 	if near and s.flee_t <= 0.0:
 		var reach := 11.0
-		if s.marching and s.side == Squad.GOOD:
+		if s.raging():
+			reach = 26.0
+		elif s.marching and s.side == Squad.GOOD:
 			reach = CONTACT
 		elif s.hold:
 			reach = 5.5
@@ -250,6 +262,10 @@ func _spirit(s: Squad) -> float:
 		f += 0.3 * boon("last")
 	if boon("signal") > 0 and squads.any(func(c: Squad) -> bool: return c.kind == "captain" and not c.dead and c.pos.distance_to(s.pos) < 18.0):
 		f += 0.15 * boon("signal")
+	if s.raging():
+		f *= 1.6
+	elif s.tired_t > 0.0:
+		f *= 0.7
 	return f
 
 
