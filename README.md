@@ -5,7 +5,7 @@ Eigenständiges Strategiespiel für Android: römische Trupps, Gelände und Takt
 | Ordner | Inhalt |
 |---|---|
 | `romulus/` | 2D-Prototyp (JavaScript in einer kleinen Android-App). Bauen mit `tools/build.ps1`, im Browser ansehen mit `tools/serve.ps1`. |
-| `romulus3d/` | Neue 3D-Version mit Godot 4.8. Bisher eine Testszene mit Gelände, Kamera und einem steuerbaren Trupp. |
+| `romulus3d/` | Neue 3D-Version mit Godot 4.8. Bisher ein Beispielkampf: Römer lauern im Wald einer gallischen Kolonne auf. |
 
 ## 3D-Version öffnen
 

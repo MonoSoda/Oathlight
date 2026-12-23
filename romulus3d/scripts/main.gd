@@ -1,15 +1,17 @@
 extends Node3D
-## Testszene: ein roemischer Trupp, den man antippt und uebers Gelaende schickt.
+## Beispielkampf: Eine gallische Kolonne zieht zur Furt, die Roemer koennen ihr auflauern.
 
-const START := Vector2(-14, 4)
+const START := Vector2(2, 7)
 const MAX_SQUADS := 81
 
 var terrain := Terrain.new()
 var cam := CameraRig.new()
 var hud := Hud.new()
+var battle := Battle.new()
 var sun := DirectionalLight3D.new()
-var squads: Array[Squad] = []
-var chosen: Squad
+var squads: Array[Squad] = [] # alle Trupps, auch die des Belastungstests
+var chosen: Array[Squad] = []
+var manual := false # im Selbsttest wird von Hand weitergerechnet
 var _marker := MeshInstance3D.new()
 var _marker_t := 0.0
 
@@ -20,13 +22,19 @@ func _ready() -> void:
 	cam.terrain = terrain
 	add_child(cam)
 	cam.make_current()
+	add_child(battle)
+	battle.setup(terrain)
 	add_child(hud)
+	hud.bars.cam = cam
 	_make_marker()
 	cam.tapped.connect(_on_tap)
 	hud.more_squads.connect(_more)
-	hud.reset.connect(_reset)
+	hud.reset.connect(func() -> void: start(true))
 	hud.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
-	_reset()
+	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME)))
+	hud.hold_toggled.connect(_toggle_hold)
+	battle.ended.connect(func(_won: bool, text: String) -> void: hud.hint.text = text + " Tippe auf „Neu starten“ für einen neuen Versuch.")
+	start(true)
 	if "--test" in OS.get_cmdline_user_args():
 		add_child(load("res://scripts/selftest.gd").new())
 
@@ -67,24 +75,33 @@ func _make_marker() -> void:
 	add_child(_marker)
 
 
-func _spawn(at: Vector2) -> Squad:
+func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
 	var s := Squad.new()
 	add_child(s)
-	s.setup(terrain, at, randf() * TAU if squads.size() else PI / 2.0)
+	s.setup(terrain, kind, at, facing)
 	squads.append(s)
 	return s
 
 
-func _reset() -> void:
+func start(with_enemies: bool) -> void:
 	for s in squads:
 		s.queue_free()
 	squads.clear()
-	chosen = null
-	_spawn(START)
-	hud.hint.text = "Tippe den Trupp an, um ihn auszuwählen."
+	chosen.clear()
+	battle.clear()
+	battle.add(_spawn("legion", START, -PI / 2.0))
+	battle.add(_spawn("legion", START + Vector2(-1, -11), -PI / 2.0))
+	battle.add(_spawn("archer", START + Vector2(6, -5), -PI / 2.0))
+	if with_enemies:
+		for x: float in [-33, -41, -49, -57]:
+			battle.add(_spawn("gaul", Vector2(x, Terrain.path_z(x)), PI / 2.0))
+	cam.target = Vector3(-7, 0, 3)
+	cam.dist = 42.0
+	hud.hint.text = "Tippe einen Trupp an und schicke ihn in den Wald am Weg. Dort ist er versteckt."
+	hud.hold_button.set_pressed_no_signal(false)
 
 
-## Belastungstest: Trupps, die ohne Pause umhermarschieren.
+## Belastungstest: Trupps, die ohne Pause umhermarschieren und nicht mitkaempfen.
 func _more() -> void:
 	for i in 10:
 		if squads.size() >= MAX_SQUADS:
@@ -93,47 +110,118 @@ func _more() -> void:
 		var p := Vector2(randf_range(-50, 50), randf_range(-50, 50))
 		while not terrain.walkable(p):
 			p = Vector2(randf_range(-50, 50), randf_range(-50, 50))
-		_spawn(p).roaming = true
+		_spawn("legion", p, randf() * TAU).roaming = true
+
+
+func _choose(list: Array) -> void:
+	for s in chosen:
+		s.selected = false
+	chosen.assign(list)
+	for s in chosen:
+		s.selected = true
+		s.wake()
+	hud.hold_button.set_pressed_no_signal(not chosen.is_empty() and chosen.all(func(s: Squad) -> bool: return s.hold))
+
+
+func _toggle_hold() -> void:
+	if chosen.is_empty():
+		hud.hold_button.set_pressed_no_signal(false)
+		hud.hint.text = "Wähle zuerst einen Trupp aus."
+		return
+	for s in chosen:
+		s.hold = hud.hold_button.button_pressed
+	hud.hint.text = "Der Trupp greift erst an, wenn der Feind ganz nah ist oder du es befiehlst." if hud.hold_button.button_pressed else ""
 
 
 func _on_tap(at: Vector2) -> void:
 	# Trupps in Bildschirmnaehe des Fingers haben Vorrang vor dem Boden
 	var best: Squad = null
-	var reach := 48.0
-	for s in squads:
-		if s.roaming:
+	var reach := 42.0
+	for s in battle.squads:
+		if not s.visible or (s.side == Squad.GAUL and chosen.is_empty()):
 			continue
 		for m in s._men:
 			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + 0.9, m.y)).distance_to(at)
 			if d < reach:
 				reach = d
 				best = s
-	if best and best != chosen:
-		if chosen:
-			chosen.selected = false
-		chosen = best
-		chosen.selected = true
-		hud.hint.text = "Tippe auf den Boden, um den Trupp loszuschicken."
+	if best and best.side == Squad.GAUL:
+		for s in chosen:
+			s.attack(best)
+		_mark(best.pos, Color("ff6a4a"))
+		hud.hint.text = "Angriff!"
 		return
 	if best:
-		chosen.selected = false
-		chosen = null
-		hud.hint.text = "Tippe den Trupp an, um ihn auszuwählen."
+		_choose([] if chosen.size() == 1 and chosen[0] == best else [best])
+		hud.hint.text = "%s: Tippe auf den Boden zum Marschieren oder auf Feinde zum Angreifen." % best.stats["name"] if best.selected else ""
 		return
-	if chosen == null:
+	if chosen.is_empty():
 		return
 	var p := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
-	if p == Vector3.INF:
+	if p != Vector3.INF:
+		_send(Vector2(p.x, p.z))
+
+
+## Mehrere Trupps stellen sich am Ziel nebeneinander auf.
+func _send(target: Vector2) -> void:
+	var mid := Vector2.ZERO
+	for s in chosen:
+		mid += s.pos / chosen.size()
+	var across := (target - mid).normalized().orthogonal()
+	var any := false
+	for i in chosen.size():
+		var spot := target + across * (i - (chosen.size() - 1) / 2.0) * 10.5
+		any = chosen[i].order(spot if terrain.walkable(spot) else target) or any
+	if not any:
 		return
-	if chosen.order(Vector2(p.x, p.z)):
-		var end := chosen.path[-1]
-		_marker.position = Vector3(end.x, terrain.height(end.x, end.y) + 0.2, end.y)
-		_marker_t = 0.8
-		hud.hint.text = "" if end.distance_to(Vector2(p.x, p.z)) < 2.0 else "Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran."
+	_mark(target, Color("ffd45c"))
+	if terrain.in_forest(target):
+		hud.hint.text = "Im Wald ist der Trupp langsamer, aber versteckt."
+	elif chosen.size() == 1 and chosen[0].home.distance_to(target) > 2.0:
+		hud.hint.text = "Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran."
+	else:
+		hud.hint.text = ""
+
+
+func _mark(p: Vector2, color: Color) -> void:
+	_marker.position = Vector3(p.x, terrain.height(p.x, p.y) + 0.2, p.y)
+	(_marker.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
+	_marker_t = 0.8
+
+
+func advance(delta: float) -> void:
+	battle.step(delta)
+	for s in squads:
+		if not s.dead:
+			s.step(delta)
+	if squads.any(func(s: Squad) -> bool: return s.dead):
+		for s in squads:
+			if s.dead:
+				chosen.erase(s)
+				s.queue_free()
+		squads = squads.filter(func(s: Squad) -> bool: return not s.dead)
 
 
 func _process(delta: float) -> void:
-	hud.tick(delta, squads.size())
+	if not manual:
+		advance(delta)
+	var men := 0
+	for s in squads:
+		men += s.men
+	hud.tick(delta, squads.size(), men)
+	hud.bars.squads = battle.squads
+	var gauls := battle.count(Squad.GAUL)
+	hud.goal.text = "Halte die gallische Kolonne vor der Furt auf"
+	if battle.wait > 0.0 and gauls > 0:
+		hud.goal.text += "\nSie bricht in %d Sekunden auf" % ceili(battle.wait)
+	else:
+		hud.goal.text += "\nRömer: %d  ·  Gallier: %d" % [battle.count(Squad.ROME), gauls]
+	var spots := PackedVector4Array()
+	for s in battle.squads:
+		if s.side == Squad.ROME and spots.size() < 8:
+			spots.append(Vector4(s.pos.x, 0, s.pos.y, 9.0))
+	spots.resize(8)
+	terrain.tree_material.set_shader_parameter("spots", spots)
 	_marker_t -= delta
 	_marker.visible = _marker_t > 0.0
 	_marker.scale = Vector3.ONE * (0.6 + maxf(_marker_t, 0.0))

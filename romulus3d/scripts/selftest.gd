@@ -53,10 +53,14 @@ func _run() -> void:
 	var m := get_parent()
 	var cam: CameraRig = m.cam
 	var t: Terrain = m.terrain
+	await _battle(m)
+	m.manual = false
+	m.start(false)
+	await _wait(0.3)
 	var s: Squad = m.squads[0]
 	var at := func(p: Vector2) -> Vector2: return cam.unproject_position(Vector3(p.x, t.height(p.x, p.y) + 0.5, p.y))
 	await _tap(at.call(s.pos))
-	_check("Antippen waehlt aus", m.chosen == s)
+	_check("Antippen waehlt aus", m.chosen == [s])
 	var goal := s.pos + Vector2(6, 5)
 	await _tap(at.call(goal))
 	_check("Bodentipp gibt Befehl", not s.path.is_empty() and s.path[-1].distance_to(goal) < 1.5, str(s.path))
@@ -119,3 +123,50 @@ func _run() -> void:
 		cpu += Performance.get_monitor(Performance.TIME_PROCESS) / 60.0
 	print("TEST LAST   ", m.squads.size(), " Trupps, FPS ", Engine.get_frames_per_second(), ", Skriptzeit ms ", snappedf(cpu * 1000.0, 0.01), ", Zeichenaufrufe ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	await _shot("last")
+
+func _run_battle(m: Node, plan: String) -> Array:
+	m.start(true)
+	var b: Battle = m.battle
+	var a := m.squads[0] as Squad
+	var c := m.squads[1] as Squad
+	var d := m.squads[2] as Squad
+	var spots := [Vector2(-14, 9), Vector2(-16, -11), Vector2(-9, 13)]
+	if plan == "wald":
+		for i in 3:
+			var q: Squad = [a, c, d][i]
+			q.hold = true
+			q.order(spots[i])
+	var t := 0.0
+	var spotted := false
+	var sprung := false
+	var shot := false
+	while not b.over and t < 240.0:
+		m.advance(1.0 / 30.0)
+		t += 1.0 / 30.0
+		if plan == "wald" and not sprung:
+			var mine := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME)
+			if t > 15.0:
+				spotted = spotted or mine.any(func(s: Squad) -> bool: return s.seen)
+			var close := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GAUL and s.pos.x > -19.0)
+			if t > 16.0 and not shot:
+				shot = true
+				await _shot("versteck")
+			if not close.is_empty():
+				sprung = true
+				for s: Squad in mine:
+					s.hold = false
+					s.attack(close[0])
+		elif sprung and shot and b.count(Squad.GAUL) < 75:
+			shot = false
+			await get_tree().process_frame
+			await _shot("kampf")
+	return [b.over, b.count(Squad.ROME), b.count(Squad.GAUL), snappedf(t, 0.1), b.ambushes, spotted]
+
+
+func _battle(m: Node) -> void:
+	m.manual = true
+	var t: Terrain = m.terrain
+	_check("Wald ist begehbar", t.in_forest(Vector2(-14, 9)) and t.walkable(Vector2(-14, 9)))
+	for plan: String in ["wald", "wald", "wald", "warten", "warten"]:
+		var r := await _run_battle(m, plan)
+		_check("Kampf " + plan, r[0], "Roemer %d, Gallier %d, %s s, Hinterhalte %d, vorher entdeckt %s" % r.slice(1))

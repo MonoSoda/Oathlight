@@ -11,6 +11,8 @@ const DEEP := -1.25
 
 var heights := PackedFloat32Array()
 var grid := AStarGrid2D.new()
+var tree_material := ShaderMaterial.new()
+var _forest := PackedByteArray()
 var _noise := FastNoiseLite.new()
 
 
@@ -82,6 +84,12 @@ func cell_pos(c: Vector2i) -> Vector2:
 	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL - Vector2(HALF, HALF)
 
 
+## Wald ist begehbar, bremst und verbirgt Trupps.
+func in_forest(p: Vector2) -> bool:
+	var c := cell_of(p)
+	return _forest[c.y * N + c.x] == 1
+
+
 func walkable(p: Vector2) -> bool:
 	return not grid.is_point_solid(cell_of(p))
 
@@ -114,10 +122,14 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 
 func _clear(a: Vector2, b: Vector2) -> bool:
 	var side := (b - a).normalized().orthogonal() * 1.2
+	# Fuehrt der Weg nur an einem Wald vorbei, nicht mitten hindurch abkuerzen
+	var skirt := not in_forest(a) and not in_forest(b)
 	var steps := maxi(1, int(a.distance_to(b) / 0.8))
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
 		if not walkable(p) or not walkable(p + side) or not walkable(p - side):
+			return false
+		if skirt and in_forest(p):
 			return false
 	return true
 
@@ -206,6 +218,8 @@ func _build_trees() -> void:
 	ball.radial_segments = 6
 	ball.rings = 3
 	oak.add(ball, Transform3D(Basis(), Vector3(0, 2.3, 0)), Color("6f8f3c"))
+	_forest.resize(N * N)
+	tree_material.shader = load("res://scripts/tree.gdshader")
 	var spots: Array[Array] = [[], []]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
@@ -213,19 +227,25 @@ func _build_trees() -> void:
 		for x in range(1, N - 1):
 			var p := cell_pos(Vector2i(x, z))
 			var h := height(p.x, p.y)
-			if h < 0.1 or absf(p.y - path_z(p.x)) < 5.0 or p.distance_to(Vector2(-14, 4)) < 9.0:
+			if h < 0.1 or absf(p.y - path_z(p.x)) < 5.0 or p.distance_to(Vector2(2, 7)) < 9.0 or grid.is_point_solid(Vector2i(x, z)):
 				continue
-			if _noise.get_noise_2d(p.x + 300.0, p.y) > 0.2 and rng.randf() < 0.62:
+			var wood := _noise.get_noise_2d(p.x + 300.0, p.y) > 0.2
+			for grove: Vector3 in [Vector3(-14, 12, 8), Vector3(-17, -13, 8)]:
+				wood = wood or p.distance_to(Vector2(grove.x, grove.y)) < grove.z
+			if not wood:
+				continue
+			_forest[z * N + x] = 1
+			grid.set_point_weight_scale(Vector2i(x, z), 1.7)
+			if rng.randf() < 0.5:
 				var q := p + Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
 				var s := rng.randf_range(0.8, 1.25)
 				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.2), s))
 				spots[0 if rng.randf() < 0.6 else 1].append(Transform3D(b, Vector3(q.x, height(q.x, q.y) - 0.1, q.y)))
-				grid.set_point_solid(Vector2i(x, z))
 	var kits: Array[MeshKit] = [fir, oak]
 	for k in 2:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = kits[k].build(MeshKit.paint_material())
+		mm.mesh = kits[k].build(tree_material)
 		mm.instance_count = spots[k].size()
 		for i in spots[k].size():
 			mm.set_instance_transform(i, spots[k][i])
