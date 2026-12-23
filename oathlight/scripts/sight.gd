@@ -65,6 +65,8 @@ func _look(battle: Battle, mission: Mission) -> void:
 	for c in battle.critters:
 		if c.state != Critter.HOME:
 			eyes.append(Vector3(c.pos.x, c.pos.y, Critter.KINDS[c.kind]["sight"]))
+	for o in battle.outposts:
+		eyes.append(Vector3(o.at.x, o.at.y, POST))
 	for v in mission.villages:
 		if v.side == Squad.GOOD:
 			eyes.append(Vector3(v.at.x, v.at.y, POST))

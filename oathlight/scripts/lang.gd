@@ -4,6 +4,56 @@ extends RefCounted
 
 const FILE := "user://einstellungen.cfg"
 const EN := {
+	"Menschen-Heiler": "Human Healers",
+	"Menschen-Pioniere": "Human Pioneers",
+	"Pikks Goblins": "Pikk's Goblins",
+	"Lichtkreis": "Circle of light",
+	"Außenposten": "Outpost",
+	"Lichtkreis: 6 Sekunden lang heilen alle Trupps in der Nähe, auch mitten im Kampf.": "Circle of light: all nearby squads heal for 6 seconds, even in battle.",
+	"Die Pioniere bauen 12 Sekunden lang einen Außenposten. Greift der Feind sie an, brechen sie ab.": "The pioneers build an outpost for 12 seconds. They stop if the enemy attacks them.",
+	"Mehr als drei Außenposten könnt ihr nicht halten.": "You cannot hold more than three outposts.",
+	"Zum Bauen müssen die Pioniere stehen und Ruhe haben.": "To build, the pioneers must stand still and be left in peace.",
+	"Hier ist kein Platz für einen Außenposten.": "There is no room for an outpost here.",
+	"%s brennt! Vertreibe die Horde. Pioniere können die Häuser reparieren.": "%s is burning! Drive off the horde. Pioneers can repair the houses.",
+	"brennt: %d %%": "burning: %d %%",
+	"%s kämpfen für sich. Sie folgen deinem Hauptmann und helfen, wo Feinde sind.": "%s fight on their own. They follow your captain and help wherever enemies are.",
+	"Kampagne": "Campaign",
+	"Wellenmodus": "Wave mode",
+	"Optionen": "Options",
+	"Beenden": "Quit",
+	"Zurück": "Back",
+	"Sprache: %s": "Language: %s",
+	"Schatten: %s": "Shadows: %s",
+	"Alle Missionen offen: %s": "All missions unlocked: %s",
+	"an": "on",
+	"aus": "off",
+	"Weiterspielen": "Resume",
+	"Hauptmenü": "Main menu",
+	"Noch einmal spielen": "Play again",
+	"Entzünde zuerst den Turm davor.": "Light the tower before this one first.",
+	"Diesen Teil des Eidlands gibt es noch nicht. Der Feldzug wird weitergebaut.": "This part of the Oathlands does not exist yet. The campaign is still growing.",
+	"Klarer Himmel": "Clear skies",
+	"Schnee: Abseits der Wege langsamer, jeder Trupp hinterlässt Spuren.": "Snow: slower off the roads, and every squad leaves tracks.",
+	"Nebelbänke: Darin sieht man einander erst spät.": "Fog banks: inside, you only see each other late.",
+	"Regen: Furten sind tief, dort kommt jeder nur langsam voran.": "Rain: the fords are deep and slow everyone down.",
+	"Krummbach": "Crookbrook",
+	"Bringe den Hauptmann in das Goblindorf Krummbach": "Bring the captain to the goblin village of Crookbrook",
+	"Die Spur der gelöschten Feuer führt über den Fluss zu einem Goblindorf. Die Horde bewacht beide Furten, im Dorf selbst ist es merkwürdig still.": "The trail of the dead beacon fires leads across the river to a goblin village. The horde guards both fords, yet the village itself is strangely quiet.",
+	"Zwei Furten führen über den Fluss. Nimm zuerst Schilfgrund ein. In den Furten ist jeder Trupp langsam und ein leichtes Ziel.": "Two fords cross the river. Take Reedham first. In the fords every squad is slow and an easy target.",
+	"Schilfgrund": "Reedham",
+	"Zählposten": "Tally Post",
+	"Krummbach ist geräumt. Die Vorräte der Goblins gehören jetzt dem Bund.": "Crookbrook has been cleared. The goblins' supplies now belong to the alliance.",
+	"Die Horde will die Abtrünnigen bestrafen. Verteidige Krummbach zusammen mit Pikk!": "The horde wants to punish the deserters. Defend Crookbrook together with Pikk!",
+	"Verteidige Krummbach mit Pikks Goblins": "Defend Crookbrook with Pikk's goblins",
+	"Hörner von beiden Seiten! Die Horde wirft alles in die Schlacht.": "Horns from both sides! The horde throws everything into battle.",
+	"Trommeln im Süden! Pikk: „Du hast mein Dorf stehen lassen. Heute stehen wir bei dir!“": "Drums in the south! Pikk: “You let my village stand. Today we stand with you!”",
+	"Angreifer: %d Trupps": "Attackers: %d squads",
+	"Sieg! Krummbach steht noch. Pikk: „Wenn du einmal in Not bist, Mensch, dann hör auf unsere Trommeln.“": "Victory! Crookbrook still stands. Pikk: “If you are ever in need, human, listen for our drums.”",
+	"Niederlage. Krummbach ist verbrannt.": "Defeat. Crookbrook has burned down.",
+	"Pikk, Häuptling vom Krummbach": "Pikk, chieftain of Crookbrook",
+	"„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“": "“Warriors? Here? Look around, human. Old folk, children and three goats. The horde took our people and left us only hunger. We did not put out your fire. It went out by itself.”",
+	"Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“": "Spare them: “Then from today you are under our protection.”",
+	"Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“": "Drive them out: “Pack your things. The supplies stay here.”",
 	"Alle": "All",
 	"Lauern": "Ambush",
 	"Hauptmann": "Captain",
@@ -196,6 +246,12 @@ static func toggle() -> void:
 	var to := "de" if english() else "en"
 	TranslationServer.set_locale(to)
 	_store("sprache", to)
+
+
+static func read(key: String, other: Variant) -> Variant:
+	var cfg := ConfigFile.new()
+	cfg.load(FILE)
+	return cfg.get_value("spiel", key, other)
 
 
 static func mark_won(index: int) -> void:

@@ -13,6 +13,8 @@ const UP := 2.0 # ab diesem Unterschied zaehlt die Anhoehe
 const ARROWS := 160
 const BODIES := 160
 
+const MEND := 15.0 # Reichweite der Heiler
+var outposts: Array[Outpost] = []
 var terrain: Terrain
 var squads: Array[Squad] = []
 var ambushes := 0
@@ -60,6 +62,68 @@ func _make_multi(mm: MultiMesh, mesh: Mesh, amount: int) -> void:
 	add_child(node)
 
 
+## Warum eine Faehigkeit gerade nicht geht, sonst leer.
+func refusal(s: Squad) -> String:
+	if s.kind != "engineer" or s.skill_wait > 0.0:
+		return ""
+	if outposts.size() >= Outpost.MOST:
+		return tr("Mehr als drei Außenposten könnt ihr nicht halten.")
+	if s.combat_t > 0.0 or not s.path.is_empty():
+		return tr("Zum Bauen müssen die Pioniere stehen und Ruhe haben.")
+	if _site(s) == Vector2.INF:
+		return tr("Hier ist kein Platz für einen Außenposten.")
+	return ""
+
+
+## Freier Bauplatz vor dem Trupp.
+func _site(s: Squad) -> Vector2:
+	for i in 8:
+		var p := s.pos + Vector2(sin(s.yaw + i * PI / 4.0), cos(s.yaw + i * PI / 4.0)) * 5.0
+		if terrain.walkable(p) and not terrain.in_forest(p) and not terrain.near_cliff(p) and terrain.road_dist(p) > 3.5 and terrain.height(p.x, p.y) > Terrain.WATER and not outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 14.0):
+			return p
+	return Vector2.INF
+
+
+func _raise(s: Squad) -> void:
+	var p := _site(s)
+	if p == Vector2.INF:
+		return
+	var o := Outpost.new()
+	add_child(o)
+	o.setup(terrain, p)
+	outposts.append(o)
+
+
+func _step_outposts(delta: float) -> void:
+	for o in outposts:
+		if nearby(o.at, 7.0, Squad.EVIL) > 0 and nearby(o.at, 10.0, Squad.GOOD) == 0:
+			o.strength -= delta / 7.0
+		else:
+			o.strength = minf(o.strength + delta / 20.0, 1.0)
+		if o.strength <= 0.0:
+			o.queue_free()
+	outposts = outposts.filter(func(o: Outpost) -> bool: return o.strength > 0.0)
+
+
+## Heiler versorgen nach dem Kampf den schwaechsten Trupp, im Lichtkreis alle zugleich.
+func _mend(s: Squad, delta: float) -> void:
+	var weakest: Squad = null
+	for b in squads:
+		if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.pos.distance_to(s.pos) > MEND:
+			continue
+		var full := b._full * float(b.stats["hp"])
+		if b.hp >= full - 0.01:
+			continue
+		if s.skill_t > 0.0:
+			b.heal(5.0 * delta)
+			b.mend_t = 0.4
+		elif b.combat_t <= 0.0 and s.combat_t <= 0.0 and (weakest == null or b.hp / full < weakest.hp / (weakest._full * float(weakest.stats["hp"]))):
+			weakest = b
+	if weakest:
+		weakest.heal(3.5 * delta)
+		weakest.mend_t = 0.4
+
+
 func add(s: Squad) -> void:
 	squads.append(s)
 
@@ -73,6 +137,9 @@ func clear() -> void:
 	for c in critters:
 		c.queue_free()
 	critters.clear()
+	for o in outposts:
+		o.queue_free()
+	outposts.clear()
 	squads.clear()
 	_arrows.clear()
 	_bodies.clear()
@@ -93,6 +160,7 @@ func step(delta: float) -> void:
 	if squads.is_empty():
 		return
 	_step_critters(delta)
+	_step_outposts(delta)
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.2
@@ -129,7 +197,7 @@ func _sight(a: Squad, b: Squad) -> float:
 
 
 func use_skill(s: Squad) -> bool:
-	if not s.use_skill():
+	if refusal(s) != "" or not s.use_skill():
 		return false
 	if s.kind == "captain":
 		for b in squads:
@@ -186,7 +254,7 @@ func _look() -> void:
 				b.seen = a.pos.distance_to(b.pos) < _sight(a, b)
 	for b in squads:
 		if b.side == Squad.EVIL and not b.seen:
-			b.seen = critters.any(func(c: Critter) -> bool: return c.sees(b)) or (not b.hidden and not b.misty and posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST))
+			b.seen = critters.any(func(c: Critter) -> bool: return c.sees(b)) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
 	for s in squads:
 		s.visible = s.side == Squad.GOOD or s.seen
 
@@ -194,7 +262,18 @@ func _look() -> void:
 func _think(s: Squad, delta: float) -> void:
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < 34.0 else 1.0
+	var building := s.kind == "engineer" and s.skill_t > 0.0
+	if building and s.combat_t > 0.0:
+		s.skill_t = 0.0
+		s.skill_wait = 6.0
+		building = false
 	s.tick_skill(delta)
+	if building:
+		s.drag = 0.0
+		if s.skill_t <= 0.0:
+			_raise(s)
+	if s.kind == "healer":
+		_mend(s, delta)
 	if s.haste_t > 0.0:
 		s.drag *= 1.2
 	if s.kind == "dwarf" and s.skill_t > 0.0:
@@ -239,8 +318,12 @@ func _think(s: Squad, delta: float) -> void:
 			reach = 26.0
 		elif s.marching and s.side == Squad.GOOD:
 			reach = CONTACT
+		elif s.stats.has("shy"):
+			reach = CONTACT
 		elif s.hold:
 			reach = 5.5
+		elif s.ally:
+			reach = 22.0
 		elif s.side == Squad.EVIL:
 			reach = 22.0
 		elif ranged > 0.0:
@@ -264,6 +347,7 @@ func _think(s: Squad, delta: float) -> void:
 		return
 	var d := s.pos.distance_to(t.pos)
 	s.pace = 1.0
+	s.limit = INF
 	s.chasing = true
 	# Ueber eine Felskante hinweg kann niemand zuschlagen
 	if d <= CONTACT and absf(ground(s) - ground(t)) < 3.0:
@@ -367,6 +451,8 @@ func _shoot(s: Squad, t: Squad) -> void:
 	f = minf(f * _spirit(s), TOP_FACTOR)
 	if terrain.in_forest(t.pos):
 		f *= 0.5
+	if t.side == Squad.GOOD and outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(t.pos) < Outpost.COVER):
+		f *= 0.7
 	var time := 0.5 + s.pos.distance_to(t.pos) / 28.0
 	for i in ceili(s.men / 2.0):
 		if _arrows.size() >= ARROWS - 6:

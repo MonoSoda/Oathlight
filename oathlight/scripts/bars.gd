@@ -33,10 +33,17 @@ func _draw() -> void:
 			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
 		if s.kind == "wagon":
 			_text(font, Vector2(p.x, p.y + 20), tr("Kristallwagen"), 13, Color("ffd45c"))
+		if s.ally:
+			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("9df08a"))
+		if s.mend_t > 0.0:
+			for r: Rect2 in [Rect2(p.x + 32, p.y - 5, 5, 15), Rect2(p.x + 27, p.y, 15, 5)]:
+				draw_rect(r.grow(1.5), Color("20281a"))
+			for r: Rect2 in [Rect2(p.x + 32, p.y - 5, 5, 15), Rect2(p.x + 27, p.y, 15, 5)]:
+				draw_rect(r, Color("8fe07a"))
 		if s.kind == "captain" or s.selected:
 			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffd45c"))
 		draw_rect(Rect2(p.x - 27, p.y - 1, 54, 8), Color("20281acc"))
-		draw_rect(Rect2(p.x - 26, p.y, 52.0 * clampf(s.hp / full, 0, 1), 6), Color("5fb4f0") if s.side == Squad.GOOD else Color("e4533f"))
+		draw_rect(Rect2(p.x - 26, p.y, 52.0 * clampf(s.hp / full, 0, 1), 6), (Color("9df08a") if s.ally else Color("5fb4f0")) if s.side == Squad.GOOD else Color("e4533f"))
 		var note := ""
 		if s.ambush_t > 0.0:
 			note = tr("Hinterhalt!")
@@ -70,7 +77,7 @@ func _draw_critters(font: Font) -> void:
 
 func _draw_orders() -> void:
 	for s in squads:
-		if s.side != Squad.GOOD or s.dead or s.kind == "wagon":
+		if s.side != Squad.GOOD or s.dead or s.ally or s.kind == "wagon":
 			continue
 		var to := Vector3.INF
 		var color := Color("ffd45c")
@@ -99,6 +106,8 @@ func _draw_village(v: Village, font: Font) -> void:
 		var q := v.queue[0]
 		draw_rect(Rect2(p.x - 31, p.y + 21, 62, 7), Color("20281acc"))
 		draw_rect(Rect2(p.x - 30, p.y + 22, 60.0 * (1.0 - q["left"] / q["time"]), 5), Color("8fe07a"))
+	if v.damage > 0.04 and v.side == Squad.GOOD:
+		_text(font, p + Vector2(0, -18), tr("brennt: %d %%") % int(v.damage * 100.0), 14, Color("ff9a4a"))
 	if v.progress > 0.0:
 		draw_rect(Rect2(p.x - 41, p.y + 21, 82, 10), Color("20281acc"))
 		draw_rect(Rect2(p.x - 40, p.y + 22, 80.0 * v.progress, 8), Color("5fb4f0") if v.taker == Squad.GOOD else Color("e4533f"))

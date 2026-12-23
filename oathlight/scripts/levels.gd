@@ -42,7 +42,7 @@ const LIST: Array[Dictionary] = [
 		"raid": {"first": 130.0, "every": 65.0, "squads": 1, "cap": 13},
 	},
 	{
-		"kind": "hold", "symbol": "fort", "seed": 41, "snow": true, "time": 420.0,
+		"sky": "Schnee: Abseits der Wege langsamer, jeder Trupp hinterlässt Spuren.", "kind": "hold", "symbol": "fort", "seed": 41, "snow": true, "time": 420.0,
 		"title": "Die Wacht am Raureifhügel", "goal": "Halte die Wacht, bis Verstärkung kommt",
 		"brief": "Im ersten Frost kommt die Horde aus den Bergen. Deine Wacht ist umstellt. Halte sie sieben Minuten, bis der Bund eintrifft.",
 		"hint": "Der Hauptmann hebt im Lager Truppen aus. Schnee bremst abseits der Wege, und jeder Trupp hinterlässt Spuren. Folge ihnen zu versteckten Feinden.",
@@ -74,9 +74,10 @@ const LIST: Array[Dictionary] = [
 			["goblin", Vector2(-80, -74)], ["orc", Vector2(84, -68)],
 		],
 		"raid": {"first": 40.0, "every": 38.0, "squads": 2, "cap": 14, "growth": 1.5},
+		"storm": {"at": 215.0, "kinds": ["orc", "goblin", "darkelf", "orc"], "from": [Vector2(-78, -64), Vector2(82, -58)]},
 	},
 	{
-		"kind": "escort", "symbol": "wagon", "seed": 77,
+		"sky": "Nebelbänke: Darin sieht man einander erst spät.", "kind": "escort", "symbol": "wagon", "seed": 77,
 		"title": "Die Kristallstraße", "goal": "Bringe mindestens zwei Kristallwagen zum Wachturm",
 		"brief": "Das Licht der Wachtürme erlischt. Führe drei Wagen voller Leuchtkristalle durch Feindesland. In den Wäldern lauert die Horde.",
 		"hint": "Die Wagen fahren von selbst und halten, wenn Feinde nahe sind. Schicke deine Trupps voraus. Im Nebel an der Furt sieht man einander erst spät.",
@@ -131,6 +132,36 @@ const LIST: Array[Dictionary] = [
 		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 28)], ["archer", Vector2(6, 12)]],
 		"gates": [{"name": "Süden", "at": Vector2(-13, 100)}, {"name": "Westen", "at": Vector2(-100, -32)}, {"name": "Osten", "at": Vector2(100, 28)}],
 		"raid": {"first": 1e9, "every": 1e9, "squads": 0, "cap": 0},
+	},
+	{
+		"kind": "parley", "symbol": "guard", "seed": 28, "rain": true,
+		"sky": "Regen: Furten sind tief, dort kommt jeder nur langsam voran.",
+		"title": "Krummbach", "goal": "Bringe den Hauptmann in das Goblindorf Krummbach",
+		"brief": "Die Spur der gelöschten Feuer führt über den Fluss zu einem Goblindorf. Die Horde bewacht beide Furten, im Dorf selbst ist es merkwürdig still.",
+		"hint": "Zwei Furten führen über den Fluss. Nimm zuerst Schilfgrund ein. In den Furten ist jeder Trupp langsam und ein leichtes Ziel.",
+		"start": Vector2(-100, 62), "river": Vector3(10, 14, 0.04),
+		"places": {
+			"Schilfgrund": {"at": Vector2(-46, -4), "side": N, "folk": 50.0},
+			"Krummbach": {"at": Vector2(82, -8), "side": N, "folk": 44.0, "main": true, "horde": true},
+			"Zählposten": {"at": Vector2(56, -92), "side": G, "folk": 40.0},
+		},
+		"plateaus": [
+			[Vector4(-14, 14, 10, 6.0), [Vector2(-1, 0)]],
+			[Vector4(50, 8, 10, 6.0), [Vector2(0, 1)]],
+		],
+		"roads": [
+			[Vector2(-112, 68), Vector2(-70, 52), Vector2(-20, 44), Vector2(40, 42), Vector2(70, 22), Vector2(82, -2)],
+			[Vector2(-70, 52), Vector2(-56, 24), Vector2(-46, -4), Vector2(-30, -40), Vector2(10, -54), Vector2(44, -50), Vector2(70, -30), Vector2(82, -8)],
+			[Vector2(44, -50), Vector2(52, -70), Vector2(56, -92)],
+		],
+		"groves": [Vector3(-34, 60, 9), Vector3(-20, -20, 9), Vector3(-8, -72, 11), Vector3(36, 60, 9), Vector3(30, -34, 7), Vector3(-78, -40, 14), Vector3(92, 48, 12), Vector3(-84, 14, 9), Vector3(84, -62, 9)],
+		"hills": [Vector4(-104, -96, 26, 7.0), Vector4(-30, 106, 22, 6.0), Vector4(108, 100, 24, 7.0), Vector4(-114, 10, 14, 5.0), Vector4(8, -114, 18, 5.0)],
+		"troops": [
+			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)],
+			["goblin", Vector2(-44, 4)], ["orc", Vector2(36, 42)], ["darkelf", Vector2(50, 8)],
+			["orc", Vector2(28, -52)], ["darkelf", Vector2(40, -46)], ["undead", Vector2(56, -80)],
+		],
+		"raid": {"first": 120.0, "every": 75.0, "squads": 1, "cap": 10},
 	},
 ]
 

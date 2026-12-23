@@ -1,0 +1,19 @@
+# Feldzug: beschlossener Rahmen
+
+- **Form:** Kombination aus Feuerkette (Karte mit neun Wachtürmen, die nacheinander aufleuchten) und geteiltem Land (Entscheidungen mit Folgen).
+- **Entscheidungen:** vier im ganzen Feldzug. Eine Wahl bringt sofort einen klaren Vorteil, die andere zahlt sich später unangekündigt aus, höchstens mit einer Andeutung. Ohne die spätere Hilfe wird die Mission spürbar härter, bleibt aber schaffbar.
+- **Verbündete** wie Pikk sind eigene Trupps, die selbst entscheiden und nicht steuerbar sind.
+- **Generäle:** vier, etwa alle zwei bis drei Missionen einer. Einer von ihnen macht Truppen der Horde nachts stärker. In den ersten Missionen ist die Nacht nur Stimmung.
+- **Vharoth** verdient am Ende Mitleid.
+- **Wetter:** jede Mission führt in ein neues Gebiet mit eigenem Wetter.
+- **Wellenmodus:** zurückgestellt. Ziel ist die Verteidigung einer Burg, die je Welle neue Einwohner bekommt; Pioniere reparieren Tor und Mauern.
+
+## Stand im Spiel
+
+| Platz | Mission | Wetter | Folge |
+|---|---|---|---|
+| 1 | Das Tal am Grauen Fluss | klar | |
+| 2 | Krummbach | Regen | Entscheidung über Pikk |
+| 3 | Die Kristallstraße | Nebelbänke | Vertrieben: ein Trupp Reiter zusätzlich |
+| 4 | Die Wacht am Raureifhügel | Schnee | Verschont: Pikks Goblins kommen beim Großangriff zu Hilfe |
+| 5 bis 9 | noch offen | | |

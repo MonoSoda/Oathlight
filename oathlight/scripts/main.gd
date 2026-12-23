@@ -62,10 +62,20 @@ func _ready() -> void:
 	mission.mustered.connect(func(s: Squad) -> void: hud.hint.text = tr("%s: ausgebildet und bereit.") % tr(s.stats["name"]))
 	hud.find_captain.connect(_find_captain)
 	hud.recruit.connect(_recruit)
-	hud.choice.language.connect(func() -> void:
+	hud.title.language.connect(func() -> void:
 		Lang.toggle()
-		hud.hint.text = ""
+		hud.hint.text = "")
+	hud.title.campaign.connect(func() -> void:
+		hud.title.hide()
 		_open_menu())
+	hud.title.waves.connect(func() -> void: _play(Story.WAVES))
+	hud.choice.home.connect(func() -> void:
+		hud.choice.hide()
+		hud.title.open())
+	mission.parley.connect(func(_id: String) -> void:
+		if not manual:
+			hud.card.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"}))
+	hud.card.picked.connect(mission.decide)
 	hud.choice.chosen.connect(_play)
 	hud.missions.connect(_open_menu)
 	hud.use_skill.connect(_use_skill)
@@ -84,8 +94,8 @@ func _ready() -> void:
 				head = tr("Sieg nach zehn Wellen! Du kannst aufhören oder endlos weiterspielen.")
 			hud.boons.open(head, ids, battle.boons, done))
 	hud.reset.connect(start)
-	hud.choice.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
-	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind != "wagon")))
+	hud.title.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
+	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind != "wagon" and not s.ally)))
 	hud.hold_toggled.connect(_toggle_hold)
 	mission.news.connect(func(text: String) -> void: hud.hint.text = text)
 	mission.ended.connect(func(win: bool, text: String) -> void:
@@ -95,8 +105,10 @@ func _ready() -> void:
 		_result = text
 		_result_t = 3.0)
 	start()
+	sun.shadow_enabled = Lang.read("schatten", true)
+	get_tree().quit_on_go_back = false
 	if "--test" not in args and Levels.ask:
-		_open_menu()
+		hud.title.open()
 	Levels.ask = false
 	if "--test" in args:
 		add_child(load("res://scripts/selftest.gd").new())
@@ -162,11 +174,15 @@ func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
 
 
 func _open_menu() -> void:
-	hud.choice.open(_result, not mission.over)
+	if Levels.current == Story.WAVES and mission.over:
+		hud.title.open()
+		return
+	hud.choice.open(_result, not mission.over and mission.clock > 0.0 and Levels.current in Story.PATH)
 
 
 func _play(index: int) -> void:
 	hud.choice.hide()
+	hud.title.hide()
 	if index == Levels.current:
 		start()
 		return
@@ -178,6 +194,7 @@ func start() -> void:
 	_result = ""
 	_result_t = 0.0
 	hud.boons.hide()
+	hud.card.hide()
 	for s in squads:
 		s.queue_free()
 	squads.clear()
@@ -190,6 +207,8 @@ func start() -> void:
 	groups = [[], [], []]
 	camp = null
 	mission.start()
+	hud.bars.squads = battle.squads
+	hud.map.squads = battle.squads
 	cam.look_to(terrain.start)
 	cam.dist = 46.0
 	_arrow.visible = false
@@ -221,6 +240,20 @@ func _set_paused(on: bool) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not mission.over:
 		paused = true
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+		_back()
+
+
+## Zurueck-Taste: immer eine Ebene hoeher, geschlossen wird nur aus dem Hauptmenue.
+func _back() -> void:
+	if hud.title.visible:
+		if not hud.title.back():
+			get_tree().quit()
+	elif hud.choice.visible:
+		hud.choice.hide()
+		hud.title.open()
+	elif not hud.card.visible and not hud.boons.visible:
+		_open_menu()
 
 
 func _find_captain() -> void:
@@ -253,6 +286,8 @@ func _choose(list: Array) -> void:
 
 func _use_skill(kind: String) -> void:
 	for s in chosen:
+		if s.kind == kind and battle.refusal(s) != "":
+			hud.hint.text = battle.refusal(s)
 		if s.kind == kind and battle.use_skill(s):
 			hud.hint.text = tr(Squad.SKILLS[kind]["text"])
 
@@ -330,6 +365,9 @@ func _on_tap(at: Vector2) -> void:
 		_mark(best.pos, Color("ff6a4a"))
 		hud.hint.text = tr("Angriff!")
 		return
+	if best and best.ally:
+		hud.hint.text = tr("%s kämpfen für sich. Sie folgen deinem Hauptmann und helfen, wo Feinde sind.") % tr(best.stats["name"])
+		return
 	if best and multi:
 		var list := chosen.duplicate()
 		if best in list:
@@ -388,28 +426,90 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 		_send(spot, _arrow.rotation.y)
 
 
-## Mehrere Trupps stellen sich am Ziel nebeneinander auf.
+## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
+const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "archer": 2, "healer": 2, "engineer": 2}
+
+
+## Plaetze einer Armee am Ziel: Trupp -> Versatz (quer, nach vorn).
+func _lineup(list: Array[Squad], mid: Vector2, across: Vector2) -> Dictionary:
+	var spots := {}
+	var ranks: Array = [[], [], []]
+	for s in list:
+		ranks[RANKS.get(s.kind, 1)].append(s)
+	ranks = ranks.filter(func(r: Array) -> bool: return not r.is_empty())
+	var c := mission.captain()
+	var home_row := 0
+	for i in ranks.size():
+		if c in ranks[i]:
+			home_row = i
+	if c not in list:
+		home_row = ranks.size() / 2
+	for i in ranks.size():
+		var row: Array = ranks[i]
+		row.sort_custom(func(a: Squad, b: Squad) -> bool: return (a.pos - mid).dot(across) < (b.pos - mid).dot(across))
+		# Reiter decken die Flanken
+		var riders := row.filter(func(s: Squad) -> bool: return s.kind == "rider")
+		row = row.filter(func(s: Squad) -> bool: return s.kind != "rider")
+		for n in riders.size():
+			if n % 2:
+				row.push_front(riders[n])
+			else:
+				row.push_back(riders[n])
+		if c in row:
+			# Der Hauptmann geht genau ans Ziel, damit er das Dorf einnehmen kann
+			row.erase(c)
+			spots[c] = Vector2.ZERO
+			if row.size() % 2:
+				row.insert(row.size() / 2 + 1, null)
+			else:
+				row.insert(row.size() / 2, null)
+		for n in row.size():
+			if row[n]:
+				var side := n - (row.size() - 1) / 2.0
+				if null in row:
+					side = n - row.find(null)
+				spots[row[n]] = Vector2(side * 10.5, (home_row - i) * 7.0)
+	return spots
+
+
+## Der gewuenschte Platz oder der naechste begehbare daneben, auf dem noch niemand steht.
+func _free_place(want: Vector2, target: Vector2, taken: Array[Vector2]) -> Vector2:
+	for i in 80:
+		var p := want + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.8
+		if terrain.walkable(p) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
+			return p
+	return target
+
+
+## Mehrere Trupps marschieren als Armee und stellen sich am Ziel in Reihen auf.
 func _send(target: Vector2, facing := NAN) -> void:
 	var mid := Vector2.ZERO
 	for s in chosen:
 		mid += s.pos / chosen.size()
-	# Der Hauptmann geht genau ans Ziel, damit er das Dorf einnehmen kann
-	var c := mission.captain()
-	if c in chosen:
-		chosen.erase(c)
-		chosen.insert(chosen.size() / 2, c)
 	_set_multi(false)
-	var across := (target - mid).normalized().orthogonal()
-	if not is_nan(facing):
-		across = Vector2(sin(facing), cos(facing)).orthogonal()
+	var ahead := (target - mid).normalized() if is_nan(facing) else Vector2(sin(facing), cos(facing))
+	if ahead == Vector2.ZERO:
+		ahead = Vector2.DOWN
+	var across := ahead.orthogonal()
+	var spots := _lineup(chosen, mid, across)
+	var slowest := INF
+	for s in chosen:
+		slowest = minf(slowest, s._speed)
 	var any := false
-	for i in chosen.size():
-		var spot := target + across * (i - (chosen.size() - 1) / 2.0) * 9.0
-		if chosen[i] == c:
-			spot = target
-		any = chosen[i].order(spot if terrain.walkable(spot) else target) or any
-		if not is_nan(facing):
-			chosen[i].turn_to(facing)
+	var taken: Array[Vector2] = []
+	if mission.captain() in chosen:
+		taken.append(target)
+	for s in chosen:
+		var spot: Vector2 = target
+		if chosen.size() > 1 and s != mission.captain():
+			spot = _free_place(target + across * spots[s].x + ahead * spots[s].y, target, taken)
+			taken.append(spot)
+		any = s.order(spot) or any
+		if chosen.size() > 1:
+			s.limit = slowest * 1.1
+			s.turn_to(atan2(ahead.x, ahead.y))
+		elif not is_nan(facing):
+			s.turn_to(facing)
 	if not any:
 		return
 	_mark(target, Color("ffd45c"))
@@ -451,7 +551,7 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var running := not hud.choice.visible and not hud.boons.visible and not paused
+	var running := not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not paused
 	weather.follow(cam.target, running)
 	daylight.follow(cam.target, running)
 	if not manual and running:
@@ -463,11 +563,11 @@ func _process(delta: float) -> void:
 				_open_menu()
 	var men := 0
 	for s in squads:
-		men += s.men if s.side == Squad.GOOD and s.kind != "wagon" else 0
+		men += s.men if s.side == Squad.GOOD and not s.ally and s.kind != "wagon" else 0
 	hud.tick(delta, mission.squads_of(Squad.GOOD), men)
 	hud.bars.squads = battle.squads
 	hud.map.squads = battle.squads
-	hud.goal.text = tr(mission.level["title"]) + "\n" + tr(mission.level["goal"])
+	hud.goal.text = tr(mission.level["title"]) + "\n" + tr("Verteidige Krummbach mit Pikks Goblins" if mission.phase == "defend" else mission.level["goal"])
 	if mission.status() != "":
 		hud.goal.text += "\n" + mission.status()
 	# Steht der ausgewaehlte Hauptmann in einem eigenen Dorf, geht dessen Leiste von selbst auf

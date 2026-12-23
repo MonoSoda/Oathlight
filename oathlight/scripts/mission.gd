@@ -6,13 +6,14 @@ extends Node3D
 signal ended(won: bool, text: String)
 signal news(text: String)
 signal mustered(s: Squad) # Ausbildung beendet
+signal parley(id: String) # Gespraech, das Spiel wartet auf eine Antwort
 signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
 const GUARD := 15.0 # Feinde in diesem Umkreis verhindern die Einnahme
 # Jeder Soldat ist ein Bewohner weniger. Der Hauptmann bringt sein Gefolge mit.
-const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 16, "wolf": 18, "cat": 16, "captain": 10}
-const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 15.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "captain": 10.0} # Sekunden
+const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 16, "wolf": 18, "cat": 16, "healer": 10, "engineer": 12, "captain": 10}
+const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 15.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 12.0, "engineer": 10.0, "captain": 10.0} # Sekunden
 const QUEUE := 3
 const MAX_OWN := 12
 
@@ -29,6 +30,9 @@ var _raid_t := 0.0
 var _raids := 0
 var _plan_t := 0.0
 var _convoy_t := 0.0
+var _storm_t := INF
+var _help_t := INF
+var _stormed := false
 # Wellenmodus
 var wave := 0 # ueberstandene Wellen
 var phase := "" # build, fight oder boon
@@ -60,6 +64,8 @@ func start() -> void:
 		v.folk = level["places"][v.title]["folk"]
 		v.progress = 0.0
 		v.queue.clear()
+		v.damage = 0.0
+		v.flicker(0.0)
 	for g: Array in level["troops"]:
 		var s: Squad = spawn.call(g[0], g[1], 0.0 if Squad.KINDS[g[0]]["side"] == Squad.EVIL else PI * 0.75)
 		s.home = g[1]
@@ -69,7 +75,13 @@ func start() -> void:
 	battle.camp = fort().at
 	if level["kind"] == "waves":
 		_prepare(40.0)
+	_stormed = false
+	_storm_t = level["storm"]["at"] if "storm" in level else INF
+	_help_t = INF
 	wagons.clear()
+	if level["kind"] == "escort" and Story.choice("pikk") == "vertrieben":
+		# Die Vorraete aus Krummbach reichen fuer einen zusaetzlichen Trupp
+		spawn.call("rider", level["start"] + Vector2(-6, 12), PI * 0.6)
 	if level["kind"] == "escort":
 		var road: Array = level["roads"][0]
 		for i in 3:
@@ -77,6 +89,85 @@ func start() -> void:
 			var w: Squad = spawn.call("wagon", at, atan2(road[1].x - road[0].x, road[1].y - road[0].y))
 			w.set_meta("next", 1)
 			wagons.append(w)
+
+
+## Antwort auf das Gespraech in Krummbach.
+func decide(answer: String) -> void:
+	if phase != "parley":
+		return
+	Story.choose("pikk", answer)
+	var v := fort()
+	v.side = Squad.GOOD
+	if answer == "vertrieben":
+		_end(true, tr("Krummbach ist geräumt. Die Vorräte der Goblins gehören jetzt dem Bund."))
+		return
+	phase = "defend"
+	for i in 2:
+		_befriend("pikk", v.at + Vector2(-7 + i * 14, 6))
+	_storm(["goblin", "orc", "darkelf", "orc"], [Vector2(56, -72), Vector2(108, -60)])
+	news.emit(tr("Die Horde will die Abtrünnigen bestrafen. Verteidige Krummbach zusammen mit Pikk!"))
+
+
+## Verbuendete kaempfen fuer sich und zaehlen nicht zu deinen Trupps.
+func _befriend(kind: String, at: Vector2) -> Squad:
+	var s: Squad = spawn.call(kind, at if terrain.walkable(at) else _free_spot(fort()), 0.0)
+	s.ally = true
+	return s
+
+
+## Ein grosser Angriff ausser der Reihe.
+func _storm(kinds: Array, from: Array) -> void:
+	_stormed = true
+	for i in kinds.size():
+		var gate: Vector2 = from[i % from.size()]
+		var at := gate
+		for k in 24:
+			at = gate + Vector2.from_angle(k * 2.4) * k * 1.6
+			if terrain.walkable(at) and not battle.squads.any(func(s: Squad) -> bool: return s.pos.distance_to(at) < 6.0):
+				break
+		var s: Squad = spawn.call(kinds[i], at, 0.0)
+		s.wave = true
+		s.set_meta("storm", true)
+
+
+func _storm_left() -> int:
+	return battle.squads.filter(func(s: Squad) -> bool: return s.has_meta("storm") and not s.dead).size()
+
+
+## Grosser Angriff und, wenn jemand noch etwas gutzumachen hat, Hilfe in der Not.
+func _events(delta: float) -> void:
+	_storm_t -= delta
+	if _storm_t <= 0.0:
+		_storm_t = INF
+		_storm(level["storm"]["kinds"], level["storm"]["from"])
+		news.emit(tr("Hörner von beiden Seiten! Die Horde wirft alles in die Schlacht."))
+		if Story.choice("pikk") == "verschont":
+			_help_t = 14.0
+	_help_t -= delta
+	if _help_t <= 0.0:
+		_help_t = INF
+		for i in 2:
+			_befriend("pikk", Vector2(-6 + i * 12, 62))
+		news.emit(tr("Trommeln im Süden! Pikk: „Du hast mein Dorf stehen lassen. Heute stehen wir bei dir!“"))
+
+
+## Verbuendete greifen Feinde in der Naehe an, sonst bleiben sie beim Hauptmann oder am bedrohten Dorf.
+func _lead_allies() -> void:
+	var c := captain()
+	for s in battle.squads:
+		if not s.ally or s.dead or s.foe or s.combat_t > 0.0:
+			continue
+		var goal := c.pos if c else fort().at
+		if level["kind"] in ["hold", "parley"]:
+			goal = fort().at
+		var best := 60.0
+		for e in battle.squads:
+			if e.side == Squad.EVIL and e.seen and not e.dead and e.pos.distance_to(goal) < best:
+				best = e.pos.distance_to(goal)
+				s.foe = e
+		if s.foe == null and s.pos.distance_to(goal) > 16.0 and s.home.distance_to(goal) > 12.0:
+			var spot := goal + (s.pos - goal).normalized() * 9.0
+			s.order(spot if terrain.walkable(spot) else goal)
 
 
 func fort() -> Village:
@@ -98,6 +189,8 @@ func status() -> String:
 		for g in gates:
 			names.append(tr(g["name"]))
 		return tr("Welle %d in %d s aus: %s") % [wave + 1, ceili(timer), ", ".join(names)]
+	if phase == "defend":
+		return tr("Angreifer: %d Trupps") % _storm_left()
 	if level["kind"] == "escort":
 		return tr("Kristallwagen: %d von 3") % wagons.size()
 	return ""
@@ -116,7 +209,7 @@ func has_captain(v: Village) -> bool:
 
 
 func squads_of(side: int) -> int:
-	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon").size()
+	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally).size()
 
 
 ## Leer, wenn das Ausheben moeglich ist, sonst der Grund.
@@ -162,7 +255,7 @@ func recruit(v: Village, kind: String) -> bool:
 func _train(v: Village, delta: float) -> void:
 	if v.queue.is_empty():
 		return
-	v.queue[0]["left"] -= delta
+	v.queue[0]["left"] -= delta * v.vigor()
 	if v.queue[0]["left"] <= 0.0:
 		var kind: String = v.queue.pop_front()["kind"]
 		mustered.emit(spawn.call(kind, _free_spot(v), PI / 2.0))
@@ -178,9 +271,10 @@ func _free_spot(v: Village) -> Vector2:
 
 
 func step(delta: float) -> void:
-	if over:
+	if over or phase == "parley":
 		return
 	clock += delta
+	_events(delta)
 	if level["kind"] == "waves":
 		_waves(delta)
 		if over or phase == "boon":
@@ -188,7 +282,8 @@ func step(delta: float) -> void:
 	for v in villages:
 		if v.side == Squad.GOOD and battle.boon("folk") > 0:
 			v.folk += Village.GROWTH * 0.45 * battle.boon("folk") * delta
-		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.EVIL else 1.0) * delta, Village.MAX_FOLK - 16.0 * battle.boon("oath"))
+		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.EVIL else 1.0) * v.vigor() * delta, Village.MAX_FOLK - 16.0 * battle.boon("oath"))
+		_burn(v, delta)
 		_occupy(v, delta)
 		_train(v, delta)
 	battle.posts.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).map(func(v: Village) -> Vector2: return v.at))
@@ -198,6 +293,7 @@ func step(delta: float) -> void:
 	if _plan_t <= 0.0:
 		_plan_t = 1.5
 		_lead_waves()
+		_lead_allies()
 	_raid_t -= delta
 	if _raid_t <= 0.0:
 		_raid_t = level["raid"]["every"]
@@ -209,10 +305,26 @@ func step(delta: float) -> void:
 		_judge(c)
 
 
+## Ungestoerte Feinde zuenden Haeuser an. Pioniere loeschen und reparieren, von allein dauert es lange.
+func _burn(v: Village, delta: float) -> void:
+	var raiders := battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead and not s.fighting and s.pos.distance_to(v.at) < GUARD)
+	if raiders and v.side == Squad.GOOD:
+		if v.damage == 0.0:
+			news.emit(tr("%s brennt! Vertreibe die Horde. Pioniere können die Häuser reparieren.") % tr(v.title))
+		v.damage = minf(v.damage + delta / 14.0, 1.0)
+	elif v.damage > 0.0:
+		var crew := battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead and not s.fighting and s.pos.distance_to(v.at) < GUARD).size()
+		v.damage = maxf(v.damage - delta * (1.0 / 150.0 + crew / 14.0), 0.0)
+	v.flicker(clock)
+
+
 func _judge(c: Squad) -> void:
 	if level["kind"] == "hold":
 		if clock >= level["time"]:
 			_end(true, tr("Sieg! Der Bund ist da, die Wacht ist gerettet."))
+		return
+	if phase == "defend" and _storm_left() == 0:
+		_end(true, tr("Sieg! Krummbach steht noch. Pikk: „Wenn du einmal in Not bist, Mensch, dann hör auf unsere Trommeln.“"))
 		return
 	if level["kind"] in ["escort", "waves"]:
 		return
@@ -239,12 +351,18 @@ func _occupy(v: Village, delta: float) -> void:
 	if v.progress < 1.0:
 		return
 	v.progress = 0.0
+	if v == fort() and level["kind"] == "parley" and by == Squad.GOOD and phase == "":
+		phase = "parley"
+		parley.emit("pikk")
+		return
 	v.side = by
 	if v == fort() and level["kind"] in ["hold", "waves"] and by == Squad.EVIL:
 		if level["kind"] == "waves":
 			finish()
 		else:
 			_end(false, tr("Niederlage. Das Lager ist gefallen."))
+	elif v == fort() and phase == "defend" and by == Squad.EVIL:
+		_end(false, tr("Niederlage. Krummbach ist verbrannt."))
 	elif level["kind"] == "hold" and not villages.any(func(w: Village) -> bool: return w.side == Squad.EVIL):
 		_end(true, tr("Sieg! Kein Hordenlager bedroht die Wacht mehr."))
 	elif v == fort() and level["kind"] == "capture" and by == Squad.GOOD:

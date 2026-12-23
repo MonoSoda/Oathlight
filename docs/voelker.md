@@ -6,7 +6,7 @@ Stand: Vorschlag. Im Spiel sind bisher nur die mit ✔ markierten Völker. Jedes
 
 | Volk | Rolle | Besonderheit |
 |---|---|---|
-| Menschen ✔ | Schildträger, Reiter, Hauptmann | vielseitig, stellen den Anführer; Reiter sind schnell, im Wald aber langsam und nie versteckt |
+| Menschen ✔ | Schildträger, Reiter, Heiler, Pioniere, Hauptmann | vielseitig, stellen den Anführer; Reiter sind schnell, im Wald aber langsam und nie versteckt |
 | Elfen ✔ | Schützen | große Reichweite |
 | Zwerge ✔ | schwere Nahkämpfer | Axtkämpfer: langsamer als Menschen, dafür zäher und stärker im Angriff |
 | Hasenvolk ✔ | Späher und Tierflüsterer | sehr schnell, sehen weiter als andere, Speere, schicken Fuchs und Kauz zum Spähen aus |

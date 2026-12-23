@@ -68,6 +68,8 @@ func _run() -> void:
 		await _bot(m)
 	elif "--weather" in OS.get_cmdline_user_args():
 		await _weather(m)
+	elif "--neu" in OS.get_cmdline_user_args():
+		await _news(m)
 	elif "--waves" in OS.get_cmdline_user_args():
 		await _wave_ui(m)
 	else:
@@ -375,18 +377,19 @@ func _touching(m: Node) -> void:
 		await _shot("%dx%d_zu" % [size.x, size.y])
 		await _tap(mid)
 		_check("Menue wieder offen", m.hud.hold_button.is_visible_in_tree())
-		m.hud.choice.language.emit()
-		m.hud.choice.hide()
+		m.hud.title.language.emit()
 		await _wait(0.6)
 		_check("Englisch", m.hud.goal.text.begins_with("The Valley"))
 		await _shot("%dx%d_en" % [size.x, size.y])
-		m.hud.choice.language.emit()
-		m.hud.choice.hide()
+		m.hud.title.language.emit()
 		await _wait(0.2)
 		m._open_menu()
 		await _wait(0.2)
 		await _shot("%dx%d_menue" % [size.x, size.y])
-		var play: Medal = m.hud.choice.plays[0]
+		await _tap(m.hud.choice.nodes[0].global_position + Vector2(32, 38))
+		await _wait(0.1)
+		var play: Plank = m.hud.choice.play
+		_check("Karte passt ins Bild", play.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y and m.hud.choice.home_button.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y)
 		await _tap(play.global_position + play.size / 2.0)
 		_check("Mission startet aus der Auswahl", not m.hud.choice.visible and m.mission.clock < 1.0)
 		c = m.mission.captain()
@@ -401,6 +404,13 @@ func _bot(m: Node) -> void:
 	var b: Battle = m.battle
 	m.start()
 	var needs := [0, 4, 7, 9]
+	var args := OS.get_cmdline_user_args()
+	var answer := "vertrieben" if "--vertrieben" in args else "verschont"
+	if "--neutral" not in args:
+		Story._now["pikk"] = answer
+	else:
+		Story._now["pikk"] = ""
+	m.start()
 	var t0 := Time.get_ticks_msec()
 	var worst := 0
 	var shot := false
@@ -408,6 +418,8 @@ func _bot(m: Node) -> void:
 	var kind: String = ms.level["kind"]
 	await _look(m, Vector2.ZERO, 95.0, "karte%d" % Levels.current)
 	while not ms.over and ms.clock < 1500.0 and ms.wave < 16:
+		if ms.phase == "parley":
+			ms.decide(answer)
 		if ms.phase == "boon":
 			ms.pick(ms.offered.pick_random())
 		for i in 40:
@@ -423,10 +435,10 @@ func _bot(m: Node) -> void:
 				for w: Squad in b.squads:
 					if w.kind == "wolf" and w.fighting:
 						w.use_skill()
-				ms.recruit(v, ["archer", "guard", "dwarf", "archer", "wolf", "rider"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
+				ms.recruit(v, ["archer", "guard", "dwarf", "archer", "healer", "wolf", "engineer"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 7])
 		if c == null:
 			continue
-		if kind != "capture":
+		if kind != "capture" and (kind != "parley" or ms.phase == "defend"):
 			_guard(m, c)
 			if not shot and ms.clock > 60.0 and b.squads.any(func(s: Squad) -> bool: return s.fighting):
 				shot = true
@@ -773,11 +785,13 @@ func _wave_ui(m: Node) -> void:
 	_check("Sieg nach zehn Wellen gemerkt", ms.won)
 	m._open_menu()
 	await _wait(0.2)
+	_check("Nach dem Wellenmodus ins Hauptmenue", m.hud.title.visible or not m.mission.over)
 	await _shot("menue_vier")
 	get_window().size = Vector2i(823, 707)
 	await _wait(0.3)
 	await _shot("menue_vier_offen")
 	m.hud.choice.hide()
+	m.hud.title.hide()
 	get_window().size = Vector2i(1100, 700)
 	m.manual = true
 	m.start()
@@ -810,3 +824,137 @@ func _wave_ui(m: Node) -> void:
 	ms.wave = 3
 	ms.finish()
 	_check("Niederlage nennt Wellen", ms.over and not ms.won)
+
+
+## Armeeformation, Heiler, Pioniere, Feldzug und Menues.
+func _news(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	Story._now["pikk"] = ""
+	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
+		get_window().size = size
+		var tall: float = size.y
+		m.hud.title.open()
+		await _wait(0.3)
+		_check("Startmenue passt", m.hud.title.exit_button.get_global_rect().end.y <= tall and m.hud.title.start_button.get_global_rect().position.y > 40.0, str(m.hud.title.exit_button.get_global_rect().end))
+		await _shot("titel_%d" % size.x)
+		await _tap(m.hud.title.options_button.get_global_rect().get_center())
+		await _wait(0.1)
+		_check("Optionen", m.hud.title.options.visible and m.hud.title.back_button.get_global_rect().end.y <= tall)
+		await _shot("optionen_%d" % size.x)
+		m._back()
+		_check("Zurueck-Taste schliesst Optionen", m.hud.title.visible and not m.hud.title.options.visible)
+		await _tap(m.hud.title.start_button.get_global_rect().get_center())
+		await _wait(0.2)
+		_check("Kampagne oeffnet die Karte", m.hud.choice.visible and not m.hud.title.visible)
+		await _shot("feldzug_%d" % size.x)
+		_check("Gesperrte Mission", not Story.open(2) and Story.open(0))
+		m._back()
+		_check("Zurueck ins Hauptmenue", m.hud.title.visible)
+		m.hud.title.hide()
+		m.hud.card.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+		await _wait(0.2)
+		_check("Gespraech passt", m.hud.card.answers[1].get_global_rect().end.y <= tall)
+		await _shot("gespraech_%d" % size.x)
+		m.hud.card.hide()
+	get_window().size = Vector2i(1100, 700)
+	m.manual = true
+	m.start()
+	for s: Squad in b.squads:
+		if s.side == Squad.EVIL:
+			s.hurt(99999.0)
+	_sim(m, 0.3)
+	var at: Vector2 = m.terrain.start
+	var army: Array[Squad] = []
+	for kind: String in ["archer", "guard", "healer", "rider", "guard", "archer", "dwarf", "engineer", "wolf", "rider"]:
+		army.append(ms.spawn.call(kind, at + Vector2(randf_range(-4, 12), randf_range(-14, 8)), 0.0))
+	army.append(ms.captain())
+	m._choose(army)
+	var goal := Vector2(-68, 80)
+	if not m.terrain.walkable(goal):
+		goal = Vector2(-76, 70)
+	m._send(goal)
+	var ahead := Vector2(sin(army[0].stand_yaw), cos(army[0].stand_yaw))
+	_sim(m, 30.0)
+	var depth := func(kind: String) -> float:
+		var d := 0.0
+		var n := 0
+		for s in army:
+			if s.kind == kind:
+				d += (s.pos - goal).dot(ahead)
+				n += 1
+		return d / n
+	_check("Schilde vorn, Schuetzen hinten", depth.call("guard") > depth.call("archer") + 7.0 and depth.call("dwarf") > depth.call("healer") + 7.0, "%.1f %.1f" % [depth.call("guard"), depth.call("archer")])
+	_check("Alle schauen nach vorn", army.all(func(s: Squad) -> bool: return s == ms.captain() or absf(angle_difference(s.yaw, atan2(ahead.x, ahead.y))) < 0.2))
+	_check("Hauptmann am Ziel", ms.captain().pos.distance_to(goal) < 2.0, "%.1f Weg %d Nachbarn %s" % [ms.captain().pos.distance_to(goal), ms.captain().path.size(), army.map(func(q: Squad) -> String: return "%s %.1f" % [q.kind, q.pos.distance_to(ms.captain().pos)])])
+	await _look(m, goal, 62.0, "armee")
+	# Heiler
+	var hurt: Squad = army[1]
+	var healer: Squad = army[2]
+	hurt.hurt(100.0)
+	hurt.combat_t = 0.0
+	healer.pos = hurt.pos + Vector2(0, 6)
+	var had := hurt.hp
+	_sim(m, 5.0)
+	_check("Heiler heilen", hurt.hp > had + 10.0 and hurt.mend_t > 0.0, "%.0f" % (hurt.hp - had))
+	# Aussenposten
+	m.start()
+	for s: Squad in b.squads:
+		if s.side == Squad.EVIL:
+			s.hurt(99999.0)
+	var crew: Squad = ms.spawn.call("engineer", Vector2(-84, 92), 0.0)
+	_sim(m, 0.5)
+	_check("Pioniere bauen", b.use_skill(crew), b.refusal(crew))
+	_sim(m, 6.0)
+	_check("Bau dauert", b.outposts.is_empty())
+	_sim(m, 7.0)
+	_check("Aussenposten steht", b.outposts.size() == 1)
+	if not b.outposts.is_empty():
+		await _look(m, b.outposts[0].at, 40.0, "aussenposten")
+		var foe: Squad = ms.spawn.call("goblin", b.outposts[0].at + Vector2(2, 2), 0.0)
+		for q: Squad in b.squads:
+			if q.side == Squad.GOOD:
+				q.pos = Vector2(-40, 90)
+				q.home = q.pos
+				q.path.clear()
+		foe.home = foe.pos
+		_sim(m, 9.0)
+		_check("Feinde reissen ihn ab", b.outposts.is_empty())
+		foe.hurt(99999.0)
+	# Brennendes Dorf
+	var v: Village = ms.villages[0]
+	v.side = Squad.GOOD
+	ms.captain().pos = m.terrain.start
+	var raider: Squad = ms.spawn.call("goblin", v.at, 0.0)
+	_sim(m, 7.0)
+	_check("Dorf brennt", v.damage > 0.4, "%.2f" % v.damage)
+	await _look(m, v.at, 60.0, "brand")
+	raider.hurt(99999.0)
+	crew.pos = v.at + Vector2(4, 4)
+	crew.home = crew.pos
+	crew.path.clear()
+	var burnt := v.damage
+	_sim(m, 9.0)
+	_check("Pioniere reparieren", v.damage < burnt - 0.4, "%.2f auf %.2f" % [burnt, v.damage])
+	# Schildkroete
+	var g: Squad = ms.spawn.call("guard", Vector2(-84, 92), 0.0)
+	_sim(m, 1.0)
+	var wide := (g._men[0] as Vector2).distance_to(g._men[7])
+	b.use_skill(g)
+	_sim(m, 3.0)
+	_check("Schildwall rueckt zusammen", (g._men[0] as Vector2).distance_to(g._men[7]) < wide * 0.75)
+	await _look(m, g.pos, 26.0, "schildwall")
+	# Zwei Trupps hintereinander duerfen sich nicht gegenseitig festhalten
+	m.start()
+	for q: Squad in b.squads:
+		if q.side == Squad.EVIL:
+			q.hurt(99999.0)
+	var one: Squad = ms.spawn.call("goblin", Vector2(4, 35.5), 0.0)
+	var two: Squad = ms.spawn.call("goblin", Vector2(4, 38.5), 0.0)
+	one.path = [Vector2(4, 36.6), Vector2(4, 33), Vector2(4, 20)]
+	two.path = [Vector2(4, 37.4), Vector2(4, 33), Vector2(4, 20)]
+	for i in 60:
+		one.step(0.05)
+		two.step(0.05)
+		b._separate(0.05)
+	_check("Trupps blockieren sich nicht", one.pos.y < 30.0 and two.pos.y < 34.0, "%s %s" % [one.pos, two.pos])

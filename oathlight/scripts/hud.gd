@@ -24,10 +24,12 @@ var menu := HFlowContainer.new() # die einklappbaren Befehle
 var bars := Bars.new()
 var choice := MissionMenu.new()
 var boons := BoonMenu.new()
+var title := Title.new()
+var card := StoryCard.new()
 var horn: Medal
 var pause_button: Medal
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
-const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "rider": "volley", "captain": "banner", "wolf": "claw", "cat": "paw"}
+const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "wolf": "claw", "cat": "paw"}
 var extra: Array[Medal] = [] # nur in der Pause zu sehen
 var unfolded := true
 var skills := {} # Truppenart -> Knopf ihrer Faehigkeit
@@ -113,7 +115,7 @@ func _ready() -> void:
 	col.add_child(space)
 	camp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camp.visible = false
-	camp.custom_minimum_size.x = 372
+	camp.custom_minimum_size.x = 430
 	camp.add_theme_stylebox_override("panel", Medal.plate())
 	var sheet := VBoxContainer.new()
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -127,9 +129,9 @@ func _ready() -> void:
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 8)
 	sheet.add_child(trades)
-	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "captain"]:
+	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "engineer", "captain"]:
 		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
-		b.custom_minimum_size = Vector2(84, 90)
+		b.custom_minimum_size = Vector2(78, 90)
 		b.split = true
 		b.picture = _icon(kind)
 		b.badge = str(Mission.COST[kind])
@@ -211,6 +213,8 @@ func _ready() -> void:
 	add_child(boons)
 	choice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(choice)
+	add_child(card)
+	add_child(title)
 	_arrange()
 	get_window().size_changed.connect(_fit)
 	_fit()

@@ -24,7 +24,7 @@ func _init(what := "", label := "") -> void:
 	symbol = what
 	caption = label
 	focus_mode = Control.FOCUS_NONE
-	custom_minimum_size = Vector2(78, 76)
+	custom_minimum_size = Vector2(75, 76)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 

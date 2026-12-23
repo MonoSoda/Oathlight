@@ -10,6 +10,7 @@ var night := 0.0
 var sun: DirectionalLight3D
 var env: Environment
 var snow := false
+var rain := false
 var _flies := CPUParticles3D.new()
 
 
@@ -17,6 +18,7 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	sun = light
 	env = world
 	snow = cold
+	rain = Levels.now().get("rain", false)
 	var dot := QuadMesh.new()
 	dot.size = Vector2(0.24, 0.24)
 	var mat := StandardMaterial3D.new()
@@ -62,9 +64,9 @@ func _paint() -> void:
 	night = smoothstep(0.60, 0.70, t) * (1.0 - smoothstep(0.92, 1.0, t))
 	# Abendrot und Morgenrot liegen um die Daemmerung herum
 	var glow := maxf(1.0 - absf(t - 0.61) / 0.07, 0.0) + maxf(1.0 - absf(t - 0.975) / 0.04, 0.0)
-	var day := Color("fff6ea") if snow else Color("fff0d2")
+	var day := Color("fff6ea") if snow else (Color("c9d8e6") if rain else Color("fff0d2"))
 	sun.light_color = day.lerp(Color("ffab70"), minf(glow, 1.0) * 0.7).lerp(Color("a9c0ff"), night)
-	sun.light_energy = lerpf(0.86, 0.5, night)
+	sun.light_energy = lerpf(0.66 if rain else 0.86, 0.5, night)
 	sun.rotation_degrees = Vector3(-50, -38 + 22.0 * sin(t * TAU), 0)
 	env.ambient_light_color = (Color("bfd2f0") if snow else Color("b8c8dc")).lerp(Color("8a7fd8"), night)
 	env.ambient_light_energy = lerpf(0.38, 0.52, night)

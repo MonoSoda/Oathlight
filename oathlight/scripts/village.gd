@@ -20,6 +20,10 @@ var dwarven := false # Bauweise der Zwerge
 var beastfolk := false # Dorf der Tiermenschen
 var horde := false # von der Horde erbaut
 var main := false # um dieses Dorf dreht sich die Mission
+var damage := 0.0 # verbrannter Anteil, senkt Nachwuchs und Ausbildung
+var _roofs: Array[Vector3] = [] # hier brennt es
+var _flames: Array[MeshInstance3D] = []
+var _smoke := CPUParticles3D.new()
 var _cloth := StandardMaterial3D.new()
 var _t: Terrain
 var _ring := MeshInstance3D.new()
@@ -33,7 +37,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	main = data.get("main", false)
 	dwarven = data.get("dwarven", false)
 	beastfolk = data.get("beastfolk", false)
-	horde = data["side"] == Squad.EVIL
+	horde = data.get("horde", data["side"] == Squad.EVIL)
 	position = Vector3(at.x, t.height(at.x, at.y), at.y)
 	var fort: bool = data.get("fort", false)
 	var kit := MeshKit.new()
@@ -49,6 +53,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = flags.build(_cloth)
 	add_child(cloth)
+	_make_fire()
 	var loop := TorusMesh.new()
 	loop.inner_radius = (FENCE_FORT if fort else FENCE) + 1.4
 	loop.outer_radius = loop.inner_radius + 0.7
@@ -63,6 +68,63 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
+
+
+func _make_fire() -> void:
+	var kit := MeshKit.new()
+	kit.cone(Vector3(0, 1.4, 0), 1.0, 0.0, 3.0, 6, Color("ff7a24"))
+	kit.cone(Vector3(0.5, 0.8, 0.4), 0.6, 0.0, 1.8, 5, Color("ffb02e"))
+	kit.cone(Vector3(-0.5, 0.7, -0.3), 0.6, 0.0, 1.6, 5, Color("ffd65c"))
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.vertex_color_use_as_albedo = true
+	var mesh := kit.build(hot)
+	for p in _roofs:
+		var f := MeshInstance3D.new()
+		f.mesh = mesh
+		f.position = p
+		f.visible = false
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(f)
+		_flames.append(f)
+	var puff := SphereMesh.new()
+	puff.radius = 0.8
+	puff.height = 1.6
+	puff.radial_segments = 6
+	puff.rings = 3
+	var grey := StandardMaterial3D.new()
+	grey.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	grey.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	grey.albedo_color = Color(0.2, 0.19, 0.22, 0.6)
+	puff.material = grey
+	_smoke.mesh = puff
+	_smoke.amount = 18
+	_smoke.lifetime = 4.0
+	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_smoke.emission_box_extents = Vector3(8, 0.5, 8)
+	_smoke.direction = Vector3(0.3, 1, 0)
+	_smoke.gravity = Vector3.ZERO
+	_smoke.initial_velocity_min = 1.6
+	_smoke.initial_velocity_max = 2.6
+	_smoke.position.y = 3.5
+	_smoke.emitting = false
+	add_child(_smoke)
+
+
+## Je mehr verbrannt ist, desto mehr Daecher stehen in Flammen.
+func flicker(clock: float) -> void:
+	var lit := ceili(damage * _flames.size()) if damage > 0.04 else 0
+	for i in _flames.size():
+		_flames[i].visible = i < lit
+		if i < lit:
+			var s := 0.85 + 0.25 * sin(clock * 9.0 + i * 2.3)
+			_flames[i].scale = Vector3(1.5, s * 1.7, 1.5)
+	_smoke.emitting = damage > 0.15
+
+
+## So gut arbeitet das Dorf noch.
+func vigor() -> float:
+	return 1.0 - 0.75 * damage
 
 
 ## Leuchtender Rand, der zu Beginn einer Mission fremde Doerfer verraet.
@@ -140,6 +202,7 @@ func _houses(kit: MeshKit, ring: float, fort: bool) -> void:
 			continue
 		var c := _on_ground(p)
 		var turn := Basis(Vector3.UP, atan2(-c.x, -c.z)) # Tuer zum Dorfplatz
+		_roofs.append(c + Vector3(0, 2.9, 0))
 		var wall: Color = clay[i % 3]
 		var roof: Color = straw[(i + 1) % 3]
 		if horde:

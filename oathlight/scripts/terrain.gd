@@ -16,6 +16,7 @@ const RAMP := 16.0
 
 var level := {}
 var snow := false
+var rain := false
 var start := Vector2.ZERO
 var places: Array[Vector2] = []
 var fields: Array[Rect2] = []
@@ -34,6 +35,7 @@ func _ready() -> void:
 	level = Levels.now()
 	start = level["start"]
 	snow = level.get("snow", false)
+	rain = level.get("rain", false)
 	for place: Dictionary in level["places"].values():
 		places.append(place["at"])
 	_lay_fields()

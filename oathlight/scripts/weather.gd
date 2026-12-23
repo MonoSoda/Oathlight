@@ -24,6 +24,8 @@ func setup(t: Terrain) -> void:
 	if t.snow:
 		_make_prints()
 		_make_flakes()
+	elif t.rain:
+		_make_rain()
 
 
 func clear() -> void:
@@ -96,6 +98,31 @@ func _make_flakes() -> void:
 	_flakes.gravity = Vector3.ZERO
 	_flakes.initial_velocity_min = 2.4
 	_flakes.initial_velocity_max = 3.6
+	_flakes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_flakes)
+
+
+func _make_rain() -> void:
+	var drop := QuadMesh.new()
+	drop.size = Vector2(0.05, 1.3)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	mat.albedo_color = Color(0.8, 0.9, 1.0, 0.42)
+	drop.material = mat
+	_flakes = CPUParticles3D.new()
+	_flakes.mesh = drop
+	_flakes.amount = 300
+	_flakes.lifetime = 0.9
+	_flakes.preprocess = 0.9
+	_flakes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_flakes.emission_box_extents = Vector3(36, 2, 28)
+	_flakes.direction = Vector3(0.12, -1, 0)
+	_flakes.spread = 1.0
+	_flakes.gravity = Vector3.ZERO
+	_flakes.initial_velocity_min = 24.0
+	_flakes.initial_velocity_max = 28.0
 	_flakes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_flakes)
 

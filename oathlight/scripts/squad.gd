@@ -15,8 +15,11 @@ const KINDS := {
 	"cat": {"name": "Katzen-Schleicher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"rider": {"name": "Menschen-Reiter", "side": GOOD, "men": 14, "cols": 5, "hp": 13.0, "atk": 0.9, "speed": 8.4, "range": 0.0, "shot": 0.0, "gap": 1.9},
+	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 10, "cols": 5, "hp": 8.0, "atk": 0.12, "speed": 4.6, "range": 0.0, "shot": 0.0, "shy": true},
+	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 12, "cols": 6, "hp": 10.0, "atk": 0.42, "speed": 4.4, "range": 0.0, "shot": 0.0, "shy": true},
+	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
 	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
-	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 650.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
+	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"goblin": {"name": "Goblins", "side": EVIL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
@@ -32,6 +35,8 @@ const SKILLS := {
 	"archer": {"name": "Schnelle Sehne", "time": 3.2, "wait": 30.0, "text": "Schnelle Sehne: drei Salven kurz nacheinander, danach eine Pause."},
 	"captain": {"name": "Zum Banner!", "time": 8.0, "wait": 45.0, "text": "Zum Banner! Trupps in der Nähe fassen Mut und laufen 8 Sekunden lang schneller."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
+	"healer": {"name": "Lichtkreis", "time": 6.0, "wait": 45.0, "text": "Lichtkreis: 6 Sekunden lang heilen alle Trupps in der Nähe, auch mitten im Kampf."},
+	"engineer": {"name": "Außenposten", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Außenposten. Greift der Feind sie an, brechen sie ab."},
 	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Die Berserker verwandeln sich und stürzen sich auf den nächsten Feind. Befehle hören sie erst danach wieder."},
 	"cat": {"name": "Schattenpfote", "time": 8.0, "wait": 40.0, "text": "Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen."},
 }
@@ -52,6 +57,9 @@ var path := PackedVector2Array()
 var selected := false: set = _set_selected
 var roaming := false
 var pace := 1.0
+var limit := INF # Marschtempo, damit eine Armee zusammenbleibt
+var ally := false # Verbuendete, die fuer sich entscheiden
+var mend_t := 0.0 # wird gerade geheilt
 
 # Kampfzustand, wird von Battle gepflegt
 var men := 0
@@ -134,7 +142,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	# Farbe ausdruecklich auf Weiss: sonst multipliziert der Kompatibilitaets-Renderer Zufallswerte
 	_mm.use_colors = true
 	_mm.use_custom_data = true
-	_mm.mesh = _meshes[type]
+	_mm.mesh = _meshes[stats.get("mesh", type)]
 	_mm.instance_count = men
 	_discs.transform_format = MultiMesh.TRANSFORM_3D
 	_discs.mesh = _disc
@@ -158,6 +166,7 @@ func order(target: Vector2) -> bool:
 	if raging():
 		return false
 	stand_yaw = NAN
+	limit = INF
 	path = terrain.find_path(pos, target)
 	_settled = false
 	foe = null
@@ -207,6 +216,7 @@ func use_skill() -> bool:
 	skill_wait = SKILLS[kind]["wait"]
 	if kind == "guard":
 		shaken_t = 0.0
+		_settled = false
 	elif kind == "archer":
 		volley_t = 0.0
 	elif kind == "wolf":
@@ -223,9 +233,12 @@ func tick_skill(delta: float) -> void:
 	tired_t = maxf(tired_t - delta, 0.0)
 	haste_t = maxf(haste_t - delta, 0.0)
 	charge_t = maxf(charge_t - delta, 0.0)
+	mend_t = maxf(mend_t - delta, 0.0)
 	if skill_t <= 0.0:
 		return
 	skill_t -= delta
+	if skill_t <= 0.0:
+		_settled = false
 	if skill_t <= 0.0 and kind == "archer":
 		volley_t = 5.0
 	elif skill_t <= 0.0 and kind == "wolf":
@@ -316,6 +329,10 @@ func _slot(i: int) -> Vector2:
 	var in_row := _cols if row < rows - 1 else men - row * _cols
 	var across := (i % _cols - (in_row - 1) / 2.0) * _gap
 	var back := (row - (rows - 1) / 2.0) * _gap * 1.15
+	if kind == "guard" and skill_t > 0.0:
+		# Schild an Schild
+		across *= 0.66
+		back *= 0.62
 	if fighting:
 		# Im Nahkampf ruecken die Reihen vor und geraten etwas durcheinander
 		back -= 0.7 + sin(_phase[i] * 31.0 + _swing) * 0.35
@@ -325,15 +342,18 @@ func _slot(i: int) -> Vector2:
 
 
 func step(delta: float) -> void:
+	# Wegpunkte, an denen der Trupp schon vorbeigeschoben wurde, nicht noch einmal anlaufen
+	while path.size() > 1 and pos.distance_to(path[1]) < path[0].distance_to(path[1]) and terrain.walkable((pos + path[1]) / 2.0):
+		path.remove_at(0)
 	if not path.is_empty():
 		var to := path[0] - pos
-		var go := _speed * pace * drag * delta
+		var go := minf(_speed, limit) * pace * drag * delta
 		if terrain.in_forest(pos):
 			go *= 0.4 if kind == "rider" else 0.65
 		if terrain.snow and not terrain.on_road(pos):
 			go *= 0.85
 		if terrain.height(pos.x, pos.y) < Terrain.WATER:
-			go *= 0.6
+			go *= 0.4 if terrain.rain else 0.6
 		var want := atan2(to.x, to.y)
 		if to.length() > 0.5:
 			yaw = rotate_toward(yaw, want, 2.6 * delta)
