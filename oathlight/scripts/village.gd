@@ -16,6 +16,7 @@ var folk := 40.0
 var progress := 0.0 # Einnahme von 0 bis 1
 var taker := NONE
 var dwarven := false # stellt Zwerge statt Menschen
+var beastfolk := false # stellt Tiermenschen statt Menschen
 var horde := false # von der Horde erbaut
 var main := false # um dieses Dorf dreht sich die Mission
 var _cloth := StandardMaterial3D.new()
@@ -28,6 +29,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	at = data["at"]
 	main = data.get("main", false)
 	dwarven = data.get("dwarven", false)
+	beastfolk = data.get("beastfolk", false)
 	horde = data["side"] == Squad.EVIL
 	position = Vector3(at.x, t.height(at.x, at.y), at.y)
 	var fort: bool = data.get("fort", false)
@@ -44,6 +46,11 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = flags.build(_cloth)
 	add_child(cloth)
+
+
+## Welches Volk hier die Nahkaempfer stellt.
+func fighters() -> String:
+	return "dwarf" if dwarven else ("beastfolk" if beastfolk else "guard")
 
 
 func _set_side(to: int) -> void:

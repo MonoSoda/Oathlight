@@ -10,12 +10,16 @@ const EVIL := 1
 const KINDS := {
 	"guard": {"name": "Schildwache", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"dwarf": {"name": "Zwergenwache", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
+	"beastfolk": {"name": "Tiermenschen", "side": GOOD, "men": 20, "cols": 7, "hp": 10.0, "atk": 1.04, "speed": 5.6, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 500.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"darkelf": {"name": "Dunkelelfen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"goblin": {"name": "Goblins", "side": EVIL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
+	"orc": {"name": "Orks", "side": EVIL, "men": 18, "cols": 6, "hp": 13.0, "atk": 0.72, "speed": 4.2, "range": 0.0, "shot": 0.0},
+	"undead": {"name": "Untote", "side": EVIL, "men": 24, "cols": 8, "hp": 11.5, "atk": 0.42, "speed": 3.4, "range": 0.0, "shot": 0.0},
+	"imp": {"name": "Imps", "side": EVIL, "men": 28, "cols": 7, "hp": 6.5, "atk": 0.54, "speed": 5.6, "range": 0.0, "shot": 0.0},
 }
 
 static var _meshes := {}
@@ -354,12 +358,197 @@ static func _ears(k: MeshKit, length: float, skin: Color) -> void:
 		k.tri(Vector3(s * 0.13, 1.6, 0.03), tip, Vector3(s * 0.13, 1.76, 0.03), skin)
 
 
+## Dreieck, das von beiden Seiten zu sehen ist.
+static func _flap(k: MeshKit, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	k.tri(a, b, c, color)
+	k.tri(a, c, b, color)
+
+
+## Gedrehter Quader oder Kegel fuer Hoerner, Schwaenze und Klingen.
+static func _tilt(k: MeshKit, at: Vector3, size: Vector3, turn: Vector3, color: Color, limb := Vector2.ZERO, spike := false) -> void:
+	var prim: PrimitiveMesh
+	if spike:
+		var horn := CylinderMesh.new()
+		horn.bottom_radius = size.x / 2.0
+		horn.top_radius = 0.0
+		horn.height = size.y
+		horn.radial_segments = 5
+		horn.rings = 0
+		prim = horn
+	else:
+		var bar := BoxMesh.new()
+		bar.size = size
+		prim = bar
+	k.add(prim, Transform3D(Basis.from_euler(turn), at), color, limb)
+
+
 static func _bow(k: MeshKit, wood: Color, tall: float) -> void:
 	k.box(Vector3(0.32, 1.35, 0.55), Vector3(0.06, tall, 0.07), wood)
 	for s: float in [-1.0, 1.0]:
 		var limb := BoxMesh.new()
 		limb.size = Vector3(0.05, tall, 0.06)
 		k.add(limb, Transform3D(Basis(Vector3.RIGHT, -0.5 * s), Vector3(0.32, 1.35 + s * tall * 0.9, 0.55 - tall * 0.22)), wood)
+
+
+## Tiermenschen: Wolf, Katze und Hase stecken in einem Modell. Die Deckkraft der
+## Farbe nennt die Art (0.2, 0.4, 0.6), der Shader zeigt je Soldat nur eine davon.
+static func _make_beastfolk(mat: Material) -> void:
+	var k := MeshKit.new()
+	var arm := Vector2(2.0, 1.4)
+	var hide := Color("8a5a34")
+	var sash := Color("2f69b3")
+	var blade := Color("e9edf0")
+	k.box(Vector3(0, 0.9, 0), Vector3(0.5, 0.3, 0.36), hide)
+	k.box(Vector3(0, 1.26, 0), Vector3(0.54, 0.48, 0.36), hide)
+	k.box(Vector3(0, 1.04, 0), Vector3(0.58, 0.12, 0.42), sash)
+	k.box(Vector3(0, 1.46, 0), Vector3(0.62, 0.13, 0.42), sash)
+	k.box(Vector3(0.12, 0.72, 0.2), Vector3(0.2, 0.5, 0.05), sash)
+	# Zwei breite Messer
+	k.box(Vector3(-0.42, 0.98, 0.3), Vector3(0.07, 0.09, 0.3), Color("5a3d27"), arm)
+	k.box(Vector3(-0.42, 1.02, 0.68), Vector3(0.05, 0.17, 0.52), blade, arm)
+	k.box(Vector3(0.42, 0.98, 0.3), Vector3(0.07, 0.09, 0.3), Color("5a3d27"))
+	k.box(Vector3(0.42, 1.02, 0.68), Vector3(0.05, 0.17, 0.52), blade)
+	var furs := [Color("8b95a3"), Color("c99a5e"), Color("f1e6d2")]
+	for i in 3:
+		var tag := 0.2 * (i + 1)
+		var fur := Color(furs[i], tag)
+		var dark := Color((furs[i] as Color).darkened(0.35), tag)
+		var light := Color((furs[i] as Color).lightened(0.55), tag)
+		var pink := Color("d98f86", tag)
+		for s: float in [-1.0, 1.0]:
+			k.box(Vector3(s * 0.14, 0.45, 0), Vector3(0.19, 0.75, 0.22), fur, Vector2(s, 0.85))
+			k.box(Vector3(s * 0.14, 0.07, 0.07), Vector3(0.2, 0.14, 0.4), dark, Vector2(s, 0.85))
+			k.box(Vector3(s * 0.1, 1.76, 0.195), Vector3(0.07, 0.07, 0.03), Color("241f22", tag))
+			k.box(Vector3(s * 0.38, 1.2, 0.06), Vector3(0.16, 0.5, 0.19), fur, arm if s < 0.0 else Vector2.ZERO)
+		k.box(Vector3(0, 1.72, 0.02), Vector3(0.36, 0.34, 0.34), fur)
+		if i == 0:
+			# Wolf: lange Schnauze, Nackenfell, buschige Rute
+			k.box(Vector3(0, 1.65, 0.3), Vector3(0.19, 0.16, 0.32), light)
+			k.box(Vector3(0, 1.71, 0.46), Vector3(0.1, 0.07, 0.06), Color("2a2a30", tag))
+			k.box(Vector3(0, 1.58, -0.14), Vector3(0.5, 0.36, 0.26), dark)
+			_tilt(k, Vector3(0, 0.88, -0.48), Vector3(0.24, 0.24, 0.75), Vector3(-0.5, 0, 0), dark)
+			_tilt(k, Vector3(0, 0.68, -0.84), Vector3(0.16, 0.16, 0.22), Vector3(-0.5, 0, 0), light)
+			for s: float in [-1.0, 1.0]:
+				_tilt(k, Vector3(s * 0.13, 2.0, -0.02), Vector3(0.2, 0.36, 0.2), Vector3(0, 0, -s * 0.12), dark, Vector2.ZERO, true)
+		elif i == 1:
+			# Katze: breite Ohren, Streifen, hochgestellter duenner Schwanz
+			k.box(Vector3(0, 1.64, 0.21), Vector3(0.2, 0.13, 0.12), light)
+			for z: float in [-0.1, 0.06]:
+				k.box(Vector3(0, 1.9, z), Vector3(0.3, 0.03, 0.06), dark)
+			_tilt(k, Vector3(0, 0.95, -0.4), Vector3(0.09, 0.09, 0.5), Vector3(0.45, 0, 0), fur)
+			k.box(Vector3(0, 1.4, -0.62), Vector3(0.09, 0.75, 0.09), fur)
+			k.box(Vector3(0, 1.82, -0.62), Vector3(0.1, 0.16, 0.1), dark)
+			for s: float in [-1.0, 1.0]:
+				_flap(k, Vector3(s * 0.02, 1.86, 0), Vector3(s * 0.24, 1.8, 0), Vector3(s * 0.22, 2.12, -0.03), dark)
+				_flap(k, Vector3(s * 0.02, 1.86, 0), Vector3(s * 0.22, 2.12, -0.03), Vector3(s * 0.12, 1.86, -0.14), fur)
+		else:
+			# Hase: sehr lange Ohren und Stummelschwanz
+			k.box(Vector3(0, 1.64, 0.21), Vector3(0.18, 0.15, 0.12), light)
+			k.box(Vector3(0, 0.92, -0.26), Vector3(0.22, 0.22, 0.2), light)
+			for s: float in [-1.0, 1.0]:
+				_tilt(k, Vector3(s * 0.15, 2.24, -0.08), Vector3(0.13, 0.75, 0.09), Vector3(-0.2, 0, -s * 0.18), fur)
+				_tilt(k, Vector3(s * 0.15, 2.24, -0.03), Vector3(0.07, 0.6, 0.05), Vector3(-0.2, 0, -s * 0.18), pink)
+	_meshes["beastfolk"] = k.build(mat, Vector3(1.05, 0.98, 1.05))
+
+
+## Orks: breit und gebeugt, ziegelrote Haut, Borstenkamm, Eisenplatten und Langaxt.
+static func _make_orc(mat: Material) -> void:
+	var k := MeshKit.new()
+	var arm := Vector2(2.0, 1.4)
+	var skin := Color("b05a41")
+	var iron := Color("4b5058")
+	var bristle := Color("221d22")
+	var bone := Color("ede3c8")
+	_soldier_base(k, Color("4a3a30"), bristle, Color("5a3b2b"), iron, skin)
+	_arms(k, skin, skin)
+	k.box(Vector3(0, 1.42, -0.1), Vector3(0.78, 0.3, 0.46), skin)
+	# Grosser Kopf mit Wulststirn, gelben Augen und Hauern
+	k.box(Vector3(0, 1.74, 0.12), Vector3(0.38, 0.34, 0.34), skin)
+	k.box(Vector3(0, 1.62, 0.28), Vector3(0.32, 0.14, 0.12), skin.darkened(0.25))
+	k.box(Vector3(0, 1.85, 0.29), Vector3(0.36, 0.07, 0.08), skin.darkened(0.35))
+	k.box(Vector3(0, 1.0, 0), Vector3(0.62, 0.1, 0.44), bone)
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(s * 0.09, 1.77, 0.295), Vector3(0.09, 0.07, 0.03), Color("ffd95a"))
+		_tilt(k, Vector3(s * 0.13, 1.73, 0.36), Vector3(0.08, 0.24, 0.08), Vector3(0.3, 0, -s * 0.25), bone, Vector2.ZERO, true)
+		k.box(Vector3(s * 0.46, 1.52, -0.02), Vector3(0.36, 0.2, 0.48), iron)
+		_tilt(k, Vector3(s * 0.62, 1.68, -0.02), Vector3(0.14, 0.26, 0.14), Vector3(0, 0, -s * 0.6), bone, Vector2.ZERO, true)
+	# Kamm von der Stirn bis in den Ruecken
+	for i in 4:
+		_tilt(k, Vector3(0, 1.98 - i * i * 0.05, -0.02 - i * 0.15), Vector3(0.12, 0.3, 0.2), Vector3(-0.5 - i * 0.3, 0, 0), bristle)
+	k.box(Vector3(-0.42, 1.45, 0.22), Vector3(0.08, 1.9, 0.08), Color("5d4631"), arm)
+	k.box(Vector3(-0.42, 2.1, 0.42), Vector3(0.07, 0.62, 0.38), Color("9aa0a6"), arm)
+	k.box(Vector3(-0.42, 2.1, 0.62), Vector3(0.05, 0.8, 0.08), Color("d9dde0"), arm)
+	k.box(Vector3(-0.42, 2.1, 0.06), Vector3(0.07, 0.22, 0.24), iron, arm)
+	_meshes["orc"] = k.build(mat, Vector3(1.3, 1.06, 1.25))
+
+
+## Untote: duerre Knochen, Leichentuch, Sargdeckel als Schild und rostige Sense.
+static func _make_undead(mat: Material) -> void:
+	var k := MeshKit.new()
+	var arm := Vector2(2.0, 1.4)
+	var bone := Color("e6e0c4")
+	var hollow := Color("26231f")
+	var shroud := Color("56685c")
+	var lid := Color("4a3a32")
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(s * 0.13, 0.45, 0), Vector3(0.1, 0.8, 0.1), bone, Vector2(s, 0.85))
+		k.box(Vector3(s * 0.13, 0.05, 0.07), Vector3(0.12, 0.1, 0.3), bone, Vector2(s, 0.85))
+	k.box(Vector3(0, 0.86, 0), Vector3(0.38, 0.14, 0.22), bone)
+	k.box(Vector3(0, 1.15, 0), Vector3(0.1, 0.6, 0.1), bone)
+	k.box(Vector3(0, 1.27, 0), Vector3(0.34, 0.36, 0.2), hollow)
+	for i in 3:
+		k.box(Vector3(0, 1.14 + i * 0.13, 0.01), Vector3(0.44, 0.06, 0.28), bone)
+	k.box(Vector3(0.33, 1.2, 0.1), Vector3(0.09, 0.5, 0.1), bone)
+	k.box(Vector3(-0.35, 1.2, 0.08), Vector3(0.09, 0.5, 0.1), bone, arm)
+	# Schaedel mit glimmenden Augen
+	k.box(Vector3(0, 1.78, 0.08), Vector3(0.36, 0.3, 0.36), bone)
+	k.box(Vector3(0, 1.59, 0.13), Vector3(0.22, 0.1, 0.22), bone)
+	k.box(Vector3(0, 1.78, 0.25), Vector3(0.28, 0.1, 0.04), hollow)
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(s * 0.08, 1.78, 0.275), Vector3(0.07, 0.07, 0.03), Color("8dffb0"))
+	# Zerrissenes Tuch ueber Schultern und Ruecken
+	k.box(Vector3(0, 1.5, -0.06), Vector3(0.66, 0.1, 0.34), shroud)
+	for i in 3:
+		k.box(Vector3((i - 1) * 0.22, 1.16 - (i % 2) * 0.12, -0.2), Vector3(0.2, 0.66 + (i % 2) * 0.24, 0.05), shroud.darkened(0.12 * (i % 2)))
+	# Sargdeckel: oben breit, unten schmal, mit hellem Rand
+	k.box(Vector3(0.3, 1.32, 0.33), Vector3(0.6, 0.5, 0.06), lid)
+	k.box(Vector3(0.3, 0.84, 0.33), Vector3(0.42, 0.56, 0.06), lid)
+	k.box(Vector3(0.3, 1.58, 0.33), Vector3(0.44, 0.1, 0.08), Color("9c8f74"))
+	k.box(Vector3(0.3, 1.1, 0.37), Vector3(0.1, 0.8, 0.03), Color("9c8f74"))
+	# Sense
+	k.box(Vector3(-0.38, 1.35, 0.14), Vector3(0.06, 1.9, 0.06), Color("6d5a44"), arm)
+	_tilt(k, Vector3(-0.38, 2.28, 0.44), Vector3(0.05, 0.16, 0.66), Vector3(0.12, 0, 0), Color("b06a3c"), arm)
+	_tilt(k, Vector3(-0.38, 2.14, 0.88), Vector3(0.05, 0.11, 0.36), Vector3(0.75, 0, 0), Color("b06a3c"), arm)
+	_meshes["undead"] = k.build(mat, Vector3(1.08, 1.0, 1.08))
+
+
+## Imps: kniehohe Quaelgeister mit Fluegeln, Hoernern, Schwanz und Dreizack.
+static func _make_imp(mat: Material) -> void:
+	var k := MeshKit.new()
+	var arm := Vector2(2.0, 1.4)
+	var skin := Color("e8743a")
+	var wing := Color("5b2030")
+	var horn := Color("2c2226")
+	_soldier_base(k, skin, horn, horn, skin, skin)
+	_arms(k, skin, skin)
+	k.box(Vector3(0, 1.72, 0.03), Vector3(0.46, 0.4, 0.4), skin)
+	k.box(Vector3(0, 1.22, 0.2), Vector3(0.32, 0.4, 0.05), Color("f6b36a"))
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(s * 0.12, 1.76, 0.24), Vector3(0.1, 0.1, 0.03), Color("ffe66b"))
+		_tilt(k, Vector3(s * 0.22, 2.06, 0.02), Vector3(0.17, 0.46, 0.17), Vector3(0, 0, -s * 0.5), horn, Vector2.ZERO, true)
+		# Gezackte Fluegel, nach hinten oben gespreizt
+		var root := Vector3(s * 0.12, 1.42, -0.2)
+		var tip := Vector3(s * 1.0, 1.95, -0.62)
+		_flap(k, root, tip, Vector3(s * 0.82, 1.25, -0.58), wing)
+		_flap(k, root, Vector3(s * 0.78, 1.5, -0.55), Vector3(s * 0.46, 0.92, -0.46), wing.lightened(0.12))
+		_flap(k, root, Vector3(s * 0.45, 1.15, -0.44), Vector3(s * 0.12, 0.85, -0.3), wing)
+	_tilt(k, Vector3(0, 0.75, -0.42), Vector3(0.07, 0.07, 0.6), Vector3(-0.35, 0, 0), skin)
+	_flap(k, Vector3(-0.14, 0.62, -0.7), Vector3(0.14, 0.62, -0.7), Vector3(0, 0.6, -1.0), horn)
+	k.box(Vector3(-0.4, 1.3, 0.2), Vector3(0.06, 1.5, 0.06), horn, arm)
+	k.box(Vector3(-0.4, 2.02, 0.2), Vector3(0.4, 0.06, 0.06), Color("c9ced2"), arm)
+	for x: float in [-0.17, 0.0, 0.17]:
+		k.box(Vector3(-0.4 + x, 2.18, 0.2), Vector3(0.05, 0.3, 0.05), Color("c9ced2"), arm)
+	_meshes["imp"] = k.build(mat, Vector3(0.88, 0.66, 0.88))
 
 
 static func _make_meshes() -> void:
@@ -474,6 +663,11 @@ static func _make_meshes() -> void:
 	k.box(Vector3(0, 0.95, -0.25), Vector3(0.6, 0.85, 0.06), Color("5a2a50"))
 	_bow(k, Color("1f1a26"), 0.62)
 	_meshes["darkelf"] = k.build(mat, Vector3(0.9, 1.08, 0.9))
+
+	_make_beastfolk(mat)
+	_make_orc(mat)
+	_make_undead(mat)
+	_make_imp(mat)
 
 	# Oger mit Bauch, Hauern, Steinplatten auf den Schultern und Keule
 	k = MeshKit.new()

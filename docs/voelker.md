@@ -1,6 +1,6 @@
 # Oathlight: Völker auf der Seite Light und Dark
 
-Stand: Vorschlag. Im Spiel sind bisher nur die mit ✔ markierten Völker. Jedes neue Volk nutzt zuerst die vorhandenen Regeln (Nahkampf, Fernkampf, Anführer, Wald, Anhöhe) mit eigenen Werten und eigener Figur. Alle Namen und Figuren sind für dieses Spiel erfunden.
+Stand: Vorschlag. Im Spiel sind bisher nur die mit ✔ markierten Völker. Jedes neue Volk nutzt zuerst die vorhandenen Regeln (Nahkampf, Fernkampf, Anführer, Wald, Anhöhe) mit eigenen Werten und eigener Figur. Alle Namen und Figuren sind für dieses Spiel erfunden. Tiermenschen, Orks, Untote und Imps unterscheiden sich bisher nur in Werten und Figur, ihre Besonderheiten aus der Tabelle fehlen noch.
 
 ## Light: der Bund
 
@@ -9,7 +9,7 @@ Stand: Vorschlag. Im Spiel sind bisher nur die mit ✔ markierten Völker. Jedes
 | Menschen ✔ | Schildwache, Hauptmann | vielseitig, stellen den Anführer |
 | Elfen ✔ | Schützen | große Reichweite |
 | Zwerge ✔ | schwere Nahkämpfer | zäh, gut an Toren und Rampen (bisher gleiche Werte wie Menschen) |
-| Tiermenschen | schnelle Plänkler | Wolfs-, Katzen- und Hasenleute, schnell im Wald, wenig Schutz |
+| Tiermenschen ✔ | schnelle Plänkler | Wolfs-, Katzen- und Hasenleute, schnell im Wald, wenig Schutz |
 | Feenwesen | Unterstützung | heilen langsam, halten kaum etwas aus |
 | Baumhirten | langsame Riesen | im Wald nicht zu entdecken, anfällig für Feuer |
 | Drachenblütige | seltene Elite | kleiner Trupp mit Feueratem auf kurze Entfernung |
@@ -23,9 +23,9 @@ Kein einzelnes Volk, sondern ein bunter Haufen, den der Dämonenfürst **Vharoth
 | Goblins ✔ | Masse | schwach, aber zahlreich |
 | Dunkelelfen ✔ | Schützen | lauern im Wald |
 | Oger ✔ | Anführer der fünften Welle | einzelner Riese |
-| Orks | schwere Nahkämpfer | werden stärker, je länger sie kämpfen |
-| Untote | zähe Masse | langsam, fliehen nie |
-| Imps | schnelle Störer | greifen gern Schützen und Wagen an |
+| Orks ✔ | schwere Nahkämpfer | werden stärker, je länger sie kämpfen |
+| Untote ✔ | zähe Masse | langsam, fliehen nie |
+| Imps ✔ | schnelle Störer | greifen gern Schützen und Wagen an |
 | Echsenleute | Flusskämpfer | im Wasser nicht langsamer |
 | Dämonenritter | Elite | selten, stark, tragen die Banner der Generäle |
 
