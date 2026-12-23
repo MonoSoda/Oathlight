@@ -1,0 +1,47 @@
+const {chromium}=require('playwright'),fs=require('fs');const S='/tmp/claude-0/s/473829525900/scratchpad/';
+const SH='M-46,-47 Q-22,-42 0,-52 Q22,-42 46,-47 C49,2 36,36 0,58 C-36,36 -49,2 -46,-47Z';
+const g=(c,b)=>`fill="${c}"`+(b||'');
+// Zeichen: helle Elfenbeinflaechen mit dunkler Kante
+const I={
+all:[-20,20,0].map((x,i)=>`<g transform="translate(${x},${i==2?4:-3}) scale(${i==2?1:.82})"><path d="M-11,24 Q-13,2 0,1 Q13,2 11,24Z"/><circle cy="-10" r="8.5"/><path d="M-10,-11 A10,10 0 0 1 10,-11 L10,-7 L-10,-7Z" class="d"/></g>`).join(''),
+multi:[-15,11].map(x=>`<g transform="translate(${x},-2)"><path d="M-11,24 Q-13,2 0,1 Q13,2 11,24Z"/><circle cy="-10" r="8.5"/></g>`).join('')+'<path class="d" d="M15,6h8v9h9v8h-9v9h-8v-9h-9v-8h9z"/>',
+eye:'<path d="M-31,0 Q0,-30 31,0 Q0,28 -31,0Z"/><circle r="11" class="k"/><circle r="6" class="d"/><circle cx="-3" cy="-4" r="2.5"/>',
+crown:'<path class="d" d="M-28,18 L-31,-16 L-14,-1 L0,-24 L14,-1 L31,-16 L28,18Z"/><path d="M-28,18h56v8h-56z"/><circle cx="-31" cy="-18" r="4"/><circle cy="-27" r="4.5"/><circle cx="31" cy="-18" r="4"/><circle cy="10" r="4" fill="#d8343c"/>',
+star:'<path class="d" d="M0,-32 L9,-10 L32,-9 L14,6 L20,29 L0,16 L-20,29 L-14,6 L-32,-9 L-9,-10Z"/>',
+arrow:'<path d="M-12,-24 L2,-24 L22,0 L2,24 L-12,24 L8,0Z"/>',
+pause:'<path d="M-17,-22h12v44h-12z M5,-22h12v44h-12z"/>',
+wall:'<g transform="translate(-13,2) scale(.42)"><path d="'+SH+'"/></g><g transform="translate(13,2) scale(.42)"><path d="'+SH+'"/></g><g transform="translate(0,4) scale(.52)"><path class="d" d="'+SH+'"/><path d="M-7,-46h14v96l-7,6l-7,-6z M-46,-14h92v14h-92z" stroke="none"/></g>',
+volley:[-16,0,16].map((x,i)=>`<g transform="translate(${x},${i==1?4:-4}) rotate(18)"><path class="d" d="M-1.8,-24h3.6v38h-3.6z"/><path d="M-7,12 L0,28 L7,12Z"/><path d="M-6,-30 L0,-22 L6,-30 L6,-20 L0,-13 L-6,-20Z" fill="#e0504a"/></g>`).join(''),
+camp:'<path d="M-15,28 L-11,0 L11,0 L15,28Z"/><path d="M-18,-7h36v8h-36z"/><path d="M0,-38 Q14,-22 11,-8 L-11,-8 Q-14,-18 -5,-24 Q-3,-18 0,-38Z" fill="#ff9a2e"/><path d="M1,-24 Q7,-15 5,-8 L-5,-8 Q-6,-15 1,-24Z" fill="#ffe27a" stroke="none"/>',
+book:'<path d="M0,-18 Q-16,-27 -32,-20 V20 Q-16,13 0,22 Q16,13 32,20 V-20 Q16,-27 0,-18Z"/><path d="M0,-18V22 M-25,-9q10,-3 18,1 M-25,1q10,-3 18,1 M25,-9q-10,-3 -18,1 M25,1q-10,-3 -18,1" fill="none"/>',
+swords:[1,-1].map(k=>`<g transform="scale(${k},1) rotate(42)"><path d="M-4,12 L-4,-30 L0,-37 L4,-30 L4,12Z"/><path class="d" d="M-12,11h24v6h-24z M-3,17h6v13h-6z"/></g>`).join(''),
+gear:'<path fill-rule="evenodd" d="'+(()=>{let p='';for(let i=0;i<32;i++){const a=i*Math.PI/16-Math.PI/32,r=(i>>1)%2?22:30;p+=(i?'L':'M')+(Math.cos(a)*r).toFixed(1)+','+(Math.sin(a)*r).toFixed(1)}return p+'Z M10,0 A10,10 0 1 0 -10,0 A10,10 0 1 0 10,0Z'})()+'"/>',
+door:'<path d="M-20,28 V-10 Q-20,-30 0,-30 Q20,-30 20,-10 V28Z" class="d"/><path d="M-13,28 V-9 Q-13,-23 0,-23 Q13,-23 13,-9 V28Z" fill="#8a5228"/><circle cx="7" cy="6" r="3"/>'};
+const C={blue:['#5b8ee8','#1f3f96'],green:['#4fb07c','#1d5c41'],violet:['#a067d6','#4c2284'],amber:['#eaa844','#96580f'],red:['#e8594c','#8c1a24'],grey:['#7f86a4','#363b55'],wood:['#a56a38','#5b3216']};
+const defs=Object.entries(C).map(([k,[a,b]])=>`<linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="${k}f" x1="0" x2="1"><stop offset="0" stop-color="${b}"/><stop offset=".22" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset=".7" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')+`<linearGradient id="gold" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff3bd"/><stop offset=".35" stop-color="#e6b04a"/><stop offset=".6" stop-color="#9a6420"/><stop offset="1" stop-color="#f3cf78"/></linearGradient><linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#d9c79c"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#d8952e"/></linearGradient><filter id="sh" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#0a0818" flood-opacity=".65"/></filter><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ffe27a"/></filter>`;
+const txt=(x,y,t,s,c='#fff3d2',a='middle')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${a}" stroke="#171022" stroke-width="${s*.2}" paint-order="stroke" stroke-linejoin="round">${t}</text>`;
+function crest(v,x,y,s,c,ic,on){let o='';
+ if(v==1) o=`<path d="${SH}" fill="url(#gold)" stroke="#1c1220" stroke-width="3"/><path d="${SH}" transform="scale(.86)" fill="url(#${c})" stroke="#1c1220" stroke-width="2"/><path d="M-37,-38 Q-18,-34 0,-42 Q18,-34 37,-38 Q39,-20 34,-4 Q0,-16 -34,-4 Q-39,-20 -37,-38Z" fill="#fff" opacity=".16"/>`;
+ if(v==2) o=`<path d="M-44,-50 H44 V44 L22,34 L0,56 L-22,34 L-44,44Z" fill="url(#${c}f)" stroke="#1c1220" stroke-width="2.5"/><path d="M-38,-44 V34 L-22,27 L0,47 L22,27 L38,34 V-44" fill="none" stroke="url(#gold)" stroke-width="3.5"/><rect x="-52" y="-57" width="104" height="10" rx="5" fill="url(#wood)" stroke="#1c1220" stroke-width="2"/><circle cx="-52" cy="-52" r="7" fill="url(#gold)" stroke="#1c1220" stroke-width="2"/><circle cx="52" cy="-52" r="7" fill="url(#gold)" stroke="#1c1220" stroke-width="2"/>`;
+ if(v==3) o=`<path d="${SH}" fill="#1a1628" opacity=".9"/><path d="${SH}" transform="scale(.93)" fill="url(#${c})"/><path d="${SH}" transform="scale(.82)" fill="none" stroke="#fff3d2" stroke-width="2" opacity=".75"/>`;
+ return `<g transform="translate(${x},${y}) scale(${s})" ${on?'filter="url(#glow)"':'filter="url(#sh)"'}>${o}<g class="i" transform="translate(0,-2) scale(${v==2?.88:.9})">${I[ic]}</g></g>`}
+function ribbon(v,x,y,w,h,c,on){const m=h/2;
+ const p=(e)=>`M${x+e},${y+e} H${x+w-e*2.4} L${x+w-m*.8-e*.6},${y+m} L${x+w-e*2.4},${y+h-e} H${x+e}Z`;
+ const f=v==2?`url(#${c}f)`:`url(#${c})`;
+ return `<g ${on?'filter="url(#glow)"':'filter="url(#sh)"'}><path d="${p(0)}" fill="${v==3?'#1a1628':'url(#gold)'}" stroke="#1c1220" stroke-width="2.5"/><path d="${p(v==3?4:6)}" fill="${f}" stroke="#1c1220" stroke-width="1.5"/>${v==3?`<path d="${p(10)}" fill="none" stroke="#fff3d2" stroke-width="1.5" opacity=".6"/>`:`<path d="M${x+8},${y+8}H${x+w-m*.6}V${y+m*.8}H${x+8}Z" fill="#fff" opacity=".12"/>`}</g>`}
+function game(v){let o='';const pl=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${v==3?14:8}" fill="${v==2?'url(#wood)':'#1b2038'}" fill-opacity="${v==2?1:.86}" stroke="${v==3?'#fff3d2':'url(#gold)'}" stroke-width="${v==3?2.5:5}" filter="url(#sh)"/>`;
+ o+=pl(20,20,520,100)+txt(44,60,'Das Tal am Grauen Fluss',34,'#ffd873','start')+txt(44,100,'Erobere die Schartenburg',30,'#fff3d2','start');
+ o+=pl(1672,18,170,170)+`<image href="karte.png" x="1680" y="26" width="154" height="154"/>`;
+ o+=crest(v,1612,68,.78,'grey','pause');
+ [1,2,3].forEach((n,i)=>{const x=1476+i*68;o+=`<g transform="translate(${x},160) scale(.52)" filter="url(#sh)"><path d="${SH}" fill="${v==3?'#1a1628':'url(#gold)'}" stroke="#1c1220" stroke-width="3"/><path d="${SH}" transform="scale(.84)" fill="url(#blue)"/></g>`+txt(x,171,n,32)});
+ [['all','Alle','blue'],['multi','Mehrere','green'],['eye','Lauern','violet'],['crown','Hauptmann','amber'],['star','Fähigkeiten','red'],['arrow','Einklappen','grey']].forEach(([i,t,c],k)=>{const x=960+k*164;o+=crest(v,x,650,1.05,c,i,k==4)+txt(x,744,t,29)});
+ [['wall','Schildwall'],['volley','Pfeilhagel']].forEach(([i,t],k)=>{const x=1452+k*164;o+=crest(v,x,468,1.05,'red',i)+txt(x,560,t,29,'#ffd873')});
+ return o}
+function menu(v){let o=`<g filter="url(#sh)"><text x="70" y="150" font-size="168" font-weight="700" fill="url(#gl)" stroke="#2a1430" stroke-width="12" paint-order="stroke" stroke-linejoin="round">Oathlight</text></g>`;
+ [['camp','Kampagne','red'],['book','Tutorial','blue'],['swords','Wellenmodus','violet'],['gear','Optionen','green'],['door','Beenden','grey']].forEach(([i,t,c],k)=>{const y=196+k*111;o+=ribbon(v,96,y,620,84,c,k==0)+crest(v,112,y+40,.88,c,i)+txt(196,y+58,t,50,'#fff3d2','start')});
+ return o}
+(async()=>{const b=await chromium.launch();await Promise.all([1,2,3].map(async v=>{const p=await b.newPage({viewport:{width:1892,height:1604}});
+ const N={1:'C1  Metall und Emaille',2:'C2  Stoffbanner',3:'C3  Schlichte Wappen'}[v];
+ const f=`${S}web/k${v}.html`;fs.writeFileSync(f,`<style>@font-face{font-family:G;src:url(Grenze.ttf);font-weight:100 900}*{font-family:G;font-weight:600}body{margin:0;background:#1a1626}h1{color:#ffd873;font-size:44px;margin:0;padding:2px 20px 0;height:56px;line-height:56px}svg{display:block;margin:0 16px 14px}.i *{stroke:#1c1220;stroke-width:2.2;stroke-linejoin:round}.i path,.i circle{fill:url(#ivory)}.i .d{fill:url(#gl)}.i .k{fill:#1c1220}.i [fill]{fill:revert-layer}</style><h1>${N}</h1>`+[['spiel',game],['titel',menu]].map(([n,q])=>`<svg width="1860" height="756" viewBox="0 0 1860 756"><defs>${defs}</defs><image href="${n}.png" width="1860" height="756"/>${q(v)}</svg>`).join(''));
+ let h=fs.readFileSync(f,'utf8').replace('.i path,.i circle{','.i :is(path,circle):not([fill]){').replace('.i [fill]{fill:revert-layer}','');fs.writeFileSync(f,h);
+ await p.goto('file://'+f);await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:`${S}zeigen/Wappen_C${v}.png`})}));await b.close()})();

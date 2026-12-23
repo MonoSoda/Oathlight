@@ -11,5 +11,7 @@
 - Je drei Varianten liegen in `entwurf/menue/bilder`.
 - Wunsch: Das Titelbild ändert sich mit dem Feldzug, nach jedem besiegten General, vor dem Endkampf und nach dem Sieg.
 - Entschieden: Titelbild 1A (Lagerfeuer) in sechs Stufen. Die Kampagnenkarte bekommt den Stil von 3A (3D-Landschaft).
-- Offen: Aufbau des Kampagnenpfads (Kamerafahrt, Aufstieg, Inselwelten, drehbare Welt) und Knopf-Stil (Holz, blaue Fenster, Wappen, Kommandoleiste).
+- Entschieden: Kampagnenpfad als drehbare Welt, bildfüllend, Hintergrund gern eine Galaxie (Fassung D1, D2 oder D3 offen).
+- Entschieden: Knöpfe als Wappen und Banner, aber glatt gezeichnet statt pixelig (Ausführung C1, C2 oder C3 offen).
+- Truppen: Schon die erste Mission braucht mehrere Truppenarten. Später freigeschaltete Völker bringen besondere Truppen, die mehr können, andere ersetzen oder aufwerten.
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
