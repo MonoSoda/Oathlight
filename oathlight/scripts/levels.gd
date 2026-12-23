@@ -100,7 +100,7 @@ const LIST: Array[Dictionary] = [
 		"troops": [
 			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)],
 			["goblin", Vector2(-48, 58)], ["goblin", Vector2(10, 2)], ["darkelf", Vector2(14, 41)], ["goblin", Vector2(45, 32)],
-			["darkelf", Vector2(56, -16)], ["goblin", Vector2(104, -28)], ["goblin", Vector2(72, -50)],
+			["darkelf", Vector2(56, -16)], ["goblin", Vector2(72, -50)],
 		],
 		"raid": {"first": 120.0, "every": 95.0, "squads": 1, "cap": 10},
 	},

@@ -333,6 +333,10 @@ func _convoy(delta: float) -> void:
 			next += 1
 			w.set_meta("next", next)
 			w.path.clear()
+		# Wer hinter einem geparkten Wagen ansteht, ist ebenfalls am Ziel
+		if next == road.size() - 1 and i > 0 and wagons[i - 1].get_meta("next") >= road.size() and wagons[i - 1].pos.distance_to(w.pos) < 9.0:
+			next += 1
+			w.set_meta("next", next)
 		if next >= road.size():
 			arrived += 1
 			w.path.clear()
