@@ -5,6 +5,8 @@ extends Control
 var cam: Camera3D
 var squads: Array[Squad] = []
 var villages: Array[Village] = []
+var critters: Array[Critter] = []
+var paused := false # dann sind die Marschbefehle eingezeichnet
 
 
 func _process(_delta: float) -> void:
@@ -15,6 +17,9 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	for v in villages:
 		_draw_village(v, font)
+	_draw_critters(font)
+	if paused:
+		_draw_orders()
 	for s in squads:
 		if not s.visible or s.dead:
 			continue
@@ -34,16 +39,51 @@ func _draw() -> void:
 		var note := ""
 		if s.ambush_t > 0.0:
 			note = tr("Hinterhalt!")
+		elif s.skill_t > 0.0:
+			note = tr(Squad.SKILLS[s.kind]["name"])
 		elif s.shaken_t > 0.0:
 			note = tr("überrumpelt")
 		elif s.hidden:
 			note = tr("versteckt")
 		elif s.side == Squad.GOOD and s.position.y > 4.5:
 			note = tr("Anhöhe")
+		elif s.side == Squad.GOOD and s.misty:
+			note = tr("im Nebel")
 		if s.hold and s.side == Squad.GOOD:
 			note += " · " + tr("lauert") if note != "" else tr("lauert")
 		if note != "":
 			_text(font, Vector2(p.x, p.y - 6), note, 13, Color("ffe08a") if s.ambush_t > 0.0 else Color("fff6dc"))
+
+
+## Name und Ausdauer der Spaehtiere.
+func _draw_critters(font: Font) -> void:
+	for c in critters:
+		var w := c.position + Vector3(0, 2.6, 0)
+		if not c.visible or cam.is_position_behind(w):
+			continue
+		var p := cam.unproject_position(w)
+		draw_rect(Rect2(p.x - 21, p.y - 1, 42, 7), Color("20281acc"))
+		draw_rect(Rect2(p.x - 20, p.y, 40.0 * c.share(), 5), Color("f2c14e") if c.share() > 0.25 else Color("e4533f"))
+		_text(font, Vector2(p.x, p.y - 5), tr(Critter.KINDS[c.kind]["name"]), 13, Color("ffe08a"))
+
+
+func _draw_orders() -> void:
+	for s in squads:
+		if s.side != Squad.GOOD or s.dead or s.kind == "wagon":
+			continue
+		var to := Vector3.INF
+		var color := Color("ffd45c")
+		if s.foe and not s.foe.dead:
+			to = s.foe.position
+			color = Color("ff6a4a")
+		elif not s.path.is_empty():
+			to = Vector3(s.path[-1].x, s.terrain.height(s.path[-1].x, s.path[-1].y), s.path[-1].y)
+		if to == Vector3.INF or cam.is_position_behind(to) or cam.is_position_behind(s.position):
+			continue
+		var a := cam.unproject_position(s.position)
+		var b := cam.unproject_position(to)
+		draw_dashed_line(a, b, color, 3.0, 10.0)
+		draw_circle(b, 7.0, color, false, 3.0, true)
 
 
 func _draw_village(v: Village, font: Font) -> void:

@@ -66,6 +66,8 @@ func _run() -> void:
 	m.start()
 	if "--bot" in OS.get_cmdline_user_args():
 		await _bot(m)
+	elif "--weather" in OS.get_cmdline_user_args():
+		await _weather(m)
 	elif "--waves" in OS.get_cmdline_user_args():
 		await _wave_ui(m)
 	else:
@@ -155,8 +157,57 @@ func _touching(m: Node) -> void:
 	var goal := s.pos + Vector2(6, -5)
 	await _tap(at.call(goal))
 	_check("Bodentipp gibt Befehl", not s.path.is_empty() and s.path[-1].distance_to(goal) < 1.5)
+	var p0 := s.pos
+	var pause: Button = m.hud.pause_button
+	await _tap(pause.global_position + pause.size / 2.0)
+	p0 = s.pos
+	var t0: float = m.mission.clock
+	await _wait(0.6)
+	_check("Pause haelt alles an", m.paused and s.pos == p0 and m.mission.clock == t0)
+	goal = s.pos + Vector2(5, 5)
+	await _tap(at.call(goal))
+	_check("Befehl in der Pause", s.path[-1].distance_to(goal) < 1.5 and s.pos == p0)
+	await _wait(0.2)
+	await _shot("pause")
+	await _tap(pause.global_position + pause.size / 2.0)
+	_check("Weiter nach der Pause", not m.paused)
 	await _wait(5.0)
 	_check("Trupp kommt an", s.pos.distance_to(goal) < 1.5, str(s.pos))
+	# Mehrfachauswahl und Gruppen
+	m.start()
+	await _wait(0.3)
+	var own: Array = m.squads.filter(func(q: Squad) -> bool: return q.side == Squad.GOOD)
+	var press := func(b: Control) -> Vector2: return b.global_position + b.size / 2.0
+	await _tap(press.call(m.hud.multi_button))
+	await _tap(at.call(own[0].pos))
+	await _tap(at.call(own[1].pos))
+	_check("Mehrere Trupps auswaehlen", m.multi and m.chosen.size() == 2 and own[0] in m.chosen and own[1] in m.chosen, str(m.chosen.size()))
+	await _tap(at.call(own[2].pos))
+	await _tap(at.call(own[1].pos))
+	_check("Einen wieder herausnehmen", m.chosen.size() == 2 and own[1] not in m.chosen)
+	await _wait(0.1)
+	_check("Faehigkeiten der Auswahl", m.hud.skills["captain"].is_visible_in_tree() and m.hud.skills["archer"].is_visible_in_tree() and not m.hud.skills["guard"].visible)
+	await _tap(press.call(m.hud.groups[0]))
+	_check("Gruppe gemerkt", m.groups[0].size() == 2 and not m.multi)
+	await _shot("auswahl")
+	await _tap(press.call(m.hud.skill_button))
+	await _wait(0.1)
+	_check("Faehigkeiten eingeklappt", not m.hud.skills["captain"].visible)
+	await _tap(press.call(m.hud.skill_button))
+	m._choose([own[1]])
+	await _tap(press.call(m.hud.groups[0]))
+	_check("Gruppe abgerufen", m.chosen.size() == 2 and own[1] not in m.chosen)
+	m._choose([own[1]])
+	await _touch(press.call(m.hud.groups[0]), true)
+	await _wait(1.0)
+	await _touch(press.call(m.hud.groups[0]), false)
+	_check("Lange druecken belegt neu", m.groups[0] == [own[1]])
+	own[1].hurt(9999.0)
+	await _wait(0.4)
+	_check("Gefallene verlassen die Gruppe", m.groups[0].is_empty())
+	m.start()
+	await _wait(0.2)
+	m._choose([m.squads[1]])
 	var x0 := cam.target.x
 	await _touch(Vector2(500, 300), true)
 	await _drag(Vector2(460, 300))
@@ -193,6 +244,7 @@ func _touching(m: Node) -> void:
 		var mid := fold.global_position + fold.size / 2.0
 		await _tap(mid)
 		await _wait(0.2)
+		_check("Alles im Bild", m.hud._box.size.y <= m.get_viewport().get_visible_rect().size.y + 0.5 and fold.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y, "%s %s" % [m.hud._box.size, fold.get_global_rect().end])
 		_check("Menue eingeklappt", not m.hud.hold_button.is_visible_in_tree() and fold.get_global_rect().has_point(mid))
 		await _shot("%dx%d_zu" % [size.x, size.y])
 		await _tap(mid)
@@ -353,14 +405,14 @@ func _skills(m: Node) -> void:
 		if s.side == Squad.EVIL:
 			s.pos = Vector2(110, 110) # aus dem Weg
 	m._choose([wolf])
-	m.hud.show_skill(m.chosen)
+	m.hud.show_skills(m.chosen)
 	await _wait(0.2)
-	_check("Knopf zeigt Raserei", m.hud.skill.is_visible_in_tree() and m.hud.skill.caption == "Raserei")
-	await _tap(m.hud.skill.global_position + m.hud.skill.size / 2.0)
+	_check("Knopf zeigt Raserei", m.hud.skills["wolf"].is_visible_in_tree() and not m.hud.skills["cat"].visible)
+	await _tap(m.hud.skills["wolf"].global_position + m.hud.skills["wolf"].size / 2.0)
 	_check("Wolfsvolk verwandelt sich", wolf.raging() and wolf._mm.mesh == Squad._meshes["wolf_beast"] and not wolf.order(Vector2.ZERO))
 	_check("Raserei schlaegt haerter zu", is_equal_approx(b._spirit(wolf), 1.6), str(b._spirit(wolf)))
 	await _look(m, wolf.pos, 16.0, "raserei")
-	_check("Abklingzeit sperrt den Knopf", not wolf.use_skill() and m.hud.skill.disabled)
+	_check("Abklingzeit sperrt den Knopf", not wolf.use_skill() and m.hud.skills["wolf"].disabled)
 	wolf.tick_skill(10.0)
 	_check("Danach erschoepft und wieder normal", not wolf.raging() and wolf._mm.mesh == Squad._meshes["wolf"] and b._spirit(wolf) < 0.8)
 	cat.combat_t = 0.0
@@ -370,8 +422,182 @@ func _skills(m: Node) -> void:
 	cat.combat_t = 2.0
 	b._look()
 	_check("Angriff verraet das Katzenvolk", not cat.hidden)
-	_check("Spaehen sieht weiter", is_equal_approx(b._spot(hare), 7.5) and hare.use_skill() and is_equal_approx(b._spot(hare), 18.0))
+	await _scouts(m, hare)
+	var guard: Squad = ms.spawn.call("guard", wolf.pos + Vector2(12, 0), 0.0)
+	var dwarf: Squad = ms.spawn.call("dwarf", wolf.pos + Vector2(12, 8), 0.0)
+	var loss := func(s: Squad, arrow: bool) -> float:
+		var had := s.hp
+		b._wound(s, 10.0, arrow)
+		return had - s.hp
+	var plain: float = loss.call(guard, false)
+	guard.shaken_t = 5.0
+	b.use_skill(guard)
+	_check("Schildwall schuetzt im Nahkampf", is_equal_approx(loss.call(guard, false), plain * 0.65) and is_equal_approx(loss.call(guard, true), plain) and guard.shaken_t <= 0.0)
+	b.use_skill(dwarf)
+	dwarf.order(dwarf.pos + Vector2(0, 6))
+	var at := dwarf.pos
+	b._think(dwarf, 0.05)
+	dwarf.step(0.05)
+	_check("Ambossstand halbiert und steht", is_equal_approx(loss.call(dwarf, true), 5.0) and dwarf.pos == at)
+	var chief := ms.captain()
+	guard.pos = chief.pos + Vector2(6, 0)
+	guard.shaken_t = 5.0
+	b.use_skill(chief)
+	b._think(guard, 0.0)
+	_check("Banner macht Mut und schneller", guard.shaken_t <= 0.0 and is_equal_approx(guard.drag, 1.2), str(guard.drag))
+	var bow: Squad = ms.spawn.call("archer", Vector2(-20, 100), 0.0)
+	b.use_skill(bow)
+	_check("Schnelle Sehne", bow.volley_t <= 0.0 and bow.skill_t > 3.0)
+	bow.tick_skill(3.3)
+	_check("Danach Schusspause", bow.volley_t > 4.0)
 	m._choose([])
+
+
+## Schnee in Mission 2, Nebelbaenke in Mission 3.
+func _weather(m: Node) -> void:
+	m.manual = true
+	var t: Terrain = m.terrain
+	var b: Battle = m.battle
+	var w: Weather = m.weather
+	for s in b.squads:
+		s.pos = Vector2(-110, 110) if s.side == Squad.EVIL else Vector2(110, 110)
+		s.home = s.pos
+	if t.snow:
+		var spots := [Vector2.INF, Vector2.INF] # freie Strecke im Schnee und auf dem Weg
+		for z in range(-90, 90, 2):
+			for x in range(-90, 90, 2):
+				var p := Vector2(x, z)
+				var line := range(0, 13, 2).map(func(i: int) -> Vector2: return p + Vector2(i, 0))
+				if line.all(func(q: Vector2) -> bool: return t.walkable(q) and not t.in_forest(q) and not t.on_road(q) and absf(t.height(q.x, q.y) - t.height(p.x, p.y)) < 0.8):
+					spots[0] = p
+		var s: Squad = m._spawn("guard", spots[0], PI / 2.0)
+		s.path = PackedVector2Array([spots[0] + Vector2(12, 0)])
+		_sim(m, 2.0)
+		var slow := s.pos.distance_to(spots[0])
+		_check("Schnee bremst", absf(slow - 4.2 * 0.85 * 2.0) < 0.5, "%.1f m" % slow)
+		_check("Spuren im Schnee", w.prints > 0, str(w.prints))
+		_check("Weg ist frei von Schnee", t.on_road(Vector2(0, -30)) and not t.on_road(spots[0]))
+		var foe: Squad = m._spawn("goblin", spots[0] + Vector2(0, 5), PI / 2.0)
+		foe.path = PackedVector2Array([spots[0] + Vector2(12, 5)])
+		_sim(m, 2.5)
+		await _look(m, spots[0] + Vector2(6, 2), 30.0, "schnee_spuren")
+		await _look(m, Vector2(0, 10), 80.0, "schnee_wacht")
+		await _look(m, Vector2(62, 76), 60.0, "schnee_dorf")
+		await _look(m, Vector2(-60, -20), 95.0, "schnee_fern")
+		m.start()
+		_check("Neustart loescht Spuren", w.prints == 0)
+		return
+	var ford := Vector2(35, 14)
+	_check("Nebel nur stellenweise", t.in_fog(ford) and not t.in_fog(t.start) and t.level["fog"].size() == 4)
+	var part := 0
+	for z in 64:
+		for x in 64:
+			part += 1 if t.in_fog(Vector2(x, z) * 4.0 - Vector2(126, 126)) else 0
+	_check("Kleiner Teil der Karte", part < 64 * 64 * 0.06, "%.1f Prozent" % (part / 40.96))
+	var own: Squad = m.mission.spawn.call("archer", ford + Vector2(-20, 0), 0.0)
+	var foe: Squad = m.mission.spawn.call("goblin", ford, 0.0)
+	b._look()
+	_check("Im Nebel erst spaet zu sehen", not foe.seen and not own.seen)
+	own.pos = ford + Vector2(-12, 0)
+	b._look()
+	_check("Aus der Naehe zu sehen", foe.seen and own.seen)
+	foe.pos = Vector2(62, 14)
+	own.pos = Vector2(62, 38)
+	foe.hidden = false
+	b._look()
+	_check("Ohne Nebel volle Sicht", t.in_forest(foe.pos) or foe.seen)
+	await _look(m, ford, 55.0, "nebel_furt")
+	await _look(m, Vector2(28, -30), 95.0, "nebel_fern")
+	own.pos = ford + Vector2(-6, 0)
+	own.home = own.pos
+	_sim(m, 0.2)
+	await _look(m, own.pos, 28.0, "nebel_nah")
+
+
+## Fuchs und Kauz: Witterung, Flucht, Beschuss, Ausdauer und Bedienung.
+func _scouts(m: Node, hare: Squad) -> void:
+	var b: Battle = m.battle
+	var t: Terrain = m.terrain
+	var wood := Vector2.INF # Waldstueck mit offenem Boden fuer die Hasen in der Naehe
+	var from := Vector2.INF
+	for z in range(-80, 80, 4):
+		for x in range(-80, 80, 4):
+			var p := Vector2(x, z)
+			var q := p + Vector2(-34, 0)
+			if wood == Vector2.INF and t.in_forest(p) and t.walkable(p) and t.walkable(q) and not t.in_forest(q) and t.find_path(q, p).size() in [1, 2, 3]:
+				wood = p
+				from = q
+	var old := hare.pos
+	hare.pos = from
+	hare.home = from
+	for s in b.squads:
+		if s != hare and s.side == Squad.GOOD:
+			s.pos += Vector2(0, 0)
+	var foe: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "goblin")[-1]
+	foe.pos = wood
+	foe.home = wood
+	foe.path.clear()
+	foe.hold = true
+	m._choose([hare])
+	m.cam.look_to(hare.pos)
+	m.cam.dist = 40.0
+	await _wait(0.3)
+	var fox_button: Medal = m.hud.scouts["fox"]
+	_check("Hasenvolk zeigt Fuchs und Kauz", fox_button.is_visible_in_tree() and m.hud.scouts["owl"].is_visible_in_tree() and not m.hud.skills["wolf"].visible)
+	await _tap(fox_button.global_position + fox_button.size / 2.0)
+	_check("Fuchs wartet auf Ziel", m.aiming == "fox")
+	await _tap(Vector2(550, 330))
+	var fox := b.critter(hare, "fox")
+	_check("Bodentipp schickt den Fuchs", fox.state == Critter.OUT and m.aiming == "" and hare.path.is_empty())
+	fox.state = Critter.HOME
+	fox.energy = 130.0
+	b._look()
+	var before := foe.seen
+	fox.send(wood)
+	var found := false
+	var pic := false
+	for i in 400:
+		m.advance(0.05)
+		if foe.hidden and foe.seen and fox.pos.distance_to(foe.pos) > Critter.SCARE:
+			found = true
+			if not pic:
+				pic = true
+				await _look(m, fox.pos, 26.0, "fuchs")
+		if fox.state == Critter.HOME:
+			break
+	_check("Fuchs findet Versteckte", found and not before)
+	_check("Fuchs wird verscheucht und muss ruhen", fox.scared and not fox.ready_to_go() and fox.wait_left() > 10.0, "%.0f s" % fox.wait_left())
+	foe.pos = Vector2(110, 110)
+	fox.scared = false
+	fox.energy = 130.0
+	fox.send(Vector2(-100, -100) if from.x > 0 else Vector2(100, -100))
+	var far := 0.0
+	for i in 1200:
+		m.advance(0.05)
+		far = maxf(far, fox.pos.distance_to(hare.pos))
+		if fox.state == Critter.HOME:
+			break
+	_check("Ausdauer begrenzt den Fuchs", fox.state == Critter.HOME and far < 85.0, "%.0f m" % far)
+	var elf: Squad = m.mission.spawn.call("darkelf", from + Vector2(0, 60), 0.0)
+	if not t.walkable(elf.pos):
+		elf.pos = from + Vector2(0, -60)
+	elf.home = elf.pos
+	elf.hold = true
+	var owl := b.critter(hare, "owl")
+	owl.send(elf.pos)
+	pic = false
+	for i in 900:
+		m.advance(0.05)
+		if not pic and owl.pos.distance_to(hare.pos) > 14.0:
+			pic = true
+			await _look(m, owl.pos, 34.0, "kauz")
+		if owl.state == Critter.BACK:
+			break
+	_check("Dunkelelfen vertreiben den Kauz", owl.scared and owl.pos.distance_to(elf.pos) < 24.0)
+	_check("Kauz sieht nicht unter Baeume", not owl.sees(foe))
+	elf.hurt(9999.0)
+	hare.pos = old
+	hare.home = old
 
 
 ## Bedienung des Wellenmodus und Wirkung der Boons.

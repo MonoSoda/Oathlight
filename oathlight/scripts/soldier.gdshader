@@ -1,13 +1,15 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 
+uniform float clock; // Spielzeit, steht in der Pause
+
 // INSTANCE_CUSTOM: x = Versatz, y = Lauftempo 0..1, z = kaempft 0..1, w = geduckt 0..1
 // UV.x: -1/1 = Bein, 2 = Waffenarm. UV.y = Hoehe des Gelenks.
 void vertex() {
 	float walk = INSTANCE_CUSTOM.y;
 	float fight = INSTANCE_CUSTOM.z;
-	float beat = TIME * 9.0 + INSTANCE_CUSTOM.x;
-	float hit = sin(TIME * 7.0 + INSTANCE_CUSTOM.x * 9.0);
+	float beat = clock * 9.0 + INSTANCE_CUSTOM.x;
+	float hit = sin(clock * 7.0 + INSTANCE_CUSTOM.x * 9.0);
 	float a = abs(UV.x) < 1.5 ? sin(beat) * walk * UV.x * 0.65 : fight * (1.0 + 0.55 * hit);
 	float y = VERTEX.y - UV.y;
 	float z = VERTEX.z;

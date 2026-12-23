@@ -26,7 +26,10 @@ const KINDS := {
 
 # Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden
 const SKILLS := {
-	"hare": {"name": "Spähen", "time": 8.0, "wait": 30.0, "text": "Das Hasenvolk lauscht: Versteckte Feinde werden schon aus großer Entfernung entdeckt."},
+	"guard": {"name": "Schildwall", "time": 8.0, "wait": 35.0, "text": "Schildwall: 8 Sekunden lang viel weniger Schaden im Nahkampf."},
+	"dwarf": {"name": "Ambossstand", "time": 7.0, "wait": 45.0, "text": "Ambossstand: 7 Sekunden lang nur halber Schaden, dafür bewegt sich der Trupp nicht."},
+	"archer": {"name": "Schnelle Sehne", "time": 3.2, "wait": 30.0, "text": "Schnelle Sehne: drei Salven kurz nacheinander, danach eine Pause."},
+	"captain": {"name": "Zum Banner!", "time": 8.0, "wait": 45.0, "text": "Zum Banner! Trupps in der Nähe fassen Mut und laufen 8 Sekunden lang schneller."},
 	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Das Wolfsvolk verwandelt sich und stürzt sich auf den nächsten Feind. Befehle hört es erst danach wieder."},
 	"cat": {"name": "Schattenpfote", "time": 8.0, "wait": 40.0, "text": "Das Katzenvolk schleicht: Es ist auch ohne Wald versteckt, bis es angreift."},
 }
@@ -35,6 +38,7 @@ static var _meshes := {}
 static var _banners := {}
 static var _disc: Mesh
 static var _covers := {} # Einfaerbungen im Wald
+static var _paint: ShaderMaterial
 
 var terrain: Terrain
 var kind := ""
@@ -72,8 +76,10 @@ var hidden_t := 0.0
 var volley_t := 0.0
 var repath_t := 0.0
 
+var misty := false # steht im Nebel
 var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
 var skill_wait := 0.0
+var haste_t := 0.0 # schneller durch den Ruf des Hauptmanns
 var tired_t := 0.0 # erschoepft nach der Raserei
 
 var _cols := 8
@@ -185,7 +191,11 @@ func use_skill() -> bool:
 		return false
 	skill_t = SKILLS[kind]["time"]
 	skill_wait = SKILLS[kind]["wait"]
-	if kind == "wolf":
+	if kind == "guard":
+		shaken_t = 0.0
+	elif kind == "archer":
+		volley_t = 0.0
+	elif kind == "wolf":
 		_mm.mesh = _meshes["wolf_beast"]
 		marching = false
 		path.clear()
@@ -197,10 +207,13 @@ func use_skill() -> bool:
 func tick_skill(delta: float) -> void:
 	skill_wait = maxf(skill_wait - delta, 0.0)
 	tired_t = maxf(tired_t - delta, 0.0)
+	haste_t = maxf(haste_t - delta, 0.0)
 	if skill_t <= 0.0:
 		return
 	skill_t -= delta
-	if skill_t <= 0.0 and kind == "wolf":
+	if skill_t <= 0.0 and kind == "archer":
+		volley_t = 5.0
+	elif skill_t <= 0.0 and kind == "wolf":
 		_mm.mesh = _meshes["wolf"]
 		tired_t = 8.0
 		foe = null
@@ -268,6 +281,15 @@ func toughen(factor: float) -> void:
 	hp *= factor
 
 
+## Spielzeit fuer die Bewegungen, damit in der Pause alles stillsteht.
+static func tell_time(clock: float) -> void:
+	if _paint == null:
+		return
+	_paint.set_shader_parameter("clock", clock)
+	for cover: ShaderMaterial in _covers.values():
+		cover.set_shader_parameter("clock", clock)
+
+
 func _set_selected(on: bool) -> void:
 	selected = on
 	_disc_node.visible = on
@@ -293,6 +315,8 @@ func step(delta: float) -> void:
 		var go := _speed * pace * drag * delta
 		if terrain.in_forest(pos):
 			go *= 0.65
+		if terrain.snow and not terrain.on_road(pos):
+			go *= 0.85
 		if terrain.height(pos.x, pos.y) < Terrain.WATER:
 			go *= 0.6
 		var want := atan2(to.x, to.y)
@@ -649,6 +673,7 @@ static func _make_meshes() -> void:
 	var pale := Color("e9edf0")
 	var arm := Vector2(2.0, 1.4)
 	var mat := ShaderMaterial.new()
+	_paint = mat
 	mat.shader = load("res://scripts/soldier.gdshader")
 
 	# Menschen: Schildtraeger mit spitz zulaufendem Schild und Speer

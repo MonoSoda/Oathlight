@@ -15,6 +15,7 @@ const RAMP := 16.0
 
 
 var level := {}
+var snow := false
 var start := Vector2.ZERO
 var places: Array[Vector2] = []
 var fields: Array[Rect2] = []
@@ -30,6 +31,7 @@ var _noise := FastNoiseLite.new()
 func _ready() -> void:
 	level = Levels.now()
 	start = level["start"]
+	snow = level.get("snow", false)
 	for place: Dictionary in level["places"].values():
 		places.append(place["at"])
 	_lay_fields()
@@ -170,6 +172,19 @@ func in_forest(p: Vector2) -> bool:
 	return _forest[c.y * N + c.x] == 1
 
 
+func on_road(p: Vector2) -> bool:
+	var c := cell_of(p)
+	return _road[c.y * (N + 1) + c.x] < 2.4
+
+
+## Steht jemand in einer der Nebelbaenke?
+func in_fog(p: Vector2) -> bool:
+	for bank: Vector3 in level.get("fog", []):
+		if p.distance_to(Vector2(bank.x, bank.y)) < bank.z:
+			return true
+	return false
+
+
 func walkable(p: Vector2) -> bool:
 	return not grid.is_point_solid(cell_of(p))
 
@@ -252,7 +267,10 @@ func _build_ground() -> void:
 					var col := _tint(a, b, c, road)
 					kit.tri(a, b, c, col)
 					kit.tri(a, c, d, _tint(a, c, d, road))
-					map_image.set_pixel(x, z, Color("4a8396") if a.y < WATER else col)
+					var spot := Color("4a8396") if a.y < WATER else col
+					if in_fog(Vector2(a.x, a.z)):
+						spot = spot.lerp(Color("e6f0f3"), 0.6)
+					map_image.set_pixel(x, z, spot)
 			var m := MeshInstance3D.new()
 			m.mesh = kit.build(mat)
 			# Die Steilhaenge sollen Schatten werfen
@@ -278,6 +296,10 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 		col = [Color("d6b24a"), Color("a9853f"), Color("c9a545")][posmod(floori(p.z / CELL), 3)]
 	if road:
 		col = Color("c2a873")
+	if snow:
+		# Wege und Dorfplaetze sind freigetreten, auf Steilhaengen haelt der Schnee nicht
+		var trodden := road or col == Color("b39a68")
+		col = col.lerp(Color("cbd8ea"), 0.35 if trodden else (0.72 if _in_field(flat) else 0.92))
 	if up < 0.75:
 		col = Color("837f93")
 	if p.y < -0.3:
@@ -301,10 +323,12 @@ func _build_water() -> void:
 
 
 func _build_trees() -> void:
+	var frost := 0.55 if snow else 0.0
+	var white := Color("f2f7fd")
 	var fir := MeshKit.new()
 	fir.cone(Vector3(0, 0.5, 0), 0.22, 0.16, 1.0, 5, Color("6b4d31"))
-	fir.cone(Vector3(0, 2.0, 0), 1.25, 0.0, 2.4, 6, Color("2f6f62"))
-	fir.cone(Vector3(0, 3.3, 0), 0.9, 0.0, 2.0, 6, Color("44917c"))
+	fir.cone(Vector3(0, 2.0, 0), 1.25, 0.0, 2.4, 6, Color("2f6f62").lerp(white, frost * 0.6))
+	fir.cone(Vector3(0, 3.3, 0), 0.9, 0.0, 2.0, 6, Color("44917c").lerp(white, frost * 1.4))
 	var oak := MeshKit.new()
 	oak.cone(Vector3(0, 0.7, 0), 0.26, 0.2, 1.4, 5, Color("6b4d31"))
 	var ball := SphereMesh.new()
@@ -334,7 +358,7 @@ func _build_trees() -> void:
 			if not wood:
 				continue
 			_forest[z * N + x] = 1
-			map_image.set_pixel(x, z, Color("3f6b3a"))
+			map_image.set_pixel(x, z, Color("3f6b3a").lerp(white, frost * 0.5))
 			grid.set_point_weight_scale(cell, 1.7)
 			if rng.randf() < 0.5:
 				var q := p + Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
@@ -356,6 +380,7 @@ func _build_trees() -> void:
 			if key.z == 1:
 				var pick := fposmod(sin(chunks[key][i].origin.x * 0.09) * 2.0 + cos(chunks[key][i].origin.z * 0.11) + 0.37 * i, 3.0)
 				shade = Color("6fa04a") if pick < 1.6 else (Color("a87cc4") if pick < 2.4 else Color("d9b04e"))
+				shade = shade.lerp(white, frost)
 			mm.set_instance_color(i, shade)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
@@ -437,19 +462,20 @@ func _mushroom(glow: MeshKit, solid: MeshKit, at: Vector3, s: float) -> void:
 
 
 func _floating_rock(solid: MeshKit, glow: MeshKit, at: Vector3, r: float) -> void:
-	solid.cone(at, r * 0.95, r, 0.5, 8, Color("7fb56c"))
+	solid.cone(at, r * 0.95, r, 0.5, 8, Color("dfe9f5") if snow else Color("7fb56c"))
 	solid.cone(at - Vector3(0, 0.25 + r * 0.7, 0), 0.1, r * 0.95, r * 1.4, 8, Color("8a8599"))
 	_spike(glow, at + Vector3(r * 0.3, 0.2, 0), 0.3, 1.6, Basis(), Color("7fe9f5"))
 
 
 func _giant_tree(kit: MeshKit, at: Vector3, s: float) -> void:
+	var frost := 0.6 if snow else 0.0
 	kit.cone(at + Vector3(0, 3.6, 0) * s, 1.3 * s, 0.6 * s, 7.6 * s, 7, Color("7b6a78"))
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 1.7
 	ball.radial_segments = 8
 	ball.rings = 4
-	for c: Array in [[Vector3(0, 9.0, 0), 4.0, Color("5fae9b")], [Vector3(2.4, 7.6, 1.0), 2.6, Color("4f9a8c")], [Vector3(-2.2, 7.9, -1.0), 2.7, Color("76c0a4")]]:
+	for c: Array in [[Vector3(0, 9.0, 0), 4.0, Color("5fae9b").lerp(Color("dfe9f5"), frost)], [Vector3(2.4, 7.6, 1.0), 2.6, Color("4f9a8c").lerp(Color("dfe9f5"), frost)], [Vector3(-2.2, 7.9, -1.0), 2.7, Color("76c0a4").lerp(Color("dfe9f5"), frost)]]:
 		kit.add(ball, Transform3D(Basis().scaled(Vector3.ONE * c[1] * s), at + c[0] * s), c[2])
 
 

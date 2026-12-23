@@ -13,6 +13,8 @@ const PALE := Color("f6e7c1")
 var symbol := ""
 var caption := "": set = _set_caption
 var badge := ""
+var tiny := false # kleiner Knopf nur mit Ziffer, fuer die Gruppen
+var picture: Texture2D # rundes Truppenbild statt Symbol
 
 
 func _init(what := "", label := "") -> void:
@@ -32,6 +34,9 @@ func _set_caption(to: String) -> void:
 func _draw() -> void:
 	var on := button_pressed or get_draw_mode() in [DRAW_PRESSED, DRAW_HOVER_PRESSED]
 	var c := Vector2(size.x / 2.0, R + 3.0)
+	if tiny:
+		_draw_tiny(on)
+		return
 	var ink := PALE
 	draw_circle(c + Vector2(0, 2.5), R + 1.0, Color(0, 0, 0, 0.4), true, -1.0, true)
 	draw_circle(c, R, SHINE if on else BRONZE, true, -1.0, true)
@@ -41,7 +46,10 @@ func _draw() -> void:
 	for i in 24:
 		draw_circle(c + Vector2.from_angle(i * TAU / 24.0) * (R - 7.0), 0.8, BRONZE)
 	draw_set_transform(c)
-	_symbol(ink)
+	if picture:
+		draw_texture_rect(picture, Rect2(-R + 2.5, -R + 2.5, 2.0 * R - 5.0, 2.0 * R - 5.0), false)
+	else:
+		_symbol(ink)
 	draw_set_transform(Vector2.ZERO)
 	if disabled:
 		draw_circle(c, R, Color(0.1, 0.09, 0.07, 0.62), true, -1.0, true)
@@ -58,6 +66,21 @@ func _draw() -> void:
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, 13, Color("a59c86") if disabled else PALE)
 
 
+## Gruppenknopf: gefuellt mit Zahl der Trupps, leer blass.
+func _draw_tiny(on: bool) -> void:
+	var mid := size / 2.0
+	var full := badge != ""
+	draw_circle(mid, 18.0, SHINE if on or full else Color(BRONZE, 0.55), true, -1.0, true)
+	draw_circle(mid, 15.8, LIT if on else (RED if full else Color(DARK, 0.75)), true, -1.0, true)
+	var font := get_theme_default_font()
+	draw_string(font, mid + Vector2(-16, 6), symbol, HORIZONTAL_ALIGNMENT_CENTER, 32, 17, PALE if full else Color("a59c86"))
+	if full:
+		var b := mid + Vector2(13, -12)
+		draw_circle(b, 8.5, DARK, true, -1.0, true)
+		draw_circle(b, 7.5, PALE, true, -1.0, true)
+		draw_string(font, b + Vector2(-9, 4), badge, HORIZONTAL_ALIGNMENT_CENTER, 18, 11, DARK)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
 		queue_redraw()
@@ -71,6 +94,51 @@ func _symbol(ink: Color) -> void:
 				draw_rect(Rect2(x - 5.5, y - 9.5, 11, 19), DARK)
 				draw_rect(Rect2(x - 4.5, y - 8.5, 9, 17), ink)
 				draw_circle(Vector2(x, y), 2.2, RED)
+		"pause":
+			for x: float in [-9.0, 3.0]:
+				draw_rect(Rect2(x, -11, 6, 22), ink)
+		"play":
+			draw_colored_polygon(PackedVector2Array([Vector2(-8, -12), Vector2(13, 0), Vector2(-8, 12)]), ink)
+		"fox":
+			draw_colored_polygon(PackedVector2Array([Vector2(-14, -14), Vector2(-5, -7), Vector2(5, -7), Vector2(14, -14), Vector2(12, 0), Vector2(0, 14), Vector2(-12, 0)]), ink)
+			for x: float in [-1.0, 1.0]:
+				draw_colored_polygon(PackedVector2Array([Vector2(x * 12, 0), Vector2(x * 3, 3), Vector2(0, 14)]), Color("e08a3c"))
+				draw_circle(Vector2(x * 5, -1), 1.8, DARK)
+			draw_circle(Vector2(0, 12), 2.2, DARK)
+		"owl":
+			draw_colored_polygon(PackedVector2Array([Vector2(-12, -15), Vector2(0, -9), Vector2(12, -15), Vector2(12, 6), Vector2(0, 15), Vector2(-12, 6)]), ink)
+			for x: float in [-5.0, 5.0]:
+				draw_circle(Vector2(x, -2), 5.0, DARK, true, -1.0, true)
+				draw_circle(Vector2(x, -2), 3.4, Color("f2b63c"), true, -1.0, true)
+				draw_circle(Vector2(x, -2), 1.6, DARK)
+			draw_colored_polygon(PackedVector2Array([Vector2(-2.5, 3), Vector2(2.5, 3), Vector2(0, 8)]), Color("e08a3c"))
+		"multi":
+			for x: float in [-7.0, 7.0]:
+				draw_rect(Rect2(x - 5.5, -11, 11, 16), ink)
+				draw_circle(Vector2(x, -4), 2.2, RED)
+			draw_rect(Rect2(-1.6, 6, 3.2, 10), Color("8fd66a"))
+			draw_rect(Rect2(-5, 9.4, 10, 3.2), Color("8fd66a"))
+		"spark":
+			var star := PackedVector2Array()
+			for i in 10:
+				star.append(Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * (15.0 if i % 2 == 0 else 6.2))
+			draw_colored_polygon(star, ink)
+		"wall":
+			for x: float in [-10.0, 0.0, 10.0]:
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 4.4, -12), Vector2(x + 4.4, -12), Vector2(x + 4.4, 4), Vector2(x, 12), Vector2(x - 4.4, 4)]), ink)
+		"anvil":
+			draw_colored_polygon(PackedVector2Array([Vector2(-15, -8), Vector2(12, -8), Vector2(12, 0), Vector2(4, 2), Vector2(4, 7), Vector2(9, 12), Vector2(-9, 12), Vector2(-4, 7), Vector2(-4, 2), Vector2(-10, 0)]), ink)
+		"volley":
+			for y: float in [-8.0, 0.0, 8.0]:
+				draw_line(Vector2(-13, y), Vector2(8, y), ink, 2.2)
+				draw_colored_polygon(PackedVector2Array([Vector2(6, y - 4), Vector2(15, y), Vector2(6, y + 4)]), ink)
+		"banner":
+			draw_rect(Rect2(-10, -15, 2.6, 30), ink)
+			draw_colored_polygon(PackedVector2Array([Vector2(-7, -14), Vector2(13, -14), Vector2(8, -6), Vector2(13, 2), Vector2(-7, 2)]), ink)
+		"paw":
+			draw_circle(Vector2(0, 5), 7.0, ink, true, -1.0, true)
+			for v: Vector2 in [Vector2(-10, -2), Vector2(-4, -9), Vector2(4, -9), Vector2(10, -2)]:
+				draw_circle(v, 3.4, ink, true, -1.0, true)
 		"claw":
 			for x: float in [-9.0, 0.0, 9.0]:
 				draw_colored_polygon(PackedVector2Array([Vector2(x + 5, -14), Vector2(x + 2, 2), Vector2(x - 6, 14), Vector2(x - 1, 0)]), ink)

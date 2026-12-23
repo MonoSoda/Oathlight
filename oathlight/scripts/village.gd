@@ -52,7 +52,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 func troops() -> Array[String]:
 	if beastfolk:
 		return ["hare", "wolf", "cat", "archer", "captain"]
-	return ["guard", "archer", "captain"]
+	return [fighters(), "archer", "captain"]
 
 
 ## Die Nahkaempfer dieses Dorfes.
@@ -117,6 +117,8 @@ func _houses(kit: MeshKit, ring: float, fort: bool) -> void:
 	if dwarven:
 		clay = [Color("a3a9b0"), Color("8f969e"), Color("b3b7bb")]
 		straw = [Color("4f6683"), Color("5b7494"), Color("445a75")]
+	if Levels.now().get("snow", false):
+		straw.assign(straw.map(func(c: Color) -> Color: return c.lerp(Color("dce6f3"), 0.6)))
 	var wood := Color("6b4d31")
 	var count := 9 if fort else 7
 	for i in count:

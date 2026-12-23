@@ -7,7 +7,11 @@ signal missions
 signal recruit(kind: String)
 signal reset
 signal next_wave
-signal use_skill
+signal use_skill(kind: String)
+signal multi_toggled
+signal group(index: int, keep: bool) # keep: lange gedrueckt, Auswahl merken
+signal pause
+signal scout(kind: String)
 signal all_squads
 signal hold_toggled
 
@@ -21,7 +25,16 @@ var bars := Bars.new()
 var choice := MissionMenu.new()
 var boons := BoonMenu.new()
 var horn: Medal
-var skill: Medal # Faehigkeit der ausgewaehlten Trupps
+var pause_button: Medal
+var scouts := {} # Knoepfe fuer Fuchs und Kauz
+const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "captain": "banner", "wolf": "claw", "cat": "paw"}
+var skills := {} # Truppenart -> Knopf ihrer Faehigkeit
+var skill_row := HFlowContainer.new() # ausklappbares Faehigkeitenmenue
+var skill_button: Medal
+var skills_open := true
+var multi_button: Medal
+var groups: Array[Medal] = []
+var _pressed_at := 0
 var map := Minimap.new()
 var camp := PanelContainer.new()
 var camp_title := Label.new()
@@ -56,8 +69,27 @@ func _ready() -> void:
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(gap)
+	# Oben neben der Karte: immer erreichbar, auch bei eingeklapptem Menue
+	var corner := VBoxContainer.new()
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(corner)
+	pause_button = _button(corner, "pause", "Pause")
+	pause_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pause_button.pressed.connect(func() -> void: pause.emit())
 	map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(map)
+	var trio := HBoxContainer.new()
+	trio.add_theme_constant_override("separation", 0)
+	corner.add_child(trio)
+	for i in 3:
+		var g := Medal.new(str(i + 1))
+		g.tiny = true
+		g.custom_minimum_size = Vector2(44, 44)
+		g.button_down.connect(func() -> void: _pressed_at = Time.get_ticks_msec())
+		g.pressed.connect(func() -> void: group.emit(i, Time.get_ticks_msec() - _pressed_at > 700))
+		trio.add_child(g)
+		groups.append(g)
 	style(goal, 17)
 	info.add_child(goal)
 	style(stats, 13)
@@ -83,21 +115,33 @@ func _ready() -> void:
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 8)
 	sheet.add_child(trades)
-	for kind: String in ["guard", "hare", "wolf", "cat", "archer", "captain"]:
+	for kind: String in ["guard", "dwarf", "hare", "wolf", "cat", "archer", "captain"]:
 		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
 		b.custom_minimum_size.x = 96
+		b.picture = load("res://icons/%s.png" % kind)
 		b.badge = str(Mission.COST[kind])
 		b.pressed.connect(func() -> void: recruit.emit(kind))
 		camp_buttons[kind] = b
 	style(hint, 16)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(hint)
 	# Querformat: Dorf unten links, Befehle unten rechts, die Mitte bleibt frei
 	var bottom := HBoxContainer.new()
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(bottom)
 	bottom.add_child(camp)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.size_flags_vertical = Control.SIZE_SHRINK_END
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(side)
+	skill_row.alignment = FlowContainer.ALIGNMENT_END
+	skill_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_child(hint)
+	side.add_child(skill_row)
+	bottom = HBoxContainer.new()
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_child(bottom)
 	var row := menu
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -107,17 +151,33 @@ func _ready() -> void:
 	row.add_theme_constant_override("v_separation", 8)
 	bottom.add_child(row)
 	_button(row, "all", "Alle").pressed.connect(func() -> void: all_squads.emit())
+	multi_button = _button(row, "multi", "Mehrere")
+	multi_button.toggle_mode = true
+	multi_button.pressed.connect(func() -> void: multi_toggled.emit())
 	hold_button = _button(row, "hold", "Lauern")
 	hold_button.toggle_mode = true
 	hold_button.pressed.connect(func() -> void: hold_toggled.emit())
 	_button(row, "captain", "Hauptmann").pressed.connect(func() -> void: find_captain.emit())
 	_button(row, "map", "Missionen").pressed.connect(func() -> void: missions.emit())
 	_button(row, "again", "Neustart").pressed.connect(func() -> void: reset.emit())
-	skill = _button(bottom, "claw", "Fähigkeit")
-	skill.custom_minimum_size.x = 100
-	skill.size_flags_vertical = Control.SIZE_SHRINK_END
-	skill.visible = false
-	skill.pressed.connect(func() -> void: use_skill.emit())
+	for kind: String in SIGNS:
+		var b := _button(skill_row, SIGNS[kind], Squad.SKILLS[kind]["name"])
+		b.custom_minimum_size.x = 96
+		b.toggle_mode = true
+		b.visible = false
+		b.pressed.connect(func() -> void: use_skill.emit(kind))
+		skills[kind] = b
+	for kind: String in Critter.KINDS:
+		var b := _button(skill_row, kind, Critter.KINDS[kind]["name"])
+		b.toggle_mode = true
+		b.visible = false
+		b.pressed.connect(func() -> void: scout.emit(kind))
+		scouts[kind] = b
+	skill_button = _button(bottom, "spark", "Fähigkeiten")
+	skill_button.size_flags_vertical = Control.SIZE_SHRINK_END
+	skill_button.toggle_mode = true
+	skill_button.set_pressed_no_signal(true)
+	skill_button.toggled.connect(func(on: bool) -> void: skills_open = on)
 	# Steht ausserhalb des Menues, damit es auch eingeklappt erreichbar bleibt
 	horn = _button(bottom, "horn", "Nächste Welle")
 	horn.custom_minimum_size.x = 92
@@ -185,20 +245,57 @@ func tick(delta: float, squads: int, men: int) -> void:
 	_worst = 0.0
 
 
-## Zeigt den Knopf nur, wenn ein ausgewaehlter Trupp eine Faehigkeit hat.
-func show_skill(list: Array[Squad]) -> void:
-	var able := list.filter(func(s: Squad) -> bool: return s.kind in Squad.SKILLS and not s.dead)
-	skill.visible = not able.is_empty()
-	if able.is_empty():
-		return
-	var same := able.all(func(s: Squad) -> bool: return s.kind == able[0].kind)
-	var wait := INF
-	for s: Squad in able:
-		wait = minf(wait, s.skill_wait)
-	skill.caption = Squad.SKILLS[able[0].kind]["name"] if same else "Fähigkeit"
-	skill.badge = str(ceili(wait)) if wait > 0.0 else ""
-	skill.disabled = wait > 0.0
-	skill.queue_redraw()
+## Ein Knopf je Truppenart in der Auswahl.
+func show_skills(list: Array[Squad]) -> void:
+	for kind: String in skills:
+		var b: Medal = skills[kind]
+		var able := list.filter(func(s: Squad) -> bool: return s.kind == kind and not s.dead)
+		b.visible = skills_open and not able.is_empty()
+		if able.is_empty():
+			continue
+		var wait := INF
+		for s: Squad in able:
+			wait = minf(wait, s.skill_wait)
+		b.badge = str(ceili(wait)) if wait > 0.0 else ""
+		b.disabled = wait > 0.0
+		b.set_pressed_no_signal(able.any(func(s: Squad) -> bool: return s.skill_t > 0.0))
+		b.queue_redraw()
+
+
+func show_groups(sets: Array, chosen: Array[Squad]) -> void:
+	for i in groups.size():
+		groups[i].badge = str(sets[i].size()) if not sets[i].is_empty() else ""
+		groups[i].set_pressed_no_signal(not sets[i].is_empty() and sets[i] == chosen)
+		groups[i].toggle_mode = true
+		groups[i].queue_redraw()
+
+
+## Knoepfe fuer Fuchs und Kauz, sobald Hasenvolk ausgewaehlt ist.
+func show_scouts(list: Array[Squad], battle: Battle, aiming: String) -> void:
+	var hares := list.filter(func(s: Squad) -> bool: return s.kind == "hare" and not s.dead)
+	for kind: String in scouts:
+		var b: Medal = scouts[kind]
+		b.visible = skills_open and not hares.is_empty()
+		if hares.is_empty():
+			continue
+		var wait := INF
+		var away := true
+		for s: Squad in hares:
+			var c := battle.critter(s, kind)
+			if c.state == Critter.HOME:
+				away = false
+				wait = minf(wait, c.wait_left())
+		b.caption = "unterwegs" if away else Critter.KINDS[kind]["name"]
+		b.badge = str(ceili(wait)) if not away and wait > 0.0 else ""
+		b.disabled = away or wait > 0.0
+		b.set_pressed_no_signal(aiming == kind)
+		b.queue_redraw()
+
+
+func show_pause(on: bool) -> void:
+	bars.paused = on
+	pause_button.symbol = "play" if on else "pause"
+	pause_button.caption = "Weiter" if on else "Pause"
 
 
 func show_camp(v: Village, m: Mission) -> void:
@@ -212,7 +309,5 @@ func show_camp(v: Village, m: Mission) -> void:
 	for kind: String in camp_buttons:
 		camp_buttons[kind].visible = kind in v.troops() and (kind != "captain" or m.captain() == null)
 		camp_buttons[kind].badge = str(m.cost(kind))
-		if kind == "guard":
-			camp_buttons[kind].caption = Squad.KINDS[v.fighters()]["name"]
 		camp_buttons[kind].queue_redraw()
 		camp_buttons[kind].disabled = m.refusal(v, kind) != ""

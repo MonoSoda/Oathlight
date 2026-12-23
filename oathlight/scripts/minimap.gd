@@ -9,6 +9,7 @@ var squads: Array[Squad] = []
 var villages: Array[Village] = []
 var cam: CameraRig
 var alarms: Array[Dictionary] = [] # Angriffsrichtungen im Wellenmodus
+var critters: Array[Critter] = []
 var _held := false
 
 
@@ -47,6 +48,10 @@ func _draw() -> void:
 			var big := 3.6 if s.kind == "captain" else 2.6
 			draw_circle(_spot(s.pos), big + 1.0, Color("20281a"))
 			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind == "captain" else (Color("7cc8ff") if s.side == Squad.GOOD else Color("ff6a4a")))
+	for c in critters:
+		if c.visible:
+			draw_circle(_spot(c.pos), 3.0, Color("20281a"))
+			draw_circle(_spot(c.pos), 2.0, Color("ffb14a"))
 	for g in alarms:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
 		draw_circle(_spot(g["at"]), 7.0 + 3.0 * beat, Color(0.95, 0.2, 0.12, 0.45))

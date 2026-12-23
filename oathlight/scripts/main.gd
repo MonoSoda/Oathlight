@@ -8,6 +8,11 @@ var cam := CameraRig.new()
 var hud := Hud.new()
 var battle := Battle.new()
 var mission := Mission.new()
+var weather := Weather.new()
+var paused := false: set = _set_paused
+var multi := false # Antippen fuegt Trupps zur Auswahl hinzu
+var groups: Array = [[], [], []] # gemerkte Auswahlen
+var aiming := "" # Spaehtier, das auf sein Ziel wartet
 var camp: Village # angetipptes Dorf
 var sun := DirectionalLight3D.new()
 var squads: Array[Squad] = [] # alle Trupps, auch die des Belastungstests
@@ -29,6 +34,8 @@ func _ready() -> void:
 	cam.terrain = terrain
 	add_child(cam)
 	cam.make_current()
+	add_child(weather)
+	weather.setup(terrain)
 	add_child(battle)
 	battle.setup(terrain)
 	add_child(mission)
@@ -54,6 +61,10 @@ func _ready() -> void:
 	hud.choice.chosen.connect(_play)
 	hud.missions.connect(_open_menu)
 	hud.use_skill.connect(_use_skill)
+	hud.scout.connect(_aim)
+	hud.multi_toggled.connect(func() -> void: _set_multi(not multi))
+	hud.group.connect(_group)
+	hud.pause.connect(func() -> void: paused = not paused)
 	hud.next_wave.connect(mission.call_wave)
 	hud.boons.picked.connect(mission.pick)
 	hud.boons.finished.connect(mission.finish)
@@ -84,17 +95,21 @@ func _ready() -> void:
 
 
 func _light() -> void:
+	sun.light_color = Color("fff0d2")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("a9bfc4")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("b8c8dc")
 	env.ambient_light_energy = 0.38
+	if Levels.now().get("snow", false):
+		env.background_color = Color("cdd9e6")
+		env.ambient_light_color = Color("bfd2f0")
+		sun.light_color = Color("fff6ea")
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	sun.rotation_degrees = Vector3(-48, -38, 0)
-	sun.light_color = Color("fff0d2")
 	sun.light_energy = 0.82
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -149,6 +164,11 @@ func start() -> void:
 	squads.clear()
 	chosen.clear()
 	battle.clear()
+	weather.clear()
+	paused = false
+	aiming = ""
+	_set_multi(false)
+	groups = [[], [], []]
 	camp = null
 	mission.start()
 	cam.look_to(terrain.start)
@@ -166,6 +186,18 @@ func _more() -> void:
 		while not terrain.walkable(p):
 			p = Vector2(randf_range(-90, 90), randf_range(-90, 90))
 		_spawn("guard", p, randf() * TAU).roaming = true
+
+
+func _set_paused(on: bool) -> void:
+	paused = on
+	hud.show_pause(on)
+	hud.hint.text = tr("Pause. Du kannst weiter Trupps auswählen und Befehle geben.") if on else ""
+
+
+## Wird die App verlassen, wartet das Spiel in der Pause.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not mission.over:
+		paused = true
 
 
 func _find_captain() -> void:
@@ -192,16 +224,49 @@ func _choose(list: Array) -> void:
 	for s in chosen:
 		s.selected = true
 		s.wake()
+		if paused:
+			s._place(0.0) # Auswahlringe sofort zeigen
 	hud.hold_button.set_pressed_no_signal(not chosen.is_empty() and chosen.all(func(s: Squad) -> bool: return s.hold))
 
 
-func _use_skill() -> void:
-	var told := ""
+func _use_skill(kind: String) -> void:
 	for s in chosen:
-		if s.use_skill():
-			told = tr(Squad.SKILLS[s.kind]["text"])
-	if told != "":
-		hud.hint.text = told
+		if s.kind == kind and battle.use_skill(s):
+			hud.hint.text = tr(Squad.SKILLS[kind]["text"])
+
+
+func _set_multi(on: bool) -> void:
+	multi = on
+	hud.multi_button.set_pressed_no_signal(on)
+	hud.multi_button.queue_redraw()
+	hud.hint.text = tr("Tippe nacheinander auf die Trupps. Nochmal tippen nimmt einen wieder heraus.") if on else ""
+
+
+## Kurz: gemerkte Gruppe auswaehlen oder eine leere belegen. Lang: neu belegen oder leeren.
+func _group(index: int, keep: bool) -> void:
+	var g: Array = groups[index]
+	if not keep and not g.is_empty():
+		if g == chosen:
+			cam.look_to(g[0].pos)
+		_set_multi(false)
+		_choose(g.duplicate())
+		return
+	groups[index] = chosen.duplicate()
+	if not chosen.is_empty():
+		_set_multi(false)
+		hud.hint.text = tr("Gruppe %d gemerkt. Lange drücken belegt sie neu.") % (index + 1)
+	else:
+		hud.hint.text = tr("Gruppe geleert.") if keep and not g.is_empty() else tr("Wähle erst Trupps aus und tippe dann auf eine Ziffer, um sie als Gruppe zu merken.")
+
+
+func _aim(kind: String) -> void:
+	aiming = "" if aiming == kind else kind
+	if aiming == "fox":
+		hud.hint.text = tr("Tippe auf den Ort, den der Fuchs durchsuchen soll. Er wittert auch versteckte Feinde.")
+	elif aiming == "owl":
+		hud.hint.text = tr("Tippe auf den Ort, den der Kauz überfliegen soll. Unter Bäume und in Nebel sieht er nicht.")
+	else:
+		hud.hint.text = ""
 
 
 func _toggle_hold() -> void:
@@ -215,6 +280,17 @@ func _toggle_hold() -> void:
 
 
 func _on_tap(at: Vector2) -> void:
+	if aiming != "":
+		var to := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
+		if to == Vector3.INF:
+			return
+		for s in chosen:
+			if s.kind == "hare" and battle.critter(s, aiming).send(Vector2(to.x, to.z)):
+				_mark(Vector2(to.x, to.z), Color("ffb14a"))
+				break
+		aiming = ""
+		hud.hint.text = ""
+		return
 	# Trupps in Bildschirmnaehe des Fingers haben Vorrang vor dem Boden
 	var best: Squad = null
 	var reach := 42.0
@@ -231,6 +307,15 @@ func _on_tap(at: Vector2) -> void:
 			s.attack(best)
 		_mark(best.pos, Color("ff6a4a"))
 		hud.hint.text = tr("Angriff!")
+		return
+	if best and multi:
+		var list := chosen.duplicate()
+		if best in list:
+			list.erase(best)
+		else:
+			list.append(best)
+		_choose(list)
+		hud.hint.text = tr("%d Trupps ausgewählt. Tippe auf den Boden oder merke sie mit 1, 2 oder 3.") % list.size()
 		return
 	if best:
 		_choose([] if chosen.size() == 1 and chosen[0] == best else [best])
@@ -263,6 +348,7 @@ func _send(target: Vector2) -> void:
 	if c in chosen:
 		chosen.erase(c)
 		chosen.insert(chosen.size() / 2, c)
+	_set_multi(false)
 	var across := (target - mid).normalized().orthogonal()
 	var any := false
 	for i in chosen.size():
@@ -292,6 +378,8 @@ func _mark(p: Vector2, color: Color) -> void:
 func advance(delta: float) -> void:
 	battle.step(delta)
 	mission.step(delta)
+	weather.step(delta, squads)
+	Squad.tell_time(fmod(weather.clock, 3600.0))
 	for s in squads:
 		if not s.dead:
 			s.step(delta)
@@ -299,12 +387,16 @@ func advance(delta: float) -> void:
 		for s in squads:
 			if s.dead:
 				chosen.erase(s)
+				for g: Array in groups:
+					g.erase(s)
 				s.queue_free()
 		squads = squads.filter(func(s: Squad) -> bool: return not s.dead)
 
 
 func _process(delta: float) -> void:
-	if not manual and not hud.choice.visible and not hud.boons.visible:
+	var running := not hud.choice.visible and not hud.boons.visible and not paused
+	weather.follow(cam.target, running)
+	if not manual and running:
 		advance(delta)
 		# Nach dem Ende kurz das Schlachtfeld zeigen, dann die Auswahl
 		if _result_t > 0.0:
@@ -329,7 +421,17 @@ func _process(delta: float) -> void:
 	if camp and camp.side != Squad.GOOD:
 		camp = null
 	hud.show_camp(camp, mission)
-	hud.show_skill(chosen)
+	hud.show_skills(chosen)
+	hud.show_groups(groups, chosen)
+	if aiming != "" and not chosen.any(func(s: Squad) -> bool: return s.kind == "hare"):
+		aiming = ""
+	hud.show_scouts(chosen, battle, aiming)
+	hud.bars.critters = battle.critters
+	hud.map.critters = battle.critters
+	for c in battle.critters:
+		if c.told != "":
+			hud.hint.text = tr(c.told)
+			c.told = ""
 	hud.horn.visible = mission.phase == "build"
 	hud.map.alarms = mission.gates if mission.phase == "build" else ([] as Array[Dictionary])
 	_marker_t -= delta

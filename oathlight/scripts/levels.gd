@@ -42,10 +42,10 @@ const LIST: Array[Dictionary] = [
 		"raid": {"first": 130.0, "every": 65.0, "squads": 1, "cap": 13},
 	},
 	{
-		"kind": "hold", "symbol": "fort", "seed": 41, "time": 420.0,
+		"kind": "hold", "symbol": "fort", "seed": 41, "snow": true, "time": 420.0,
 		"title": "Die Wacht am Raureifhügel", "goal": "Halte die Wacht, bis Verstärkung kommt",
 		"brief": "Im ersten Frost kommt die Horde aus den Bergen. Deine Wacht ist umstellt. Halte sie sieben Minuten, bis der Bund eintrifft.",
-		"hint": "Der Hauptmann hebt im Lager Truppen aus. Stelle Elfenschützen auf die Anhöhe und sperre die Rampen.",
+		"hint": "Der Hauptmann hebt im Lager Truppen aus. Schnee bremst abseits der Wege, und jeder Trupp hinterlässt Spuren. Folge ihnen zu versteckten Feinden.",
 		"start": Vector2(0, 14), "river": Vector3(999, 0, 0),
 		"places": {
 			"Raureifwacht": {"at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
@@ -79,8 +79,10 @@ const LIST: Array[Dictionary] = [
 		"kind": "escort", "symbol": "wagon", "seed": 77,
 		"title": "Die Kristallstraße", "goal": "Bringe mindestens zwei Kristallwagen zum Wachturm",
 		"brief": "Das Licht der Wachtürme erlischt. Führe drei Wagen voller Leuchtkristalle durch Feindesland. In den Wäldern lauert die Horde.",
-		"hint": "Die Wagen fahren von selbst und halten, wenn Feinde nahe sind. Schicke deine Trupps voraus und durchsuche die Wälder.",
+		"hint": "Die Wagen fahren von selbst und halten, wenn Feinde nahe sind. Schicke deine Trupps voraus. Im Nebel an der Furt sieht man einander erst spät.",
 		"start": Vector2(-88, 52), "river": Vector3(30, 9, 0.04),
+		# Nebelbaenke (x, z, Radius): drei am Fluss, eine kleine im Waldtal
+		"fog": [Vector3(35, 14, 16), Vector3(25, -62, 14), Vector3(33, 72, 13), Vector3(-24, -22, 10)],
 		"places": {
 			"Mühlbach": {"at": Vector2(-16, 40), "side": N, "folk": 52.0},
 			"Wachturm": {"at": Vector2(98, -72), "side": R, "folk": 20.0, "main": true},

@@ -5,6 +5,7 @@ extends Node3D
 const CONTACT := 4.6
 const SIGHT := 30.0
 const SPOT_HIDDEN := 7.5 # so nah muss man an einen versteckten Trupp heran
+const MIST := 14.0 # Sicht, sobald einer von beiden im Nebel steht
 const PACE := 0.8
 const UP := 2.0 # ab diesem Unterschied zaehlt die Anhoehe
 const ARROWS := 160
@@ -13,6 +14,7 @@ const BODIES := 160
 var terrain: Terrain
 var squads: Array[Squad] = []
 var ambushes := 0
+var critters: Array[Critter] = [] # Spaehtiere des Hasenvolks
 var boons := {} # nur im Wellenmodus gefuellt
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
 const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
@@ -64,6 +66,9 @@ func boon(id: String) -> int:
 
 func clear() -> void:
 	boons.clear()
+	for c in critters:
+		c.queue_free()
+	critters.clear()
 	squads.clear()
 	_arrows.clear()
 	_bodies.clear()
@@ -83,6 +88,7 @@ func count(side: int) -> int:
 func step(delta: float) -> void:
 	if squads.is_empty():
 		return
+	_step_critters(delta)
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.2
@@ -104,9 +110,52 @@ func nearby(at: Vector2, radius: float, side: int) -> int:
 	return n
 
 
-## So nah muss dieser Trupp an ein Versteck heran, um es zu entdecken.
-func _spot(s: Squad) -> float:
-	return 18.0 if s.kind == "hare" and s.skill_t > 0.0 else SPOT_HIDDEN
+## Wie weit a den Trupp b sehen kann.
+func _sight(a: Squad, b: Squad) -> float:
+	if b.hidden:
+		return SPOT_HIDDEN
+	if a.misty or b.misty:
+		return MIST
+	return SIGHT + (10.0 if ground(a) > ground(b) + UP else 0.0)
+
+
+func use_skill(s: Squad) -> bool:
+	if not s.use_skill():
+		return false
+	if s.kind == "captain":
+		for b in squads:
+			if b.side == s.side and b.pos.distance_to(s.pos) < 18.0:
+				b.shaken_t = 0.0
+				b.haste_t = 8.0
+	return true
+
+
+## Das Spaehtier eines Trupps, beim ersten Mal wird es gerufen.
+func critter(s: Squad, kind: String) -> Critter:
+	for c in critters:
+		if c.keeper == s and c.kind == kind:
+			return c
+	var c := Critter.new()
+	add_child(c)
+	c.setup(kind, s)
+	critters.append(c)
+	return c
+
+
+func _step_critters(delta: float) -> void:
+	for c in critters:
+		if not is_instance_valid(c.keeper) or c.keeper.dead:
+			c.queue_free()
+		else:
+			c.step(delta, self)
+	critters = critters.filter(func(c: Critter) -> bool: return not c.is_queued_for_deletion())
+
+
+## Ein paar Pfeile, die nur zu sehen sind und niemanden verletzen.
+func warn_shots(by: Squad, at: Vector3) -> void:
+	for i in 6:
+		var a := by._men[randi_range(0, by.men - 1)]
+		_arrows.append({"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5, a.y), "b": at + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)), "t": -randf() * 0.2, "time": 0.7, "foe": null, "by": by, "dmg": 0.0})
 
 
 func ground(s: Squad) -> float:
@@ -120,10 +169,15 @@ func _look() -> void:
 		s.hidden = (wood or shadow) and s.combat_t <= 0.0
 		s.set_cover(wood or shadow)
 		s.seen = false
+		s.misty = terrain.in_fog(s.pos)
 	for a in squads:
 		for b in squads:
 			if a.side != b.side and not b.seen:
-				b.seen = a.pos.distance_to(b.pos) < (_spot(a) if b.hidden else SIGHT + (10.0 if ground(a) > ground(b) + UP else 0.0))
+				b.seen = a.pos.distance_to(b.pos) < _sight(a, b)
+	for c in critters:
+		for b in squads:
+			if b.side == Squad.EVIL and not b.seen:
+				b.seen = c.sees(b)
 	for s in squads:
 		s.visible = s.side == Squad.GOOD or s.seen
 
@@ -132,6 +186,10 @@ func _think(s: Squad, delta: float) -> void:
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < 34.0 else 1.0
 	s.tick_skill(delta)
+	if s.haste_t > 0.0:
+		s.drag *= 1.2
+	if s.kind == "dwarf" and s.skill_t > 0.0:
+		s.drag = 0.0
 	if s.raging():
 		s.drag *= 1.25
 		s.shaken_t = 0.0
@@ -207,7 +265,7 @@ func _think(s: Squad, delta: float) -> void:
 		s.face(t.pos, delta)
 		s.volley_t -= delta
 		if s.volley_t <= 0.0:
-			s.volley_t = 2.2
+			s.volley_t = 1.05 if s.kind == "archer" and s.skill_t > 0.0 else 2.2
 			_surprise(s, t)
 			_shoot(s, t)
 			s.combat_t = 2.5
@@ -272,6 +330,11 @@ func _spirit(s: Squad) -> float:
 func _wound(t: Squad, damage: float, arrow := false) -> void:
 	if t.kind in ["guard", "dwarf"] and t.path.is_empty():
 		damage *= 1.0 - 0.18 * boon("wall")
+	if t.skill_t > 0.0:
+		if t.kind == "guard" and not arrow:
+			damage *= 0.65
+		elif t.kind == "dwarf":
+			damage *= 0.5
 	if arrow and t.trait_name == "iron":
 		damage *= 0.4
 	for p in t.hurt(damage):
@@ -289,7 +352,7 @@ func _shoot(s: Squad, t: Squad) -> void:
 		f *= 0.5
 	var time := 0.5 + s.pos.distance_to(t.pos) / 28.0
 	for i in ceili(s.men / 2.0):
-		if _arrows.size() >= ARROWS:
+		if _arrows.size() >= ARROWS - 6:
 			return
 		var a := s._men[randi_range(0, s.men - 1)]
 		var b := t._men[randi_range(0, t.men - 1)] if t.men > 0 else t.pos
