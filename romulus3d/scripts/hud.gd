@@ -111,6 +111,7 @@ func _ready() -> void:
 	menu_button = _button(bottom, "close", "Einklappen")
 	menu_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	menu_button.pressed.connect(_fold)
+	choice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(choice)
 	get_window().size_changed.connect(_fit)
 	_fit()

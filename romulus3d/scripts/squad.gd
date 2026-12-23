@@ -11,7 +11,7 @@ const KINDS := {
 	"legion": {"name": "Legionäre", "side": ROME, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Bogenschützen", "side": ROME, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"centurion": {"name": "Centurio", "side": ROME, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
-	"wagon": {"name": "Kornwagen", "side": ROME, "men": 1, "cols": 1, "hp": 220.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
+	"wagon": {"name": "Kornwagen", "side": ROME, "men": 1, "cols": 1, "hp": 320.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"hunter": {"name": "Gallische Jäger", "side": GAUL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"gaul": {"name": "Gallische Krieger", "side": GAUL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
 }

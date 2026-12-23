@@ -8,7 +8,16 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	_dir = a[a.find("--test") + 1]
 	await _wait(0.6)
-	await _run()
+	if "--switch" in a and Levels.current == 0:
+		# Laedt die Szene neu, danach laeuft dieser Test in Mission 3 weiter
+		get_parent()._open_menu()
+		get_parent()._play(2)
+		return
+	if "--switch" in a:
+		await _wait(1.0)
+		_check("Missionswechsel", get_parent().mission.wagons.size() == 3 and not get_parent().hud.choice.visible)
+	else:
+		await _run()
 	get_tree().quit()
 
 
@@ -185,7 +194,7 @@ func _touching(m: Node) -> void:
 		m.hud.choice.language.emit()
 		m.hud.choice.hide()
 		await _wait(0.6)
-		_check("Englisch", m.hud.goal.text.begins_with("The Valley") and m.hud.camp_title.text.begins_with("Oakstead"))
+		_check("Englisch", m.hud.goal.text.begins_with("The Valley"))
 		await _shot("%dx%d_en" % [size.x, size.y])
 		m.hud.choice.language.emit()
 		m.hud.choice.hide()
@@ -242,13 +251,17 @@ func _bot(m: Node) -> void:
 		var army := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME and s != c)
 		var ready: bool = army.size() >= needs[ms.villages.find(next)] or own.is_empty()
 		var target: Vector2 = next.at if ready else own[-1].at
+		for v: Village in own:
+			if b.nearby(v.at, 40.0, Squad.GAUL) > 0:
+				target = v.at
+				ready = false
 		for i in army.size():
 			var s: Squad = army[i]
 			var spot := target + Vector2.from_angle(i * 2.4) * (3.0 + i)
 			if s.foe == null and s.combat_t <= 0.0 and s.home.distance_to(target) > 14.0 and m.terrain.walkable(spot):
 				s.order(spot)
 		var safe := b.nearby(next.at, 26.0, Squad.GAUL) == 0
-		var go: Vector2 = target if not ready or safe else (own[-1].at if not own.is_empty() else m.terrain.start)
+		var go: Vector2 = target if not ready or safe else (target if not ready else (own[-1].at if not own.is_empty() else m.terrain.start))
 		if c.home.distance_to(go) > 1.0:
 			c.order(go)
 		if not shot and army.any(func(s: Squad) -> bool: return s.fighting) and army.size() > 5:

@@ -39,7 +39,7 @@ const LIST: Array[Dictionary] = [
 			["gaul", Vector2(-58, -40)], ["hunter", Vector2(44, 14)], ["gaul", Vector2(54, 48)], ["hunter", Vector2(66, 58)],
 			["gaul", Vector2(74, -50)], ["gaul", Vector2(58, -66)], ["gaul", Vector2(84, -72)], ["hunter", Vector2(76, -62)],
 		],
-		"raid": {"first": 90.0, "every": 45.0, "squads": 2, "cap": 16},
+		"raid": {"first": 130.0, "every": 65.0, "squads": 1, "cap": 13},
 	},
 	{
 		"kind": "hold", "symbol": "fort", "seed": 41, "time": 420.0,
@@ -98,7 +98,7 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-48, 58, 10), Vector3(-44, 24, 8), Vector3(14, 40, 9), Vector3(10, 2, 9), Vector3(44, 32, 9), Vector3(72, -14, 7), Vector3(104, -28, 9), Vector3(72, -50, 11), Vector3(-70, -50, 15)],
 		"hills": [Vector4(-100, -100, 26, 8.0), Vector4(50, -106, 20, 6.0), Vector4(-60, 104, 22, 7.0), Vector4(40, 100, 24, 6.0), Vector4(-108, 0, 16, 6.0)],
 		"troops": [
-			["centurion", Vector2(-86, 53)], ["legion", Vector2(-78, 44)], ["legion", Vector2(-84, 42)], ["archer", Vector2(-92, 60)],
+			["centurion", Vector2(-86, 53)], ["legion", Vector2(-78, 44)], ["legion", Vector2(-94, 46)], ["legion", Vector2(-88, 64)], ["archer", Vector2(-80, 56)],
 			["gaul", Vector2(-48, 58)], ["gaul", Vector2(10, 2)], ["hunter", Vector2(14, 41)], ["gaul", Vector2(45, 32)],
 			["hunter", Vector2(56, -16)], ["gaul", Vector2(104, -28)], ["gaul", Vector2(72, -50)],
 		],
