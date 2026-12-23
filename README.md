@@ -6,7 +6,6 @@ Eigenständiges Strategiespiel für Android in einer eigenen Fantasywelt: Der Bu
 |---|---|
 | `oathlight/` | Das Spiel, gebaut mit Godot 4.8. Drei Missionen (erobern, halten, geleiten) und ein Wellenmodus mit Belohnungen: Dörfer einnehmen, mit dem Hauptmann Truppen ausheben, Anhöhen und Wald nutzen. Englisch und Deutsch. |
 | `docs/voelker.md` | Ideen für weitere Völker auf beiden Seiten und für die Geschichte. |
-| `romulus/` | Alter 2D-Prototyp aus der Zeit vor Oathlight, wird nicht weiterentwickelt. |
 
 ## Spiel öffnen
 
