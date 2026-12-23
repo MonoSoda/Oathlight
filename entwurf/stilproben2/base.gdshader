@@ -51,7 +51,7 @@ void fragment(){
 	c = clamp(c, 0.0, 1.0);
 	vec3 N = normalize(NORMAL);
 	if (pass_no == 0) { ALBEDO = OUTPUT_IS_SRGB ? c : lin(c); }
-	else if (pass_no == 5) { ALBEDO = vec3(0.6); }
+	else if (pass_no == 5 || pass_no == 6) { ALBEDO = vec3(0.6); }
 	else {
 		ALBEDO = vec3(0.0);
 		vec3 o = c;
@@ -65,5 +65,5 @@ void fragment(){
 void light(){
 	float l = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
 	if (cel == 1) l = smoothstep(0.18, 0.22, l) * 0.8 + smoothstep(0.80, 0.83, l) * 0.2;
-	if (pass_no == 0 || pass_no == 5) DIFFUSE_LIGHT += l * LIGHT_COLOR;
+	if (pass_no == 0 || pass_no >= 5) DIFFUSE_LIGHT += l * LIGHT_COLOR;
 }

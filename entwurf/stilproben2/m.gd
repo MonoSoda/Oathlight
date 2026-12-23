@@ -57,13 +57,37 @@ func put(mesh: Mesh, at: Vector3, yaw := 0.0, scale := 1.0, pose := Vector4.ZERO
 	return n
 
 # ---------- Gelaende ----------
+func lay() -> String:
+	return opt("layout", "")
+
 func river(z: float) -> float:
+	if lay() in ["winter", "forest"]:
+		return -500.0
+	if lay() == "night":
+		return 23.0 - z * 0.3 + 2.0 * sin(z * 0.2)
 	return -17.0 + z * 0.32 + 2.2 * sin(z * 0.16)
 
 func h(x: float, z: float) -> float:
 	if opt("scene", "battle") == "row":
 		return 0.0
 	var y := noise.get_noise_2d(x, z) * 0.7
+	if lay() == "winter":
+		var q := Vector2((x - 2.0) / 11.5, (z + 9.5) / 7.6).length() + noise.get_noise_2d(x * 3.0, z * 3.0) * 0.1
+		y = lerpf(y, 3.4, 1.0 - smoothstep(0.93, 1.06, q))
+		var rr := absf(x - 2.0)
+		if z > -5.0 and z < 5.0 and rr < 2.9:
+			y = maxf(y, lerpf(0.0, 3.4, smoothstep(4.6, -2.6, z)) * smoothstep(2.9, 2.2, rr))
+		return y + smoothstep(-20.0, -40.0, z) * 6.0
+	if lay() == "forest":
+		var bank := absf(z - way(x))
+		return y + smoothstep(5.5, 9.0, bank) * 2.1 + smoothstep(-14.0, -30.0, z) * 3.0
+	if lay() == "night":
+		var q := Vector2((x + 9.0) / 9.0, (z + 9.0) / 6.0).length() + noise.get_noise_2d(x * 3.0, z * 3.0) * 0.12
+		y = lerpf(y, 3.6, 1.0 - smoothstep(0.92, 1.06, q))
+		var rr := absf(z + 6.5)
+		if x > -3.0 and x < 8.0 and rr < 2.4:
+			y = maxf(y, lerpf(3.6, 0.0, smoothstep(-1.0, 7.6, x)) * smoothstep(2.4, 1.7, rr))
+		return lerpf(-1.5, y, smoothstep(2.6, 4.6, absf(x - river(z))))
 	# Hochebene hinten links
 	var d := Vector2((x + 7.0) / 9.5, (z + 13.4) / 5.6).length() + noise.get_noise_2d(x * 3.0, z * 3.0) * 0.12
 	y = lerpf(y, 3.6, 1.0 - smoothstep(0.92, 1.06, d))
@@ -75,7 +99,16 @@ func h(x: float, z: float) -> float:
 	y = lerpf(-1.5, y, smoothstep(2.6, 4.6, w))
 	return y
 
+func way(x: float) -> float:
+	return -1.0 + 3.2 * sin(x * 0.12 + 0.4)
+
 func road(x: float, z: float) -> float:
+	if lay() == "winter":
+		return minf(absf(x - 2.0 - 1.5 * sin(z * 0.25) * smoothstep(3.0, 9.0, z)) if z > -12.0 else 99.0, absf(z - 9.5 - sin(x * 0.15)) if x < 3.0 else 99.0)
+	if lay() == "forest":
+		return absf(z - way(x))
+	if lay() == "night":
+		return absf(z + 6.5 - 7.5 * smoothstep(5.0, 13.0, x)) if x > -8.0 else 99.0
 	var a := absf(z - (4.5 + 2.4 * sin(x * 0.11)))
 	var b := absf(x - 13.0 - 2.0 * sin(z * 0.2)) if z < 4.0 else 99.0
 	return minf(a, b)
@@ -105,6 +138,9 @@ func ground() -> void:
 		if w < 7.0:
 			c = c.lerp(sand, 1.0 - smoothstep(4.2, 5.4, w + noise.get_noise_2d(x * 4.0, z * 4.0)))
 			c = c.lerp(bed, 1.0 - smoothstep(2.8, 3.6, w))
+		elif lay() != "":
+			if sl > 0.62 and road(x, z) > 2.0:
+				c = rock.lerp(rock.darkened(0.25), clampf(noise.get_noise_2d(x * 9.0, h(x, z) * 14.0) + 0.5, 0, 1))
 		elif Vector2((x + 7.0) / 9.5, (z + 13.4) / 5.6).length() < 1.3 and sl > 0.3 and (absf(x - 4.5 - (z + 13.0) * 0.1) > 2.0 or z < -13.0):
 			var y := h(x, z)
 			if y > 0.5 and y < 3.45:
@@ -354,6 +390,8 @@ func _tree_mesh(kind: int) -> ArrayMesh:
 		if kind == 0:
 			for i in 3:
 				k.cone(Vector3(0, 1.8 + i * 1.1, 0), 1.4 - i * 0.36, 0.0, 1.9, 7, leaf.lightened(i * 0.05))
+				if lay() == "winter":
+					k.cone(Vector3(0, 2.2 + i * 1.1, 0), 1.05 - i * 0.27, 0.0, 1.35, 7, Color("eef4ff"))
 		else:
 			var m := SphereMesh.new()
 			m.radius = 1.45; m.height = 2.5; m.radial_segments = 7; m.rings = 4
@@ -523,7 +561,173 @@ func squad(kind: String, at: Vector2, n: int, cols: int, yaw: float, gap := 1.25
 		q += Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12)) * float(opt("jitter", 1.0))
 		put(figure(kind), Vector3(q.x, h(q.x, q.y), q.y), yaw + rng.randf_range(-0.12, 0.12) * float(opt("jitter", 1.0)), s, Vector4(rng.randf() * 6.0, walk, fight, 0) if vox == 0.0 else Vector4.ZERO)
 
+func glow(k: MeshKit, at: Vector3, light: Color, reach: float, power := 1.6) -> void:
+	var was := cat
+	cat = 8
+	put(k.build(null), at, rng.randf() * TAU)
+	cat = was
+	if reach > 0.0:
+		var l := OmniLight3D.new()
+		l.light_color = light
+		l.light_energy = power
+		l.omni_range = reach
+		l.omni_attenuation = 0.9
+		l.position = at + Vector3(0, 1.3, 0)
+		l.visible = false
+		l.shadow_enabled = false
+		add_child(l)
+		l.add_to_group("lamp")
+
+func flame(at: Vector3, s: float, reach: float, power := 1.8) -> void:
+	var k := MeshKit.new()
+	k.cone(Vector3(0, 0.9 * s, 0), 0.62 * s, 0.0, 1.9 * s, 7, Color("ff8a2a"))
+	k.cone(Vector3(0.12 * s, 0.7 * s, 0.3 * s), 0.36 * s, 0.0, 1.3 * s, 6, Color("ffe07a"))
+	k.cone(Vector3(-0.35 * s, 0.6 * s, 0.05), 0.25 * s, 0.0, 1.1 * s, 6, Color("ffb03a"))
+	glow(k, at, Color("ff9a45"), reach, power)
+
+func crystal(at: Vector3, s: float, color: Color, reach: float) -> void:
+	var k := MeshKit.new()
+	for i in 5:
+		var a := i * 1.3
+		k.cone(Vector3(cos(a) * 0.4 * s * float(i > 0), (0.9 - i * 0.12) * s, sin(a) * 0.4 * s * float(i > 0)), 0.24 * s, 0.0, (2.0 - i * 0.25) * s, 5, color.lightened(0.12 * (i % 3)))
+	glow(k, at, color, reach, 1.5)
+
+func shroom(at: Vector3, s: float, color: Color, reach: float) -> void:
+	var k := MeshKit.new()
+	for i in 3:
+		var p: Vector3 = [Vector3.ZERO, Vector3(0.65, 0, 0.3), Vector3(-0.5, 0, 0.45)][i] * s
+		var q: float = s * [1.0, 0.55, 0.65][i]
+		k.cone(p + Vector3(0, 0.55 * q, 0), 0.16 * q, 0.12 * q, 1.1 * q, 6, Color("e9dcff"))
+		k.cone(p + Vector3(0, 1.25 * q, 0), 0.75 * q, 0.12 * q, 0.55 * q, 9, color)
+	glow(k, at, color, reach, 1.3)
+
+func on(x: float, z: float) -> Vector3:
+	return Vector3(x, h(x, z), z)
+
+func wagon(at: Vector3, yaw: float) -> void:
+	var k := MeshKit.new()
+	var b := col("fence", "8a5f3b")
+	k.box(Vector3(0, 0.95, 0), Vector3(1.9, 0.18, 3.2), b)
+	for s: float in [-1.0, 1.0]:
+		k.box(Vector3(s * 0.95, 1.3, 0), Vector3(0.12, 0.6, 3.2), b.lightened(0.1))
+		k.box(Vector3(0, 1.3, s * 1.55), Vector3(1.9, 0.6, 0.12), b.lightened(0.1))
+		for z: float in [-1.0, 1.0]:
+			var w := CylinderMesh.new()
+			w.top_radius = 0.6; w.bottom_radius = 0.6; w.height = 0.16; w.radial_segments = 10
+			k.add(w, Transform3D(Basis(Vector3(0, 0, 1), PI / 2), Vector3(s * 1.12, 0.6, z)), Color("4e3322"))
+	for i in 5:
+		k.box(Vector3(-0.45 + 0.85 * (i % 2), 1.5 + 0.1 * (i % 3), -1.1 + i * 0.5), Vector3(0.75, 0.7, 0.6), [Color("d9b26a"), Color("a4472f"), Color("c79a54")][i % 3])
+	k.box(Vector3(0, 0.95, 2.3), Vector3(0.12, 0.12, 1.8), b)
+	put(k.build(null), at, yaw, opt("size", 1.0) * 0.95, Vector4.ZERO, _tex("wood"), 0.5)
+
+func forest_fill(n: int, keep: Callable, mix_: Array) -> void:
+	cat = 3
+	for i in n:
+		var x := rng.randf_range(-46, 46)
+		var z := rng.randf_range(-42, 16)
+		if keep.call(x, z) or absf(x - river(z)) < 6.0:
+			continue
+		tree(on(x, z) - Vector3(0, 0.05, 0), rng.randf_range(0.9, 1.35), mix_[rng.randi() % mix_.size()])
+
+func winter() -> void:
+	ground()
+	cat = 2
+	fence(Vector2(2, -9.5), 8.0, PI * 0.5)
+	house(on(-2.2, -11.6), 0.2, 4.0, 3.0, 2.0, col("roof", "c2563a"))
+	house(on(7.0, -9.2), -0.35, 3.6, 2.8, 1.8, col("roof2", "d9a441"))
+	house(on(-3.2, -6.6), 0.5, 2.9, 2.4, 1.6, col("roof", "c2563a"))
+	tower(on(3.4, -14.0))
+	flag(on(-0.6, -3.6), col("blue", "2f63c9"), false)
+	flame(on(2.2, -8.2), 0.8, 9.0)
+	for p: Vector2 in [Vector2(-1.0, -1.6), Vector2(5.0, -1.6)]:
+		flame(on(p.x, p.y) + Vector3(0, 0.1, 0), 0.45, 6.0, 1.3)
+	tent(on(-15.5, 1.0), 1.2)
+	tent(on(-19.5, 4.6), 1.1)
+	flag(on(-12.8, 2.6), col("dark", "7b1fa2"), true)
+	forest_fill(330, func(x: float, z: float) -> bool: return Vector2((x - 2.0) / 16.0, (z + 8.0) / 12.5).length() < 1.0 or (z > -7.0 and absf(x) < 21.0), [0, 0, 0, 0, 1])
+	cat = 4
+	squad("guard", Vector2(2.0, 0.6), 8, 4, 0.0, 1.15, 0.8, 0.0)
+	squad("archer", Vector2(-4.9, -2.9), 4, 4, 0.0, 1.1, 0.5, 0.0)
+	squad("archer", Vector2(8.6, -3.6), 4, 4, 0.1, 1.1, 0.5, 0.0)
+	squad("healer", Vector2(5.0, -5.4), 3, 3, 0.0, 1.3, 0.0, 0.3)
+	squad("captain", Vector2(2.0, -4.0), 1, 1, 0.0)
+	squad("engineer", Vector2(-0.4, -7.6), 3, 3, 0.4, 1.2, 0.0, 0.6)
+	cat = 5
+	squad("orc", Vector2(2.2, 4.6), 6, 3, PI, 1.4, 0.9, 0.6)
+	squad("undead", Vector2(-6.2, 6.4), 8, 4, PI * 0.85, 1.25, 0.0, 1.0)
+	squad("goblin", Vector2(10.2, 5.8), 8, 4, PI * 1.2, 1.2, 0.3, 1.0)
+	squad("ogre", Vector2(-11.4, 7.0), 1, 1, PI * 0.72, 1.0, 0.0, 0.8)
+
+func night() -> void:
+	ground()
+	cat = 2
+	var t := on(-10.0, -10.4)
+	tower2(t)
+	flame(t + Vector3(0, 8.0, 0), 2.3, 24.0, 2.6)
+	house(on(-15.0, -6.6), 0.4, 3.4, 2.7, 1.8, col("roof", "c2563a"))
+	flame(on(-6.6, -4.4), 0.6, 8.0)
+	flag(on(-3.4, -8.8), col("blue", "2f63c9"), false)
+	flag(on(17.2, 4.4), col("dark", "7b1fa2"), true)
+	for p: Array in [[-17, 5, 1.5, "58f0e0", 9], [13.5, -13, 1.9, "b46bff", 10], [4.6, -13.5, 1.3, "58f0e0", 8], [-1.5, 10.6, 1.0, "58f0e0", 6], [18.6, 9.4, 1.4, "b46bff", 9]]:
+		crystal(on(p[0], p[1]), p[2], Color(p[3]), p[4])
+	for p: Array in [[-12, 1.8, 1.2, "ff7ad0", 6], [9.8, -10.4, 1.1, "ff7ad0", 6], [-20, -1, 1.5, "7af0a0", 8], [10.5, 10.6, 0.9, "7af0a0", 5], [17.2, -8, 1.2, "ff7ad0", 6], [-8.4, 9.2, 0.8, "ff7ad0", 5]]:
+		shroom(on(p[0], p[1]), p[2], Color(p[3]), p[4])
+	forest_fill(330, func(x: float, z: float) -> bool: return (x > -21.0 and x < 19.0 and z > -15.5) or road(x, z) < 3.0, [0, 0, 1, 1, 2])
+	cat = 4
+	squad("archer", Vector2(-3.6, -4.9), 6, 3, 1.0, 1.25, 0.5, 0.0)
+	squad("guard", Vector2(3.4, 0.2), 8, 4, 1.45, 1.2, 0.8, 0.2)
+	squad("dwarf", Vector2(3.0, 6.0), 6, 3, 1.6, 1.35, 0.8, 0.2)
+	squad("captain", Vector2(-1.4, 1.2), 1, 1, 1.4)
+	squad("healer", Vector2(-3.4, 5.0), 4, 2, 1.4, 1.3, 0.0, 0.4)
+	cat = 5
+	squad("imp", Vector2(7.4, 0.4), 8, 4, -1.6, 1.25, 0.9, 0.4)
+	squad("orc", Vector2(7.6, 6.2), 6, 3, -1.55, 1.4, 0.9, 0.4)
+	squad("darkelf", Vector2(12.6, 2.2), 6, 3, -1.5, 1.3, 0.4, 0.0)
+	squad("undead", Vector2(13.0, 7.4), 6, 3, -1.6, 1.3, 0.0, 1.0)
+
+## Wachturm mit offenem Feuerkorb
+func tower2(at: Vector3) -> void:
+	var k := MeshKit.new()
+	var st := col("stone", "a7a29a")
+	k.cone(Vector3(0, 0.4, 0), 2.2, 2.0, 0.9, 12, st.darkened(0.12))
+	k.cone(Vector3(0, 3.6, 0), 1.85, 1.5, 6.4, 12, st)
+	k.cone(Vector3(0, 6.9, 0), 1.5, 2.1, 0.7, 12, st.darkened(0.1))
+	for i in 8:
+		var a := i * TAU / 8
+		k.box(Vector3(cos(a) * 1.85, 7.6, sin(a) * 1.85), Vector3(0.6, 0.8, 0.6), st)
+	k.cone(Vector3(0, 7.7, 0), 0.7, 1.3, 0.9, 10, Color("4a4550"))
+	k.box(Vector3(0, 4.2, 1.72), Vector3(0.45, 1.0, 0.2), col("window", "ffd879"))
+	k.box(Vector3(0, 1.2, 1.86), Vector3(0.9, 1.7, 0.25), col("beam", "6d4a30"))
+	put(k.build(null), at, 0.5, 1, Vector4.ZERO, _tex("stone"), 0.5)
+
+func woods() -> void:
+	ground()
+	cat = 2
+	wagon(on(1.0, way(1.0)), PI * 0.5 - 0.35)
+	wagon(on(9.6, way(9.6)), PI * 0.5 + 0.1)
+	flag(on(14.6, way(14.6) - 2.6), col("dark", "7b1fa2"), true)
+	forest_fill(620, func(x: float, z: float) -> bool: return absf(z - way(x)) < 6.4 or (z > way(x) and z - way(x) < 13.5 and absf(x) < 15.0) or z > 11.5 or (z < way(x) and way(x) - z < 9.6 and x > -11.0 and x < 6.0), [0, 1, 2, 2, 2, 1])
+	cat = 3
+	for p: Vector2 in [Vector2(-14.0, 9.0), Vector2(14.8, 9.6), Vector2(-9.0, -8.6), Vector2(0.6, -9.6)]:
+		tree(on(p.x, p.y), 0.95, 2 if p.x < 0.0 else 1)
+	cat = 4
+	squad("wolf", Vector2(-3.4, way(-3.4) + 5.2), 6, 3, 2.35, 1.3, 0.7, 0.8)
+	squad("cat", Vector2(5.8, way(5.8) + 5.6), 6, 3, PI, 1.25, 0.6, 0.8)
+	squad("hare", Vector2(-8.6, way(-8.6) + 4.6), 4, 2, 2.0, 1.3, 0.0, 1.0)
+	squad("archer", Vector2(-3.6, way(-3.6) - 7.4), 6, 3, 0.35, 1.25, 0.5, 0.0)
+	squad("wolf_beast", Vector2(1.6, way(1.6) + 3.9), 1, 1, PI * 0.95, 1.0, 0.9, 0.5)
+	squad("captain", Vector2(-10.6, way(-10.6) - 1.2), 1, 1, PI * 0.5)
+	cat = 5
+	squad("goblin", Vector2(-3.4, way(-3.4) + 0.6), 6, 3, -0.6, 1.2, 0.8, 0.4)
+	squad("goblin", Vector2(5.4, way(5.4) + 1.2), 6, 3, 0.0, 1.2, 0.8, 0.4)
+	squad("orc", Vector2(13.4, way(13.4)), 4, 2, -PI * 0.5, 1.45, 0.4, 0.9)
+	squad("ogre", Vector2(-0.6 + 6.4, way(5.8) - 4.0), 1, 1, -0.7, 1.0, 0.8, 0.3)
+
 func battle() -> void:
+	match lay():
+		"winter": winter(); return
+		"night": night(); return
+		"forest": woods(); return
 	ground()
 	cat = 2
 	bridge()
@@ -639,6 +843,11 @@ func _ready() -> void:
 		for m in mats:
 			m.set_shader_parameter("pass_no", p)
 		env.background_color = col("sky", "a9d3ea") if p < 2 else Color.BLACK
+		for l in get_tree().get_nodes_in_group("lamp"):
+			l.visible = p == 6
+		sun.visible = p != 6
+		if p == 6:
+			env.ambient_light_energy = 0.0
 		if p == 5:
 			env.ambient_light_energy = 0.0
 			sun.light_energy = 1.0

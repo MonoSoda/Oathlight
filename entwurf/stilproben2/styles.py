@@ -105,6 +105,52 @@ def hd2d(n):
             px,py,r=rng.integers(8,W-8),rng.integers(8,H-8),rng.integers(1,3); c[py-r:py+r,px-r:px+r]+=np.array([.5,.4,.18])
         v=1-((x/W-.5)**2*1.5+(y/H-.5)**2*1.3); c*=v[...,None]
     c=c*1.12; c=c/(1+np.clip(c-.7,0,9)*.55); save(c,n)
+MOOD={
+ 'winter':dict(sun='ffc79a',se=.6,amb='8c9ee0',ae=.62,lamp=.5,haze='c9d4f4',hz=.62,ray=0,snow=1,vig=.6,ex=1.22),
+ 'night':dict(sun='7f9cff',se=.6,amb='5a58c8',ae=.62,lamp=.85,haze='4a3f9a',hz=.6,ray=0,snow=0,vig=.9,ex=1.3,sky=1),
+ 'forest':dict(sun='ffcf86',se=1.0,amb='9a86d0',ae=.62,lamp=0,haze='f2c48a',hz=.55,ray=1,snow=0,vig=1.,ex=1.0),
+}
+def scene(n):
+    o=MOOD[n[3:]]; b=B(n); H,W=b.d.shape; k=4; b.obj|=b.cat==8
+    lamp=rd(n,6)*o['lamp']; y,x=np.mgrid[:H,:W]
+    def lit(al,L,La): return al*(hexc(o['amb'])*o['ae']+L[...,None]*hexc(o['sun'])*o['se']+La)
+    a=ao(b,16,.85); c=lit(sat(b.alb,1.08),b.L,lamp)*np.where(b.troop,1,a)[...,None]
+    h,w=H//k,W//k; ix=np.ix_(np.arange(h)*k+k//2,np.arange(w)*k+k//2)
+    m=b.troop[ix]; idl=b.id[ix]; dl=b.d[ix]; al=np.round(sat(b.alb[ix],1.18)*9)/9
+    Ll=b.L[ix]; Lq=np.where(Ll>.55,1.,np.where(Ll>.2,.55,.12)); la=np.round(lamp[ix]*5)/5
+    cl=lit(al,Lq,la)*1.08+al*.17  # Figuren etwas anheben, damit sie sich abheben
+    e=np.zeros(m.shape,bool); rim=np.zeros(m.shape,bool)
+    for ax,sg in ((0,1),(0,-1),(1,1),(1,-1)):
+        q=np.roll(idl,sg,ax); od=np.roll(dl,sg,ax); e|=m&(q!=idl)&(dl<=od+.05)
+    cl[e]=cl[e]*.14+np.array([.05,.03,.10]); up=lambda q:np.repeat(np.repeat(q,k,0),k,1)
+    mm=np.zeros((H,W),bool); full=np.zeros_like(c); mm[:h*k,:w*k]=up(m); full[:h*k,:w*k]=up(cl)
+    i=nd.distance_transform_edt(b.troop,return_distances=False,return_indices=True); c=np.where(b.troop[...,None],c[i[0],i[1]],c); c=np.where(mm[...,None],full,c)
+    w1=b.cat==1
+    if w1.any():
+        gl=noise(H,W,7,3)*noise(H,W,3,4); c[w1]+=smooth(.5,.72,gl)[w1][:,None]*(hexc(o['sun'])*.5+lamp[w1]*.5)
+    win=(np.abs(b.alb-hexc('ffd879')).sum(-1)<.12)&(b.cat==2); c[win]=np.array([1.55,1.1,.5]); g=(b.cat==8)&~mm; c[g]=b.alb[g]*(.8+.35*b.L[g][:,None])
+    c=mix(c,hexc(o['haze']),smooth(56,88,b.d)*o['hz'])
+    c*=o['ex']; br=np.clip(c-.9,0,2); c=c+blur(br,6)*.6+blur(br,24)*.7
+    if g.any():
+        gg=np.zeros_like(c); gg[g]=b.alb[g]; c=c+blur(gg,8)*.3+blur(gg,34)*.45
+    z=np.abs(np.linspace(-1,1,H)-.1)[:,None]*np.ones((1,W)); z=np.clip(z-.55,0,1)/.45
+    c=mix(c,blur(c,2.4),smooth(0,.5,z)); c=mix(c,blur(c,5.5),smooth(.45,1,z))
+    if o['ray']:
+        ray=smooth(.5,.85,noise(H,W*2,130,9)[:,:W]); sh=nd.affine_transform(ray,np.array([[1,0],[.6,1]]),order=1,mode='nearest'); c+=sh[...,None]*np.linspace(.42,.03,H)[:,None,None]*np.array([1,.78,.42])
+        r=np.random.default_rng(8)
+        for _ in range(90):
+            px,py=r.integers(8,W-12),r.integers(8,H-12); s=r.integers(3,6); c[py:py+s,px:px+s+2]=hexc(['e87a2c','f0b83c','c8482a'][r.integers(3)])*1.05
+    if o['snow']:
+        r=np.random.default_rng(8)
+        for s,num,q in ((2,520,.75),(4,190,.9),(7,38,.6)):
+            la2=np.zeros((H,W),np.float32)
+            for _ in range(num): px,py=r.integers(0,W-8),r.integers(0,H-8); la2[py:py+s,px:px+s]=1
+            la2=blur(la2,1.6) if s==7 else la2; c=mix(c,np.array([1.,1.,1.05]),la2*q)
+    if o.get('sky'):
+        r=np.random.default_rng(8)
+        for _ in range(130):
+            px,py=r.integers(8,W-8),r.integers(8,H-8); q=hexc(['8affea','ffd0f4','fff0a0'][r.integers(3)]); s=r.integers(1,3); c[py-s:py+s,px-s:px+s]+=q*.9; c[py-7:py+7,px-7:px+7]+=q*.07
+    v=1-((x/W-.5)**2*1.1+(y/H-.5)**2)*o['vig']; c*=v[...,None]; c=c/(1+np.clip(c-.72,0,9)*.5); save(c,n)
 def ps1(n):
     b=B(n); H,W=b.d.shape; c=b.alb*(hexc('8f98c0')*.66+b.L[...,None]*hexc('ffe8c4')*.72); c=sat(c,1.05)
     if not b.row:
@@ -253,4 +299,6 @@ def stitch(n):
     save(out,n)
 if __name__=='__main__':
     import os; os.makedirs(Z,exist_ok=True); f=sys.argv[1]
-    for n in (f,f+'_row'): globals()[f](n)
+    if f.startswith('hd_'): scene(f)
+    else:
+        for n in (f,f+'_row'): globals()[f](n)
