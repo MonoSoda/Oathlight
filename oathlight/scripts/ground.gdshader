@@ -1,0 +1,64 @@
+shader_type spatial;
+render_mode diffuse_lambert, specular_disabled;
+#include "res://scripts/sight.gdshaderinc"
+// Im Pixel-Stil kommt die Bodenfarbe aus einer Karte: weiche, unregelmaessige Raender statt Dreiecke, dazu Halme.
+global uniform float pixel_style;
+uniform sampler2D ground_map : filter_linear, repeat_disable;
+uniform float size;
+uniform float cell;
+uniform bool snow;
+varying vec2 at;
+varying float up;
+varying float tall;
+
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	at = w.xz;
+	tall = w.y;
+	up = NORMAL.y;
+}
+
+float hash(vec2 p) {
+	p = fract(p * vec2(0.1031, 0.1130));
+	p += dot(p, p.yx + 33.33);
+	return fract((p.x + p.y) * p.x * 7.13 + p.y);
+}
+
+float cloud(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void fragment() {
+	vec3 c = vivid(COLOR.rgb);
+	if (pixel_style > 0.5) {
+		float near = 1.0 - smoothstep(38.0, 80.0, -VERTEX.z);
+		vec2 dot_at = floor(at / 0.2);
+		vec2 q = (dot_at + 0.5) * 0.2;
+		if (up > 0.9) {
+			vec2 warp = vec2(cloud(q * 0.7), cloud(q * 0.7 + 41.0)) - 0.5;
+			vec2 grit = vec2(hash(dot_at), hash(dot_at + 17.0)) - 0.5;
+			vec3 g = texture(ground_map, (q + (warp * 1.9 + grit * 0.8) * cell) / size + 0.5).rgb;
+			g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.08);
+			g *= 0.93 + 0.14 * cloud(q * 0.33 + 9.0);
+			// Halme: zwei Punkte hoch, in lockeren Bueschen
+			float green = snow ? 0.25 : smoothstep(0.02, 0.10, g.g - g.r);
+			float bush = smoothstep(0.45, 0.75, cloud(q * 0.5 + 77.0));
+			float blade = step(0.90 - bush * 0.12, hash(vec2(dot_at.x, floor(dot_at.y * 0.5))));
+			g *= 1.0 - blade * 0.17 * green * near;
+			g *= 1.0 + (hash(dot_at + 5.0) - 0.5) * 0.10 * near;
+			c = g;
+			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.65));
+		} else {
+			// Fels: senkrechte Risse und waagerechte Baender
+			float crack = cloud(vec2((at.x + at.y) * 1.6, tall * 0.35));
+			float band = cloud(vec2((at.x - at.y) * 0.3, tall * 2.2) + 13.0);
+			c = COLOR.rgb * (0.78 + 0.30 * crack + 0.16 * band);
+		}
+	}
+	c = veil(c, lit(at));
+	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
+	ROUGHNESS = 1.0;
+}

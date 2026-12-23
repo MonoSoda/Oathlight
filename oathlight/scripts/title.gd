@@ -6,6 +6,7 @@ signal campaign
 signal waves
 signal language
 signal shadows(on: bool)
+signal pixels(on: bool)
 
 var start_button := Plank.new("Kampagne", 22)
 var wave_button := Plank.new("Wellenmodus", 22)
@@ -14,11 +15,13 @@ var exit_button := Plank.new("Beenden", 22)
 var back_button := Plank.new("Zurück")
 var tongue := Plank.new()
 var shade := Plank.new()
+var look := Plank.new()
 var unlock := Plank.new()
-var options := VBoxContainer.new()
+var options := GridContainer.new()
 var _main := VBoxContainer.new()
 var _note := Label.new()
 var _shadow_on := true
+var _pixel_on := true
 
 
 func _ready() -> void:
@@ -58,15 +61,18 @@ func _ready() -> void:
 	name.add_theme_constant_override("line_spacing", 0)
 	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(name)
-	for box: VBoxContainer in [_main, options]:
-		box.add_theme_constant_override("separation", 7)
+	options.columns = 2
+	for side: String in ["h", "v"]:
+		options.add_theme_constant_override(side + "_separation", 7)
+	_main.add_theme_constant_override("separation", 7)
+	for box: Container in [_main, options]:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(box)
 	for b: Plank in [start_button, wave_button, options_button, exit_button]:
 		b.custom_minimum_size.x = 260
 		_main.add_child(b)
-	for b: Plank in [tongue, shade, unlock, back_button]:
+	for b: Plank in [tongue, look, shade, unlock, back_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -87,10 +93,16 @@ func _ready() -> void:
 		Lang._store("schatten", _shadow_on)
 		shadows.emit(_shadow_on)
 		_label())
+	look.pressed.connect(func() -> void:
+		_pixel_on = not _pixel_on
+		Lang._store("pixel", _pixel_on)
+		pixels.emit(_pixel_on)
+		_label())
 	unlock.pressed.connect(func() -> void:
 		Lang._store("alles_offen", not Lang.read("alles_offen", false))
 		_label())
 	_shadow_on = Lang.read("schatten", true)
+	_pixel_on = Lang.read("pixel", true)
 	visible = false
 
 
@@ -116,4 +128,5 @@ func _show(more: bool) -> void:
 func _label() -> void:
 	tongue.text = tr("Sprache: %s") % ("English" if Lang.english() else "Deutsch")
 	shade.text = tr("Schatten: %s") % (tr("an") if _shadow_on else tr("aus"))
+	look.text = tr("Grafik: %s") % (tr("Pixel") if _pixel_on else tr("glatt"))
 	unlock.text = tr("Alle Missionen offen: %s") % (tr("an") if Lang.read("alles_offen", false) else tr("aus"))

@@ -11,6 +11,7 @@ var mission := Mission.new()
 var weather := Weather.new()
 var sight := Sight.new()
 var daylight := Daylight.new()
+var pixels := PixelView.new()
 var _arrow := MeshInstance3D.new() # Blickrichtung beim Halten und Ziehen
 var paused := false: set = _set_paused
 var multi := false # Antippen fuegt Trupps zur Auswahl hinzu
@@ -39,6 +40,9 @@ func _ready() -> void:
 	cam.terrain = terrain
 	add_child(cam)
 	cam.make_current()
+	pixels.cam = cam
+	pixels.on = Lang.read("pixel", true)
+	add_child(pixels)
 	add_child(weather)
 	weather.setup(terrain)
 	add_child(battle)
@@ -95,6 +99,7 @@ func _ready() -> void:
 			hud.boons.open(head, ids, battle.boons, done))
 	hud.reset.connect(start)
 	hud.title.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
+	hud.title.pixels.connect(func(on: bool) -> void: pixels.on = on)
 	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind != "wagon" and not s.ally)))
 	hud.hold_toggled.connect(_toggle_hold)
 	mission.news.connect(func(text: String) -> void: hud.hint.text = text)

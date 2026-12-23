@@ -831,6 +831,14 @@ func _news(m: Node) -> void:
 	var ms: Mission = m.mission
 	var b: Battle = m.battle
 	Story._now["pikk"] = ""
+	for size: Vector2i in [Vector2i(2376, 968), Vector2i(2160, 1856)]:
+		get_window().size = size
+		m.cam.look_to(b.squads[0].pos)
+		m.cam.dist = 30.0
+		await _wait(0.6)
+		var rows: int = m.pixels.view.size.y
+		_check("Pixelgroesse auf dem Fold", rows > 300 and rows < 390, "%s, Pixel %d" % [m.pixels.view.size, m.pixels.grain()])
+		await _shot("fold_%d" % size.x)
 	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
 		get_window().size = size
 		var tall: float = size.y
@@ -842,6 +850,11 @@ func _news(m: Node) -> void:
 		await _wait(0.1)
 		_check("Optionen", m.hud.title.options.visible and m.hud.title.back_button.get_global_rect().end.y <= tall)
 		await _shot("optionen_%d" % size.x)
+		await _tap(m.hud.title.look.get_global_rect().get_center())
+		_check("Grafik glatt", not m.pixels.on and not get_viewport().disable_3d and not m.pixels.visible)
+		await _shot("glatt_%d" % size.x)
+		await _tap(m.hud.title.look.get_global_rect().get_center())
+		_check("Grafik Pixel", m.pixels.on and get_viewport().disable_3d and m.pixels.visible)
 		m._back()
 		_check("Zurueck-Taste schliesst Optionen", m.hud.title.visible and not m.hud.title.options.visible)
 		await _tap(m.hud.title.start_button.get_global_rect().get_center())

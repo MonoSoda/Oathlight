@@ -323,7 +323,9 @@ func hit(origin: Vector3, dir: Vector3) -> Vector3:
 
 func _build_ground() -> void:
 	map_image = Image.create(N, N, false, Image.FORMAT_RGB8)
-	var mat := MeshKit.paint_material()
+	var flat := Image.create(N, N, false, Image.FORMAT_RGB8)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/ground.gdshader")
 	var w := N / CHUNKS
 	for cz in CHUNKS:
 		for cx in CHUNKS:
@@ -338,6 +340,7 @@ func _build_ground() -> void:
 					var col := _tint(a, b, c, road)
 					kit.tri(a, b, c, col)
 					kit.tri(a, c, d, _tint(a, c, d, road))
+					flat.set_pixel(x, z, col if (c - a).cross(b - a).normalized().y > 0.9 else _tint(a, Vector3(b.x, a.y, b.z), Vector3(c.x, a.y, c.z), road))
 					var spot := Color("4a8396") if a.y < WATER else col
 					if in_fog(Vector2(a.x, a.z)):
 						spot = spot.lerp(Color("e6f0f3"), 0.6)
@@ -346,6 +349,10 @@ func _build_ground() -> void:
 			m.mesh = kit.build(mat)
 			# Die Steilhaenge sollen Schatten werfen
 			add_child(m)
+	mat.set_shader_parameter("ground_map", ImageTexture.create_from_image(flat))
+	mat.set_shader_parameter("size", float(SIZE))
+	mat.set_shader_parameter("cell", float(CELL))
+	mat.set_shader_parameter("snow", snow)
 
 
 func _corner(x: int, z: int) -> Vector3:
