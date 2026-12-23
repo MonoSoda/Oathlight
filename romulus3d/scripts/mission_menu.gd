@@ -10,6 +10,7 @@ var close_button: Medal
 var plays: Array[Medal] = []
 var _head := Label.new()
 var _cards: Array[Dictionary] = []
+var _panels: Array[Control] = []
 
 
 func _ready() -> void:
@@ -37,7 +38,7 @@ func _ready() -> void:
 	for i in Levels.LIST.size():
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", Medal.plate(0.9))
-		card.custom_minimum_size = Vector2(246, 212)
+		_panels.append(card)
 		row.add_child(card)
 		var box := VBoxContainer.new()
 		card.add_child(box)
@@ -54,7 +55,6 @@ func _ready() -> void:
 		for l: Label in [title, brief]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.custom_minimum_size.x = 222
 			box.add_child(l)
 		_cards.append({"title": title, "brief": brief, "play": play})
 	var foot := HBoxContainer.new()
@@ -72,6 +72,8 @@ func _ready() -> void:
 	close_button = Medal.new("close", "Weiter")
 	close_button.pressed.connect(hide)
 	foot.add_child(close_button)
+	resized.connect(_fit)
+	_fit()
 	visible = false
 
 
@@ -83,4 +85,12 @@ func open(result: String, running: bool) -> void:
 		_cards[i]["title"].text = tr(Levels.LIST[i]["title"])
 		_cards[i]["brief"].text = tr(Levels.LIST[i]["brief"])
 		_cards[i]["play"].caption = "Gewonnen" if Lang.won(i) else "Spielen"
+		if Levels.LIST[i]["kind"] == "waves" and Lang.best_wave() > 0:
+			_cards[i]["brief"].text += "\n" + tr("Bestwert: Welle %d") % Lang.best_wave()
 	visible = true
+
+
+## Alle Karten nebeneinander, so breit es der Bildschirm zulaesst.
+func _fit() -> void:
+	for card in _panels:
+		card.custom_minimum_size = Vector2(clampf((size.x - 60.0) / _panels.size(), 150.0, 240.0), 212)

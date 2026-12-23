@@ -126,6 +126,39 @@ func _symbol(ink: Color) -> void:
 			for x: float in [-7.0, 7.0]:
 				draw_circle(Vector2(x, 6), 5.4, SHINE, true, -1.0, true)
 				draw_circle(Vector2(x, 6), 2.6, DARK, true, -1.0, true)
+		"horn":
+			# Gebogenes Horn, vom Mundstueck links zum Trichter rechts breiter werdend
+			var curve := PackedVector2Array()
+			for i in 15:
+				curve.append(Vector2(-1, -5) + Vector2.from_angle(PI * (0.98 - i * 0.9 / 14.0)) * (12.0 + i * 0.32))
+			for i in range(14, -1, -1):
+				curve.append(Vector2(-1, -5) + Vector2.from_angle(PI * (0.98 - i * 0.9 / 14.0)) * (9.5 - i * 0.28))
+			draw_colored_polygon(curve, ink)
+			draw_line(Vector2(3, -5), Vector2(19, -5), SHINE, 3.4, true)
+			draw_line(Vector2(-16, -7), Vector2(-9, -7), SHINE, 3.0, true)
+			for x: float in [5.0, 11.0, 17.0]:
+				draw_line(Vector2(x, -9), Vector2(11 + (x - 11) * 1.4, -14), ink, 1.8, true)
+		"flame":
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -15), Vector2(5, -6), Vector2(9, -8), Vector2(10, 4), Vector2(5, 12), Vector2(-5, 12), Vector2(-10, 4), Vector2(-7, -5), Vector2(-3, -3)]), SHINE)
+			draw_colored_polygon(PackedVector2Array([Vector2(1, -3), Vector2(5, 5), Vector2(2, 11), Vector2(-3, 11), Vector2(-5, 5)]), LIT)
+		"tree":
+			draw_rect(Rect2(-2, 6, 4, 8), SHINE)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -15), Vector2(7, -4), Vector2(-7, -4)]), ink)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(11, 8), Vector2(-11, 8)]), ink)
+		"thorn":
+			draw_line(Vector2(-13, 9), Vector2(13, -9), ink, 2.6, true)
+			draw_line(Vector2(-13, -9), Vector2(13, 9), ink, 2.6, true)
+			for p: Vector2 in [Vector2(-8, 5.5), Vector2(8, -5.5), Vector2(-8, -5.5), Vector2(8, 5.5)]:
+				draw_line(p, p + Vector2(0, -8), SHINE, 2.2, true)
+		"cross":
+			draw_rect(Rect2(-9, -3, 18, 17), SHINE)
+			draw_rect(Rect2(-7.5, -1.5, 15, 14), ink)
+			draw_arc(Vector2(0, -3), 6.0, PI, TAU, 12, SHINE, 2.4, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, 11), Vector2(-5, 5), Vector2(-3, 1.5), Vector2(0, 3.5), Vector2(3, 1.5), Vector2(5, 5)]), LIT)
+		"hill":
+			draw_colored_polygon(PackedVector2Array([Vector2(-15, 11), Vector2(-3, -9), Vector2(3, -1), Vector2(6, -5), Vector2(15, 11)]), ink)
+			draw_line(Vector2(-3, -9), Vector2(-3, -17), SHINE, 1.8)
+			draw_colored_polygon(PackedVector2Array([Vector2(-3, -17), Vector2(6, -14.5), Vector2(-3, -12)]), SHINE)
 		"map":
 			draw_colored_polygon(PackedVector2Array([Vector2(-13, -8), Vector2(-4, -11), Vector2(4, -8), Vector2(13, -11), Vector2(13, 8), Vector2(4, 11), Vector2(-4, 8), Vector2(-13, 11)]), ink)
 			draw_polyline(PackedVector2Array([Vector2(-9, 5), Vector2(-3, -2), Vector2(3, 3), Vector2(7, -4)]), LIT, 2.2, true)

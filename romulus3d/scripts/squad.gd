@@ -11,7 +11,8 @@ const KINDS := {
 	"legion": {"name": "Legionäre", "side": ROME, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Bogenschützen", "side": ROME, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"centurion": {"name": "Centurio", "side": ROME, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
-	"wagon": {"name": "Kornwagen", "side": ROME, "men": 1, "cols": 1, "hp": 320.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
+	"wagon": {"name": "Kornwagen", "side": ROME, "men": 1, "cols": 1, "hp": 400.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
+	"chief": {"name": "Häuptling", "side": GAUL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"hunter": {"name": "Gallische Jäger", "side": GAUL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"gaul": {"name": "Gallische Krieger", "side": GAUL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
 }
@@ -37,6 +38,10 @@ var men := 0
 var hp := 0.0
 var foe: Squad
 var home := Vector2.ZERO
+var drag := 1.0 # Bremse durch Hindernisse
+var burn_t := 0.0
+var burn := 0.0
+var trait_name := "" # Besonderheit eines Haeuptlings
 var wave := false # gehoert zu einem gallischen Angriff
 var marching := false
 var chasing := false
@@ -54,6 +59,7 @@ var volley_t := 0.0
 var repath_t := 0.0
 
 var _cols := 8
+var _full := 0 # Sollstaerke
 var _speed := 4.2
 var _men := PackedVector2Array()
 var _yaws := PackedFloat32Array()
@@ -78,6 +84,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	side = stats["side"]
 	men = stats["men"]
 	hp = men * stats["hp"]
+	_full = men
 	_cols = stats["cols"]
 	_speed = stats["speed"]
 	pos = at
@@ -183,6 +190,31 @@ func hurt(damage: float) -> PackedVector2Array:
 	return fallen
 
 
+## Heilt den Trupp. Verwundete kehren in die Reihen zurueck.
+func heal(amount: float) -> void:
+	if dead:
+		return
+	hp = minf(hp + amount, _full * float(stats["hp"]))
+	var before := men
+	while men < _full and men < ceili(hp / float(stats["hp"]) - 0.0001):
+		_men.append(pos)
+		_yaws.append(yaw)
+		_walk.append(0.0)
+		_phase.append(randf() * 0.9 + (men % 2) * 0.3)
+		men += 1
+	if men != before:
+		_mm.visible_instance_count = men
+		_discs.visible_instance_count = men
+		_settled = false
+
+
+## Staerkere Gegner in spaeten Wellen.
+func toughen(factor: float) -> void:
+	stats = stats.duplicate()
+	stats["hp"] *= factor
+	hp *= factor
+
+
 func _set_selected(on: bool) -> void:
 	selected = on
 	_disc_node.visible = on
@@ -205,7 +237,7 @@ func _slot(i: int) -> Vector2:
 func step(delta: float) -> void:
 	if not path.is_empty():
 		var to := path[0] - pos
-		var go := _speed * pace * delta
+		var go := _speed * pace * drag * delta
 		if terrain.in_forest(pos):
 			go *= 0.65
 		if terrain.height(pos.x, pos.y) < Terrain.WATER:
@@ -379,6 +411,20 @@ static func _make_meshes() -> void:
 	k.box(Vector3(0.26, 1.02, 0.4), Vector3(0.07, 0.8, 0.05), wood)
 	k.box(Vector3(0.26, 1.02, 0.43), Vector3(0.18, 0.2, 0.06), steel)
 	_meshes["gaul"] = k.build(mat)
+
+	# Haeuptling mit Umhang, Halsreif und langem Schwert
+	k = MeshKit.new()
+	_soldier_base(k, Color("7a3f5c"), leather, brass, Color("6f8f8a"))
+	k.box(Vector3(0, 1.1, 0), Vector3(0.6, 0.1, 0.42), leather)
+	k.box(Vector3(0, 0.98, -0.27), Vector3(0.8, 1.25, 0.1), Color("5a3f7a"))
+	k.box(Vector3(0, 1.5, 0), Vector3(0.44, 0.08, 0.42), brass)
+	k.cone(Vector3(0, 1.93, 0), 0.24, 0.05, 0.34, 7, brass)
+	k.box(Vector3(0, 1.56, 0.15), Vector3(0.26, 0.18, 0.08), hair)
+	k.box(Vector3(0.38, 1.2, 0.05), Vector3(0.17, 0.5, 0.2), skin)
+	k.box(Vector3(-0.38, 1.2, 0.05), Vector3(0.17, 0.5, 0.2), skin, arm)
+	k.box(Vector3(-0.41, 1.0, 0.14), Vector3(0.26, 0.06, 0.1), brass, arm)
+	k.box(Vector3(-0.41, 1.6, 0.14), Vector3(0.11, 1.15, 0.03), Color("dfe5e6"), arm)
+	_meshes["chief"] = k.build(mat, 1.65)
 
 	k = MeshKit.new()
 	_soldier_base(k, Color("6d6a4c"), leather, green, Color("6f8a55"))

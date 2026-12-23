@@ -6,6 +6,7 @@ signal find_centurion
 signal missions
 signal recruit(kind: String)
 signal reset
+signal next_wave
 signal all_squads
 signal hold_toggled
 
@@ -17,6 +18,8 @@ var menu_button: Medal
 var menu := HFlowContainer.new() # die einklappbaren Befehle
 var bars := Bars.new()
 var choice := MissionMenu.new()
+var boons := BoonMenu.new()
+var horn: Medal
 var map := Minimap.new()
 var camp := PanelContainer.new()
 var camp_title := Label.new()
@@ -108,9 +111,17 @@ func _ready() -> void:
 	_button(row, "centurion", "Centurio").pressed.connect(func() -> void: find_centurion.emit())
 	_button(row, "map", "Missionen").pressed.connect(func() -> void: missions.emit())
 	_button(row, "again", "Neustart").pressed.connect(func() -> void: reset.emit())
+	# Steht ausserhalb des Menues, damit es auch eingeklappt erreichbar bleibt
+	horn = _button(bottom, "horn", "Nächste Welle")
+	horn.custom_minimum_size.x = 92
+	horn.size_flags_vertical = Control.SIZE_SHRINK_END
+	horn.visible = false
+	horn.pressed.connect(func() -> void: next_wave.emit())
 	menu_button = _button(bottom, "close", "Einklappen")
 	menu_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	menu_button.pressed.connect(_fold)
+	boons.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(boons)
 	choice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(choice)
 	get_window().size_changed.connect(_fit)
@@ -177,4 +188,6 @@ func show_camp(v: Village, m: Mission) -> void:
 		camp_title.text += "\n" + tr("Zum Ausheben den Centurio herschicken")
 	camp_buttons["centurion"].visible = m.centurion() == null
 	for kind: String in camp_buttons:
+		camp_buttons[kind].badge = str(m.cost(kind))
+		camp_buttons[kind].queue_redraw()
 		camp_buttons[kind].disabled = m.refusal(v, kind) != ""

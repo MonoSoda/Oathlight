@@ -8,6 +8,7 @@ var tex: Texture2D
 var squads: Array[Squad] = []
 var villages: Array[Village] = []
 var cam: CameraRig
+var alarms: Array[Dictionary] = [] # Angriffsrichtungen im Wellenmodus
 var _held := false
 
 
@@ -46,6 +47,10 @@ func _draw() -> void:
 			var big := 3.6 if s.kind == "centurion" else 2.6
 			draw_circle(_spot(s.pos), big + 1.0, Color("20281a"))
 			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind == "centurion" else (Color("ff6a4a") if s.side == Squad.ROME else Color("8ff07c")))
+	for g in alarms:
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		draw_circle(_spot(g["at"]), 7.0 + 3.0 * beat, Color(0.95, 0.2, 0.12, 0.45))
+		draw_circle(_spot(g["at"]), 5.0, Color("ff4a30"))
 	if cam:
 		var half := Vector2(cam.dist, cam.dist) * 0.42 / Terrain.SIZE * size
 		var mid := _spot(Vector2(cam.target.x, cam.target.z))

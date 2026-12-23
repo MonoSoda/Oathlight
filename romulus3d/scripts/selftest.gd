@@ -50,6 +50,8 @@ func _tap(p: Vector2) -> void:
 
 
 func _shot(n: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_dir.path_join(n + ".png"))
 
@@ -64,6 +66,8 @@ func _run() -> void:
 	m.start()
 	if "--bot" in OS.get_cmdline_user_args():
 		await _bot(m)
+	elif "--waves" in OS.get_cmdline_user_args():
+		await _wave_ui(m)
 	else:
 		await _rules(m)
 		await _touching(m)
@@ -223,7 +227,9 @@ func _bot(m: Node) -> void:
 	var lost := 0
 	var kind: String = ms.level["kind"]
 	await _look(m, Vector2.ZERO, 95.0, "karte%d" % Levels.current)
-	while not ms.over and ms.clock < 1500.0:
+	while not ms.over and ms.clock < 1500.0 and ms.wave < 16:
+		if ms.phase == "boon":
+			ms.pick(ms.offered.pick_random())
 		for i in 40:
 			var u := Time.get_ticks_usec()
 			m.advance(0.05)
@@ -270,6 +276,8 @@ func _bot(m: Node) -> void:
 	_check("Mission %d mit einfachem Spieler" % (Levels.current + 1), ms.won, "%.0f s, Wagen %d, Roemer %d, Gallier %d, Centurio verloren %d" % [ms.clock, ms.wagons.size(), ms.squads_of(Squad.ROME), ms.squads_of(Squad.GAUL), lost])
 	if m.squads.size() > 0:
 		await _look(m, ms.wagons[0].pos if not ms.wagons.is_empty() and is_instance_valid(ms.wagons[0]) else ms.fort().at, 60.0, "ende%d" % Levels.current)
+	if kind == "waves":
+		print("  WELLEN ", ms.wave, " ", b.boons)
 	for v in ms.villages:
 		print("  ", v.title, " ", v.side, " ", int(v.folk))
 	print("  Rechenzeit %d ms, laengster Schritt %.1f ms" % [Time.get_ticks_msec() - t0, worst / 1000.0])
@@ -298,3 +306,71 @@ func _guard(m: Node, c: Squad) -> void:
 		var spot := to + Vector2.from_angle(i * 2.4) * (3.0 + i)
 		if s.foe == null and s.combat_t <= 0.0 and s.home.distance_to(to) > 16.0 and m.terrain.walkable(spot):
 			s.order(spot)
+
+
+## Bedienung des Wellenmodus und Wirkung der Boons.
+func _wave_ui(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	await _wait(0.4)
+	_check("Vorbereitung mit Horn", ms.phase == "build" and m.hud.horn.is_visible_in_tree() and ms.gates.size() == 1)
+	await _shot("wellen_aufbau")
+	await _tap(m.hud.horn.global_position + m.hud.horn.size / 2.0)
+	await _wait(0.3)
+	_check("Horn ruft Welle", ms.phase == "fight" and ms.squads_of(Squad.GAUL) == 2)
+	for w in [1, 10]:
+		ms.wave = w - 1
+		for s: Squad in b.squads:
+			if s.side == Squad.GAUL:
+				s.hurt(99999.0)
+		await _wait(0.5)
+		_check("Auswahl nach Welle %d" % w, m.hud.boons.visible and m.hud.boons.picks.size() == 3 and ms.phase == "boon")
+		await _shot("wellen_auswahl%d" % w)
+		get_window().size = Vector2i(930, 378)
+		await _wait(0.3)
+		await _shot("wellen_auswahl%d_klein" % w)
+		var take: Medal = m.hud.boons.picks[0]
+		await _tap(take.global_position + take.size / 2.0)
+		await _wait(0.2)
+		_check("Belohnung genommen", not m.hud.boons.visible and ms.phase == "build")
+		ms.call_wave()
+		await _wait(0.4)
+	_check("Sieg nach zehn Wellen gemerkt", ms.won)
+	m._open_menu()
+	await _wait(0.2)
+	await _shot("menue_vier")
+	get_window().size = Vector2i(823, 707)
+	await _wait(0.3)
+	await _shot("menue_vier_offen")
+	m.hud.choice.hide()
+	get_window().size = Vector2i(1100, 700)
+	m.manual = true
+	m.start()
+	var s: Squad = m.squads[1]
+	s.hurt(120.0)
+	var men := s.men
+	b.boons["medic"] = 2
+	s.pos = Vector2(0, 6)
+	s.home = s.pos
+	ms.phase = "fight"
+	var foe: Squad = ms.spawn.call("gaul", Vector2(100, 28), 0.0)
+	_sim(m, 8.0)
+	_check("Feldscher bringt Verwundete zurueck", s.men > men, "%d -> %d" % [men, s.men])
+	foe.pos = Vector2(26, 0)
+	b._think(foe, 0.0)
+	_check("Ohne Dornen volles Tempo", is_equal_approx(foe.drag, 1.0))
+	b.boons["thorns"] = 2
+	b._think(foe, 0.0)
+	_check("Dornen bremsen", is_equal_approx(foe.drag, 0.6))
+	for id: String in Boons.LIST:
+		b.boons[id] = 2
+	s.ambush_t = 5.0
+	_check("Schaden bleibt gedeckelt", b._factor(s, foe) <= Battle.TOP_FACTOR, str(b._factor(s, foe)))
+	m.start()
+	_check("Neustart leert Belohnungen", b.boons.is_empty() and ms.wave == 0)
+	var chief: Squad = ms.spawn.call("chief", Vector2(0, 40), PI)
+	_sim(m, 0.5)
+	await _look(m, chief.pos, 26.0, "haeuptling")
+	ms.wave = 3
+	ms.finish()
+	_check("Niederlage nennt Wellen", ms.over and not ms.won)

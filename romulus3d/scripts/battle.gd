@@ -13,6 +13,9 @@ const BODIES := 160
 var terrain: Terrain
 var squads: Array[Squad] = []
 var ambushes := 0
+var boons := {} # nur im Wellenmodus gefuellt
+var camp := Vector2.INF # Lager, auf das sich Boons beziehen
+const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
 
 var _look_t := 0.0
 var _arrows: Array[Dictionary] = []
@@ -55,7 +58,12 @@ func add(s: Squad) -> void:
 	squads.append(s)
 
 
+func boon(id: String) -> int:
+	return boons.get(id, 0)
+
+
 func clear() -> void:
+	boons.clear()
 	squads.clear()
 	_arrows.clear()
 	_bodies.clear()
@@ -115,7 +123,13 @@ func _look() -> void:
 
 
 func _think(s: Squad, delta: float) -> void:
-	s.combat_t -= delta
+	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.ROME and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
+	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.GAUL and s.pos.distance_to(camp) < 34.0 else 1.0
+	if s.burn_t > 0.0:
+		s.burn_t -= delta
+		_wound(s, s.burn * delta)
+		if s.dead:
+			return
 	s.flee_t -= delta
 	s.ambush_t -= delta
 	s.shaken_t -= delta
@@ -136,6 +150,8 @@ func _think(s: Squad, delta: float) -> void:
 	if s.foe and (s.foe.dead or not s.foe.seen):
 		s.foe = null
 	var t := s.foe
+	if ranged > 0.0 and s.side == Squad.ROME:
+		ranged += 4.0 * boon("reach")
 	if near and ranged > 0.0 and ground(s) > ground(near) + UP:
 		ranged *= 1.3
 	if near and s.flee_t <= 0.0:
@@ -195,7 +211,13 @@ func _surprise(s: Squad, t: Squad) -> void:
 		s.hidden_t = 0.0
 		s.hidden = false
 		s.ambush_t = 6.0
-		t.shaken_t = 6.0
+		var shock := 6.0
+		if s.side == Squad.ROME and boon("dread") > 0:
+			shock += 2.0 * boon("dread")
+			for b in squads:
+				if b.side == Squad.GAUL and b.pos.distance_to(t.pos) < 9.0:
+					b.shaken_t = maxf(b.shaken_t, shock)
+		t.shaken_t = shock
 		ambushes += 1
 
 
@@ -207,11 +229,35 @@ func _factor(a: Squad, b: Squad) -> float:
 	if absf(angle_difference(b.yaw, from)) > 1.9:
 		f *= 1.5
 	if ground(a) > ground(b) + UP:
-		f *= 1.3
+		f *= _height_bonus(a)
+	return minf(f * _spirit(a), TOP_FACTOR)
+
+
+func _height_bonus(s: Squad) -> float:
+	return 1.3 + (0.15 * boon("height") if s.side == Squad.ROME else 0.0)
+
+
+## Boons und Haeuptlinge, die einen Trupp haerter zuschlagen lassen.
+func _spirit(s: Squad) -> float:
+	var f := 1.0
+	if s.side == Squad.GAUL:
+		if squads.any(func(c: Squad) -> bool: return c.trait_name == "roar" and not c.dead and c != s and c.pos.distance_to(s.pos) < 18.0):
+			f = 1.3
+		return f
+	if s.kind == "legion":
+		f += 0.25 * boon("oath")
+	if boon("last") > 0 and s.men * 2 < s._full:
+		f += 0.3 * boon("last")
+	if boon("signal") > 0 and squads.any(func(c: Squad) -> bool: return c.kind == "centurion" and not c.dead and c.pos.distance_to(s.pos) < 18.0):
+		f += 0.15 * boon("signal")
 	return f
 
 
-func _wound(t: Squad, damage: float) -> void:
+func _wound(t: Squad, damage: float, arrow := false) -> void:
+	if t.kind == "legion" and t.path.is_empty():
+		damage *= 1.0 - 0.18 * boon("wall")
+	if arrow and t.trait_name == "iron":
+		damage *= 0.4
 	for p in t.hurt(damage):
 		if _bodies.size() >= BODIES:
 			_bodies.pop_front()
@@ -221,7 +267,8 @@ func _wound(t: Squad, damage: float) -> void:
 func _shoot(s: Squad, t: Squad) -> void:
 	var f := 2.0 if s.ambush_t > 0.0 else 1.0
 	if ground(s) > ground(t) + UP:
-		f *= 1.3
+		f *= _height_bonus(s)
+	f = minf(f * _spirit(s), TOP_FACTOR)
 	if terrain.in_forest(t.pos):
 		f *= 0.5
 	var time := 0.5 + s.pos.distance_to(t.pos) / 28.0
@@ -244,7 +291,10 @@ func _fly(delta: float) -> void:
 			keep.append(w)
 		elif is_instance_valid(w["foe"]) and not w["foe"].dead:
 			var foe: Squad = w["foe"]
-			_wound(foe, w["dmg"])
+			_wound(foe, w["dmg"], true)
+			if foe.side == Squad.GAUL and boon("fire") > 0:
+				foe.burn_t = 4.0
+				foe.burn = 2.5 * boon("fire")
 			# Wer beschossen wird und nichts zu tun hat, geht auf den Schuetzen los
 			if foe.foe == null and not foe.marching and not foe.hold and is_instance_valid(w["by"]) and w["by"].seen:
 				foe.foe = w["by"]

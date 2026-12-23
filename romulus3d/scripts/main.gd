@@ -53,6 +53,16 @@ func _ready() -> void:
 		_open_menu())
 	hud.choice.chosen.connect(_play)
 	hud.missions.connect(_open_menu)
+	hud.next_wave.connect(mission.call_wave)
+	hud.boons.picked.connect(mission.pick)
+	hud.boons.finished.connect(mission.finish)
+	mission.reward.connect(func(ids: Array[String]) -> void:
+		if not manual:
+			var done: bool = mission.wave >= mission.level["waves"]
+			var head := tr("Welle %d überstanden. Wähle eine Belohnung.") % mission.wave
+			if mission.wave == mission.level["waves"]:
+				head = tr("Sieg nach zehn Wellen! Du kannst aufhören oder endlos weiterspielen.")
+			hud.boons.open(head, ids, battle.boons, done))
 	hud.reset.connect(start)
 	hud.choice.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
 	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.ROME and s.kind != "wagon")))
@@ -60,7 +70,7 @@ func _ready() -> void:
 	mission.news.connect(func(text: String) -> void: hud.hint.text = text)
 	mission.ended.connect(func(win: bool, text: String) -> void:
 		hud.hint.text = text
-		if win:
+		if win and mission.level["kind"] != "waves":
 			Lang.mark_won(Levels.current)
 		_result = text
 		_result_t = 3.0)
@@ -132,6 +142,7 @@ func _play(index: int) -> void:
 func start() -> void:
 	_result = ""
 	_result_t = 0.0
+	hud.boons.hide()
 	for s in squads:
 		s.queue_free()
 	squads.clear()
@@ -283,7 +294,7 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if not manual and not hud.choice.visible:
+	if not manual and not hud.choice.visible and not hud.boons.visible:
 		advance(delta)
 		# Nach dem Ende kurz das Schlachtfeld zeigen, dann die Auswahl
 		if _result_t > 0.0:
@@ -308,6 +319,8 @@ func _process(delta: float) -> void:
 	if camp and camp.side != Squad.ROME:
 		camp = null
 	hud.show_camp(camp, mission)
+	hud.horn.visible = mission.phase == "build"
+	hud.map.alarms = mission.gates if mission.phase == "build" else ([] as Array[Dictionary])
 	_marker_t -= delta
 	_marker.visible = _marker_t > 0.0
 	_marker.scale = Vector3.ONE * (0.6 + maxf(_marker_t, 0.0))

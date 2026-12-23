@@ -23,6 +23,8 @@ func _draw() -> void:
 			continue
 		var p := cam.unproject_position(w)
 		var full: float = s.stats["men"] * s.stats["hp"]
+		if s.kind == "chief":
+			_text(font, Vector2(p.x, p.y + 20), tr("Häuptling"), 14, Color("ffb0a0"))
 		if s.kind == "wagon":
 			_text(font, Vector2(p.x, p.y + 20), tr("Kornwagen"), 13, Color("ffd45c"))
 		if s.kind == "centurion":

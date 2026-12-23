@@ -5,6 +5,7 @@ extends Node3D
 
 signal ended(won: bool, text: String)
 signal news(text: String)
+signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 
 const REACH := 9.0 # so nah muss der Centurio am Dorfplatz stehen
 const GUARD := 15.0 # Feinde in diesem Umkreis verhindern die Einnahme
@@ -24,6 +25,12 @@ var _raid_t := 0.0
 var _raids := 0
 var _plan_t := 0.0
 var _convoy_t := 0.0
+# Wellenmodus
+var wave := 0 # ueberstandene Wellen
+var phase := "" # build, fight oder boon
+var timer := 0.0
+var gates: Array[Dictionary] = [] # Angriffsrichtungen der naechsten Welle
+var offered: Array[String] = []
 
 
 func setup(t: Terrain, b: Battle, make: Callable) -> void:
@@ -51,6 +58,12 @@ func start() -> void:
 	for g: Array in level["troops"]:
 		var s: Squad = spawn.call(g[0], g[1], 0.0 if g[0] in ["gaul", "hunter"] else PI * 0.75)
 		s.home = g[1]
+	wave = 0
+	phase = ""
+	gates.clear()
+	battle.camp = fort().at
+	if level["kind"] == "waves":
+		_prepare(40.0)
 	wagons.clear()
 	if level["kind"] == "escort":
 		var road: Array = level["roads"][0]
@@ -73,6 +86,13 @@ func status() -> String:
 	if level["kind"] == "hold":
 		var left := maxi(0, ceili(level["time"] - clock))
 		return tr("Noch %d:%02d") % [left / 60, left % 60]
+	if level["kind"] == "waves":
+		if phase == "fight":
+			return tr("Welle %d: noch %d Trupps") % [wave + 1, squads_of(Squad.GAUL)]
+		var names := PackedStringArray()
+		for g in gates:
+			names.append(tr(g["name"]))
+		return tr("Welle %d in %d s aus: %s") % [wave + 1, ceili(timer), ", ".join(names)]
 	if level["kind"] == "escort":
 		return tr("Kornwagen: %d von 3") % wagons.size()
 	return ""
@@ -103,11 +123,15 @@ func refusal(v: Village, kind: String) -> String:
 			return tr("Du hast schon einen Centurio.")
 	elif not has_centurion(v):
 		return tr("Nur der Centurio kann hier Truppen ausheben.")
-	if v.folk < COST[kind]:
+	if v.folk < cost(kind):
 		return tr("Zu wenige Bewohner.")
 	if squads_of(Squad.ROME) >= MAX_ROME:
 		return tr("Mehr als %d Trupps kannst du nicht führen.") % MAX_ROME
 	return ""
+
+
+func cost(kind: String) -> int:
+	return COST[kind] + 3 * battle.boon("last")
 
 
 func recruit(v: Village, kind: String) -> Squad:
@@ -115,7 +139,7 @@ func recruit(v: Village, kind: String) -> Squad:
 	if why != "":
 		news.emit(why)
 		return null
-	v.folk -= COST[kind]
+	v.folk -= cost(kind)
 	return spawn.call(kind, _free_spot(v), PI / 2.0)
 
 
@@ -132,8 +156,14 @@ func step(delta: float) -> void:
 	if over:
 		return
 	clock += delta
+	if level["kind"] == "waves":
+		_waves(delta)
+		if over or phase == "boon":
+			return
 	for v in villages:
-		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.GAUL else 1.0) * delta, Village.MAX_FOLK)
+		if v.side == Squad.ROME and battle.boon("folk") > 0:
+			v.folk += Village.GROWTH * 0.45 * battle.boon("folk") * delta
+		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.GAUL else 1.0) * delta, Village.MAX_FOLK - 16.0 * battle.boon("oath"))
 		_occupy(v, delta)
 	if level["kind"] == "escort":
 		_convoy(delta)
@@ -157,7 +187,7 @@ func _judge(c: Squad) -> void:
 		if clock >= level["time"]:
 			_end(true, tr("Sieg! Die Legion ist da, das Lager ist gerettet."))
 		return
-	if level["kind"] == "escort":
+	if level["kind"] in ["escort", "waves"]:
 		return
 	var home := villages.any(func(v: Village) -> bool: return v.side == Squad.ROME)
 	if c == null and not home:
@@ -183,8 +213,11 @@ func _occupy(v: Village, delta: float) -> void:
 		return
 	v.progress = 0.0
 	v.side = by
-	if v == fort() and level["kind"] == "hold" and by == Squad.GAUL:
-		_end(false, tr("Niederlage. Das Lager ist gefallen."))
+	if v == fort() and level["kind"] in ["hold", "waves"] and by == Squad.GAUL:
+		if level["kind"] == "waves":
+			finish()
+		else:
+			_end(false, tr("Niederlage. Das Lager ist gefallen."))
 	elif level["kind"] == "hold" and not villages.any(func(w: Village) -> bool: return w.side == Squad.GAUL):
 		_end(true, tr("Sieg! Kein gallisches Dorf bedroht das Lager mehr."))
 	elif v == fort() and level["kind"] == "capture" and by == Squad.ROME:
@@ -193,6 +226,91 @@ func _occupy(v: Village, delta: float) -> void:
 		news.emit(tr("%s gehört jetzt dir. Der Centurio kann hier Truppen ausheben.") % tr(v.title))
 	else:
 		news.emit(tr("Die Gallier haben %s zurückerobert!") % tr(v.title))
+
+
+## Legt fest, woher die naechste Welle kommt, und gibt Zeit zum Aufstellen.
+func _prepare(seconds: float) -> void:
+	phase = "build"
+	timer = seconds
+	var all: Array = level["gates"].duplicate()
+	all.shuffle()
+	var ways := 1 if wave < 3 else (2 if wave < 7 else 3)
+	gates.assign(all.slice(0, ways))
+
+
+## Der Spieler ruft die Welle vorzeitig.
+func call_wave() -> void:
+	if phase == "build":
+		timer = 0.0
+
+
+func _waves(delta: float) -> void:
+	timer -= delta
+	if phase == "build":
+		if timer <= 0.0:
+			_launch()
+		return
+	if phase != "fight":
+		return
+	for s in battle.squads:
+		# Feldscher
+		if s.side == Squad.ROME and battle.boon("medic") > 0 and s.combat_t <= 0.0 and s.pos.distance_to(fort().at) < 24.0:
+			s.heal(3.0 * battle.boon("medic") * delta)
+	if squads_of(Squad.GAUL) > 0:
+		return
+	wave += 1
+	Lang.mark_wave(wave)
+	if wave == level["waves"]:
+		won = true
+		Lang.mark_won(Levels.current)
+	phase = "boon"
+	offered = Boons.offer(battle.boons, squads_of(Squad.ROME) < MAX_ROME)
+	reward.emit(offered)
+
+
+func _launch() -> void:
+	phase = "fight"
+	var n := mini(2 + wave / 2 + int(wave >= 7), 11)
+	var tough := 1.0 + 0.05 * wave + (0.1 * (wave - 9) if wave > 9 else 0.0)
+	var kinds: Array[String] = []
+	for i in n:
+		kinds.append("hunter" if i % 3 == 2 else "gaul")
+	var boss := (wave + 1) % 5 == 0
+	if boss:
+		kinds.append("chief")
+	for i in kinds.size():
+		var g: Dictionary = gates[i % gates.size()]
+		var to_camp: Vector2 = (fort().at - g["at"]).normalized()
+		var lane := i / gates.size()
+		var at: Vector2 = g["at"] + to_camp.orthogonal() * ((lane % 3) - 1) * 9.0 - to_camp * (lane / 3) * 8.0
+		if not terrain.walkable(at):
+			at = g["at"]
+		var s: Squad = spawn.call(kinds[i], at, atan2(to_camp.x, to_camp.y))
+		s.wave = true
+		s.toughen(tough)
+		if kinds[i] == "chief":
+			s.trait_name = "iron" if (wave + 1) % 10 == 5 else "roar"
+	if boss:
+		news.emit(tr("Ein eiserner Häuptling führt sie an. Pfeile richten bei ihm wenig aus.") if (wave + 1) % 10 == 5 else tr("Ein Häuptling treibt sie an. Gallier in seiner Nähe schlagen härter zu."))
+	else:
+		news.emit(tr("Die Gallier greifen an!"))
+
+
+func pick(id: String) -> void:
+	if phase != "boon" or id not in offered:
+		return
+	if id == "cohort":
+		spawn.call("legion", _free_spot(fort()), PI)
+	else:
+		battle.boons[id] = battle.boon(id) + 1
+	_prepare(30.0)
+	news.emit(tr("Stelle deine Truppen auf. Das Horn ruft die nächste Welle früher."))
+
+
+## Ende der Runde: Lager gefallen oder nach Welle zehn freiwillig aufgehoert.
+func finish() -> void:
+	var text := tr("Sieg! %d Wellen überstanden. Bestwert: %d") if won else tr("Das Lager ist gefallen. %d Wellen überstanden. Bestwert: %d")
+	_end(won, text % [wave, maxi(wave, Lang.best_wave())])
 
 
 ## Die Wagen folgen der Strasse, halten Abstand und warten, solange Feinde nahe sind.

@@ -5,7 +5,7 @@ Eigenständiges Strategiespiel für Android: römische Trupps, Gelände und Takt
 | Ordner | Inhalt |
 |---|---|
 | `romulus/` | 2D-Prototyp (JavaScript in einer kleinen Android-App). Bauen mit `tools/build.ps1`, im Browser ansehen mit `tools/serve.ps1`. |
-| `romulus3d/` | Neue 3D-Version mit Godot 4.8. Drei eigene Missionen (erobern, halten, geleiten): Dörfer einnehmen, mit dem Centurio Truppen ausheben, Anhöhen und Wald nutzen. Englisch und Deutsch. |
+| `romulus3d/` | Neue 3D-Version mit Godot 4.8. Drei eigene Missionen (erobern, halten, geleiten) und ein Wellenmodus mit Belohnungen: Dörfer einnehmen, mit dem Centurio Truppen ausheben, Anhöhen und Wald nutzen. Englisch und Deutsch. |
 
 ## 3D-Version öffnen
 

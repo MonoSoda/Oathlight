@@ -56,6 +56,56 @@ const EN := {
 	"Spielen": "Play",
 	"Gewonnen": "Won · replay",
 	"Weiter": "Continue",
+	"Die letzte Palisade": "The Last Palisade",
+	"Überstehe zehn Angriffswellen": "Survive ten waves",
+	"Wellenmodus. Nach jeder Welle wählst du eine von drei Belohnungen. Jede fünfte Welle führt ein Häuptling an.": "Wave mode. After each wave you choose one of three boons. A chieftain leads every fifth wave.",
+	"Die Übersichtskarte zeigt, woher der nächste Angriff kommt. Hebe Truppen aus und stelle sie auf.": "The map shows where the next attack will come from. Recruit troops and position them.",
+	"Palisade": "Palisade",
+	"Süden": "south",
+	"Westen": "west",
+	"Osten": "east",
+	"Häuptling": "Chieftain",
+	"Welle %d: noch %d Trupps": "Wave %d: %d squads left",
+	"Welle %d in %d s aus: %s": "Wave %d in %d s from: %s",
+	"Welle %d überstanden. Wähle eine Belohnung.": "Wave %d survived. Choose a boon.",
+	"Sieg nach zehn Wellen! Du kannst aufhören oder endlos weiterspielen.": "Victory after ten waves! Stop here or keep going endlessly.",
+	"Runde beenden": "End run",
+	"Wählen": "Choose",
+	"Nächste Welle": "Next wave",
+	"Bestwert: Welle %d": "Best: wave %d",
+	"Bisher: %s": "So far: %s",
+	"Die Gallier greifen an!": "The Gauls are attacking!",
+	"Ein eiserner Häuptling führt sie an. Pfeile richten bei ihm wenig aus.": "An iron chieftain leads them. Arrows do little to him.",
+	"Ein Häuptling treibt sie an. Gallier in seiner Nähe schlagen härter zu.": "A chieftain drives them on. Gauls near him hit harder.",
+	"Stelle deine Truppen auf. Das Horn ruft die nächste Welle früher.": "Position your troops. The horn calls the next wave early.",
+	"Sieg! %d Wellen überstanden. Bestwert: %d": "Victory! %d waves survived. Best: %d",
+	"Das Lager ist gefallen. %d Wellen überstanden. Bestwert: %d": "The camp has fallen. %d waves survived. Best: %d",
+	"Brandpfeile": "Fire Arrows",
+	"Römische Pfeile setzen Feinde vier Sekunden lang in Brand.": "Roman arrows set enemies ablaze for four seconds.",
+	"Waldschatten": "Forest Shade",
+	"Im Wald verschwinden deine Trupps nach einem Kampf viel schneller.": "In the woods your squads vanish much faster after a fight.",
+	"Dornenverhau": "Bramble Barrier",
+	"Feinde kommen rund um das Lager langsamer voran.": "Enemies move more slowly around the camp.",
+	"Blutzoll": "Blood Price",
+	"Legionäre teilen ein Viertel mehr aus. Dafür fasst das Lager 16 Bewohner weniger.": "Legionaries deal a quarter more damage. In return the camp holds 16 fewer villagers.",
+	"Feldscher": "Field Surgeon",
+	"Trupps im Lager erholen sich, Verwundete kehren zurück.": "Squads in the camp recover and the wounded return to the ranks.",
+	"Zulauf": "Volunteers",
+	"Neue Bewohner kommen deutlich schneller ins Lager.": "New villagers reach the camp much faster.",
+	"Herren der Höhe": "Lords of the Heights",
+	"Der Vorteil von oben herab wird größer.": "The advantage of high ground grows.",
+	"Fester Stand": "Firm Footing",
+	"Legionäre, die nicht marschieren, stecken weniger Schaden ein.": "Legionaries who are not marching take less damage.",
+	"Lange Sehnen": "Long Bowstrings",
+	"Bogenschützen schießen vier Meter weiter.": "Archers shoot four metres farther.",
+	"Hornsignal": "Horn Signal",
+	"Trupps nahe beim Centurio schlagen härter zu.": "Squads near the centurion hit harder.",
+	"Schreckmoment": "Moment of Dread",
+	"Ein Hinterhalt überrumpelt länger und auch Feinde daneben.": "An ambush stuns for longer and also affects enemies nearby.",
+	"Kein Zurück": "No Way Back",
+	"Trupps unter halber Stärke kämpfen viel härter. Dafür kostet jeder neue Trupp 3 Bewohner mehr.": "Squads below half strength fight much harder. In return every new squad costs 3 more villagers.",
+	"Frische Kohorte": "Fresh Cohort",
+	"Ein Trupp Legionäre stößt sofort und kostenlos zu dir.": "A squad of legionaries joins you at once, free of charge.",
 	"Sieg! Die Legion ist da, das Lager ist gerettet.": "Victory! The legion is here and the camp is saved.",
 	"Sieg! Kein gallisches Dorf bedroht das Lager mehr.": "Victory! No Gallic village threatens the camp any more.",
 	"Niederlage. Das Lager ist gefallen.": "Defeat. The camp has fallen.",
@@ -113,6 +163,17 @@ static func won(index: int) -> bool:
 	var cfg := ConfigFile.new()
 	cfg.load(FILE)
 	return cfg.get_value("spiel", "gewonnen_%d" % index, false)
+
+
+static func best_wave() -> int:
+	var cfg := ConfigFile.new()
+	cfg.load(FILE)
+	return cfg.get_value("spiel", "beste_welle", 0)
+
+
+static func mark_wave(wave: int) -> void:
+	if wave > best_wave():
+		_store("beste_welle", wave)
 
 
 static func _store(key: String, value: Variant) -> void:

@@ -102,7 +102,33 @@ const LIST: Array[Dictionary] = [
 			["gaul", Vector2(-48, 58)], ["gaul", Vector2(10, 2)], ["hunter", Vector2(14, 41)], ["gaul", Vector2(45, 32)],
 			["hunter", Vector2(56, -16)], ["gaul", Vector2(104, -28)], ["gaul", Vector2(72, -50)],
 		],
-		"raid": {"first": 80.0, "every": 60.0, "squads": 1, "cap": 12},
+		"raid": {"first": 100.0, "every": 80.0, "squads": 1, "cap": 11},
+	},
+	{
+		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,
+		"title": "Die letzte Palisade", "goal": "Überstehe zehn Angriffswellen",
+		"brief": "Wellenmodus. Nach jeder Welle wählst du eine von drei Belohnungen. Jede fünfte Welle führt ein Häuptling an.",
+		"hint": "Die Übersichtskarte zeigt, woher der nächste Angriff kommt. Hebe Truppen aus und stelle sie auf.",
+		"start": Vector2(0, 8), "river": Vector3(999, 0, 0),
+		"places": {
+			"Palisade": {"at": Vector2(0, 0), "side": R, "folk": 62.0, "fort": true, "main": true},
+		},
+		"plateaus": [
+			[Vector4(0, 0, 24, 5.0), [Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]],
+			[Vector4(-52, 30, 10, 6.0), [Vector2(1, 0)]],
+			[Vector4(50, -32, 10, 6.0), [Vector2(-1, 0)]],
+			[Vector4(28, 56, 9, 5.5), [Vector2(1, 0)]],
+		],
+		"roads": [
+			[Vector2(0, 8), Vector2(0, 60), Vector2(-14, 104)],
+			[Vector2(-8, 0), Vector2(-50, 0), Vector2(-104, -34)],
+			[Vector2(8, 0), Vector2(50, 0), Vector2(104, 30)],
+		],
+		"groves": [Vector3(-14, 56, 8), Vector3(16, 78, 9), Vector3(-56, -16, 9), Vector3(-74, 6, 9), Vector3(58, 17, 9), Vector3(74, 0, 8), Vector3(-34, 52, 10), Vector3(0, -56, 14), Vector3(-60, -74, 15), Vector3(66, -78, 15), Vector3(88, 82, 14), Vector3(-90, 78, 14)],
+		"hills": [Vector4(-112, 112, 24, 8.0), Vector4(112, 112, 24, 8.0), Vector4(0, -108, 30, 9.0), Vector4(-114, -108, 20, 7.0), Vector4(114, -100, 20, 7.0)],
+		"troops": [["centurion", Vector2(0, 5)], ["legion", Vector2(0, 28)], ["archer", Vector2(6, 12)]],
+		"gates": [{"name": "Süden", "at": Vector2(-13, 100)}, {"name": "Westen", "at": Vector2(-100, -32)}, {"name": "Osten", "at": Vector2(100, 28)}],
+		"raid": {"first": 1e9, "every": 1e9, "squads": 0, "cap": 0},
 	},
 ]
 
