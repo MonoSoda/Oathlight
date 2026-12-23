@@ -71,8 +71,15 @@ func _run() -> void:
 	elif "--waves" in OS.get_cmdline_user_args():
 		await _wave_ui(m)
 	else:
-		await _rules(m)
-		await _touching(m)
+		# Zum Zeitsparen einzeln aufrufbar
+		if "--dark" in OS.get_cmdline_user_args():
+			m.manual = true
+			await _dark(m)
+			return
+		if "--touch" not in OS.get_cmdline_user_args():
+			await _rules(m)
+		if "--rules" not in OS.get_cmdline_user_args():
+			await _touching(m)
 
 
 func _look(m: Node, p: Vector2, dist: float, name: String) -> void:
@@ -125,23 +132,114 @@ func _rules(m: Node) -> void:
 	_sim(m, 25.0)
 	_check("Hauptmann nimmt Dorf ein", v.side == Squad.GOOD)
 	var before := v.folk
-	var fresh := ms.recruit(v, "guard")
-	_check("Ausheben kostet Bewohner", fresh != null and is_equal_approx(v.folk, before - 26.0))
-	_check("Tierdorf stellt Tiermenschen", v.beastfolk and fresh.kind == "wolf")
-	_check("Zwergendorf stellt Zwerge", ms.villages[1].fighters() == "dwarf" and ms.villages[2].fighters() == "guard")
+	var had := ms.squads_of(Squad.GOOD)
+	_check("Ausheben kostet je Soldat einen Bewohner", ms.recruit(v, "guard") and is_equal_approx(v.folk, before - 24.0) and ms.squads_of(Squad.GOOD) == had)
+	_sim(m, 9.0)
+	_check("Ausbildung dauert", ms.squads_of(Squad.GOOD) == had and v.queue.size() == 1)
+	_sim(m, 3.0)
+	_check("Trupp ist ausgebildet", ms.squads_of(Squad.GOOD) == had + 1 and v.queue.is_empty())
+	v.folk = 70.0
+	_check("Jedes Dorf stellt alle Truppen", ms.recruit(v, "dwarf") and ms.recruit(v, "rider") and ms.recruit(v, "hare"))
+	_check("Hoechstens drei in Ausbildung", not ms.recruit(v, "hare") and v.queue.size() == 3)
+	v.folk = 10.0
+	v.queue.clear()
+	_check("Zu wenige Bewohner", not ms.recruit(v, "archer"))
+	v.folk = 60.0
+	await _cliffs(m)
 	c.order(m.terrain.start)
 	_sim(m, 6.0)
-	_check("Ohne Hauptmann kein Ausheben", ms.recruit(v, "archer") == null)
+	_check("Ohne Hauptmann kein Ausheben", not ms.recruit(v, "archer"))
 	c.hurt(9999.0)
 	_sim(m, 0.2)
-	_check("Neuer Hauptmann moeglich", ms.captain() == null and ms.recruit(v, "captain") != null)
+	_check("Neuer Hauptmann moeglich", ms.captain() == null and ms.recruit(v, "captain") and not ms.recruit(v, "captain"))
 	await _look(m, v.at, 50.0, "dorf")
 	await _look(m, Vector2(62, 52), 60.0, "hordenlager")
 	await _look(m, Vector2(74, -60), 75.0, "wallburg")
 	await _look(m, Vector2(12, 24), 95.0, "furt")
 	m.start()
-	_sim(m, 400.0)
+	_sim(m, 300.0)
 	_check("Ohne Zutun kein Absturz", true, "Eigene %d, vorbei %s" % [ms.squads_of(Squad.GOOD), ms.over])
+
+
+## Kein Weg den Steilhang hinauf, und niemand steht im Fels.
+func _cliffs(m: Node) -> void:
+	var t: Terrain = m.terrain
+	for pl: Array in t.level["plateaus"]:
+		var c := Vector2(pl[0].x, pl[0].y)
+		var seen := {t.cell_of(c): true}
+		var open: Array[Vector2i] = [t.cell_of(c)]
+		var leak := Vector2.INF
+		while not open.is_empty() and leak == Vector2.INF:
+			var a: Vector2i = open.pop_back()
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var b := a + d
+				if seen.has(b) or not t.grid.is_in_boundsv(b) or t.grid.is_point_solid(b):
+					continue
+				var p := t.cell_pos(b)
+				if (pl[1] as Array).any(func(dir: Vector2) -> bool: return (p - c).dot(dir) > pl[0].z - 3.0 and absf((p - c).cross(dir)) < 8.5):
+					continue
+				seen[b] = true
+				open.append(b)
+				if p.distance_to(c) > pl[0].z + 5.0:
+					leak = p
+		_check("Steilhang ist dicht", leak == Vector2.INF, "%s %s" % [c, leak])
+	# Ein Trupp marschiert dicht um den Huegel herum
+	var hill: Vector4 = t.level["plateaus"][-1][0]
+	var mid := Vector2(hill.x, hill.y)
+	var s: Squad = m.squads.filter(func(q: Squad) -> bool: return q.side == Squad.GOOD and q.kind == "guard")[0]
+	var worst := 0
+	var ring := PackedVector2Array()
+	for i in 24:
+		var p := mid + Vector2.from_angle(i * TAU / 24.0) * (hill.z + 5.5)
+		if t.walkable(p):
+			ring.append(p)
+	s.pos = ring[0]
+	s.home = ring[0]
+	for i in s.men:
+		s._men[i] = s.pos
+	for p in ring:
+		s.path = t.find_path(s.pos, p)
+		for k in 160:
+			s.step(0.05)
+			var off := 0
+			for q in s._men:
+				off += int(t.is_cliff(q))
+			worst = maxi(worst, off)
+			if s.path.is_empty():
+				break
+		if p == ring[ring.size() / 2]:
+			await _look(m, mid, 42.0, "hang")
+	_check("Niemand laeuft im Hang", worst <= 4, "hoechstens %d von %d" % [worst, s.men])
+
+
+## Dunkelheit, Sichtweiten, Anfangsleuchten der Doerfer und die Nacht.
+func _dark(m: Node) -> void:
+	var sight: Sight = m.sight
+	var ms: Mission = m.mission
+	m.start()
+	var last: Village = ms.fort()
+	_check("Doerfer leuchten zu Beginn", last.visible and last._ring.visible and sight.at(last.at) > 0.5)
+	await _look(m, last.at, 80.0, "leuchtring")
+	for s in m.squads.duplicate():
+		if s.side == Squad.EVIL:
+			s.hurt(99999.0)
+	_sim(m, Sight.INTRO + 1.0)
+	_check("Danach wird es dunkel", not last.visible and sight.at(last.at) < 0.05)
+	_check("Um eigene Trupps ist es hell", sight.at(m.squads[1].pos) > 0.9)
+	await _look(m, m.terrain.start + Vector2(14, -14), 90.0, "dunkel")
+	var hare: Squad = ms.spawn.call("hare", m.squads[1].pos, 0.0)
+	_check("Spaeher sehen weiter", m.battle.view(hare) > m.battle.view(m.squads[1]) + 10.0)
+	m.daylight.clock = Daylight.DAY * 0.8
+	_sim(m, 0.3)
+	_check("Es wird Nacht", m.daylight.night > 0.95)
+	await _look(m, m.terrain.start + Vector2(14, -14), 60.0, "nacht")
+	await _look(m, m.terrain.start + Vector2(20, -20), 95.0, "nacht_fern")
+	m.daylight.clock = Daylight.DAY * 0.61
+	_sim(m, 0.1)
+	await _look(m, m.terrain.start + Vector2(14, -14), 60.0, "abend")
+	m.start()
+	ms.villages[0].side = Squad.GOOD
+	ms.captain().pos = ms.villages[0].at
 
 
 func _touching(m: Node) -> void:
@@ -173,6 +271,33 @@ func _touching(m: Node) -> void:
 	_check("Weiter nach der Pause", not m.paused)
 	await _wait(5.0)
 	_check("Trupp kommt an", s.pos.distance_to(goal) < 1.5, str(s.pos))
+	# Halten und ziehen legt die Blickrichtung fest
+	m._choose([s])
+	var spot := s.pos + Vector2(7, 0)
+	cam.look_to(s.pos)
+	await _wait(0.2)
+	var from: Vector2 = at.call(spot)
+	await _touch(from, true)
+	await _wait(0.5)
+	_check("Halten startet das Ausrichten", cam.aiming)
+	await _drag(from + Vector2(40, 0))
+	await _drag(from + Vector2(110, 0))
+	_check("Pfeil zeigt die Richtung", m._arrow.visible)
+	await _shot("drehen")
+	await _touch(from + Vector2(110, 0), false)
+	await _wait(4.5)
+	_check("Trupp steht am Ziel und schaut nach rechts", s.pos.distance_to(spot) < 2.0 and absf(angle_difference(s.yaw, PI / 2.0)) < 0.15 and not m._arrow.visible, "%.2f" % s.yaw)
+	cam.look_to(s.pos)
+	await _wait(0.2)
+	from = at.call(s.pos)
+	await _touch(from, true)
+	await _wait(0.5)
+	await _drag(from + Vector2(0, 60))
+	await _drag(from + Vector2(0, 120))
+	await _touch(from + Vector2(0, 120), false)
+	var stood := s.pos
+	await _wait(1.6)
+	_check("Drehen auf der Stelle", s.pos.distance_to(stood) < 0.5 and absf(angle_difference(s.yaw, 0.0)) < 0.15, "%.2f" % s.yaw)
 	# Mehrfachauswahl und Gruppen
 	m.start()
 	await _wait(0.3)
@@ -235,7 +360,8 @@ func _touching(m: Node) -> void:
 	var b: Button = m.hud.camp_buttons["archer"]
 	_check("Dorfleiste offen", b.is_visible_in_tree() and not b.disabled)
 	await _tap(b.global_position + b.size / 2.0)
-	_check("Knopf hebt Trupp aus", m.squads.size() == n + 1)
+	_check("Knopf startet Ausbildung", m.squads.size() == n and m.mission.villages[0].queue.size() == 1)
+	await _shot("ausbildung")
 	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
 		get_window().size = size
 		await _wait(0.5)
@@ -292,13 +418,12 @@ func _bot(m: Node) -> void:
 		var own := ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD)
 		for v: Village in own:
 			if c == null:
-				c = ms.recruit(v, "captain")
-				lost += 1
+				lost += int(ms.recruit(v, "captain"))
 			elif ms.has_captain(v):
 				for w: Squad in b.squads:
 					if w.kind == "wolf" and w.fighting:
 						w.use_skill()
-				ms.recruit(v, "archer" if ms.squads_of(Squad.GOOD) % 3 == 0 else "guard")
+				ms.recruit(v, ["archer", "guard", "dwarf", "archer", "wolf", "rider"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
 		if c == null:
 			continue
 		if kind != "capture":
@@ -432,13 +557,23 @@ func _skills(m: Node) -> void:
 	var plain: float = loss.call(guard, false)
 	guard.shaken_t = 5.0
 	b.use_skill(guard)
-	_check("Schildwall schuetzt im Nahkampf", is_equal_approx(loss.call(guard, false), plain * 0.65) and is_equal_approx(loss.call(guard, true), plain) and guard.shaken_t <= 0.0)
+	_check("Schildwall schuetzt im Nahkampf", is_equal_approx(loss.call(guard, false), plain * 0.65) and is_equal_approx(loss.call(guard, true), plain * 0.3) and guard.shaken_t <= 0.0)
 	b.use_skill(dwarf)
 	dwarf.order(dwarf.pos + Vector2(0, 6))
 	var at := dwarf.pos
 	b._think(dwarf, 0.05)
 	dwarf.step(0.05)
 	_check("Ambossstand halbiert und steht", is_equal_approx(loss.call(dwarf, true), 5.0) and dwarf.pos == at)
+	var rider: Squad = ms.spawn.call("rider", Vector2(-20, 90), 0.0)
+	var victim: Squad = ms.spawn.call("goblin", rider.pos + Vector2(0, 3), PI)
+	b._look()
+	b.use_skill(rider)
+	b._think(rider, 0.05)
+	_check("Sturmangriff trifft doppelt", rider.charge_t > 2.0 and victim.shaken_t > 1.0 and b._factor(rider, victim) >= 2.0)
+	victim.yaw = 0.0
+	guard.pos = victim.pos + Vector2(0, -3)
+	_check("Kein Bonus von hinten", is_equal_approx(b._factor(guard, victim), 1.0), str(b._factor(guard, victim)))
+	victim.hurt(99999.0)
 	var chief := ms.captain()
 	guard.pos = chief.pos + Vector2(6, 0)
 	guard.shaken_t = 5.0

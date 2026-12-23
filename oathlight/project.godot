@@ -39,3 +39,22 @@ anti_aliasing/quality/msaa_3d=1
 [internationalization]
 
 locale/fallback="de"
+
+[shader_globals]
+
+sight_a={
+"type": "sampler2D",
+"value": ""
+}
+sight_b={
+"type": "sampler2D",
+"value": ""
+}
+sight_mix={
+"type": "float",
+"value": 1.0
+}
+night={
+"type": "float",
+"value": 0.0
+}

@@ -27,7 +27,9 @@ var boons := BoonMenu.new()
 var horn: Medal
 var pause_button: Medal
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
-const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "captain": "banner", "wolf": "claw", "cat": "paw"}
+const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "rider": "volley", "captain": "banner", "wolf": "claw", "cat": "paw"}
+var extra: Array[Medal] = [] # nur in der Pause zu sehen
+var unfolded := true
 var skills := {} # Truppenart -> Knopf ihrer Faehigkeit
 var skill_row := HFlowContainer.new() # ausklappbares Faehigkeitenmenue
 var skill_button: Medal
@@ -39,6 +41,7 @@ var map := Minimap.new()
 var camp := PanelContainer.new()
 var camp_title := Label.new()
 var camp_buttons := {}
+var _beside := Control.new() # haelt rechts neben der Dorfleiste Platz
 var _box := MarginContainer.new()
 var _worst := 0.0
 var _clock := 0.0
@@ -64,7 +67,16 @@ func _ready() -> void:
 	board.add_theme_stylebox_override("panel", Medal.plate(0.55))
 	board.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	board.add_child(info)
-	top.add_child(board)
+	var left := VBoxContainer.new() # Auftrag oben, Dorfleiste unten, unabhaengig von der rechten Seite
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_box.add_child(left)
+	board.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.add_child(board)
+	var air := Control.new()
+	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	air.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(air)
 	var gap := Control.new()
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -101,7 +113,7 @@ func _ready() -> void:
 	col.add_child(space)
 	camp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camp.visible = false
-	camp.custom_minimum_size.x = 230
+	camp.custom_minimum_size.x = 372
 	camp.add_theme_stylebox_override("panel", Medal.plate())
 	var sheet := VBoxContainer.new()
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -115,10 +127,11 @@ func _ready() -> void:
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 8)
 	sheet.add_child(trades)
-	for kind: String in ["guard", "dwarf", "hare", "wolf", "cat", "archer", "captain"]:
+	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "captain"]:
 		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
-		b.custom_minimum_size.x = 96
-		b.picture = load("res://icons/%s.png" % kind)
+		b.custom_minimum_size = Vector2(84, 90)
+		b.split = true
+		b.picture = _icon(kind)
 		b.badge = str(Mission.COST[kind])
 		b.pressed.connect(func() -> void: recruit.emit(kind))
 		camp_buttons[kind] = b
@@ -129,7 +142,9 @@ func _ready() -> void:
 	var bottom := HBoxContainer.new()
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(bottom)
-	bottom.add_child(camp)
+	left.add_child(camp)
+	_beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(_beside)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -158,17 +173,22 @@ func _ready() -> void:
 	hold_button.toggle_mode = true
 	hold_button.pressed.connect(func() -> void: hold_toggled.emit())
 	_button(row, "captain", "Hauptmann").pressed.connect(func() -> void: find_captain.emit())
-	_button(row, "map", "Missionen").pressed.connect(func() -> void: missions.emit())
-	_button(row, "again", "Neustart").pressed.connect(func() -> void: reset.emit())
+	extra = [_button(row, "map", "Missionen"), _button(row, "again", "Neustart")]
+	extra[0].pressed.connect(func() -> void: missions.emit())
+	extra[1].pressed.connect(func() -> void: reset.emit())
 	for kind: String in SIGNS:
 		var b := _button(skill_row, SIGNS[kind], Squad.SKILLS[kind]["name"])
-		b.custom_minimum_size.x = 96
+		b.custom_minimum_size = Vector2(92, 90)
+		b.picture = _icon(kind)
+		b.who = Squad.KINDS[kind]["name"]
 		b.toggle_mode = true
 		b.visible = false
 		b.pressed.connect(func() -> void: use_skill.emit(kind))
 		skills[kind] = b
 	for kind: String in Critter.KINDS:
 		var b := _button(skill_row, kind, Critter.KINDS[kind]["name"])
+		b.custom_minimum_size = Vector2(80, 90)
+		b.who = Squad.KINDS["hare"]["name"]
 		b.toggle_mode = true
 		b.visible = false
 		b.pressed.connect(func() -> void: scout.emit(kind))
@@ -191,6 +211,7 @@ func _ready() -> void:
 	add_child(boons)
 	choice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(choice)
+	_arrange()
 	get_window().size_changed.connect(_fit)
 	_fit()
 
@@ -198,11 +219,21 @@ func _ready() -> void:
 ## Eingeklappt bleibt nur der Menueknopf stehen. Die Dorfleiste erscheint weiter bei Bedarf.
 func _fold() -> void:
 	# Unsichtbar statt entfernt, damit der Knopf an seinem Platz bleibt
-	for b: Button in menu.get_children():
-		b.visible = not b.visible
-	var open := (menu.get_child(0) as Button).visible
-	menu_button.symbol = "close" if open else "open"
-	menu_button.caption = "Einklappen" if open else "Menü"
+	unfolded = not unfolded
+	_arrange()
+	menu_button.symbol = "close" if unfolded else "open"
+	menu_button.caption = "Einklappen" if unfolded else "Menü"
+
+
+## Missionen und Neustart braucht man selten, sie stehen nur in der Pause.
+func _arrange() -> void:
+	for b: Medal in menu.get_children():
+		b.visible = unfolded and (bars.paused or b not in extra)
+
+
+func _icon(kind: String) -> Texture2D:
+	var file := "res://icons/%s.png" % kind
+	return load(file) if ResourceLoader.exists(file) else null
 
 
 static func style(l: Label, size: int) -> void:
@@ -294,20 +325,31 @@ func show_scouts(list: Array[Squad], battle: Battle, aiming: String) -> void:
 
 func show_pause(on: bool) -> void:
 	bars.paused = on
+	_arrange()
 	pause_button.symbol = "play" if on else "pause"
 	pause_button.caption = "Weiter" if on else "Pause"
 
 
 func show_camp(v: Village, m: Mission) -> void:
 	camp.visible = v != null
+	stats.visible = v == null # schafft auf schmalen Displays Platz
+	_beside.custom_minimum_size.x = camp.custom_minimum_size.x if v else 0.0
 	if v == null:
 		return
 	var here := m.has_captain(v)
 	camp_title.text = tr("%s · %d Bewohner") % [tr(v.title), int(v.folk)]
-	if not here and m.captain():
+	if not v.queue.is_empty():
+		var names := PackedStringArray()
+		for q in v.queue:
+			names.append(Medal.trade(tr(Squad.KINDS[q["kind"]]["name"])))
+		camp_title.text += "\n" + tr("Ausbildung: %s · %d s") % [", ".join(names), ceili(v.queue[0]["left"])]
+	elif not here and m.captain():
 		camp_title.text += "\n" + tr("Zum Ausheben den Hauptmann herschicken")
 	for kind: String in camp_buttons:
-		camp_buttons[kind].visible = kind in v.troops() and (kind != "captain" or m.captain() == null)
+		camp_buttons[kind].visible = kind != "captain" or m.captain() == null
 		camp_buttons[kind].badge = str(m.cost(kind))
+		camp_buttons[kind].progress = 0.0
 		camp_buttons[kind].queue_redraw()
 		camp_buttons[kind].disabled = m.refusal(v, kind) != ""
+	if not v.queue.is_empty():
+		camp_buttons[v.queue[0]["kind"]].progress = 1.0 - v.queue[0]["left"] / v.queue[0]["time"]

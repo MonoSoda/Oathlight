@@ -8,16 +8,17 @@ const FLOATS := 20 # 12 Lage, 4 Farbe, 4 Schrittdaten
 const GOOD := 0
 const EVIL := 1
 const KINDS := {
-	"guard": {"name": "Schildwache", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
-	"dwarf": {"name": "Zwergenwache", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
-	"hare": {"name": "Hasenvolk", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
-	"wolf": {"name": "Wolfsvolk", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
-	"cat": {"name": "Katzenvolk", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
-	"archer": {"name": "Elfenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
+	"guard": {"name": "Menschen-Schildträger", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
+	"dwarf": {"name": "Zwergen-Axtkämpfer", "side": GOOD, "men": 20, "cols": 7, "hp": 14.0, "atk": 0.8, "speed": 3.6, "range": 0.0, "shot": 0.0},
+	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
+	"wolf": {"name": "Wolfs-Berserker", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
+	"cat": {"name": "Katzen-Schleicher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
+	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
+	"rider": {"name": "Menschen-Reiter", "side": GOOD, "men": 14, "cols": 7, "hp": 13.0, "atk": 0.9, "speed": 8.4, "range": 0.0, "shot": 0.0, "gap": 1.9},
 	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 650.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
-	"darkelf": {"name": "Dunkelelfen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
+	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"goblin": {"name": "Goblins", "side": EVIL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
 	"orc": {"name": "Orks", "side": EVIL, "men": 18, "cols": 6, "hp": 13.0, "atk": 0.72, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"undead": {"name": "Untote", "side": EVIL, "men": 24, "cols": 8, "hp": 11.5, "atk": 0.42, "speed": 3.4, "range": 0.0, "shot": 0.0},
@@ -26,12 +27,13 @@ const KINDS := {
 
 # Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden
 const SKILLS := {
-	"guard": {"name": "Schildwall", "time": 8.0, "wait": 35.0, "text": "Schildwall: 8 Sekunden lang viel weniger Schaden im Nahkampf."},
+	"guard": {"name": "Schildwall", "time": 8.0, "wait": 35.0, "text": "Schildwall: 8 Sekunden lang viel weniger Schaden, vor allem durch Pfeile."},
 	"dwarf": {"name": "Ambossstand", "time": 7.0, "wait": 45.0, "text": "Ambossstand: 7 Sekunden lang nur halber Schaden, dafür bewegt sich der Trupp nicht."},
 	"archer": {"name": "Schnelle Sehne", "time": 3.2, "wait": 30.0, "text": "Schnelle Sehne: drei Salven kurz nacheinander, danach eine Pause."},
 	"captain": {"name": "Zum Banner!", "time": 8.0, "wait": 45.0, "text": "Zum Banner! Trupps in der Nähe fassen Mut und laufen 8 Sekunden lang schneller."},
-	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Das Wolfsvolk verwandelt sich und stürzt sich auf den nächsten Feind. Befehle hört es erst danach wieder."},
-	"cat": {"name": "Schattenpfote", "time": 8.0, "wait": 40.0, "text": "Das Katzenvolk schleicht: Es ist auch ohne Wald versteckt, bis es angreift."},
+	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
+	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Die Berserker verwandeln sich und stürzen sich auf den nächsten Feind. Befehle hören sie erst danach wieder."},
+	"cat": {"name": "Schattenpfote", "time": 8.0, "wait": 40.0, "text": "Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen."},
 }
 
 static var _meshes := {}
@@ -79,6 +81,10 @@ var repath_t := 0.0
 var misty := false # steht im Nebel
 var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
 var skill_wait := 0.0
+var charge_t := 0.0 # Aufprall der Reiter
+var stand_yaw := NAN # Blickrichtung, die der Spieler vorgegeben hat
+var behind := false # hinter einem Berg, scheint durch
+var _gap := GAP
 var haste_t := 0.0 # schneller durch den Ruf des Hauptmanns
 var tired_t := 0.0 # erschoepft nach der Raserei
 
@@ -111,6 +117,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_full = men
 	_cols = stats["cols"]
 	_speed = stats["speed"]
+	_gap = stats.get("gap", GAP)
 	pos = at
 	home = at
 	yaw = facing
@@ -150,6 +157,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 func order(target: Vector2) -> bool:
 	if raging():
 		return false
+	stand_yaw = NAN
 	path = terrain.find_path(pos, target)
 	_settled = false
 	foe = null
@@ -160,6 +168,12 @@ func order(target: Vector2) -> bool:
 		if combat_t > 0.0:
 			flee_t = 3.0
 	return marching
+
+
+## Der Trupp dreht sich auf der Stelle oder nach dem Marsch in diese Richtung.
+func turn_to(angle: float) -> void:
+	stand_yaw = angle
+	_settled = false
 
 
 ## Marsch ohne Rueckzugsverhalten, fuer die Horde.
@@ -175,7 +189,7 @@ func set_cover(in_wood: bool) -> void:
 	var look: Material = null
 	if hidden and side == GOOD:
 		look = _covers["hidden"]
-	elif in_wood:
+	elif in_wood or behind:
 		look = _covers[side]
 	if _body.material_overlay != look:
 		_body.material_overlay = look
@@ -208,6 +222,7 @@ func tick_skill(delta: float) -> void:
 	skill_wait = maxf(skill_wait - delta, 0.0)
 	tired_t = maxf(tired_t - delta, 0.0)
 	haste_t = maxf(haste_t - delta, 0.0)
+	charge_t = maxf(charge_t - delta, 0.0)
 	if skill_t <= 0.0:
 		return
 	skill_t -= delta
@@ -299,8 +314,8 @@ func _slot(i: int) -> Vector2:
 	var rows := ceili(float(men) / _cols)
 	var row := i / _cols
 	var in_row := _cols if row < rows - 1 else men - row * _cols
-	var across := (i % _cols - (in_row - 1) / 2.0) * GAP
-	var back := (row - (rows - 1) / 2.0) * GAP * 1.15
+	var across := (i % _cols - (in_row - 1) / 2.0) * _gap
+	var back := (row - (rows - 1) / 2.0) * _gap * 1.15
 	if fighting:
 		# Im Nahkampf ruecken die Reihen vor und geraten etwas durcheinander
 		back -= 0.7 + sin(_phase[i] * 31.0 + _swing) * 0.35
@@ -314,7 +329,7 @@ func step(delta: float) -> void:
 		var to := path[0] - pos
 		var go := _speed * pace * drag * delta
 		if terrain.in_forest(pos):
-			go *= 0.65
+			go *= 0.4 if kind == "rider" else 0.65
 		if terrain.snow and not terrain.on_road(pos):
 			go *= 0.85
 		if terrain.height(pos.x, pos.y) < Terrain.WATER:
@@ -332,6 +347,10 @@ func step(delta: float) -> void:
 		else:
 			pos += to.normalized() * go
 		_settled = false
+	elif not is_nan(stand_yaw) and not fighting and foe == null:
+		yaw = rotate_toward(yaw, stand_yaw, 2.2 * delta)
+		if absf(angle_difference(yaw, stand_yaw)) > 0.01:
+			_settled = false
 	elif roaming:
 		order(Vector2(randf_range(-55, 55), randf_range(-55, 55)))
 	if fighting:
@@ -350,14 +369,19 @@ func _place(delta: float) -> void:
 	_crouch = move_toward(_crouch, low, 2.5 * delta) if delta > 0.0 else low
 	if _crouch != low:
 		busy = true
+	var tight := terrain.near_cliff(pos)
 	for i in men:
 		var p := _men[i]
-		var to := _slot(i) - p
+		var to := (terrain.keep(pos, _slot(i)) if tight else _slot(i)) - p
 		var d := to.length()
 		var speed := 0.0
 		if d > 0.03:
 			var move := minf(d, minf(_speed * 1.7, d * 5.0 + 0.4) * delta)
-			p += to / d * move
+			var q := p + to / d * move
+			if tight and terrain.is_cliff(q):
+				# Um die Felskante herum statt hindurch
+				q = p.move_toward(pos, move * 1.5)
+			p = q
 			_men[i] = p
 			speed = clampf(move / maxf(delta, 0.0001) / _speed, 0.0, 1.0)
 		var want := atan2(to.x, to.y) if d > 0.9 else yaw
@@ -777,6 +801,7 @@ static func _make_meshes() -> void:
 	_bow(k, Color("1f1a26"), 0.62)
 	_meshes["darkelf"] = k.build(mat, Vector3(0.9, 1.08, 0.9))
 
+	_meshes["rider"] = _meshes["guard"]
 	_make_beastfolk(mat)
 	_make_orc(mat)
 	_make_undead(mat)

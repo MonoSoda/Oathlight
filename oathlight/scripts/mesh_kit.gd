@@ -63,10 +63,11 @@ func build(material: Material, size := Vector3.ONE) -> ArrayMesh:
 	return mesh
 
 
-static func paint_material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 1.0
-	m.metallic_specular = 0.1
-	return m
+static var _paint: ShaderMaterial
+
+
+static func paint_material() -> ShaderMaterial:
+	if _paint == null:
+		_paint = ShaderMaterial.new()
+		_paint.shader = load("res://scripts/paint.gdshader")
+	return _paint

@@ -6,10 +6,10 @@ Stand: Vorschlag. Im Spiel sind bisher nur die mit ✔ markierten Völker. Jedes
 
 | Volk | Rolle | Besonderheit |
 |---|---|---|
-| Menschen ✔ | Schildwache, Hauptmann | vielseitig, stellen den Anführer |
+| Menschen ✔ | Schildträger, Reiter, Hauptmann | vielseitig, stellen den Anführer; Reiter sind schnell, im Wald aber langsam und nie versteckt |
 | Elfen ✔ | Schützen | große Reichweite |
-| Zwerge ✔ | schwere Nahkämpfer | zäh, gut an Toren und Rampen (bisher gleiche Werte wie Menschen) |
-| Hasenvolk ✔ | Tierflüsterer | sehr schnell, Speere, schickt Fuchs und Kauz zum Spähen aus |
+| Zwerge ✔ | schwere Nahkämpfer | Axtkämpfer: langsamer als Menschen, dafür zäher und stärker im Angriff |
+| Hasenvolk ✔ | Späher und Tierflüsterer | sehr schnell, sehen weiter als andere, Speere, schicken Fuchs und Kauz zum Spähen aus |
 | Wolfsvolk ✔ | Berserker | hoher Angriff, verwandelt sich mit „Raserei“ für kurze Zeit in die Tierform |
 | Katzenvolk ✔ | Schleicher | versteckt sich mit „Schattenpfote“ auch ohne Wald |
 | Feenwesen | Unterstützung | heilen langsam, halten kaum etwas aus |

@@ -5,11 +5,15 @@ extends Node3D
 
 signal ended(won: bool, text: String)
 signal news(text: String)
+signal mustered(s: Squad) # Ausbildung beendet
 signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
 const GUARD := 15.0 # Feinde in diesem Umkreis verhindern die Einnahme
-const COST := {"guard": 24, "dwarf": 24, "hare": 20, "wolf": 26, "cat": 22, "archer": 16, "captain": 12}
+# Jeder Soldat ist ein Bewohner weniger. Der Hauptmann bringt sein Gefolge mit.
+const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 16, "wolf": 18, "cat": 16, "captain": 10}
+const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 15.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "captain": 10.0} # Sekunden
+const QUEUE := 3
 const MAX_OWN := 12
 
 var level := {}
@@ -55,6 +59,7 @@ func start() -> void:
 		v.side = level["places"][v.title]["side"]
 		v.folk = level["places"][v.title]["folk"]
 		v.progress = 0.0
+		v.queue.clear()
 	for g: Array in level["troops"]:
 		var s: Squad = spawn.call(g[0], g[1], 0.0 if Squad.KINDS[g[0]]["side"] == Squad.EVIL else PI * 0.75)
 		s.home = g[1]
@@ -119,31 +124,48 @@ func refusal(v: Village, kind: String) -> String:
 	if over or v.side != Squad.GOOD:
 		return tr("Das Dorf gehört dir nicht.")
 	if kind == "captain":
-		if captain():
+		if captain() or villages.any(func(w: Village) -> bool: return w.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "captain")):
 			return tr("Du hast schon einen Hauptmann.")
 	elif not has_captain(v):
 		return tr("Nur der Hauptmann kann hier Truppen ausheben.")
 	if v.folk < cost(kind):
 		return tr("Zu wenige Bewohner.")
-	if squads_of(Squad.GOOD) >= MAX_OWN:
+	if v.queue.size() >= QUEUE:
+		return tr("Hier werden schon drei Trupps ausgebildet.")
+	if squads_of(Squad.GOOD) + in_training() >= MAX_OWN:
 		return tr("Mehr als %d Trupps kannst du nicht führen.") % MAX_OWN
 	return ""
+
+
+func in_training() -> int:
+	var n := 0
+	for v in villages:
+		n += v.queue.size()
+	return n
 
 
 func cost(kind: String) -> int:
 	return COST[kind] + 3 * battle.boon("last")
 
 
-func recruit(v: Village, kind: String) -> Squad:
-	# In Zwergendoerfern melden sich Zwerge statt Menschen
-	if kind == "guard":
-		kind = v.fighters()
+## Schickt Bewohner in die Ausbildung. Sie laufen nacheinander, hoechstens drei je Dorf.
+func recruit(v: Village, kind: String) -> bool:
 	var why := refusal(v, kind)
 	if why != "":
 		news.emit(why)
-		return null
+		return false
 	v.folk -= cost(kind)
-	return spawn.call(kind, _free_spot(v), PI / 2.0)
+	v.queue.append({"kind": kind, "left": TRAIN[kind], "time": TRAIN[kind]})
+	return true
+
+
+func _train(v: Village, delta: float) -> void:
+	if v.queue.is_empty():
+		return
+	v.queue[0]["left"] -= delta
+	if v.queue[0]["left"] <= 0.0:
+		var kind: String = v.queue.pop_front()["kind"]
+		mustered.emit(spawn.call(kind, _free_spot(v), PI / 2.0))
 
 
 func _free_spot(v: Village) -> Vector2:
@@ -168,6 +190,8 @@ func step(delta: float) -> void:
 			v.folk += Village.GROWTH * 0.45 * battle.boon("folk") * delta
 		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.EVIL else 1.0) * delta, Village.MAX_FOLK - 16.0 * battle.boon("oath"))
 		_occupy(v, delta)
+		_train(v, delta)
+	battle.posts.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).map(func(v: Village) -> Vector2: return v.at))
 	if level["kind"] == "escort":
 		_convoy(delta)
 	_plan_t -= delta

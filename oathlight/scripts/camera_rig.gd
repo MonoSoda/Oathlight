@@ -3,10 +3,12 @@ extends Camera3D
 ## Kamera schraeg von oben. Ein Finger schiebt, zwei Finger zoomen.
 
 signal tapped(screen_pos: Vector2)
+signal aimed(from: Vector2, to: Vector2, done: bool) # gehalten und gezogen
 
 const NEAR_DIST := 14.0
 const FAR_DIST := 95.0
 const TAP_SLOP := 14.0
+const HOLD := 0.32 # so lange halten, dann bestimmt der Finger die Blickrichtung
 
 var terrain: Terrain
 var target := Vector3(-14, 0, 4)
@@ -16,6 +18,9 @@ var _touch := {}
 var _start := Vector2.ZERO
 var _dragging := false
 var _multi := false
+var may_aim := func() -> bool: return false
+var aiming := false
+var _held := 0.0
 var _glide := Vector3.ZERO
 
 
@@ -51,6 +56,11 @@ func look_to(p: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	if _touch.size() == 1 and not _dragging and not _multi and not aiming:
+		_held += delta
+		if _held > HOLD and may_aim.call():
+			aiming = true
+			aimed.emit(_start, _start, false)
 	if _touch.is_empty() and _glide.length() > 0.2:
 		target += _glide * delta
 		_glide = _glide.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * delta))
@@ -75,13 +85,23 @@ func _unhandled_input(e: InputEvent) -> void:
 				_start = e.position
 				_dragging = false
 				_multi = false
+				_held = 0.0
+				aiming = false
 			else:
 				_multi = true
 		elif _touch.erase(e.index):
+			if aiming:
+				aiming = false
+				aimed.emit(_start, e.position if not e.canceled else _start, true)
+				return
 			if _touch.is_empty() and not _dragging and not _multi and not e.canceled:
 				tapped.emit(e.position)
 	elif e is InputEventScreenDrag and _touch.has(e.index):
 		var old: Vector2 = _touch[e.index]
+		if aiming:
+			_touch[e.index] = e.position
+			aimed.emit(_start, e.position, false)
+			return
 		if _touch.size() == 1:
 			if not _dragging and e.position.distance_to(_start) < TAP_SLOP:
 				return

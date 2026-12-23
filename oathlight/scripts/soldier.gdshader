@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 
+#include "res://scripts/sight.gdshaderinc"
 uniform float clock; // Spielzeit, steht in der Pause
 
 // INSTANCE_CUSTOM: x = Versatz, y = Lauftempo 0..1, z = kaempft 0..1, w = geduckt 0..1
@@ -21,6 +22,9 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
+	vec3 c = vivid(COLOR.rgb);
+	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
+	// Nachts behalten die Truppen ihre eigenen Farben, damit man sie weiter unterscheidet
+	EMISSION = ALBEDO * night * 0.42;
 	ROUGHNESS = 1.0;
 }

@@ -9,6 +9,9 @@ var hud := Hud.new()
 var battle := Battle.new()
 var mission := Mission.new()
 var weather := Weather.new()
+var sight := Sight.new()
+var daylight := Daylight.new()
+var _arrow := MeshInstance3D.new() # Blickrichtung beim Halten und Ziehen
 var paused := false: set = _set_paused
 var multi := false # Antippen fuegt Trupps zur Auswahl hinzu
 var groups: Array = [[], [], []] # gemerkte Auswahlen
@@ -29,7 +32,9 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--level" in args:
 		Levels.current = int(args[args.find("--level") + 1])
+	add_child(daylight)
 	_light()
+	add_child(sight)
 	add_child(terrain)
 	cam.terrain = terrain
 	add_child(cam)
@@ -48,10 +53,13 @@ func _ready() -> void:
 	hud.bars.villages = mission.villages
 	hud.map.cam = cam
 	hud.map.villages = mission.villages
-	hud.map.tex = ImageTexture.create_from_image(terrain.map_image)
+	hud.map.show_map(ImageTexture.create_from_image(terrain.map_image), sight.tex)
 	hud.map.jump.connect(func(to: Vector2) -> void: cam.look_to(to))
 	_make_marker()
 	cam.tapped.connect(_on_tap)
+	cam.aimed.connect(_on_aim)
+	cam.may_aim = func() -> bool: return not chosen.is_empty() and aiming == ""
+	mission.mustered.connect(func(s: Squad) -> void: hud.hint.text = tr("%s: ausgebildet und bereit.") % tr(s.stats["name"]))
 	hud.find_captain.connect(_find_captain)
 	hud.recruit.connect(_recruit)
 	hud.choice.language.connect(func() -> void:
@@ -103,7 +111,6 @@ func _light() -> void:
 	env.ambient_light_color = Color("b8c8dc")
 	env.ambient_light_energy = 0.38
 	if Levels.now().get("snow", false):
-		env.background_color = Color("cdd9e6")
 		env.ambient_light_color = Color("bfd2f0")
 		sun.light_color = Color("fff6ea")
 	var we := WorldEnvironment.new()
@@ -115,6 +122,7 @@ func _light() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 130.0
 	add_child(sun)
+	daylight.setup(sun, env, Levels.now().get("snow", false))
 
 
 func _make_marker() -> void:
@@ -132,6 +140,17 @@ func _make_marker() -> void:
 	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.visible = false
 	add_child(_marker)
+	var kit := MeshKit.new()
+	for w: Array in [[-0.35, 1.5, 0.35, 5.0]]:
+		kit.tri(Vector3(w[0], 0, w[1]), Vector3(w[0], 0, w[3]), Vector3(w[2], 0, w[3]), Color.WHITE)
+		kit.tri(Vector3(w[0], 0, w[1]), Vector3(w[2], 0, w[3]), Vector3(w[2], 0, w[1]), Color.WHITE)
+	kit.tri(Vector3(-1.4, 0, 4.8), Vector3(0, 0, 7.6), Vector3(1.4, 0, 4.8), Color.WHITE)
+	var gold := mat.duplicate() as StandardMaterial3D
+	gold.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_arrow.mesh = kit.build(gold)
+	_arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arrow.visible = false
+	add_child(_arrow)
 
 
 func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
@@ -173,6 +192,10 @@ func start() -> void:
 	mission.start()
 	cam.look_to(terrain.start)
 	cam.dist = 46.0
+	_arrow.visible = false
+	daylight.reset()
+	battle._look()
+	sight.reset(battle, mission)
 	hud.hint.text = tr(mission.level["hint"])
 	hud.hold_button.set_pressed_no_signal(false)
 
@@ -212,9 +235,8 @@ func _find_captain() -> void:
 func _recruit(kind: String) -> void:
 	if camp == null:
 		return
-	var s := mission.recruit(camp, kind)
-	if s:
-		hud.hint.text = tr("%s: ausgehoben und bereit.") % tr(s.stats["name"])
+	if mission.recruit(camp, kind):
+		hud.hint.text = tr("%s: in Ausbildung, fertig in %d Sekunden.") % [tr(Squad.KINDS[kind]["name"]), int(Mission.TRAIN[kind])]
 
 
 func _choose(list: Array) -> void:
@@ -330,7 +352,7 @@ func _on_tap(at: Vector2) -> void:
 		return
 	camp = null
 	for v in mission.villages:
-		if q.distance_to(v.at) < 14.0:
+		if v.visible and q.distance_to(v.at) < 14.0:
 			if v.side == Squad.GOOD:
 				camp = v
 				hud.hint.text = ""
@@ -338,8 +360,36 @@ func _on_tap(at: Vector2) -> void:
 				hud.hint.text = tr("%s: Schicke deinen Hauptmann auf den Dorfplatz. Vorher müssen alle Feinde dort weg sein.") % tr(v.title)
 
 
+## Ziel halten und ziehen: Der Trupp marschiert dorthin und schaut in die gezogene Richtung.
+## Beginnt der Finger auf dem ausgewaehlten Trupp, dreht er sich auf der Stelle.
+func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
+	var a := terrain.hit(cam.project_ray_origin(from), cam.project_ray_normal(from))
+	var b := cam._on_plane(to)
+	if a == Vector3.INF:
+		return
+	var spot := Vector2(a.x, a.z)
+	var way := Vector2(b.x, b.z) - Vector2(cam._on_plane(from).x, cam._on_plane(from).z)
+	var turning := chosen.size() == 1 and chosen[0].pos.distance_to(spot) < 5.0
+	if turning:
+		spot = chosen[0].pos
+	var clear := from.distance_to(to) > CameraRig.TAP_SLOP * 1.5
+	_arrow.visible = not done and clear
+	_arrow.position = Vector3(spot.x, terrain.height(spot.x, spot.y) + 0.5, spot.y)
+	_arrow.rotation.y = atan2(way.x, way.y)
+	if not done:
+		hud.hint.text = tr("Ziehe in die Richtung, in die der Trupp schauen soll.")
+		return
+	hud.hint.text = ""
+	if not clear:
+		_on_tap(from)
+	elif turning:
+		chosen[0].turn_to(_arrow.rotation.y)
+	else:
+		_send(spot, _arrow.rotation.y)
+
+
 ## Mehrere Trupps stellen sich am Ziel nebeneinander auf.
-func _send(target: Vector2) -> void:
+func _send(target: Vector2, facing := NAN) -> void:
 	var mid := Vector2.ZERO
 	for s in chosen:
 		mid += s.pos / chosen.size()
@@ -350,12 +400,16 @@ func _send(target: Vector2) -> void:
 		chosen.insert(chosen.size() / 2, c)
 	_set_multi(false)
 	var across := (target - mid).normalized().orthogonal()
+	if not is_nan(facing):
+		across = Vector2(sin(facing), cos(facing)).orthogonal()
 	var any := false
 	for i in chosen.size():
 		var spot := target + across * (i - (chosen.size() - 1) / 2.0) * 9.0
 		if chosen[i] == c:
 			spot = target
 		any = chosen[i].order(spot if terrain.walkable(spot) else target) or any
+		if not is_nan(facing):
+			chosen[i].turn_to(facing)
 	if not any:
 		return
 	_mark(target, Color("ffd45c"))
@@ -376,9 +430,12 @@ func _mark(p: Vector2, color: Color) -> void:
 
 
 func advance(delta: float) -> void:
+	battle.eye = cam.global_position
 	battle.step(delta)
 	mission.step(delta)
 	weather.step(delta, squads)
+	sight.step(delta, battle, mission)
+	daylight.step(delta)
 	Squad.tell_time(fmod(weather.clock, 3600.0))
 	for s in squads:
 		if not s.dead:
@@ -396,6 +453,7 @@ func advance(delta: float) -> void:
 func _process(delta: float) -> void:
 	var running := not hud.choice.visible and not hud.boons.visible and not paused
 	weather.follow(cam.target, running)
+	daylight.follow(cam.target, running)
 	if not manual and running:
 		advance(delta)
 		# Nach dem Ende kurz das Schlachtfeld zeigen, dann die Auswahl

@@ -4,6 +4,8 @@ extends Node3D
 
 const CONTACT := 4.6
 const SIGHT := 30.0
+const FAR_EYES := {"hare": 42.0} # Spaeher sehen von Natur aus weiter
+const HIGH := 4.5 # ab hier gilt der Boden als Anhoehe
 const SPOT_HIDDEN := 7.5 # so nah muss man an einen versteckten Trupp heran
 const MIST := 14.0 # Sicht, sobald einer von beiden im Nebel steht
 const PACE := 0.8
@@ -16,6 +18,8 @@ var squads: Array[Squad] = []
 var ambushes := 0
 var critters: Array[Critter] = [] # Spaehtiere des Hasenvolks
 var boons := {} # nur im Wellenmodus gefuellt
+var posts: Array[Vector2] = [] # eigene Doerfer halten Ausschau
+var eye := Vector3.INF # Kamera, um verdeckte Trupps anzudeuten
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
 const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
 
@@ -110,13 +114,18 @@ func nearby(at: Vector2, radius: float, side: int) -> int:
 	return n
 
 
+## Sichtweite eines Trupps. Genau so weit ist auch die Karte um ihn herum hell.
+func view(s: Squad) -> float:
+	if s.misty:
+		return MIST
+	return FAR_EYES.get(s.kind, SIGHT) + (10.0 if ground(s) > HIGH else 0.0)
+
+
 ## Wie weit a den Trupp b sehen kann.
 func _sight(a: Squad, b: Squad) -> float:
 	if b.hidden:
 		return SPOT_HIDDEN
-	if a.misty or b.misty:
-		return MIST
-	return SIGHT + (10.0 if ground(a) > ground(b) + UP else 0.0)
+	return minf(view(a), MIST) if b.misty else view(a)
 
 
 func use_skill(s: Squad) -> bool:
@@ -166,7 +175,8 @@ func _look() -> void:
 	for s in squads:
 		var wood := terrain.in_forest(s.pos)
 		var shadow := s.kind == "cat" and s.skill_t > 0.0
-		s.hidden = (wood or shadow) and s.combat_t <= 0.0
+		s.hidden = ((wood and s.kind != "rider") or shadow) and s.combat_t <= 0.0
+		s.behind = eye != Vector3.INF and s.visible and terrain.blocks_view(eye, Vector3(s.pos.x, ground(s) + 1.2, s.pos.y))
 		s.set_cover(wood or shadow)
 		s.seen = false
 		s.misty = terrain.in_fog(s.pos)
@@ -174,10 +184,9 @@ func _look() -> void:
 		for b in squads:
 			if a.side != b.side and not b.seen:
 				b.seen = a.pos.distance_to(b.pos) < _sight(a, b)
-	for c in critters:
-		for b in squads:
-			if b.side == Squad.EVIL and not b.seen:
-				b.seen = c.sees(b)
+	for b in squads:
+		if b.side == Squad.EVIL and not b.seen:
+			b.seen = critters.any(func(c: Critter) -> bool: return c.sees(b)) or (not b.hidden and not b.misty and posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST))
 	for s in squads:
 		s.visible = s.side == Squad.GOOD or s.seen
 
@@ -190,6 +199,8 @@ func _think(s: Squad, delta: float) -> void:
 		s.drag *= 1.2
 	if s.kind == "dwarf" and s.skill_t > 0.0:
 		s.drag = 0.0
+	if s.kind == "rider" and s.skill_t > 0.0:
+		s.drag *= 1.5
 	if s.raging():
 		s.drag *= 1.25
 		s.shaken_t = 0.0
@@ -243,7 +254,9 @@ func _think(s: Squad, delta: float) -> void:
 			s.chasing = false
 			s.path.clear()
 			if s.side == Squad.GOOD and s.pos.distance_to(s.home) > 1.5:
+				var facing := s.stand_yaw
 				s.order(s.home)
+				s.stand_yaw = facing
 		if s.side == Squad.EVIL and s.path.is_empty() and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
 			s.repath_t = 1.0
 			s.pace = 0.7
@@ -252,10 +265,15 @@ func _think(s: Squad, delta: float) -> void:
 	var d := s.pos.distance_to(t.pos)
 	s.pace = 1.0
 	s.chasing = true
-	if d <= CONTACT:
+	# Ueber eine Felskante hinweg kann niemand zuschlagen
+	if d <= CONTACT and absf(ground(s) - ground(t)) < 3.0:
 		s.path.clear()
 		s.marching = false
 		s.fighting = true
+		if s.kind == "rider" and s.skill_t > 0.0:
+			s.skill_t = 0.0
+			s.charge_t = 3.0
+			t.shaken_t = maxf(t.shaken_t, 2.0)
 		s.face(t.pos, delta)
 		_surprise(s, t)
 		_wound(t, s.men * float(s.stats["atk"]) * PACE * _factor(s, t) * delta)
@@ -295,9 +313,8 @@ func _factor(a: Squad, b: Squad) -> float:
 	var f := 2.5 if a.ambush_t > 0.0 else 1.0
 	if a.shaken_t > 0.0:
 		f *= 0.35
-	var from := atan2(a.pos.x - b.pos.x, a.pos.y - b.pos.y)
-	if absf(angle_difference(b.yaw, from)) > 1.9:
-		f *= 1.5
+	if a.charge_t > 0.0:
+		f *= 2.0
 	if ground(a) > ground(b) + UP:
 		f *= _height_bonus(a)
 	return minf(f * _spirit(a), TOP_FACTOR)
@@ -331,8 +348,8 @@ func _wound(t: Squad, damage: float, arrow := false) -> void:
 	if t.kind in ["guard", "dwarf"] and t.path.is_empty():
 		damage *= 1.0 - 0.18 * boon("wall")
 	if t.skill_t > 0.0:
-		if t.kind == "guard" and not arrow:
-			damage *= 0.65
+		if t.kind == "guard":
+			damage *= 0.3 if arrow else 0.65
 		elif t.kind == "dwarf":
 			damage *= 0.5
 	if arrow and t.trait_name == "iron":

@@ -4,7 +4,6 @@ extends Control
 
 signal jump(to: Vector2)
 
-var tex: Texture2D
 var squads: Array[Squad] = []
 var villages: Array[Village] = []
 var cam: CameraRig
@@ -16,6 +15,22 @@ var _held := false
 func _ready() -> void:
 	custom_minimum_size = Vector2(132, 132)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	for dark in 2:
+		var layer := TextureRect.new()
+		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.show_behind_parent = true
+		add_child(layer)
+		if dark:
+			var mat := ShaderMaterial.new()
+			mat.shader = load("res://scripts/mapveil.gdshader")
+			layer.material = mat
+
+
+func show_map(ground: Texture2D, light: Texture2D) -> void:
+	(get_child(0) as TextureRect).texture = ground
+	(get_child(1) as TextureRect).texture = light
 
 
 func _process(_delta: float) -> void:
@@ -37,10 +52,10 @@ func _spot(p: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2(-3, -3), size + Vector2(6, 6)), Medal.BRONZE)
-	if tex:
-		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
+	draw_rect(Rect2(Vector2(-1.5, -1.5), size + Vector2(3, 3)), Medal.BRONZE, false, 3.0)
 	for v in villages:
+		if not v.visible:
+			continue
 		draw_rect(Rect2(_spot(v.at) - Vector2(5, 5), Vector2(10, 10)), Color("20281a"))
 		draw_rect(Rect2(_spot(v.at) - Vector2(4, 4), Vector2(8, 8)), Village.COLORS[v.side])
 	for s in squads:

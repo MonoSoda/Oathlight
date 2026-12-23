@@ -24,6 +24,8 @@ var grid := AStarGrid2D.new()
 var tree_material := ShaderMaterial.new()
 var _forest := PackedByteArray()
 var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
+var glows: Array[Vector4] = [] # Orte, die nachts leuchten: x, z, Radius, Farbton
+var _cliff := PackedByteArray() # 1 = Steilhang, 2 = Rand der Hochflaeche, 4 = Steilhang in der Naehe
 var _road := PackedFloat32Array()
 var _noise := FastNoiseLite.new()
 
@@ -54,10 +56,77 @@ func _ready() -> void:
 			var border := x < 2 or z < 2 or x > N - 3 or z > N - 3
 			if border or height(p.x, p.y) < DEEP or slope > 2.6:
 				grid.set_point_solid(Vector2i(x, z))
+	_mark_cliffs()
 	_build_ground()
 	_build_water()
 	_build_trees()
 	_build_wonders()
+	_build_halos()
+
+
+## Sperrt jede Zelle, durch die ein Steilhang laeuft. Frei bleibt nur, was auf einer Rampe liegt.
+func _mark_cliffs() -> void:
+	_cliff.resize(N * N)
+	for plateau: Array in level["plateaus"]:
+		var v: Vector4 = plateau[0]
+		var mid := cell_of(Vector2(v.x, v.y))
+		var reach := ceili((v.z + RAMP + 8.0) / CELL)
+		for z in range(maxi(0, mid.y - reach), mini(N, mid.y + reach + 1)):
+			for x in range(maxi(0, mid.x - reach), mini(N, mid.x + reach + 1)):
+				var low := 1.0
+				var high := 0.0
+				for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+					var l := _lift((Vector2(x, z) + c) * CELL - Vector2(HALF, HALF), plateau)
+					low = minf(low, l)
+					high = maxf(high, l)
+				var d := cell_pos(Vector2i(x, z)) - Vector2(v.x, v.y)
+				var ramp := (plateau[1] as Array).any(func(dir: Vector2) -> bool: return d.dot(dir) > 0.0 and absf(d.cross(dir)) < 4.4)
+				if high - low > 0.2 or (not ramp and high > 0.12 and low < 0.88):
+					_cliff[z * N + x] |= 1
+					grid.set_point_solid(Vector2i(x, z))
+				elif low > 0.88 and d.length() > v.z - 3.4:
+					_cliff[z * N + x] |= 2
+	for z in N:
+		for x in N:
+			if _cliff[z * N + x] & 1:
+				for dz in range(-5, 6):
+					for dx in range(-5, 6):
+						if x + dx >= 0 and x + dx < N and z + dz >= 0 and z + dz < N:
+							_cliff[(z + dz) * N + x + dx] |= 4
+
+
+func _cliff_at(p: Vector2) -> int:
+	var c := cell_of(p)
+	return _cliff[c.y * N + c.x]
+
+
+func is_cliff(p: Vector2) -> bool:
+	return _cliff_at(p) & 1 == 1
+
+
+func near_cliff(p: Vector2) -> bool:
+	return _cliff_at(p) & 4 == 4
+
+
+## Rueckt den Platz eines Soldaten so nah an seinen Trupp, dass er nicht am Hang klebt
+## oder auf der anderen Hoehe steht.
+func keep(mid: Vector2, p: Vector2) -> Vector2:
+	var h := height(mid.x, mid.y)
+	for f: float in [1.0, 0.7, 0.45, 0.2]:
+		var q := mid.lerp(p, f)
+		if not is_cliff(q) and absf(height(q.x, q.y) - h) < 2.4:
+			return q
+	return mid
+
+
+## Verdeckt das Gelaende den Blick von oben auf diesen Ort?
+func blocks_view(eye: Vector3, at: Vector3) -> bool:
+	var way := (eye - at).normalized()
+	for i in range(2, 16):
+		var q := at + way * i * 1.6
+		if q.y < height(q.x, q.z):
+			return true
+	return false
 
 
 func river_x(z: float) -> float:
@@ -114,7 +183,7 @@ func _lift(p: Vector2, plateau: Array) -> float:
 	var d := p - Vector2(v.x, v.y)
 	if d.length() > v.z + RAMP + 6.0:
 		return 0.0
-	var wobble := _noise.get_noise_2d(p.x * 4.0, p.y * 4.0) * 2.0
+	var wobble := _noise.get_noise_2d(p.x * 4.0, p.y * 4.0) * 1.0
 	var lift := 1.0 - smoothstep(0.0, EDGE, d.length() - v.z + wobble)
 	for dir: Vector2 in plateau[1]:
 		var along := d.dot(dir)
@@ -300,8 +369,14 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 		# Wege und Dorfplaetze sind freigetreten, auf Steilhaengen haelt der Schnee nicht
 		var trodden := road or col == Color("b39a68")
 		col = col.lerp(Color("cbd8ea"), 0.35 if trodden else (0.72 if _in_field(flat) else 0.92))
-	if up < 0.75:
+	var edge := _cliff_at(flat)
+	if edge & 1 and up < 0.9:
+		# Felswand: unten dunkel, zur Kante hin heller, damit man Hoehen sofort erkennt
+		col = Color("5d4f5e").lerp(Color("a08a80"), clampf((p.y - 0.5) / 6.0, 0.0, 1.0))
+	elif up < 0.75:
 		col = Color("837f93")
+	elif edge & 2:
+		col = col.lerp(Color("f1e6b0"), 0.5)
 	if p.y < -0.3:
 		col = Color("bda878") if p.y > -1.3 else Color("6d7a5c")
 	return col.darkened(speck * 0.09)
@@ -310,10 +385,8 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 func _build_water() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(SIZE, SIZE)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.13, 0.62, 0.68, 0.76)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.25
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/water.gdshader")
 	plane.material = mat
 	var m := MeshInstance3D.new()
 	m.mesh = plane
@@ -421,14 +494,36 @@ func _build_wonders() -> void:
 			ruins += 1
 			_ruin(solid, at, rng, stone)
 			block(p, 2.4)
-	var shine := StandardMaterial3D.new()
-	shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	shine.vertex_color_use_as_albedo = true
-	shine.vertex_color_is_srgb = true
+	var shine := ShaderMaterial.new()
+	shine.shader = load("res://scripts/glow.gdshader")
 	for part: Array in [[solid, MeshKit.paint_material()], [glow, shine]]:
 		var m := MeshInstance3D.new()
 		m.mesh = part[0].build(part[1])
 		add_child(m)
+
+
+## Lichtscheine am Boden. Sie sind nur nachts zu sehen.
+func _build_halos() -> void:
+	for at in places:
+		glows.append(Vector4(at.x, at.y, 17.0, 4))
+	var quad := PlaneMesh.new()
+	quad.size = Vector2(2, 2)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/halo.gdshader")
+	quad.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = quad
+	mm.instance_count = glows.size()
+	for i in glows.size():
+		var g := glows[i]
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(g.z, 1, g.z)), Vector3(g.x, height(g.x, g.y) + 0.45, g.y)))
+		mm.set_instance_color(i, [Color("3fd8ff"), Color("a070ff"), Color("5aa0ff"), Color("40e0b8"), Color("ffb060")][int(g.w)])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 
 func _spike(kit: MeshKit, at: Vector3, r: float, tall: float, lean: Basis, color: Color) -> void:
@@ -448,7 +543,9 @@ func _spike(kit: MeshKit, at: Vector3, r: float, tall: float, lean: Basis, color
 
 
 func _crystals(kit: MeshKit, at: Vector3, rng: RandomNumberGenerator) -> void:
-	var tone: Color = [Color("7fe9f5"), Color("b79bff"), Color("8fd0ff")][rng.randi() % 3]
+	var pick := rng.randi() % 3
+	var tone: Color = [Color("4fe4f5"), Color("a97dff"), Color("6fbcff")][pick]
+	glows.append(Vector4(at.x, at.z, 6.5, pick))
 	for i in 5:
 		var a := i * TAU / 4.0 + rng.randf()
 		var out := Vector3(sin(a), 0, cos(a)) * (0.0 if i == 0 else 0.7)
@@ -457,6 +554,8 @@ func _crystals(kit: MeshKit, at: Vector3, rng: RandomNumberGenerator) -> void:
 
 
 func _mushroom(glow: MeshKit, solid: MeshKit, at: Vector3, s: float) -> void:
+	if glows.size() < 180:
+		glows.append(Vector4(at.x, at.z, 3.6, 3))
 	solid.cone(at + Vector3(0, 0.4 * s, 0), 0.16 * s, 0.11 * s, 0.9 * s, 5, Color("e8e2d0"))
 	glow.cone(at + Vector3(0, 0.95 * s, 0), 0.6 * s, 0.12 * s, 0.4 * s, 7, Color("6fd8c8"))
 

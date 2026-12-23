@@ -15,12 +15,15 @@ var side := NONE: set = _set_side
 var folk := 40.0
 var progress := 0.0 # Einnahme von 0 bis 1
 var taker := NONE
-var dwarven := false # stellt Zwerge statt Menschen
-var beastfolk := false # stellt Tiermenschen statt Menschen
+var queue: Array[Dictionary] = [] # Trupps in Ausbildung: Art, Restzeit, Dauer
+var dwarven := false # Bauweise der Zwerge
+var beastfolk := false # Dorf der Tiermenschen
 var horde := false # von der Horde erbaut
 var main := false # um dieses Dorf dreht sich die Mission
 var _cloth := StandardMaterial3D.new()
 var _t: Terrain
+var _ring := MeshInstance3D.new()
+var _ring_mat := StandardMaterial3D.new()
 
 
 func setup(t: Terrain, text: String, data: Dictionary) -> void:
@@ -46,21 +49,31 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = flags.build(_cloth)
 	add_child(cloth)
+	var loop := TorusMesh.new()
+	loop.inner_radius = (FENCE_FORT if fort else FENCE) + 1.4
+	loop.outer_radius = loop.inner_radius + 0.7
+	loop.rings = 48
+	loop.ring_segments = 4
+	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ring_mat.no_depth_test = true
+	loop.material = _ring_mat
+	_ring.mesh = loop
+	_ring.position.y = 0.5
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.visible = false
+	add_child(_ring)
 
 
-## Wer sich hier ausheben laesst.
-func troops() -> Array[String]:
-	if beastfolk:
-		return ["hare", "wolf", "cat", "archer", "captain"]
-	return [fighters(), "archer", "captain"]
-
-
-## Die Nahkaempfer dieses Dorfes.
-func fighters() -> String:
-	return "dwarf" if dwarven else ("wolf" if beastfolk else "guard")
+## Leuchtender Rand, der zu Beginn einer Mission fremde Doerfer verraet.
+func show_ring(power: float) -> void:
+	_ring.visible = power > 0.0
+	_ring_mat.albedo_color = Color(Color("ff9a7a") if side == Squad.EVIL else Color("ffe9a0"), 0.85 * power)
 
 
 func _set_side(to: int) -> void:
+	if side != to:
+		queue.clear()
 	side = to
 	_cloth.albedo_color = COLORS[to]
 

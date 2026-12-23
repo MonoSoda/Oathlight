@@ -12,6 +12,9 @@ const PALE := Color("f6e7c1")
 
 var symbol := ""
 var caption := "": set = _set_caption
+var who := "": set = _set_who # Truppe, zu der eine Faehigkeit gehoert
+var split := false # Truppennamen auf zwei Zeilen
+var progress := 0.0 # Fortschritt der Ausbildung
 var badge := ""
 var tiny := false # kleiner Knopf nur mit Ziffer, fuer die Gruppen
 var picture: Texture2D # rundes Truppenbild statt Symbol
@@ -21,9 +24,19 @@ func _init(what := "", label := "") -> void:
 	symbol = what
 	caption = label
 	focus_mode = Control.FOCUS_NONE
-	custom_minimum_size = Vector2(72, 76)
+	custom_minimum_size = Vector2(78, 76)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+
+func _set_who(to: String) -> void:
+	who = to
+	queue_redraw()
+
+
+## Zweiter Teil eines Truppennamens, also die Aufgabe.
+static func trade(name: String) -> String:
+	return name.get_slice("-", 1) if "-" in name else (name.substr(name.find(" ") + 1) if " " in name else name)
 
 
 func _set_caption(to: String) -> void:
@@ -62,6 +75,17 @@ func _draw() -> void:
 	var at := Vector2(-10, size.y - 3.0)
 	# Der Sprachknopf nennt die Sprache, zu der er wechselt
 	var text := ("Deutsch" if Lang.english() else "English") if symbol == "tongue" else tr(caption)
+	var top := tr(who)
+	if who != "":
+		top = trade(top)
+	elif split and ("-" in text or " " in text):
+		top = text.substr(0, text.length() - trade(text).length())
+		text = trade(text)
+	if top != "":
+		draw_string_outline(font, at - Vector2(0, 14), top, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, 12, 5, Color("20281a"))
+		draw_string(font, at - Vector2(0, 14), top, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, 12, SHINE)
+	if progress > 0.0:
+		draw_arc(c, R - 1.5, -PI / 2.0, -PI / 2.0 + TAU * progress, 40, Color("8fe07a"), 5.0, true)
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, 13, 5, Color("20281a"))
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, 13, Color("a59c86") if disabled else PALE)
 

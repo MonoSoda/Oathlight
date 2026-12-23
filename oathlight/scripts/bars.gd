@@ -16,7 +16,8 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var font := get_theme_default_font()
 	for v in villages:
-		_draw_village(v, font)
+		if v.visible:
+			_draw_village(v, font)
 	_draw_critters(font)
 	if paused:
 		_draw_orders()
@@ -32,8 +33,8 @@ func _draw() -> void:
 			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
 		if s.kind == "wagon":
 			_text(font, Vector2(p.x, p.y + 20), tr("Kristallwagen"), 13, Color("ffd45c"))
-		if s.kind == "captain":
-			_text(font, Vector2(p.x, p.y + 20), tr("Hauptmann"), 13, Color("ffd45c"))
+		if s.kind == "captain" or s.selected:
+			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffd45c"))
 		draw_rect(Rect2(p.x - 27, p.y - 1, 54, 8), Color("20281acc"))
 		draw_rect(Rect2(p.x - 26, p.y, 52.0 * clampf(s.hp / full, 0, 1), 6), Color("5fb4f0") if s.side == Squad.GOOD else Color("e4533f"))
 		var note := ""
@@ -94,6 +95,10 @@ func _draw_village(v: Village, font: Font) -> void:
 	_text(font, p, tr(v.title), 16, Color("fff6dc"))
 	if v.side == Squad.GOOD:
 		_text(font, p + Vector2(0, 16), tr("%d Bewohner") % int(v.folk), 13, Color("ffe08a"))
+	if not v.queue.is_empty() and v.side == Squad.GOOD:
+		var q := v.queue[0]
+		draw_rect(Rect2(p.x - 31, p.y + 21, 62, 7), Color("20281acc"))
+		draw_rect(Rect2(p.x - 30, p.y + 22, 60.0 * (1.0 - q["left"] / q["time"]), 5), Color("8fe07a"))
 	if v.progress > 0.0:
 		draw_rect(Rect2(p.x - 41, p.y + 21, 82, 10), Color("20281acc"))
 		draw_rect(Rect2(p.x - 40, p.y + 22, 80.0 * v.progress, 8), Color("5fb4f0") if v.taker == Squad.GOOD else Color("e4533f"))
