@@ -6,7 +6,10 @@
    - ruhige Musik im Frieden, Kampfmusik, sobald Truppen kämpfen, mit weichem Übergang
    - eigene Klänge je Truppe
 
-## Titelbild, Menü und Kampagnenkarte (Entwürfe, Auswahl offen)
+## Titelbild, Menü und Kampagnenkarte (Entwürfe)
 
 - Je drei Varianten liegen in `entwurf/menue/bilder`.
 - Wunsch: Das Titelbild ändert sich mit dem Feldzug, nach jedem besiegten General, vor dem Endkampf und nach dem Sieg.
+- Entschieden: Titelbild 1A (Lagerfeuer) in sechs Stufen. Die Kampagnenkarte bekommt den Stil von 3A (3D-Landschaft).
+- Offen: Aufbau des Kampagnenpfads (Kamerafahrt, Aufstieg, Inselwelten, drehbare Welt) und Knopf-Stil (Holz, blaue Fenster, Wappen, Kommandoleiste).
+- Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
