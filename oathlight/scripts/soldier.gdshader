@@ -22,7 +22,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = vivid(COLOR.rgb);
+	vec3 c = COLOR.rgb;
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	// Nachts behalten die Truppen ihre eigenen Farben, damit man sie weiter unterscheidet
 	EMISSION = ALBEDO * night * 0.42;

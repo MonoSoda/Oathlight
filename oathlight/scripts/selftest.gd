@@ -574,6 +574,14 @@ func _skills(m: Node) -> void:
 	guard.pos = victim.pos + Vector2(0, -3)
 	_check("Kein Bonus von hinten", is_equal_approx(b._factor(guard, victim), 1.0), str(b._factor(guard, victim)))
 	victim.hurt(99999.0)
+	rider.pos = Vector2(-60, -30)
+	rider.home = rider.pos
+	for i in rider.men:
+		rider._men[i] = rider.pos
+	rider.path = PackedVector2Array([rider.pos + Vector2(6, 6)])
+	_sim(m, 1.5)
+	await _look(m, rider.pos, 20.0, "reiter")
+	_check("Reiter bleiben beim Trupp", rider.men == 14 and Array(rider._men).all(func(p: Vector2) -> bool: return p.distance_to(rider.pos) < 9.0))
 	var chief := ms.captain()
 	guard.pos = chief.pos + Vector2(6, 0)
 	guard.shaken_t = 5.0
