@@ -8,6 +8,7 @@ const ROWS_FAR := 500.0 # weit weg feiner, sonst erkennt man die Truppen nicht
 
 var cam: Camera3D # Kamera des Spiels, gibt den Blick vor
 var on := false: set = _set_on
+var asleep := false: set = _set_asleep # ein Menue verdeckt die Welt
 var view := SubViewport.new()
 var _eye := Camera3D.new()
 var _show := ColorRect.new()
@@ -53,9 +54,15 @@ func _set_on(value: bool) -> void:
 		return
 	visible = on
 	RenderingServer.global_shader_parameter_set("pixel_style", 1.0 if on else 0.0)
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-	get_viewport().disable_3d = on
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not asleep else SubViewport.UPDATE_DISABLED
+	get_viewport().disable_3d = on or asleep
 	_process(0.0)
+
+
+func _set_asleep(value: bool) -> void:
+	if asleep != value:
+		asleep = value
+		_set_on(on)
 
 
 func _exit_tree() -> void:

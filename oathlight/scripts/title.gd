@@ -8,17 +8,18 @@ signal language
 signal shadows(on: bool)
 signal pixels(on: bool)
 
-var start_button := Plank.new("Kampagne", 22)
-var wave_button := Plank.new("Wellenmodus", 22)
-var options_button := Plank.new("Optionen", 22)
-var exit_button := Plank.new("Beenden", 22)
-var back_button := Plank.new("Zurück")
+var start_button := Plank.new("Kampagne", 25, "red", "camp")
+var wave_button := Plank.new("Wellenmodus", 25, "violet", "swords")
+var options_button := Plank.new("Optionen", 25, "green", "gear")
+var exit_button := Plank.new("Beenden", 25, "grey", "door")
+var back_button := Plank.new("Zurück", 20, "grey")
 var tongue := Plank.new()
 var shade := Plank.new()
 var look := Plank.new()
 var unlock := Plank.new()
 var options := GridContainer.new()
 var _main := VBoxContainer.new()
+var _art := TextureRect.new()
 var _note := Label.new()
 var _shadow_on := true
 var _pixel_on := true
@@ -27,38 +28,35 @@ var _pixel_on := true
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var art := TextureRect.new()
-	art.texture = load("res://art/title.jpg")
+	var art := _art
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(art)
+	resized.connect(_paint)
 	var edge := MarginContainer.new()
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right"]:
 		edge.add_theme_constant_override("margin_" + side, 44)
 	for side: String in ["top", "bottom"]:
-		edge.add_theme_constant_override("margin_" + side, 16)
+		edge.add_theme_constant_override("margin_" + side, 12)
 	add_child(edge)
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 4)
 	edge.add_child(col)
-	var name := Label.new()
-	name.text = "Oathlight"
-	var face := FontVariation.new()
-	face.base_font = load("res://fonts/Grenze.ttf")
-	face.variation_opentype = {"wght": 650}
-	name.add_theme_font_override("font", face)
-	name.add_theme_font_size_override("font_size", 74)
-	name.add_theme_color_override("font_color", Color("ffe3a0"))
-	name.add_theme_color_override("font_outline_color", Color("1b1430"))
-	name.add_theme_constant_override("outline_size", 12)
-	name.add_theme_constant_override("line_spacing", 0)
+	var name := TextureRect.new()
+	name.texture = load("res://art/logo.png")
+	name.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	name.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	name.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	name.custom_minimum_size = Vector2(349, 90)
+	name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(name)
 	options.columns = 2
@@ -70,7 +68,7 @@ func _ready() -> void:
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(box)
 	for b: Plank in [start_button, wave_button, options_button, exit_button]:
-		b.custom_minimum_size.x = 260
+		b.custom_minimum_size = Vector2(310, 52)
 		_main.add_child(b)
 	for b: Plank in [tongue, look, shade, unlock, back_button]:
 		b.custom_minimum_size.x = 340
@@ -108,7 +106,14 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+	_paint()
 	_show(false)
+
+
+## Das Bild zeigt den Stand des Feldzugs, breit oder hoch je nach Bildschirm.
+func _paint() -> void:
+	if visible:
+		_art.texture = load("res://art/title_%s%d.png" % ["w" if size.x > size.y * 1.8 else "h", Story.stage()])
 
 
 ## Zurueck-Taste. Liefert false, wenn es nichts mehr zu schliessen gibt.

@@ -52,7 +52,8 @@ func _spot(p: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2(-1.5, -1.5), size + Vector2(3, 3)), Medal.BRONZE, false, 3.0)
+	draw_rect(Rect2(Vector2(-3, -3), size + Vector2(6, 6)), Slab.INK, false, 6.0)
+	draw_rect(Rect2(Vector2(-2.5, -2.5), size + Vector2(5, 5)), Slab.HUES["panel"][2], false, 2.5)
 	for v in villages:
 		if not v.visible:
 			continue

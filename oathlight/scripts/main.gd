@@ -99,7 +99,10 @@ func _ready() -> void:
 			hud.boons.open(head, ids, battle.boons, done))
 	hud.reset.connect(start)
 	hud.title.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
-	hud.title.pixels.connect(func(on: bool) -> void: pixels.on = on)
+	hud.choice.pixel = pixels.on
+	hud.title.pixels.connect(func(on: bool) -> void:
+		pixels.on = on
+		hud.choice.pixel = on)
 	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind != "wagon" and not s.ally)))
 	hud.hold_toggled.connect(_toggle_hold)
 	mission.news.connect(func(text: String) -> void: hud.hint.text = text)
@@ -556,6 +559,7 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	pixels.asleep = hud.choice.visible or hud.title.visible
 	var running := not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not paused
 	weather.follow(cam.target, running)
 	daylight.follow(cam.target, running)

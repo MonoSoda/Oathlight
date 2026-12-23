@@ -66,7 +66,7 @@ func _ready() -> void:
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var board := PanelContainer.new()
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board.add_theme_stylebox_override("panel", Medal.plate(0.55))
+	board.add_theme_stylebox_override("panel", Slab.panel(0.55))
 	board.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	board.add_child(info)
 	var left := VBoxContainer.new() # Auftrag oben, Dorfleiste unten, unabhaengig von der rechten Seite
@@ -115,8 +115,11 @@ func _ready() -> void:
 	col.add_child(space)
 	camp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camp.visible = false
-	camp.custom_minimum_size.x = 430
-	camp.add_theme_stylebox_override("panel", Medal.plate())
+	camp.custom_minimum_size.x = 420
+	var sheet_box := Slab.panel(0.9)
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		sheet_box.set_content_margin(side, 9)
+	camp.add_theme_stylebox_override("panel", sheet_box)
 	var sheet := VBoxContainer.new()
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camp.add_child(sheet)
@@ -131,7 +134,7 @@ func _ready() -> void:
 	sheet.add_child(trades)
 	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "engineer", "captain"]:
 		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
-		b.custom_minimum_size = Vector2(78, 90)
+		b.custom_minimum_size = Vector2(77, 90)
 		b.split = true
 		b.picture = _icon(kind)
 		b.badge = str(Mission.COST[kind])

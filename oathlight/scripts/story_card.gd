@@ -23,7 +23,7 @@ func _ready() -> void:
 	mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(mid)
 	var board := PanelContainer.new()
-	board.add_theme_stylebox_override("panel", Medal.plate(0.94))
+	board.add_theme_stylebox_override("panel", Slab.panel(0.94))
 	mid.add_child(board)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)

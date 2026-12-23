@@ -319,6 +319,11 @@ func _ready() -> void:
 		sun.light_color = Color("ffe2ae"); sun.light_energy = 0.85; sun.rotation_degrees = Vector3(-34, -52, 0)
 		env.ambient_light_color = Color("9ab4e6"); env.ambient_light_energy = 0.42
 		env.fog_light_color = Color("a9b4d6"); env.fog_density = 0.0022
+	var z := get_viewport().get_visible_rect().size
+	if z.x / z.y < 1.8:
+		cam.fov = 64
+		cam.position += Vector3(-2.2, 0.6, 1.5)
+		cam.rotation_degrees.x += 1.0
 	for i in 5:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0])

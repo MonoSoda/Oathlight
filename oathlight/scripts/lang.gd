@@ -4,6 +4,7 @@ extends RefCounted
 
 const FILE := "user://einstellungen.cfg"
 const EN := {
+	"Wische, um die Welt zu drehen": "Swipe to turn the world",
 	"Menschen-Heiler": "Human Healers",
 	"Menschen-Pioniere": "Human Pioneers",
 	"Pikks Goblins": "Pikk's Goblins",

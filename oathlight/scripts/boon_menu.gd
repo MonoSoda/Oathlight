@@ -54,7 +54,7 @@ func open(head: String, ids: Array[String], have: Dictionary, can_stop: bool) ->
 		var info: Dictionary = Boons.LIST[id]
 		var level: int = have.get(id, 0)
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", Medal.plate(0.92))
+		card.add_theme_stylebox_override("panel", Slab.panel(0.92))
 		card.custom_minimum_size = Vector2(232, 186)
 		_row.add_child(card)
 		var box := VBoxContainer.new()

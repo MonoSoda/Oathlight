@@ -1,103 +1,156 @@
 class_name MissionMenu
 extends Control
-## Feldzugskarte: eine Kette von Wachtuermen, die von Mission zu Mission aufleuchtet.
+## Feldzugskarte: die drehbare Welt. Wischen dreht sie, Antippen waehlt einen Wachturm.
 
 signal chosen(index: int)
 signal home
 
-var close_button := Plank.new("Weiterspielen", 16)
-var home_button := Plank.new("Hauptmenü", 16)
-var play := Plank.new("Spielen", 20)
-var nodes: Array[Button] = []
+const SLOP := 14.0
+
+var close_button := Plank.new("Weiterspielen", 17, "green")
+var home_button := Plank.new("Hauptmenü", 17, "grey")
+var play := Plank.new("Spielen", 22, "red", "swords")
+var back := Medal.new("open")
+var next := Medal.new("close")
 var step := 0
-var _land := Control.new()
+var pixel := true # Pixel-Stil wie im Spiel
+var world := WorldMap.new()
+var _picture := TextureRect.new()
+var _tags := Control.new()
 var _head := Label.new()
 var _title := Label.new()
 var _brief := Label.new()
 var _sky := Label.new()
-
-# Lage der Tuerme, 0 bis 1
-const SPOTS: Array[Vector2] = [Vector2(0.09, 0.80), Vector2(0.23, 0.62), Vector2(0.17, 0.33), Vector2(0.36, 0.24), Vector2(0.45, 0.50), Vector2(0.43, 0.82), Vector2(0.62, 0.80), Vector2(0.70, 0.50), Vector2(0.84, 0.27)]
+var _card := PanelContainer.new()
+var _tip := Label.new()
+var _from := Vector2.INF # Beginn einer Wischgeste
+var _turn_from := 0.0
+var _dragged := false
+var _tour := -1.0 # Feuer entzuenden und zum naechsten Turm ziehen
+var _tour_at := 0
+var _ready_at: Array[bool] = [] # spielbare Tuerme, sonst laese jedes Bild die Datei
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var back := ColorRect.new()
-	back.color = Color("131a33")
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(back)
+	add_child(world)
+	_picture.texture = world.get_texture()
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tags.draw.connect(_draw_tags)
+	for c: Control in [_picture, _tags]:
+		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(c)
 	var edge := MarginContainer.new()
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right"]:
 		edge.add_theme_constant_override("margin_" + side, 36)
 	for side: String in ["top", "bottom"]:
-		edge.add_theme_constant_override("margin_" + side, 12)
+		edge.add_theme_constant_override("margin_" + side, 14)
 	add_child(edge)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	edge.add_child(row)
-	_land.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_land.draw.connect(_draw_land)
-	_land.resized.connect(_place)
-	_land.clip_contents = true
-	row.add_child(_land)
-	for i in Story.BEACONS:
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.size = Vector2(64, 76)
-		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		b.pressed.connect(pick.bind(i))
-		_land.add_child(b)
-		nodes.append(b)
-	var side := PanelContainer.new()
-	side.custom_minimum_size.x = 330
-	side.add_theme_stylebox_override("panel", Medal.plate(0.9))
-	row.add_child(side)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	top.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	edge.add_child(top)
+	for b: Plank in [home_button, close_button]:
+		b.custom_minimum_size = Vector2(150, 44)
+		top.add_child(b)
+	Hud.style(_tip, 15)
+	_tip.text = "Wische, um die Welt zu drehen"
+	var corner := VBoxContainer.new()
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner.size_flags_vertical = Control.SIZE_SHRINK_END
+	corner.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	edge.add_child(corner)
+	corner.add_child(_tip)
+	var turn := HBoxContainer.new()
+	turn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	turn.add_theme_constant_override("separation", 8)
+	corner.add_child(turn)
+	for b: Medal in [back, next]:
+		b.hue = "blue"
+		b.custom_minimum_size = Medal.FACE
+		turn.add_child(b)
+	back.pressed.connect(func() -> void: _go(step - 1))
+	next.pressed.connect(func() -> void: _go(step + 1))
+	_card.custom_minimum_size.x = 330
+	_card.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_card.size_flags_vertical = Control.SIZE_SHRINK_END
+	_card.add_theme_stylebox_override("panel", Slab.panel(0.95))
+	edge.add_child(_card)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	side.add_child(col)
-	Hud.style(_head, 15)
+	col.add_theme_constant_override("separation", 5)
+	_card.add_child(col)
+	Hud.style(_head, 16)
 	_head.add_theme_color_override("font_color", Color("9df08a"))
-	Hud.style(_title, 21)
+	Hud.style(_title, 22)
 	_title.add_theme_color_override("font_color", Medal.SHINE)
-	Hud.style(_brief, 14)
-	Hud.style(_sky, 14)
+	Hud.style(_brief, 15)
+	Hud.style(_sky, 15)
 	_sky.add_theme_color_override("font_color", Color("a9d4ff"))
 	for l: Label in [_head, _title, _brief, _sky]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 300
 		col.add_child(l)
-	var air := Control.new()
-	air.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(air)
 	col.add_child(play)
-	var foot := HBoxContainer.new()
-	col.add_child(foot)
-	for b: Plank in [home_button, close_button]:
-		b.custom_minimum_size = Vector2(150, 44)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		foot.add_child(b)
 	play.pressed.connect(func() -> void: chosen.emit(Story.PATH[step]))
 	close_button.pressed.connect(hide)
 	home_button.pressed.connect(func() -> void: home.emit())
+	visibility_changed.connect(func() -> void:
+		world.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_visible_in_tree() else SubViewport.UPDATE_DISABLED)
 	visible = false
 
 
 ## result ist der Ausgang der letzten Mission oder leer.
 func open(result: String, running: bool) -> void:
+	world.build()
 	_head.text = result
 	_head.visible = result != ""
 	close_button.visible = running
+	var lit: Array[bool] = []
+	var ready: Array[bool] = []
+	var done := 0
+	for i in Story.BEACONS:
+		var there := i < Story.PATH.size()
+		lit.append(there and Lang.won(Story.PATH[i]))
+		ready.append(there and Story.open(i))
+		if lit[i] and done == i:
+			done = i + 1
+	world.show_state(lit, ready)
+	_ready_at = ready
+	_from = Vector2.INF
 	var here := Story.PATH.find(Levels.current)
-	pick(here if running and here >= 0 else Story.next_step())
+	var seen: int = Lang.read("feuer_gesehen", 0)
+	if done > seen:
+		Lang._store("feuer_gesehen", done)
+		celebrate(done - 1)
+	else:
+		_tour = -1.0
+		world.hero(mini(done, Story.BEACONS - 1))
+		pick(here if running and here >= 0 else Story.next_step())
+		world.turn = step * WorldMap.STEP
 	visible = true
+	_process(0.0)
+
+
+## Das neue Feuer flammt auf, dann zieht der Hauptmann zum naechsten Turm.
+func celebrate(i: int) -> void:
+	_tour_at = i
+	_tour = 0.0
+	pick(i)
+	world.turn = i * WorldMap.STEP
+	world.burn(i, 0.0)
+	world.hero(i)
 
 
 func pick(i: int) -> void:
 	step = i
+	world.mark(i)
+	back.disabled = i == 0
+	next.disabled = i == Story.BEACONS - 1
 	var ready := i < Story.PATH.size()
 	play.disabled = not ready or not Story.open(i)
 	_sky.visible = ready
@@ -111,68 +164,96 @@ func pick(i: int) -> void:
 		_title.text = "%d. ???" % (i + 1)
 		_brief.text = tr("Diesen Teil des Eidlands gibt es noch nicht. Der Feldzug wird weitergebaut.")
 		play.text = tr("Spielen")
-	_land.queue_redraw()
+	_card.reset_size()
 
 
-func _place() -> void:
-	for i in nodes.size():
-		nodes[i].position = SPOTS[i] * _land.size - Vector2(32, 52)
-	_land.queue_redraw()
+func _go(i: int) -> void:
+	if _tour >= 0.0:
+		_end_tour()
+	pick(clampi(i, 0, Story.BEACONS - 1))
 
 
-func _draw_land() -> void:
-	var z := _land.size
-	var font := get_theme_default_font()
-	_land.draw_rect(Rect2(Vector2.ZERO, z), Color("24406a"))
-	# Land in Schichten: Kueste, Wiesen, dunkler Osten
-	var shape := func(points: Array, color: Color) -> void:
-		var out := PackedVector2Array()
-		for p: Vector2 in points:
-			out.append(p * z)
-		_land.draw_colored_polygon(out, color)
-	shape.call([Vector2(0, 0.12), Vector2(0.14, 0.05), Vector2(0.4, 0.09), Vector2(0.62, 0.02), Vector2(1, 0.05), Vector2(1, 1), Vector2(0.72, 0.96), Vector2(0.5, 1), Vector2(0.2, 0.95), Vector2(0.03, 1), Vector2(0, 0.9)], Color("3f7a55"))
-	shape.call([Vector2(0.56, 0.05), Vector2(1, 0.05), Vector2(1, 1), Vector2(0.74, 0.96), Vector2(0.56, 0.7), Vector2(0.62, 0.38)], Color("4a4a68"))
-	shape.call([Vector2(0.74, 0.05), Vector2(1, 0.05), Vector2(1, 0.8), Vector2(0.8, 0.62), Vector2(0.75, 0.3)], Color("382d50"))
-	# Fluss
-	var river := PackedVector2Array()
-	for i in 24:
-		var t := i / 23.0
-		river.append(Vector2(0.29 + 0.035 * sin(t * 9.0), 0.07 + t * 0.9) * z)
-	_land.draw_polyline(river, Color("3f8fc0"), 9.0, true)
-	for m: Vector3 in [Vector3(0.52, 0.2, 1.0), Vector3(0.57, 0.27, 0.8), Vector3(0.28, 0.14, 0.7), Vector3(0.78, 0.68, 0.9), Vector3(0.9, 0.6, 1.1), Vector3(0.93, 0.85, 0.8)]:
-		var p := Vector2(m.x, m.y) * z
-		var h := 34.0 * m.z
-		_land.draw_colored_polygon(PackedVector2Array([p + Vector2(-h, h * 0.6), p + Vector2(0, -h * 0.7), p + Vector2(h, h * 0.6)]), Color("6c7490") if m.x < 0.6 else Color("574766"))
-		_land.draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.3, -h * 0.3), p + Vector2(0, -h * 0.7), p + Vector2(h * 0.3, -h * 0.3), p + Vector2(0, -h * 0.12)]), Color("eef3ff") if m.x < 0.6 else Color("8b6f94"))
-	for f: Vector2 in [Vector2(0.05, 0.5), Vector2(0.09, 0.45), Vector2(0.13, 0.55), Vector2(0.34, 0.66), Vector2(0.37, 0.61), Vector2(0.52, 0.66), Vector2(0.55, 0.9), Vector2(0.23, 0.87), Vector2(0.48, 0.35), Vector2(0.07, 0.2)]:
-		var p := f * z
-		_land.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, 9), p + Vector2(0, -13), p + Vector2(9, 9)]), Color("2c5f4c"))
-	# Weg der Feuer
-	for i in Story.BEACONS - 1:
-		var lit := i < Story.PATH.size() and Lang.won(Story.PATH[i])
-		var a := SPOTS[i] * z
-		var b := SPOTS[i + 1] * z
-		_land.draw_dashed_line(a, b, Color("ffcf5a") if lit else Color("cfd6e8", 0.35), 4.0 if lit else 3.0, 10.0)
+## Stelle eines Turms auf dem Bildschirm
+func spot(i: int) -> Vector2:
+	return world.seen(i) * size
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_from = e.position
+			_turn_from = world.turn
+			_dragged = false
+			if _tour >= 0.0:
+				_end_tour()
+				_turn_from = world.turn
+		elif _from != Vector2.INF:
+			_from = Vector2.INF
+			if _dragged:
+				pick(clampi(roundi(world.turn / WorldMap.STEP), 0, Story.BEACONS - 1))
+			else:
+				_tap(e.position)
+	elif e is InputEventMouseMotion and _from != Vector2.INF:
+		var way: float = e.position.x - _from.x
+		_dragged = _dragged or absf(way) > SLOP
+		if _dragged:
+			world.turn = clampf(_turn_from - way / (size.y * 1.07), -0.4, (Story.BEACONS - 1) * WorldMap.STEP + 0.4)
+
+
+func _tap(at: Vector2) -> void:
+	var best := -1
+	var reach := 52.0
 	for i in Story.BEACONS:
-		var p := SPOTS[i] * z
-		var there := i < Story.PATH.size()
-		var won := there and Lang.won(Story.PATH[i])
-		var ready := there and Story.open(i)
-		var stone := Color("d9cfb4") if ready else Color("6e7288")
-		if i == step:
-			_land.draw_circle(p + Vector2(0, 4), 25.0, Color("ffe08a", 0.3), true, -1.0, true)
-			_land.draw_arc(p + Vector2(0, 4), 25.0, 0, TAU, 40, Color("ffe08a"), 2.5, true)
-		if won:
-			_land.draw_circle(p + Vector2(0, -26), 24.0, Color("ffb52e", 0.28), true, -1.0, true)
-		if i == Story.BEACONS - 1:
-			# Die dunkle Feste am Ende
-			_land.draw_colored_polygon(PackedVector2Array([p + Vector2(-20, 16), p + Vector2(-20, -14), p + Vector2(-13, -26), p + Vector2(-6, -12), p + Vector2(0, -38), p + Vector2(6, -12), p + Vector2(13, -26), p + Vector2(20, -14), p + Vector2(20, 16)]), Color("1c1430"))
-			_land.draw_rect(Rect2(p.x - 3, p.y - 14, 6, 9), Color("d06bff"))
+		var d := spot(i).distance_to(at)
+		if d < reach and world.in_front(i):
+			reach = d
+			best = i
+	if best >= 0:
+		pick(best)
+
+
+func _end_tour() -> void:
+	_tour = -1.0
+	world.burn(_tour_at, 1.0)
+	world.hero(mini(_tour_at + 1, Story.BEACONS - 1))
+	pick(mini(_tour_at + 1, Story.BEACONS - 1))
+	world.turn = step * WorldMap.STEP
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	var win := get_window().size
+	var grain := maxi(1, roundi(mini(win.x, win.y) / 380.0)) if pixel else 1
+	var want := Vector2i((Vector2(win) / grain).ceil())
+	if world.size != want:
+		world.size = want
+	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if pixel else CanvasItem.TEXTURE_FILTER_LINEAR
+	if _tour >= 0.0:
+		_tour += delta
+		world.burn(_tour_at, smoothstep(0.5, 1.2, _tour))
+		var k := smoothstep(1.7, 3.9, _tour)
+		world.hero(_tour_at, k)
+		world.turn = (_tour_at + k) * WorldMap.STEP
+		if _tour > 4.0:
+			_end_tour()
+	elif _from == Vector2.INF:
+		world.turn = lerpf(world.turn, step * WorldMap.STEP, 1.0 - exp(-6.0 * delta))
+	world.step(delta)
+	_tags.queue_redraw()
+
+
+## Nummern an den Tuermen
+func _draw_tags() -> void:
+	var font := get_theme_default_font()
+	for i in Story.BEACONS:
+		if not world.in_front(i):
 			continue
-		_land.draw_colored_polygon(PackedVector2Array([p + Vector2(-11, 16), p + Vector2(-7, -14), p + Vector2(7, -14), p + Vector2(11, 16)]), stone)
-		_land.draw_rect(Rect2(p.x - 10, p.y - 18, 20, 5), stone.darkened(0.25))
-		if won:
-			_land.draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -19), p + Vector2(-4, -30), p + Vector2(0, -42), p + Vector2(5, -29), p + Vector2(8, -19)]), Color("ff9a2e"))
-			_land.draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -19), p + Vector2(0, -32), p + Vector2(4, -19)]), Color("ffe88a"))
-		var tag := str(i + 1) if there else "?"
-		_land.draw_string(font, p + Vector2(-20, 9), tag, HORIZONTAL_ALIGNMENT_CENTER, 40, 17, Color("20283c"))
+		var there := i < Story.PATH.size()
+		var on := i == step
+		var p := spot(i) + Vector2(0, 34.0 if on else 28.0)
+		var r := 15.0 if on else 11.5
+		var fill: Color = Medal.SHINE if on else (Medal.PALE if _ready_at[i] else Color("8f8ca6"))
+		_tags.draw_circle(p, r, Medal.DARK, true, -1.0, true)
+		_tags.draw_circle(p, r - 2.0, fill, true, -1.0, true)
+		_tags.draw_string(font, p + Vector2(-20, r * 0.42), str(i + 1) if there else "?", HORIZONTAL_ALIGNMENT_CENTER, 40, int(r * 1.35), Medal.DARK)
