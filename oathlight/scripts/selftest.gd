@@ -671,6 +671,16 @@ func _touching(m: Node) -> void:
 	_check("Trupps hierher", m.camp == v and m.hud.send_button.is_visible_in_tree())
 	await _tap(press.call(m.hud.send_button))
 	_check("Trupp kommt ins Dorf", not guard.path.is_empty() and guard.path[-1].distance_to(v.at) < 2.0 and m.camp == null)
+	for i in 60:
+		if guard.path.is_empty():
+			break
+		await _wait(0.5)
+	m._choose([])
+	await _tap(at.call(guard.pos))
+	await _wait(0.1)
+	_check("Trupp auf dem Dorfplatz verdeckt das Dorf nicht", guard.pos.distance_to(v.at) < 7.0 and m.camp == v and m.chosen.is_empty(), "%s %s %s" % [guard.pos.distance_to(v.at), m.camp, m.chosen])
+	await _tap(at.call(guard.pos))
+	_check("Zweites Tippen waehlt den Trupp", m.chosen == [guard])
 	var lair: Village = m.mission.villages[2]
 	for s2: Squad in m.squads:
 		if s2.side == Squad.EVIL:
@@ -682,7 +692,6 @@ func _touching(m: Node) -> void:
 	_check("Hordendorf antippen heisst zerstoeren", guard.raze == lair and m.camp == null)
 	await _wait(0.2)
 	m._find_captain()
-	m.hud.hint.text = ""
 	await _wait(0.2)
 	await _shot("ausbildung")
 	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:

@@ -30,6 +30,8 @@ Die fertige APK liegt unter [Releases](../../releases/latest). Auf dem Handy her
 
 - **Feldzug** mit bisher vier Missionen, Wetter, Tag und Nacht und Entscheidungen mit Folgen
 - **Wellenmodus** in der Burg Eidwacht: drei Tore, zehn Wellen und Belohnungen nach jeder Welle
+- **Speichern und Laden** auf drei Plätzen über die Pause, dazu eine automatische Sicherung beim Verlassen der App
+- **Pixel-Regler** in den Optionen: sechs Stufen von grob bis sehr fein
 
 ## Aufbau
 
@@ -47,6 +49,6 @@ Die fertige APK liegt unter [Releases](../../releases/latest). Auf dem Handy her
 2. **Importieren** wählen und `oathlight/project.godot` öffnen.
 3. Mit **F5** starten. Maus: Klick = tippen, Ziehen = Karte schieben, Mausrad = Zoom.
 
-Selbsttest: `godot --path oathlight -- --test <vorhandener Ordner für Bilder>`. Mit `--bot` spielt ein einfacher Testspieler, mit `--level 0` bis `4` wählt man die Mission, `--waves --level 3` prüft den Wellenmodus, `--neu` Menüs, Armeeformation, Heiler und Pioniere.
+Selbsttest: `godot --path oathlight -- --test <vorhandener Ordner für Bilder>`. Mit `--bot` spielt ein einfacher Testspieler, mit `--level 0` bis `4` wählt man die Mission, `--waves --level 3` prüft den Wellenmodus, `--neu` Menüs, Armeeformation, Heiler und Pioniere, `--karte` Wege und Rampen, `--speichern` die Spielstände.
 
 Die Schrift Grenze steht unter der SIL Open Font License (`oathlight/fonts/OFL.txt`). Der Signaturschlüssel liegt absichtlich nicht im Repository.

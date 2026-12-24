@@ -476,6 +476,13 @@ func _on_tap(at: Vector2) -> void:
 			if d < reach:
 				reach = d
 				best = s
+	# Steht ein eigener Trupp auf dem Dorfplatz, oeffnet das erste Tippen das Dorf, das naechste waehlt den Trupp
+	if best and best.side == Squad.GOOD and not multi:
+		var on := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
+		for v in mission.villages:
+			if on != Vector3.INF and v != camp and v.side == Squad.GOOD and v.leader and Vector2(on.x, on.z).distance_to(v.at) < 7.0:
+				_tap_village(v)
+				return
 	if best and best.side == Squad.EVIL:
 		for s in chosen:
 			s.attack(best)

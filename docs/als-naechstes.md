@@ -35,6 +35,10 @@
 - Schützenturm der Pioniere mit Platz für einen Trupp Bogenschützen.
 - Wellenmodus in der Burg Eidwacht mit drei Toren.
 - Logo 7E.
+- Speichern und Laden mit Pausenmenü und automatischer Sicherung. Neue Objektarten müssen in `save_game.gd` eingetragen werden.
+- Regler für die Pixelfeinheit, bewegtes Startbild (`title_scene.gd`), belebte Weltkarte.
+- Hasen-Späher: zwei Hasen, je ein Tier.
+- Zweite Dörfer besser bewacht: Ein Sturm nur mit den Starttrupps misslingt meistens, nach etwas Ausbildung gelingt er.
 
 ## Fertig in 0.13
 
@@ -44,4 +48,4 @@
 
 ## Beobachtet
 
-- Mission 3 (Kristallstraße) und der Wellenmodus gehen beim automatischen Probespiel mal gut, mal schlecht aus, auch schon in 0.12. Die Schwierigkeit sollte gleichmäßiger werden.
+- In Mission 3 (Kristallstraße) gelingt der sofortige Sturm auf Krähenhorst dem Testspieler noch in der Hälfte der Läufe.

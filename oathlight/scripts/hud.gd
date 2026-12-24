@@ -388,6 +388,7 @@ func show_pause(on: bool) -> void:
 func show_camp(v: Village, m: Mission, some: bool) -> void:
 	camp.visible = v != null
 	stats.visible = v == null # schafft auf schmalen Displays Platz
+	hint.add_theme_font_size_override("font_size", 14 if v else 16)
 	_beside.custom_minimum_size.x = camp.custom_minimum_size.x if v else 0.0
 	if v == null:
 		return
