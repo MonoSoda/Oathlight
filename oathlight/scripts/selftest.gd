@@ -768,6 +768,10 @@ func _bot(m: Node) -> void:
 		await _look(m, ms.wagons[0].pos if not ms.wagons.is_empty() and is_instance_valid(ms.wagons[0]) else ms.fort().at, 60.0, "ende%d" % Levels.current)
 	for v in ms.villages:
 		print("  ", v.title, " ", v.side, " ", int(v.folk), " %.2f" % v.damage)
+	if ms.clock > 1490.0:
+		for s: Squad in b.squads:
+			if not s.dead:
+				print("  haengt: %s bei %s, will nach %s, Weg %d, Feind %s, Kampf %.1f, gesehen %s" % [s.kind, s.pos, s.home, s.path.size(), s.foe.kind if s.foe else "-", s.combat_t, s.seen])
 	print("  Rechenzeit %d ms, laengster Schritt %.1f ms" % [Time.get_ticks_msec() - t0, worst / 1000.0])
 
 

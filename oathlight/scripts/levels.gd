@@ -77,11 +77,11 @@ const LIST: Array[Dictionary] = [
 		"troops": [
 			["captain", Vector2(0, 10)], ["guard", Vector2(0, -8)], ["dwarf", Vector2(0, 28)], ["archer", Vector2(8, 6)],
 			# Vorposten an den beiden freien Doerfern, sie bleiben dort
-			["goblin", Vector2(46, 69)], ["orc", Vector2(44, 77)], ["orc", Vector2(48, 85)], ["orc", Vector2(62, 73)], ["darkelf", Vector2(63, 79)],
-			["goblin", Vector2(-66, 61)], ["orc", Vector2(-67, 53)], ["goblin", Vector2(-70, 68)], ["orc", Vector2(-84, 49)], ["darkelf", Vector2(-85, 55)],
+			["goblin", Vector2(46, 69)], ["orc", Vector2(44, 77)], ["orc", Vector2(48, 85)], ["orc", Vector2(38, 73)], ["orc", Vector2(62, 73)], ["darkelf", Vector2(63, 79)],
+			["goblin", Vector2(-66, 61)], ["orc", Vector2(-67, 53)], ["goblin", Vector2(-70, 68)], ["goblin", Vector2(-57, 58)], ["orc", Vector2(-84, 49)], ["darkelf", Vector2(-85, 55)],
 			["goblin", Vector2(-80, -74)], ["orc", Vector2(84, -68)],
 		],
-		"raid": {"first": 50.0, "every": 44.0, "squads": 2, "cap": 21, "growth": 1.5},
+		"raid": {"first": 50.0, "every": 44.0, "squads": 2, "cap": 23, "growth": 1.5},
 		"storm": {"at": 215.0, "kinds": ["orc", "goblin", "darkelf", "orc"], "from": [Vector2(-78, -64), Vector2(82, -58)]},
 	},
 	{
@@ -171,9 +171,9 @@ const LIST: Array[Dictionary] = [
 			# Suedfurt: Wegposten, Wache am Ufer, Schuetzen auf der Anhoehe
 			["goblin", Vector2(-14, 44)], ["orc", Vector2(36, 42)], ["undead", Vector2(30, 48)], ["darkelf", Vector2(50, 8)], ["orc", Vector2(72, 20)],
 			# Nordfurt und der Weg zum Zaehlposten
-			["goblin", Vector2(-28, -43)], ["orc", Vector2(28, -52)], ["undead", Vector2(34, -57)], ["darkelf", Vector2(40, -46)], ["orc", Vector2(68, -32)], ["undead", Vector2(56, -80)],
+			["goblin", Vector2(-28, -43)], ["orc", Vector2(28, -52)], ["undead", Vector2(34, -57)], ["goblin", Vector2(24, -58)], ["darkelf", Vector2(40, -46)], ["orc", Vector2(68, -32)], ["undead", Vector2(56, -80)],
 		],
-		"raid": {"first": 120.0, "every": 75.0, "squads": 1, "cap": 17},
+		"raid": {"first": 120.0, "every": 75.0, "squads": 1, "cap": 18},
 	},
 ]
 
