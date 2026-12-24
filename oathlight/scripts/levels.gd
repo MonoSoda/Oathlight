@@ -109,11 +109,11 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-48, 58, 10), Vector3(-44, 24, 8), Vector3(14, 40, 9), Vector3(10, 2, 9), Vector3(44, 32, 9), Vector3(72, -14, 7), Vector3(104, -28, 9), Vector3(72, -50, 11), Vector3(-70, -50, 15)],
 		"hills": [Vector4(-100, -100, 26, 8.0), Vector4(50, -106, 20, 6.0), Vector4(-60, 104, 22, 7.0), Vector4(40, 100, 24, 6.0), Vector4(-108, 0, 16, 6.0)],
 		"troops": [
-			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)], ["engineer", Vector2(-96, 56)],
+			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)], ["engineer", Vector2(-96, 56)], ["rider", Vector2(-72, 52)], ["healer", Vector2(-86, 46)],
 			["goblin", Vector2(-48, 58)], ["goblin", Vector2(10, 2)], ["darkelf", Vector2(14, 41)], ["goblin", Vector2(45, 32)],
 			["orc", Vector2(62, 14)], ["darkelf", Vector2(56, -16)], ["undead", Vector2(86, -18)], ["goblin", Vector2(72, -50)], ["orc", Vector2(92, -48)],
 			# Weg nach Kraehenhorst
-			["goblin", Vector2(-25, -14)], ["orc", Vector2(-19, -44)], ["goblin", Vector2(-10, -68)], ["darkelf", Vector2(-8, -84)],
+			["goblin", Vector2(-25, -14)], ["orc", Vector2(-19, -44)], ["goblin", Vector2(-10, -63)], ["darkelf", Vector2(-8, -84)],
 		],
 		"raid": {"first": 120.0, "every": 95.0, "squads": 1, "cap": 15},
 	},

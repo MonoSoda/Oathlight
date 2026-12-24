@@ -8,7 +8,7 @@ const LIST := {
 	"shade": {"symbol": "tree", "title": "Waldschatten", "text": "Im Wald verschwinden deine Trupps nach einem Kampf viel schneller."},
 	"thorns": {"symbol": "thorn", "title": "Dornenverhau", "text": "Feinde kommen vor den Toren und in der Burg langsamer voran."},
 	"oath": {"symbol": "guard", "title": "Blutzoll", "text": "Schildträger und Axtkämpfer teilen ein Viertel mehr aus. Dafür fasst das Lager 16 Bewohner weniger."},
-	"medic": {"symbol": "cross", "title": "Feldscher", "text": "Trupps in der Burg erholen sich zwischen den Kämpfen, Verwundete kehren zurück."},
+	"medic": {"symbol": "cross", "title": "Feldscher", "text": "Trupps in der Burg erholen sich zwischen den Kämpfen von ihren Verletzungen."},
 	"pitch": {"symbol": "flame", "title": "Siedendes Pech", "text": "Feinde, die durch ein Tor stürmen, werden mit heißem Pech übergossen."},
 	"folk": {"symbol": "all", "title": "Zulauf", "text": "Neue Bewohner kommen deutlich schneller ins Lager."},
 	"height": {"symbol": "hill", "title": "Herren der Höhe", "text": "Von Anhöhen und Türmen schießen deine Schützen noch weiter."},

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Oathlight"
-config/version="0.15"
+config/version="0.16"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.16, 0.2, 0.14, 1)
@@ -46,6 +46,10 @@ locale/fallback="de"
 
 [shader_globals]
 
+rich={
+"type": "float",
+"value": 1.0
+}
 sight_a={
 "type": "sampler2D",
 "value": ""

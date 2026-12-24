@@ -12,6 +12,8 @@ const WATER := -0.7
 const DEEP := -1.25
 const EDGE := 2.6 # Breite der Steilhaenge
 const RAMP := 16.0
+const PARTS := 3 # so fein sind Felder an Steilhaengen unterteilt
+const GREENS := 26000 # Bueschel auf der hoechsten Grafikstufe
 
 
 var level := {}
@@ -23,9 +25,11 @@ var fields: Array[Rect2] = []
 var heights := PackedFloat32Array()
 var grid := AStarGrid2D.new()
 var outer := AStarGrid2D.new() # wie grid, aber ohne die Doerfer: dort duerfen nur Anfuehrer hinein
+var meadow := AStarGrid2D.new() # wie outer, aber ohne Wald: fuer Reiter
 var yards: Array[Vector3] = [] # Doerfer mit Zaun: x, z, Radius
 var homes: Array[Vector3] = [] # eigene Doerfer, in denen noch kein Anfuehrer wohnt
 var tree_material := ShaderMaterial.new()
+var greens: Array[MultiMesh] = [] # Gras und Blumen, Gfx zeigt je nach Stufe mehr oder weniger davon
 var _forest := PackedByteArray()
 var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
 var glows: Array[Vector4] = [] # Orte, die nachts leuchten: x, z, Radius, Farbton
@@ -70,6 +74,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_water()
 	_build_trees()
+	_build_greens()
 	_build_wonders()
 	if castle:
 		castle.build()
@@ -230,19 +235,25 @@ func block(p: Vector2, radius: float) -> void:
 				grid.set_point_solid(q)
 				if outer.is_in_boundsv(q):
 					outer.set_point_solid(q)
+				if meadow.is_in_boundsv(q):
+					meadow.set_point_solid(q)
 
 
 ## Wenn alle Doerfer stehen: zweites Wegenetz, das um sie herumfuehrt.
 func seal() -> void:
-	outer.region = grid.region
-	outer.cell_size = grid.cell_size
-	outer.diagonal_mode = grid.diagonal_mode
-	outer.update()
+	for net: AStarGrid2D in [outer, meadow]:
+		net.region = grid.region
+		net.cell_size = grid.cell_size
+		net.diagonal_mode = grid.diagonal_mode
+		net.update()
 	for z in N:
 		for x in N:
 			var c := Vector2i(x, z)
 			if grid.is_point_solid(c) or yard(cell_pos(c)) != Vector3.ZERO:
 				outer.set_point_solid(c)
+				meadow.set_point_solid(c)
+			elif _forest[z * N + x] == 1:
+				meadow.set_point_solid(c)
 
 
 ## Das Dorf, in dessen Zaun dieser Ort liegt, sonst Vector3.ZERO.
@@ -271,9 +282,9 @@ func outside(p: Vector2, from := Vector2.INF) -> Vector2:
 	return p
 
 
-## Darf ein Trupp hier stehen? Innerhalb der Zaeune nur Anfuehrer.
-func open(p: Vector2, inner := false) -> bool:
-	return not (grid if inner else outer).is_point_solid(cell_of(p))
+## Darf ein Trupp hier stehen? Innerhalb der Zaeune nur Anfuehrer, im Wald keine Reiter (horse).
+func open(p: Vector2, inner := false, horse := false) -> bool:
+	return not (meadow if horse else (grid if inner else outer)).is_point_solid(cell_of(p))
 
 
 func height(x: float, z: float) -> float:
@@ -331,29 +342,29 @@ func walkable(p: Vector2) -> bool:
 
 ## Weg von a nach b. Ist b unerreichbar, geht es so nah wie moeglich heran.
 ## Nur Anfuehrer duerfen durch Doerfer (inner), alle anderen gehen aussen herum.
-func find_path(a: Vector2, b: Vector2, inner := true) -> PackedVector2Array:
+func find_path(a: Vector2, b: Vector2, inner := true, horse := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if not inner:
 		b = outside(b, a)
 		if yard(a) != Vector3.ZERO:
 			a = outside(a)
 			out.append(a)
-	if open(b, inner) and _clear(a, b, inner):
+	if open(b, inner, horse) and _clear(a, b, inner, horse):
 		out.append(b)
 		return out
-	var cells := (grid if inner else outer).get_id_path(cell_of(a), cell_of(b), true)
+	var cells := (meadow if horse else (grid if inner else outer)).get_id_path(cell_of(a), cell_of(b), true)
 	if cells.is_empty():
 		return out
 	var pts := PackedVector2Array()
 	for c in cells:
 		pts.append(cell_pos(c))
-	if cells[-1] == cell_of(b) and open(b, inner):
+	if cells[-1] == cell_of(b) and open(b, inner, horse):
 		pts[-1] = b
 	var from := a
 	var i := 0
 	while i < pts.size():
 		var k := i
-		while k + 1 < pts.size() and from.distance_to(pts[k + 1]) < 45.0 and _clear(from, pts[k + 1], inner):
+		while k + 1 < pts.size() and from.distance_to(pts[k + 1]) < 45.0 and _clear(from, pts[k + 1], inner, horse):
 			k += 1
 		out.append(pts[k])
 		from = pts[k]
@@ -361,14 +372,14 @@ func find_path(a: Vector2, b: Vector2, inner := true) -> PackedVector2Array:
 	return out
 
 
-func _clear(a: Vector2, b: Vector2, inner := true) -> bool:
+func _clear(a: Vector2, b: Vector2, inner := true, horse := false) -> bool:
 	var side := (b - a).normalized().orthogonal() * 1.2
 	# Fuehrt der Weg nur an einem Wald vorbei, nicht mitten hindurch abkuerzen
 	var skirt := not in_forest(a) and not in_forest(b)
 	var steps := maxi(1, int(a.distance_to(b) / 0.8))
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
-		if not open(p, inner) or not open(p + side, inner) or not open(p - side, inner):
+		if not open(p, inner, horse) or not open(p + side, inner, horse) or not open(p - side, inner, horse):
 			return false
 		if skirt and in_forest(p):
 			return false
@@ -413,8 +424,11 @@ func _build_ground() -> void:
 					var d := _corner(x, z + 1)
 					var road := _road[z * (N + 1) + x] < 2.0
 					var col := _tint(a, b, c, road)
-					kit.tri(a, b, c, col)
-					kit.tri(a, c, d, _tint(a, c, d, road))
+					if _rocky(x, z):
+						_carve(kit, x, z, road)
+					else:
+						kit.tri(a, b, c, col)
+						kit.tri(a, c, d, _tint(a, c, d, road))
 					flat.set_pixel(x, z, col if (c - a).cross(b - a).normalized().y > 0.9 else _tint(a, Vector3(b.x, a.y, b.z), Vector3(c.x, a.y, c.z), road))
 					var spot := Color("4a8396") if a.y < WATER else col
 					if in_fog(Vector2(a.x, a.z)):
@@ -430,6 +444,39 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("snow", snow)
 
 
+## Liegt hier oder gleich daneben ein Steilhang? Dort ist das Gelaende feiner unterteilt.
+func _rocky(x: int, z: int) -> bool:
+	if castle or x < 1 or z < 1 or x > N - 2 or z > N - 2:
+		return false
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if _cliff[(z + dz) * N + x + dx] & 1:
+				return true
+	return false
+
+
+## Unterteilt ein Feld, damit Felskanten rund statt gezackt verlaufen. An der Grenze zu groben
+## Feldern bleiben die Punkte auf deren Kante, sonst entstuenden Loecher.
+func _carve(kit: MeshKit, x: int, z: int, road: bool) -> void:
+	var pts: Array[Vector3] = []
+	var free := [_rocky(x, z - 1), _rocky(x + 1, z), _rocky(x, z + 1), _rocky(x - 1, z)]
+	for j in PARTS + 1:
+		for i in PARTS + 1:
+			var p := Vector2(x + float(i) / PARTS, z + float(j) / PARTS) * CELL - Vector2(HALF, HALF)
+			var rim: bool = (j == 0 and not free[0]) or (i == PARTS and not free[1]) or (j == PARTS and not free[2]) or (i == 0 and not free[3])
+			var corner := i % PARTS == 0 and j % PARTS == 0
+			var h := height(p.x, p.y) if rim or corner else _shape(p.x, p.y, road_dist(p))
+			pts.append(Vector3(p.x, h, p.y))
+	for j in PARTS:
+		for i in PARTS:
+			var a := pts[j * (PARTS + 1) + i]
+			var b := pts[j * (PARTS + 1) + i + 1]
+			var c := pts[(j + 1) * (PARTS + 1) + i + 1]
+			var d := pts[(j + 1) * (PARTS + 1) + i]
+			kit.tri(a, b, c, _tint(a, b, c, road))
+			kit.tri(a, c, d, _tint(a, c, d, road))
+
+
 func _corner(x: int, z: int) -> Vector3:
 	return Vector3(x * CELL - HALF, heights[z * (N + 1) + x], z * CELL - HALF)
 
@@ -439,7 +486,7 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 	var up := (c - a).cross(b - a).normalized().y
 	var speck := fposmod(sin(p.x * 12.9 + p.z * 78.2) * 43758.5, 1.0)
 	var col := Color("5a9a68").lerp(Color("93b765"), clampf(_noise.get_noise_2d(p.x * 2.0, p.z * 2.0) + 0.4, 0.0, 1.0))
-	col = col.lerp(Color("a9bd8a"), clampf((p.y - 2.5) / 5.0, 0.0, 0.7))
+	col = col.lerp(Color("a9bd8a"), clampf((p.y - 2.5) / 5.0, 0.0, 0.45))
 	var flat := Vector2(p.x, p.z)
 	for at in places:
 		# Festgetretener Boden macht das Dorf auch von weit oben erkennbar
@@ -460,7 +507,7 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 	elif up < 0.75:
 		col = Color("837f93")
 	elif edge & 2:
-		col = col.lerp(Color("f1e6b0"), 0.5)
+		col = col.lerp(Color("e6dca0"), 0.3)
 	if p.y < -0.3:
 		col = Color("bda878") if p.y > -1.3 else Color("6d7a5c")
 	if castle:
@@ -473,12 +520,83 @@ func _build_water() -> void:
 	plane.size = Vector2(SIZE, SIZE)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/water.gdshader")
+	var bed := Image.create_empty(N + 1, N + 1, false, Image.FORMAT_L8)
+	for z in N + 1:
+		for x in N + 1:
+			var g := clampf(1.0 - (WATER - heights[z * (N + 1) + x]) / 2.0, 0.0, 1.0)
+			bed.set_pixel(x, z, Color(g, g, g))
+	mat.set_shader_parameter("bed", ImageTexture.create_from_image(bed))
 	plane.material = mat
 	var m := MeshInstance3D.new()
 	m.mesh = plane
 	m.position.y = WATER
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
+
+
+## Grasbueschel und Blumen auf freiem Boden, in lockeren Flecken.
+func _build_greens() -> void:
+	var tuft := MeshKit.new()
+	for i in 5:
+		var a := i * TAU / 5.0
+		var out := Vector3(sin(a), 0, cos(a))
+		var side := Vector3(out.z, 0, -out.x) * 0.07
+		var foot := out * 0.1
+		tuft.tri(foot - side, foot + out * 0.2 + Vector3(0, 0.42 + 0.12 * (i % 3), 0), foot + side, Color.WHITE)
+	var bloom := MeshKit.new()
+	for i in 3:
+		var a := i * TAU / 3.0 + 0.4
+		var at := Vector3(sin(a) * 0.24, 0, cos(a) * 0.24)
+		var top := at + Vector3(0, 0.34 + 0.08 * i, 0)
+		bloom.tri(at - Vector3(0.03, 0, 0), top, at + Vector3(0.03, 0, 0), Color(0.35, 0.55, 0.3))
+		for k in 5:
+			var b := k * TAU / 5.0
+			var c := (k + 0.8) * TAU / 5.0
+			bloom.tri(top, top + Vector3(sin(b), 0.25, cos(b)) * 0.15, top + Vector3(sin(c), 0.25, cos(c)) * 0.15, Color.WHITE)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/grass.gdshader")
+	var meshes: Array[Mesh] = [tuft.build(mat), bloom.build(mat)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = level["seed"] + 91
+	var chunks := {}
+	var w := SIZE / CHUNKS
+	for i in GREENS:
+		var p := Vector2(rng.randf_range(4.0 - HALF, HALF - 4.0), rng.randf_range(4.0 - HALF, HALF - 4.0))
+		var h := height(p.x, p.y)
+		var patch := _noise.get_noise_2d(p.x * 2.6 + 90.0, p.y * 2.6)
+		var skip := patch < -0.05 and rng.randf() < 0.75
+		if skip or h < -0.2 or near_road(p, 2.6) or _in_field(p) or is_cliff(p) or (castle and castle.inside(p)):
+			continue
+		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 16.0):
+			continue
+		var flower := not snow and patch > 0.12 and rng.randf() < 0.3
+		var s := rng.randf_range(0.8, 1.5)
+		var tone := Color("5f9a4f").lerp(Color("a9c25c"), rng.randf())
+		if flower:
+			tone = [Color("f4f0ff"), Color("ffd45c"), Color("d58bff"), Color("ff8fa8")][posmod(int(patch * 40.0) + int(p.x / 14.0), 4)]
+		elif snow:
+			tone = Color("a9bccb").lerp(Color("dfe9f5"), rng.randf())
+		var key := Vector3i(int((p.x + HALF) / w), int((p.y + HALF) / w), int(flower))
+		chunks.get_or_add(key, []).append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, h - 0.02, p.y)), tone])
+	for key: Vector3i in chunks:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = meshes[key.z]
+		mm.instance_count = chunks[key].size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, chunks[key][i][0])
+			mm.set_instance_color(i, chunks[key][i][1])
+		greens.append(mm)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+
+
+func near_road(p: Vector2, far: float) -> bool:
+	var c := cell_of(p)
+	return _road[c.y * (N + 1) + c.x] < far
 
 
 func _build_trees() -> void:

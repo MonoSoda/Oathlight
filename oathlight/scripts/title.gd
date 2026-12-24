@@ -9,6 +9,7 @@ signal fetch # Spielstand laden
 signal shadows(on: bool)
 signal pixels(on: bool)
 signal finer(level: int)
+signal richer(level: int)
 
 var start_button := Plank.new("Kampagne", 23, "red", "camp")
 var wave_button := Plank.new("Wellenmodus", 23, "violet", "swords")
@@ -21,10 +22,13 @@ var shade := Plank.new()
 var look := Plank.new()
 var unlock := Plank.new()
 var grade := HSlider.new() # wie fein die Pixel sind
+var quality := HSlider.new() # Grafikstufe
 var peek := false: set = _set_peek # zeigt beim Verstellen das Spiel im Hintergrund
 var options := GridContainer.new()
 var _grade_box := PanelContainer.new()
 var _grade_note := Label.new()
+var _quality_box := PanelContainer.new()
+var _quality_note := Label.new()
 var _main := VBoxContainer.new()
 var fine := 2 # Stufe des Reglers
 var scene := TitleScene.new()
@@ -91,8 +95,20 @@ func _ready() -> void:
 	for b: Plank in [start_button, load_button, wave_button, options_button, exit_button]:
 		b.custom_minimum_size = Vector2(310, 46)
 		_main.add_child(b)
-	_make_grade()
-	for b: Control in [tongue, look, shade, _grade_box, unlock, back_button]:
+	_make_slider(_quality_box, _quality_note, quality, Gfx.LIST.size(), Gfx.stored())
+	quality.value_changed.connect(func(value: float) -> void:
+		Lang._store("guete", int(value))
+		peek = true
+		richer.emit(int(value))
+		_label())
+	_make_slider(_grade_box, _grade_note, grade, PixelView.FINE.size(), Lang.read("feinheit", 2))
+	grade.value_changed.connect(func(value: float) -> void:
+		Lang._store("feinheit", int(value))
+		fine = int(value)
+		peek = true
+		finer.emit(int(value))
+		_label())
+	for b: Control in [_quality_box, _grade_box, look, shade, tongue, unlock, back_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -128,22 +144,23 @@ func _ready() -> void:
 	visible = false
 
 
-func _make_grade() -> void:
+func _make_slider(box: PanelContainer, note: Label, bar: HSlider, steps: int, now: int) -> void:
 	var slab := Slab.panel()
 	slab.set_content_margin(SIDE_TOP, 5)
 	slab.set_content_margin(SIDE_BOTTOM, 8)
-	_grade_box.add_theme_stylebox_override("panel", slab)
+	box.add_theme_stylebox_override("panel", slab)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	_grade_box.add_child(row)
-	Hud.style(_grade_note, 18)
-	row.add_child(_grade_note)
-	grade.max_value = PixelView.FINE.size() - 1
-	grade.step = 1
-	grade.tick_count = PixelView.FINE.size()
-	grade.focus_mode = Control.FOCUS_NONE
-	grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grade.custom_minimum_size.y = 34
+	box.add_child(row)
+	Hud.style(note, 18)
+	note.custom_minimum_size.x = 158
+	row.add_child(note)
+	bar.max_value = steps - 1
+	bar.step = 1
+	bar.tick_count = steps
+	bar.focus_mode = Control.FOCUS_NONE
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.custom_minimum_size.y = 34
 	var groove := StyleBoxFlat.new()
 	groove.bg_color = Color("171022")
 	groove.set_corner_radius_all(6)
@@ -151,20 +168,14 @@ func _make_grade() -> void:
 	groove.content_margin_bottom = 6
 	var full := groove.duplicate()
 	full.bg_color = Color("4fb07c")
-	grade.add_theme_stylebox_override("slider", groove)
+	bar.add_theme_stylebox_override("slider", groove)
 	for part: String in ["grabber_area", "grabber_area_highlight"]:
-		grade.add_theme_stylebox_override(part, full)
+		bar.add_theme_stylebox_override(part, full)
 	var knob := _knob()
 	for part: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
-		grade.add_theme_icon_override(part, knob)
-	grade.set_value_no_signal(Lang.read("feinheit", 2))
-	grade.value_changed.connect(func(value: float) -> void:
-		Lang._store("feinheit", int(value))
-		fine = int(value)
-		peek = true
-		finer.emit(int(value))
-		_label())
-	row.add_child(grade)
+		bar.add_theme_icon_override(part, knob)
+	bar.set_value_no_signal(now)
+	row.add_child(bar)
 
 
 func _knob() -> ImageTexture:
@@ -248,7 +259,8 @@ func _show(more: bool) -> void:
 func _label() -> void:
 	tongue.text = tr("Sprache: %s") % ("English" if Lang.english() else "Deutsch")
 	shade.text = tr("Schatten: %s") % (tr("an") if _shadow_on else tr("aus"))
-	look.text = tr("Grafik: %s") % (tr("Pixel") if _pixel_on else tr("glatt"))
+	_quality_note.text = tr("Grafik: %s") % tr(Gfx.NAMES[int(quality.value)])
+	look.text = tr("Stil: %s") % (tr("Pixel") if _pixel_on else tr("glatt"))
 	_grade_note.text = tr("Pixel fein: %d") % (int(grade.value) + 1)
 	_grade_box.modulate.a = 1.0 if _pixel_on else 0.45
 	grade.editable = _pixel_on

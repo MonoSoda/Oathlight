@@ -18,6 +18,7 @@ const ARROWS := 160
 const BODIES := 160
 
 const MEND := 15.0 # Reichweite der Heiler
+const SEEK := 38.0 # so weit gehen sie von selbst zu Verwundeten
 var crafts := Crafts.new() # freies Bauen der Pioniere
 var outposts: Array[Outpost] = []
 var terrain: Terrain
@@ -26,9 +27,11 @@ var ambushes := 0
 var critters: Array[Critter] = [] # Spaehtiere des Hasenvolks
 var boons := {} # nur im Wellenmodus gefuellt
 var posts: Array[Vector2] = [] # eigene Doerfer halten Ausschau
+var lairs: Array[Vector2] = [] # Tuerme der Hordendoerfer, dorthin fliehen ihre Trupps
 var eye := Vector3.INF # Kamera, um verdeckte Trupps anzudeuten
 var chief: Squad # der Hauptmann, auch wenn er in einem Dorf ist
 var roam := Roam.new() # Hasen auf eigene Faust
+var wits := Wits.new() # Selbsterhaltung der Horde
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
 var ward := 34.0 # so weit reicht der Dornenverhau
 const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
@@ -160,17 +163,99 @@ func _mend(s: Squad, delta: float) -> void:
 	for b in squads:
 		if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.pos.distance_to(s.pos) > MEND:
 			continue
-		var full := b._full * float(b.stats["hp"])
-		if b.hp >= full - 0.01:
+		if b.stats.has("machine") or b.hp >= b.cap() - 0.01:
 			continue
 		if s.skill_t > 0.0:
 			b.heal(2.2 * delta)
 			b.mend_t = 0.4
-		elif b.combat_t <= 0.0 and s.combat_t <= 0.0 and (weakest == null or b.hp / full < weakest.hp / (weakest._full * float(weakest.stats["hp"]))):
+		elif s.combat_t <= 0.0 and s.path.is_empty() and (weakest == null or b.health() < weakest.health()):
 			weakest = b
 	if weakest:
-		weakest.heal(3.5 * delta)
+		weakest.heal((2.0 if weakest.combat_t > 0.0 else 5.0) * delta)
 		weakest.mend_t = 0.4
+
+
+## Der Erwecker holt Gefallene zurueck, solange der Trupp nicht kaempft und seine Kraft reicht.
+func _rouse(s: Squad, delta: float) -> void:
+	var mate: Squad = null
+	if s.combat_t <= 0.0 and s.path.is_empty() and s.glow >= 1.0:
+		for b in squads:
+			if _hurts(s, b) and b.pos.distance_to(s.pos) < MEND and b.combat_t <= 0.0 and (mate == null or b.strength() < mate.strength()):
+				mate = b
+	if mate == null:
+		s.glow = minf(s.glow + delta * (0.6 if posts.any(func(p: Vector2) -> bool: return p.distance_to(s.pos) < 40.0) else 0.2), Squad.GLOW)
+		s.volley_t = 1.5
+		return
+	mate.mend_t = 0.4
+	s.volley_t -= delta
+	if s.volley_t <= 0.0:
+		s.volley_t = 1.5
+		s.glow -= 1.0
+		mate.revive(1)
+
+
+## Braucht b die Hilfe dieses Heilers oder Erweckers?
+func _hurts(s: Squad, b: Squad) -> bool:
+	if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.stats.has("machine"):
+		return false
+	return b.men < b._full if s.kind == "reviver" else b.health() < 0.95
+
+
+## Heiler und Erwecker suchen sich in der Naehe selbst Verwundete und weichen Feinden aus.
+## Befehle des Spielers gehen vor, und wer lauern soll, bleibt stehen.
+func _tend(s: Squad, delta: float) -> void:
+	s.tend_t -= delta
+	if s.tend_t > 0.0 or s.hold or s.standing() or not (s.tending or s.path.is_empty()):
+		return
+	s.tend_t = 0.7
+	var threat: Squad = null
+	for b in squads:
+		if b.side != s.side and b.seen and not b.dead and b.pos.distance_to(s.pos) < 11.0 and (threat == null or b.pos.distance_to(s.pos) < threat.pos.distance_to(s.pos)):
+			threat = b
+	if threat:
+		var away := (s.pos - threat.pos).normalized()
+		for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+			var to := s.pos + away.rotated(turn) * 13.0
+			if terrain.open(to) and not _fenced(s, to):
+				s.path = s.way(to)
+				s.home = to
+				s.tending = true
+				s.pace = 1.0
+				s.flee_t = 2.0
+				return
+	if s.kind == "reviver" and s.glow < 1.0:
+		return
+	var best: Squad = null
+	var score := INF
+	for b in squads:
+		var d := b.pos.distance_to(s.pos)
+		if d > SEEK or not _hurts(s, b) or _fenced(s, b.pos) or (s.kind == "reviver" and b.combat_t > 0.0):
+			continue
+		var rank := (b.strength() if s.kind == "reviver" else b.health()) + d / 60.0 + (0.4 if b.combat_t > 0.0 else 0.0)
+		if rank < score:
+			score = rank
+			best = b
+	if best == null:
+		if s.path.is_empty():
+			s.tending = false
+		return
+	var gap := 12.0 if best.combat_t > 0.0 else 7.0
+	if s.pos.distance_to(best.pos) <= gap + 1.0 or (s.path.is_empty() and s.pos.distance_to(best.pos) < MEND - 0.5):
+		s.path.clear()
+		s.home = s.pos
+		s.tending = false
+		return
+	var spot := best.pos + (s.pos - best.pos).normalized() * gap
+	s.path = s.way(spot if terrain.open(spot) else best.pos)
+	if not s.path.is_empty():
+		s.home = s.path[-1]
+		s.tending = true
+		s.pace = 1.0
+
+
+## Liegt die Burgmauer dazwischen? Dann geht niemand von selbst hinaus.
+func _fenced(s: Squad, p: Vector2) -> bool:
+	return terrain.castle != null and terrain.castle.inside(p) != s.within
 
 
 func add(s: Squad) -> void:
@@ -204,6 +289,7 @@ func clear() -> void:
 	ambushes = 0
 	_look_t = 0.0
 	roam.setup(self)
+	wits.battle = self
 
 
 func count(side: int) -> int:
@@ -230,6 +316,7 @@ func step(delta: float) -> void:
 			_think(s, delta)
 	crafts.step(delta)
 	roam.step(delta)
+	wits.step(delta)
 	_separate(delta)
 	_fly(delta)
 	_bury()
@@ -322,7 +409,7 @@ func _look() -> void:
 		s.hidden = ((wood and s.kind != "rider") or shadow) and s.combat_t <= 0.0
 		s.behind = eye != Vector3.INF and s.visible and terrain.blocks_view(eye, Vector3(s.pos.x, ground(s) + 1.2, s.pos.y))
 		s.set_cover(wood or shadow)
-		s.seen = false
+		s.seen = s.spotted_t > 0.0 # Schuesse verraten den Schuetzen
 		s.misty = terrain.in_fog(s.pos)
 	for a in squads:
 		for b in squads:
@@ -352,6 +439,10 @@ func _think(s: Squad, delta: float) -> void:
 			_raise(s)
 	if s.kind == "healer":
 		_mend(s, delta)
+		_tend(s, delta)
+	elif s.kind == "reviver":
+		_rouse(s, delta)
+		_tend(s, delta)
 	if s.haste_t > 0.0:
 		s.drag *= 1.2
 	if s.kind == "cat" and s.skill_t > 0.0:
@@ -369,6 +460,7 @@ func _think(s: Squad, delta: float) -> void:
 		if s.dead:
 			return
 	s.flee_t -= delta
+	s.spotted_t -= delta
 	s.ambush_t -= delta
 	s.shaken_t -= delta
 	s.repath_t -= delta
@@ -427,7 +519,7 @@ func _think(s: Squad, delta: float) -> void:
 				var facing := s.stand_yaw
 				s.order(s.home)
 				s.stand_yaw = facing
-		if s.side == Squad.EVIL and s.path.is_empty() and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
+		if s.side == Squad.EVIL and s.path.is_empty() and s.rout_t <= 0.0 and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
 			s.repath_t = 1.0
 			s.pace = 0.7
 			s.go(s.home)
@@ -473,7 +565,7 @@ func _think(s: Squad, delta: float) -> void:
 		s.foe = null # der Schuetze bleibt oben, statt hinterherzulaufen
 	elif s.repath_t <= 0.0:
 		s.repath_t = 0.5
-		s.path = terrain.find_path(s.pos, t.pos, false)
+		s.path = terrain.find_path(s.pos, t.pos, false, s.kind == "rider")
 
 
 ## Wer aus dem Versteck zuschlaegt, trifft sechs Sekunden lang viel haerter,
@@ -511,7 +603,7 @@ func _spirit(s: Squad) -> float:
 		return f
 	if s.kind in ["guard", "dwarf"]:
 		f += 0.25 * boon("oath")
-	if boon("last") > 0 and s.men * 2 < s._full:
+	if boon("last") > 0 and s.strength() < 0.5:
 		f += 0.3 * boon("last")
 	if boon("signal") > 0 and is_instance_valid(chief) and chief.pos.distance_to(s.pos) < 18.0:
 		f += 0.15 * boon("signal")
@@ -549,6 +641,7 @@ func _shoot(s: Squad, t: Squad) -> void:
 		f *= 0.5
 	if t.side == Squad.GOOD and outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(t.pos) < Outpost.COVER):
 		f *= 0.7
+	s.spotted_t = 2.6
 	var time := 0.5 + s.pos.distance_to(t.pos) / 28.0
 	for i in ceili(s.men / 2.0):
 		if _arrows.size() >= ARROWS - 6:
@@ -575,7 +668,10 @@ func _fly(delta: float) -> void:
 				foe.burn_t = 4.0
 				foe.burn = 2.5 * boon("fire")
 			# Wer beschossen wird und nichts zu tun hat, geht auf den Schuetzen los
-			if foe.foe == null and not foe.marching and not foe.hold and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen and (foe.side == Squad.EVIL or float(foe.stats["range"]) <= 0.0 or reaches(foe, w["by"])):
+			if foe.side == Squad.EVIL:
+				if is_instance_valid(w["by"]) and not w["by"].dead:
+					wits.under_fire(foe, w["by"])
+			elif foe.foe == null and not foe.marching and not foe.hold and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen and (float(foe.stats["range"]) <= 0.0 or reaches(foe, w["by"])):
 				foe.foe = w["by"]
 	_arrows = keep
 	_arrow_mm.visible_instance_count = keep.size()
@@ -613,16 +709,21 @@ func _separate(delta: float) -> void:
 			if d.length() >= gap or a.marching or b.marching or a.post or b.post:
 				continue
 			var push := (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * (gap - d.length()) * delta * 1.5
-			if _may(a, a.pos - push):
+			# Fahrende Wagen haben Vorfahrt, sonst versperren eigene Trupps ihnen fuer immer den Weg
+			var first := a.kind == "wagon" and not a.path.is_empty() and a.side == b.side and b.kind != "wagon"
+			var second := b.kind == "wagon" and not b.path.is_empty() and a.side == b.side and a.kind != "wagon"
+			if first or second:
+				push *= 2.0
+			if not first and _may(a, a.pos - push):
 				a.pos -= push
 				a.wake()
-			if _may(b, b.pos + push):
+			if not second and _may(b, b.pos + push):
 				b.pos += push
 				b.wake()
 
 
 func _may(s: Squad, to: Vector2) -> bool:
-	return terrain.open(to, s.enters(to)) and not terrain.bars(s, to)
+	return terrain.open(to, s.enters(to), s.kind == "rider") and not terrain.bars(s, to)
 
 
 func _bury() -> void:

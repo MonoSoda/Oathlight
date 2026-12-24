@@ -14,8 +14,9 @@ const KINDS := {
 	"wolf": {"name": "Wolfs-Berserker", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
 	"cat": {"name": "Katzen-Schleicher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
-	"rider": {"name": "Menschen-Reiter", "side": GOOD, "men": 14, "cols": 5, "hp": 13.0, "atk": 0.9, "speed": 8.4, "range": 0.0, "shot": 0.0, "gap": 1.9},
-	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 10, "cols": 5, "hp": 8.0, "atk": 0.12, "speed": 4.6, "range": 0.0, "shot": 0.0, "shy": true},
+	"rider": {"name": "Menschen-Reiter", "side": GOOD, "men": 12, "cols": 4, "hp": 26.0, "atk": 1.5, "speed": 8.4, "range": 0.0, "shot": 0.0, "gap": 1.9, "limit": 2},
+	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
+	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 1},
 	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 16, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.8, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
 	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 190.0, "atk": 8.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
@@ -34,6 +35,10 @@ const KINDS := {
 	"imp": {"name": "Imps", "side": EVIL, "men": 28, "cols": 7, "hp": 6.5, "atk": 0.54, "speed": 5.6, "range": 0.0, "shot": 0.0},
 }
 
+const RED := 0.4 # erst unter diesem Anteil der Lebenspunkte fallen Leute
+const YELLOW := 0.7
+const GLOW := 20.0 # so viele Gefallene holt ein Erwecker zurueck, bevor er Kraft sammeln muss
+
 const CROWN := 0.01 # Mitte des Helms
 const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und bilden dort aus
 
@@ -45,7 +50,7 @@ const SKILLS := {
 	"archer": {"name": "Hinknien", "stay": true, "wait": 3.0, "text": "Hinknien: Die Schützen bleiben an ihrem Platz und schießen ein Drittel weiter. Ein Marschbefehl löst es auf."},
 	"captain": {"name": "Zum Banner!", "time": 8.0, "wait": 45.0, "text": "Zum Banner! Trupps in der Nähe fassen Mut und laufen 8 Sekunden lang schneller."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
-	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Die Heiler bleiben stehen und heilen alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
+	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Der Heiler bleibt stehen und heilt alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
 	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
 	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Die Berserker verwandeln sich und stürzen sich auf den nächsten Feind. Befehle hören sie erst danach wieder."},
 	"cat": {"name": "Schattenpfote", "stay": true, "roam": true, "wait": 12.0, "text": "Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen. Sie bewegen sich dabei langsamer."},
@@ -76,6 +81,15 @@ var left: Village # hier hat der Spieler den Anfuehrer herausgeholt, er geht nic
 var raze: Village # dieses Dorf soll der Trupp zerstoeren
 var ally := false # Verbuendete, die fuer sich entscheiden
 var mend_t := 0.0 # wird gerade geheilt
+var tending := false # Heiler ist von selbst zu einem Verwundeten unterwegs
+var tend_t := 0.0
+var glow := GLOW # Kraft des Erweckers
+var spotted_t := 0.0 # hat geschossen und ist dadurch zu sehen
+# Selbsterhaltung der Horde
+var rout_t := 0.0 # laeuft davon
+var rest_t := 0.0 # sammelt sich nach der Flucht
+var react_t := 0.0 # hat gerade auf Beschuss reagiert
+var fled := 0
 
 # Kampfzustand, wird von Battle gepflegt
 var men := 0
@@ -214,7 +228,8 @@ func order(target: Vector2) -> bool:
 	goal = null
 	stand_yaw = NAN
 	limit = INF
-	path = terrain.find_path(pos, target, enters(target))
+	tending = false
+	path = way(target)
 	_settled = false
 	foe = null
 	chasing = false
@@ -232,10 +247,30 @@ func turn_to(angle: float) -> void:
 	_settled = false
 
 
+## Weg zu einem Ort. Reiter kommen nicht durch den Wald, in Doerfer nur Anfuehrer.
+func way(target: Vector2) -> PackedVector2Array:
+	return terrain.find_path(pos, target, enters(target), kind == "rider")
+
+
+## Lebenspunkte, die der Trupp mit den Leuten haben kann, die er noch hat.
+func cap() -> float:
+	return men * float(stats["hp"])
+
+
+## 1 = unverletzt. Unter RED verliert der Trupp Leute.
+func health() -> float:
+	return clampf(hp / maxf(cap(), 0.01), 0.0, 1.0)
+
+
+## Staerke im Vergleich zum vollen Trupp.
+func strength() -> float:
+	return clampf(hp / (_full * float(stats["hp"])), 0.0, 1.0)
+
+
 ## Marsch ohne Rueckzugsverhalten, fuer die Horde.
 func go(target: Vector2) -> void:
 	home = target
-	path = terrain.find_path(pos, target, enters(target))
+	path = way(target)
 	_settled = false
 
 
@@ -383,12 +418,13 @@ func face(target: Vector2, delta: float) -> void:
 	_settled = false
 
 
-## Zieht Schaden ab und liefert die Plaetze der Gefallenen.
+## Zieht Schaden ab und liefert die Plaetze der Gefallenen. Erst wenn der Trupp im roten Bereich ist,
+## fallen Leute, und zwar gerade so viele, dass die uebrigen an seinem oberen Rand stehen.
 func hurt(damage: float) -> PackedVector2Array:
 	var fallen := PackedVector2Array()
 	hp -= damage
 	combat_t = 3.0
-	var left := maxi(0, ceili(hp / float(stats["hp"]) - 0.0001))
+	var left := maxi(0, ceili(hp / (float(stats["hp"]) * RED) - 0.0001))
 	while men > left:
 		var i := randi_range(0, men - 1)
 		fallen.append(_men[i])
@@ -409,6 +445,7 @@ func hurt(damage: float) -> PackedVector2Array:
 
 ## Gibt Leute ab, die etwas anderes uebernehmen. Sie kommen nicht wieder.
 func detach(n: int) -> void:
+	var part := health()
 	for i in mini(n, men - 1):
 		_full -= 1
 		men -= 1
@@ -416,19 +453,25 @@ func detach(n: int) -> void:
 		_yaws.remove_at(men)
 		_walk.remove_at(men)
 		_phase.remove_at(men)
-	hp = minf(hp, men * float(stats["hp"]))
+	hp = part * cap()
 	_mm.visible_instance_count = men
 	_discs.visible_instance_count = men
 	_settled = false
 
 
-## Heilt den Trupp. Verwundete kehren in die Reihen zurueck.
+## Heilt Verletzte. Gefallene kommen dadurch nicht zurueck.
 func heal(amount: float) -> void:
 	if dead:
 		return
-	hp = minf(hp + amount, _full * float(stats["hp"]))
+	hp = minf(hp + amount, cap())
+
+
+## Holt Gefallene zurueck in die Reihen.
+func revive(n: int) -> void:
+	if dead:
+		return
 	var before := men
-	while men < _full and men < ceili(hp / float(stats["hp"]) - 0.0001):
+	while men < _full and men < before + n:
 		if kind == "hare":
 			for pet: String in Critter.KINDS:
 				if pet not in pets:
@@ -439,6 +482,7 @@ func heal(amount: float) -> void:
 		_walk.append(0.0)
 		_phase.append(randf() * 0.9 + (men % 2) * 0.3)
 		men += 1
+		hp += float(stats["hp"]) * YELLOW
 	if men != before:
 		_mm.visible_instance_count = men
 		_discs.visible_instance_count = men
@@ -519,7 +563,7 @@ func step(delta: float) -> void:
 		var to := path[0] - pos
 		var go := minf(_speed, limit) * pace * drag * delta
 		if terrain.in_forest(pos):
-			go *= 0.4 if kind == "rider" else 0.65
+			go *= 0.65
 		if terrain.snow and not terrain.on_road(pos):
 			go *= 0.85
 		if terrain.height(pos.x, pos.y) < Terrain.WATER:
@@ -689,6 +733,41 @@ static func _hero(base: ArrayMesh, mat: Material) -> ArrayMesh:
 	return out
 
 
+## Der Erwecker: Gestalt wie ein Heiler, aber in Gruen und Gold und mit leuchtendem Kranz.
+static func _reviver(base: ArrayMesh, mat: Material) -> ArrayMesh:
+	var arr := base.surface_get_arrays(0)
+	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var top := 0.0
+	for i in cols.size():
+		var c := cols[i]
+		top = maxf(top, pts[i].y)
+		if c.r > c.g + 0.12 and c.b > c.g + 0.04:
+			cols[i] = Color("0e6b4a").lerp(Color("8df0b0"), clampf(c.get_luminance() * 1.1, 0.0, 1.0))
+	arr[Mesh.ARRAY_COLOR] = cols
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var k := MeshKit.new()
+	for i in 12:
+		var a := i * TAU / 12.0
+		k.cone(Vector3(sin(a) * 0.62, top * 0.42 + 0.08 * (i % 2), cos(a) * 0.62), 0.09, 0.0, 0.3, 4, Color("fff0a0") if i % 2 else Color("8dffc8"))
+	var arr2 := k.build(mat).surface_get_arrays(0)
+	var sum := []
+	sum.resize(Mesh.ARRAY_MAX)
+	var order: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] else PackedInt32Array(range(pts.size()))
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]:
+		var part: Variant = arr[slot].duplicate()
+		part.clear()
+		for i in order:
+			part.append(arr[slot][i])
+		part.append_array(arr2[slot])
+		sum[slot] = part
+	out = ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sum)
+	out.surface_set_material(0, mat)
+	return out
+
+
 static func _make_meshes() -> void:
 	var blue := Color("2f69b3")
 	var gold := Color("e0b85a")
@@ -701,6 +780,7 @@ static func _make_meshes() -> void:
 		_meshes[figure] = KGame.build(figure, mat)
 
 	_meshes["hero"] = _hero(_meshes["captain"], mat)
+	_meshes["reviver"] = _reviver(_meshes["healer"], mat)
 
 	# Ochsenkarren voller Leuchtkristalle
 	var k := MeshKit.new()

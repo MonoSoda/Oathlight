@@ -152,6 +152,8 @@ func _ready() -> void:
 			Lang.mark_won(Levels.current)
 		_result = text
 		_result_t = 3.0)
+	hud.title.richer.connect(func(level: int) -> void: Gfx.apply(level, terrain, pixels))
+	Gfx.apply(Gfx.stored(), terrain, pixels)
 	start()
 	sun.shadow_enabled = Lang.read("schatten", true)
 	get_tree().quit_on_go_back = false
@@ -416,7 +418,7 @@ func _find_captain() -> void:
 		return
 	cam.look_to(c.pos)
 	if c.inside:
-		camp = c.inside
+		_open_camp(c.inside)
 	else:
 		_choose([c])
 
@@ -442,6 +444,8 @@ func _choose(list: Array) -> void:
 	for s in chosen:
 		s.selected = false
 	chosen.assign(list.filter(func(s: Squad) -> bool: return s.inside == null))
+	if not chosen.is_empty():
+		camp = null # entweder ein Dorf oder Trupps
 	for s in chosen:
 		s.selected = true
 		s.wake()
@@ -653,14 +657,23 @@ func _man_tower(o: Outpost) -> void:
 	hud.hint.text = tr("Die Bogenschützen steigen auf den Turm. Ein Marschbefehl holt sie wieder herunter.")
 
 
+## Waehlt das Dorf aus wie einen Trupp. Vorher ausgewaehlte Trupps sind es dann nicht mehr,
+## ein Tipp auf die Karte schickt also niemanden los.
+func _open_camp(v: Village) -> void:
+	_choose([])
+	_set_multi(false)
+	builder.close()
+	camp = v
+	hud.hint.text = ""
+
+
 ## Ein eigenes Dorf oeffnet sein Menue. Ist ein Anfuehrer ausgewaehlt und dort noch keiner, geht er hinein.
 ## Hordendoerfer: Mit Anfuehrer wird eingenommen, ohne ihn zerstoert.
 func _tap_village(v: Village) -> void:
 	var led := chosen.any(func(s: Squad) -> bool: return s.leads())
 	var crew := chosen.any(func(s: Squad) -> bool: return s.kind == "engineer")
 	if v.side == Squad.GOOD and (v.leader or not led):
-		camp = v
-		hud.hint.text = ""
+		_open_camp(v)
 		return
 	var foreign := v.known == Squad.EVIL
 	if chosen.is_empty():
@@ -717,7 +730,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "engineer": 2, "ram": 1, "catapult": 2}
+const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -818,7 +831,9 @@ func _send(target: Vector2, facing := NAN) -> void:
 	if not any:
 		return
 	_mark(target, Color("ffd45c"))
-	if terrain.in_forest(target):
+	if terrain.in_forest(target) and chosen.any(func(s: Squad) -> bool: return s.kind == "rider"):
+		hud.hint.text = tr("Reiter kommen nicht in den Wald. Sie halten davor.")
+	elif terrain.in_forest(target):
 		hud.hint.text = tr("Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.")
 	elif terrain.height(target.x, target.y) > 4.5:
 		hud.hint.text = tr("Von oben siehst und schießt du weiter. Von unten kann man dich nur am Rand sehen und treffen.")

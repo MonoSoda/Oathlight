@@ -169,7 +169,7 @@ func _claims(m: Node) -> void:
 	_put(c, ms._gate(v))
 	c.order(v.at)
 	_sim(m, 6.0)
-	_check("Turm steht abseits", v.post.distance_to(v.at) > v.yard + 6.0, "%.1f vom Zaun" % (v.post.distance_to(v.at) - v.yard))
+	_check("Turm steht dicht vor dem Dorf", v.post.distance_to(v.at) > v.yard + 3.0 and v.post.distance_to(v.at) < v.yard + 11.0 and absf(t.height(v.post.x, v.post.y) - t.height(v.at.x, v.at.y)) < 1.7, "%.1f vom Zaun" % (v.post.distance_to(v.at) - v.yard))
 	_check("Ohne Turm kommt der Hauptmann nicht hinein", v.leader == null and c.pos.distance_to(v.at) > v.yard - 1.0, "%.1f" % c.pos.distance_to(v.at))
 	_put(c, v.post + Vector2(4, 0))
 	_sim(m, 4.0)
@@ -323,6 +323,7 @@ func _rules(m: Node) -> void:
 	await _cliffs(m)
 	_leaders(m, v)
 	_stances(m)
+	await _fresh(m)
 	await _tower(m)
 	m.start()
 	c = ms.captain()
@@ -350,7 +351,7 @@ func _map(m: Node) -> void:
 		_check("Weg nach " + v.title, not way.is_empty() and way[-1].distance_to(v.at) < 2.0, "%d Punkte" % way.size())
 		if v.towered:
 			var foot := t.find_path(from, v.post + (from - v.post).normalized() * 5.0, false)
-			_check("Turm von " + v.title, v.post.distance_to(v.at) > v.yard + 6.0 and not foot.is_empty() and foot[-1].distance_to(v.post) < 8.0, "%.0f vom Zaun, Hoehe %.1f, Dorf %.1f" % [v.post.distance_to(v.at) - v.yard, t.height(v.post.x, v.post.y), t.height(v.at.x, v.at.y)])
+			_check("Turm von " + v.title, v.post.distance_to(v.at) < v.yard + 11.0 and absf(t.height(v.post.x, v.post.y) - t.height(v.at.x, v.at.y)) < 1.7 and not foot.is_empty() and foot[-1].distance_to(v.post) < 8.0, "%.0f vom Zaun, Hoehe %.1f, Dorf %.1f" % [v.post.distance_to(v.at) - v.yard, t.height(v.post.x, v.post.y), t.height(v.at.x, v.at.y)])
 		_check("Tor von " + v.title, t.walkable(ms._gate(v)) and ms._gate(v).distance_to(v.at) > Village.FENCE)
 	for plateau: Array in t.level["plateaus"]:
 		var top := Vector2(plateau[0].x, plateau[0].y)
@@ -544,6 +545,148 @@ func _stances(m: Node) -> void:
 	cat.order(at + Vector2(9, 0))
 	_sim(m, 4.0)
 	_check("Schattenpfote schleicht weiter", cat.skill_t > 0.0 and cat.hidden and cat.pos.distance_to(at) > 5.0)
+
+
+## Schadensstufen, Spezialtruppen, Heiler von selbst, Verhalten der Horde, Dorf als eigene Auswahl.
+func _fresh(m: Node) -> void:
+	m.start()
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var t: Terrain = m.terrain
+	ms._raid_t = INF
+	var clear := func() -> void:
+		for s: Squad in b.squads:
+			if not s.leads():
+				s.hurt(99999.0)
+		_sim(m, 0.2)
+	clear.call()
+	var at := _clearing(m, t.start * 0.4, 20.0)
+	# Gruen, gelb, rot
+	var g: Squad = ms.spawn.call("guard", at, 0.0)
+	var full := g.men
+	g.hurt(g.cap() * 0.55)
+	_check("Im gelben Bereich faellt niemand", g.men == full and g.health() < 0.46, "%d von %d" % [g.men, full])
+	g.hurt(g.cap() * 0.15)
+	var left := g.men
+	_check("Im roten Bereich fallen Leute", left < full and left > full / 2, "%d von %d" % [left, full])
+	g.hurt(3.0)
+	g.heal(9999.0)
+	_check("Heilen bringt Gefallene nicht zurueck", g.men <= left and is_equal_approx(g.hp, g.cap()))
+	# Erwecker
+	var r: Squad = ms.spawn.call("reviver", at + Vector2(6, 0), 0.0)
+	_sim(m, 40.0)
+	_check("Erwecker fuellt den Trupp auf", g.men == full and r.glow < Squad.GLOW and r.men == 1, "%d von %d, Kraft %.1f" % [g.men, full, r.glow])
+	r.hurt(9999.0)
+	# Heiler geht von selbst hin, aber nicht beim Lauern
+	g.hurt(g.cap() * 0.5)
+	var h: Squad = ms.spawn.call("healer", at + Vector2(-17, 6), 0.0)
+	h.hold = true
+	_sim(m, 4.0)
+	_check("Lauernder Heiler bleibt stehen", h.pos.distance_to(at + Vector2(-17, 6)) < 0.5)
+	h.hold = false
+	_sim(m, 25.0)
+	_check("Heiler sucht Verwundete", h.pos.distance_to(g.pos) < 15.0 and g.health() > 0.8 and h.men == 1, "%.1f m, %.2f" % [h.pos.distance_to(g.pos), g.health()])
+	g.hurt(g.cap() * 0.4)
+	h.order(at + Vector2(12, 0))
+	_sim(m, 6.0)
+	_check("Befehl geht vor", h.pos.distance_to(at + Vector2(12, 0)) < 1.5)
+	# Begrenzung
+	var v: Village = ms.villages[0]
+	for w: Village in ms.villages:
+		if w.side == Squad.GOOD:
+			v = w
+	v.side = Squad.GOOD
+	v.folk = 500.0
+	var c := ms.captain()
+	if c.inside == null:
+		_put(c, ms._gate(v))
+		c.order(v.at)
+		_sim(m, 8.0)
+	_check("Hauptmann ist im Dorf", v.leader != null)
+	_check("Zweiter Heiler erlaubt", ms.recruit(v, "healer"), ms.refusal(v, "healer"))
+	_check("Dritter Heiler nicht", not ms.recruit(v, "healer"), ms.refusal(v, "healer"))
+	_check("Nur ein Erwecker", ms.recruit(v, "reviver") and not ms.recruit(v, "reviver"))
+	# Dorf allein ausgewaehlt
+	m._choose([g])
+	m._tap_village(v)
+	_check("Dorf waehlt Trupps ab", m.camp == v and m.chosen.is_empty() and not g.selected)
+	var stood := g.pos
+	m.cam.look_to(at)
+	await _wait(0.3)
+	m._on_tap(get_viewport().get_visible_rect().size * Vector2(0.4, 0.4))
+	_sim(m, 1.0)
+	_check("Tipp auf die Karte schickt niemanden los", m.camp == null and g.path.is_empty() and g.pos.distance_to(stood) < 0.5)
+	m._open_camp(v)
+	m._choose([g])
+	_check("Trupp waehlt das Dorf ab", m.camp == null and m.chosen.size() == 1 and g.selected)
+	# Reiter und Wald
+	var ride: Squad = ms.spawn.call("rider", at, 0.0)
+	var wood := Vector2.INF
+	for i in 4000:
+		var p := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 110.0
+		if t.in_forest(p) and t.open(p) and p.distance_to(at) < wood.distance_to(at):
+			wood = p
+	ride.order(wood)
+	var inside := false
+	for i in 500:
+		m.advance(0.05)
+		inside = inside or t.in_forest(ride.pos)
+	_check("Reiter bleiben aus dem Wald", not inside and ride.pos.distance_to(at) > 4.0, "%.1f m vom Ziel" % ride.pos.distance_to(wood))
+	clear.call()
+	# Eigene Trupps auf dem Weg halten einen Wagen nicht auf
+	var cart: Squad = ms.spawn.call("wagon", at + Vector2(-12, 0), PI / 2)
+	for i in 4:
+		ms.spawn.call("guard", at + Vector2(-4 + i * 4, (i % 2) * 2.0 - 1.0), 0.0)
+	cart.go(at + Vector2(12, 0))
+	_sim(m, 25.0)
+	_check("Trupps machen dem Wagen Platz", cart.pos.distance_to(at + Vector2(12, 0)) < 6.0, "noch %.1f m" % cart.pos.distance_to(at + Vector2(12, 0)))
+	clear.call()
+	# Beschuss: starke Trupps stuermen, schwache weichen aus
+	for case: Array in [["orc", 3, true], ["goblin", 1, false]]:
+		var bow: Squad = ms.spawn.call("archer", at + Vector2(-15, 0), PI / 2)
+		var pals := []
+		if not case[2]:
+			pals = [ms.spawn.call("guard", at + Vector2(-15, 6), PI / 2), ms.spawn.call("dwarf", at + Vector2(-15, -6), PI / 2)]
+			for p: Squad in pals:
+				p.hold = true
+		bow.hold = true
+		var foes := []
+		for i: int in case[1]:
+			foes.append(ms.spawn.call(case[0], at + Vector2(12, (i - 1) * 6.0), -PI / 2))
+			foes[-1].hold = true
+		_sim(m, 0.3)
+		for f: Squad in foes:
+			f.hold = false
+		var before: float = foes[0].pos.distance_to(bow.pos)
+		b.wits.under_fire(foes[0], bow)
+		_sim(m, 2.0)
+		var now: float = foes[0].pos.distance_to(bow.pos)
+		_check("Unter Beschuss: " + case[0], now < before - 4.0 if case[2] else now > before + 4.0, "%.1f auf %.1f m" % [before, now])
+		clear.call()
+	# Flucht und Erholung
+	var gob: Squad = ms.spawn.call("goblin", at, 0.0)
+	var one: Squad = ms.spawn.call("dwarf", at + Vector2(5, 0), 0.0)
+	var two: Squad = ms.spawn.call("dwarf", at + Vector2(-5, 0), 0.0)
+	var ran := false
+	for i in 500:
+		m.advance(0.05)
+		ran = ran or gob.fled > 0
+		if ran or gob.dead:
+			break
+	_check("Goblins fliehen, wenn es schlecht steht", ran, "Staerke %.2f" % gob.strength())
+	one.hurt(9999.0)
+	two.hurt(9999.0)
+	_sim(m, 6.0)
+	_check("Und kommen davon", not gob.dead and gob.pos.distance_to(at) > 12.0, "%.1f m" % gob.pos.distance_to(at))
+	var weak := gob.hp
+	_sim(m, 20.0)
+	_check("Danach erholen sie sich", gob.hp > weak, "%.0f auf %.0f" % [weak, gob.hp])
+	var ogre: Squad = ms.spawn.call("undead", at, 0.0)
+	ogre.hurt(ogre.hp * 0.8)
+	ms.spawn.call("dwarf", at + Vector2(5, 0), 0.0)
+	_sim(m, 5.0)
+	_check("Untote fliehen nie", ogre.fled == 0)
+	clear.call()
 
 
 ## Schuetzenturm der Pioniere und die Regeln der Anhoehen.
@@ -931,7 +1074,7 @@ func _touching(m: Node) -> void:
 		_check("Menue eingeklappt", not m.hud.hold_button.is_visible_in_tree() and fold.get_global_rect().has_point(mid))
 		await _shot("%dx%d_zu" % [size.x, size.y])
 		await _tap(mid)
-		_check("Menue wieder offen", m.hud.hold_button.is_visible_in_tree())
+		_check("Menue wieder offen", m.hud.menu.get_child(0).is_visible_in_tree() and not (m.camp and m.hud.hold_button.is_visible_in_tree()))
 		m.hud.title.language.emit()
 		await _wait(0.6)
 		_check("Englisch", m.hud.goal.text.begins_with("The Valley"))
@@ -1814,7 +1957,7 @@ func _skills(m: Node) -> void:
 	rider.path = PackedVector2Array([rider.pos + Vector2(6, 6)])
 	_sim(m, 1.5)
 	await _look(m, rider.pos, 20.0, "reiter")
-	_check("Reiter bleiben beim Trupp", rider.men == 14 and Array(rider._men).all(func(p: Vector2) -> bool: return p.distance_to(rider.pos) < 9.0))
+	_check("Reiter bleiben beim Trupp", rider.men == 12 and Array(rider._men).all(func(p: Vector2) -> bool: return p.distance_to(rider.pos) < 9.0))
 	var chief := ms.captain()
 	if chief.inside:
 		ms.leave(chief.inside)
@@ -2098,13 +2241,14 @@ func _wave_ui(m: Node) -> void:
 	var s: Squad = m.squads[1]
 	s.hurt(120.0)
 	var men := s.men
+	var hurt := s.hp
 	b.boons["medic"] = 2
 	s.pos = Vector2(0, 6)
 	s.home = s.pos
 	ms.phase = "fight"
 	var foe: Squad = ms.spawn.call("goblin", Vector2(100, 28), 0.0)
 	_sim(m, 8.0)
-	_check("Feldscher bringt Verwundete zurueck", s.men > men, "%d -> %d" % [men, s.men])
+	_check("Feldscher heilt, Gefallene bleiben fort", s.hp > hurt and s.men == men, "%.0f -> %.0f" % [hurt, s.hp])
 	foe.pos = Vector2(26, 0)
 	b._think(foe, 0.0)
 	_check("Ohne Dornen volles Tempo", is_equal_approx(foe.drag, 1.0))
@@ -2305,7 +2449,11 @@ func _news(m: Node) -> void:
 	_check("Barrikade steht", b.crafts.traps.size() == 1)
 	var nest: Array = ms.villages.filter(func(o: Village) -> bool: return o.side == Squad.EVIL)
 	if not nest.is_empty() and not rams.is_empty():
-		rams[0].pos = nest[0].post + Vector2(9, 0)
+		for s: Squad in b.squads:
+			if s.side == Squad.EVIL and s.pos.distance_to(nest[0].post) < 45.0:
+				s.hurt(99999.0) # erst sind die Verteidiger zu besiegen
+		nest[0].sally_t = INF
+		rams[0].pos = nest[0].post + (nest[0].post - nest[0].at).normalized() * 7.0
 		m._choose(rams)
 		m._tap_village(nest[0])
 		_sim(m, 8.0)
@@ -2375,12 +2523,12 @@ func _scale(m: Node) -> void:
 	_check("Fuchs zieht los, Kauz bleibt", b.critter(h, "fox").send(h.pos + Vector2(20, 0)))
 	_sim(m, 1.0)
 	_check("Nur der Fuchs ist unterwegs", b.critter(h, "owl").state == Critter.HOME and b.critter(h, "fox").state != Critter.HOME)
-	h.hurt(41.0)
+	h.hurt(h.cap() * 0.82)
 	_sim(m, 0.15)
 	_check("Ein Hase weniger, ein Tier weniger", h.men == 1 and h.pets.size() == 1 and b.critters.size() == 1, str(h.pets))
-	h.heal(100.0)
+	h.revive(1)
 	_sim(m, 0.15)
-	_check("Geheilt sind beide zurueck", h.men == 2 and b.critters.size() == 2)
+	_check("Erweckt sind beide zurueck", h.men == 2 and b.critters.size() == 2)
 	m.start()
 	m.manual = false
 

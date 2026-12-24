@@ -13,8 +13,8 @@ signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
 const GUARD := 8.0 # Feinde so nah am Zaun verhindern die Einnahme, Angreifer beschaedigen das Dorf
 # Jeder Soldat ist ein Bewohner weniger. Der Hauptmann bringt sein Gefolge mit.
-const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "engineer": 16, "officer": 12}
-const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 15.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 12.0, "engineer": 10.0, "officer": 14.0} # Sekunden
+const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 20, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "reviver": 14, "engineer": 16, "officer": 12}
+const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 20.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 14.0, "reviver": 18.0, "engineer": 10.0, "officer": 14.0} # Sekunden
 const QUEUE := 3
 const MAX_OWN := 12
 const OFFICERS := 3 # so viele Unterhauptleute zugleich
@@ -410,6 +410,12 @@ func refusal(v: Village, kind: String) -> String:
 			n += w.queue.filter(func(q: Dictionary) -> bool: return q["kind"] == "officer").size()
 		if n >= OFFICERS:
 			return tr("Mehr als drei Unterhauptleute kannst du nicht haben.")
+	if Squad.KINDS[kind].has("limit"):
+		var n := battle.squads.filter(func(s: Squad) -> bool: return s.kind == kind and not s.dead).size()
+		for w in villages:
+			n += w.queue.filter(func(q: Dictionary) -> bool: return q["kind"] == kind).size()
+		if n >= Squad.KINDS[kind]["limit"]:
+			return tr("Spezialtruppe: Mehr als %d davon kannst du nicht führen.") % Squad.KINDS[kind]["limit"]
 	if v.folk < cost(kind):
 		return tr("Zu wenige Bewohner.")
 	if v.queue.size() >= QUEUE:
@@ -526,6 +532,7 @@ func step(delta: float) -> void:
 		_occupy(v, delta)
 		_train(v, delta)
 	battle.posts.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).map(func(v: Village) -> Vector2: return v.post))
+	battle.lairs.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL).map(func(v: Village) -> Vector2: return v.post))
 	if terrain.castle:
 		for g: Array in Castle.GATES:
 			battle.posts.append(g[0])
@@ -928,7 +935,7 @@ func _raise_wave() -> void:
 
 func _lead_waves() -> void:
 	for s in battle.squads:
-		if not s.wave or s.dead or s.foe or s.chasing or s.combat_t > 0.0 or battle.crafts.lead(s):
+		if not s.wave or s.dead or s.foe or s.rout_t > 0.0 or s.rest_t > 0.0 or s.chasing or s.combat_t > 0.0 or battle.crafts.lead(s):
 			continue
 		var best := Vector2.INF
 		for v in villages:

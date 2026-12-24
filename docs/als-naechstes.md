@@ -18,6 +18,16 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.16
+
+- Flaggentürme stehen dicht am Dorfzaun und auf derselben Höhe wie das Dorf.
+- Schadensstufen Grün, Gelb, Rot (`squad.gd`, `RED`): Leute fallen erst im roten Bereich. Heiler heilen nur noch Verletzte.
+- Spezialtruppen mit Obergrenze (`limit` in `Squad.KINDS`): Reiter 2, Heiler 2, Elfen-Erwecker 1. Reiter sind stärker und kommen nicht in den Wald. Heiler und Erwecker sind Einzelfiguren und suchen selbst nach Verwundeten.
+- Selbsterhaltung der Horde (`wits.gd`): Schützen stürmen oder ausweichen, Flucht und Erholung.
+- Ein angetipptes Dorf ist allein ausgewählt.
+- Schönere Grafik mit Regler (`gfx.gd`): glatte Felskanten, Gras und Blumen, Ufer, weiche Schatten in Ecken, Wolkenschatten.
+- Trupps machen Wagen Platz. Mission 3 beginnt mit Heiler und Reitern.
+
 ## Fertig in 0.15
 
 - Flaggentürme vor jedem Dorf (`village.gd`, `mission.gd`): einreißen, mit Pionieren neu bauen, für beide Seiten gleich. Die Horde baut mit Goblins. Wird ihr Turm angegriffen, macht das Dorf einen Ausfall. Ohne Pioniere und ohne Dorf darf zur Not jeder Trupp bauen.

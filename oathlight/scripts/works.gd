@@ -245,7 +245,7 @@ func step(delta: float, b: Battle) -> void:
 		match s.kind:
 			"tent":
 				for q in b.squads:
-					if q.side == Squad.GOOD and not q.dead and q.combat_t <= 0.0 and q.pos.distance_to(s.at) < 22.0 and q.hp < q._full * float(q.stats["hp"]):
+					if q.side == Squad.GOOD and not q.dead and q.combat_t <= 0.0 and q.pos.distance_to(s.at) < 22.0 and q.hp < q.cap():
 						q.heal(3.0 * delta)
 						q.mend_t = 0.4
 			"moat":

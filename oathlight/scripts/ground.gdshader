@@ -4,6 +4,7 @@ render_mode diffuse_lambert, specular_disabled;
 // Im Pixel-Stil kommt die Bodenfarbe aus einer Karte: weiche, unregelmaessige Raender statt Dreiecke, dazu Halme.
 global uniform float pixel_style;
 global uniform float pixel_dot;
+global uniform float rich;
 uniform sampler2D ground_map : filter_linear, repeat_disable;
 uniform float size;
 uniform float cell;
@@ -58,6 +59,13 @@ void fragment() {
 			float band = cloud(vec2((at.x - at.y) * 0.3, tall * 2.2) + 13.0);
 			c = COLOR.rgb * (0.78 + 0.30 * crack + 0.16 * band);
 		}
+	}
+	if (rich > 0.1) {
+		// Grosse Farbfelder und langsam ziehende Wolkenschatten
+		float field = cloud(at * 0.045 + 3.0);
+		c *= mix(vec3(1.0), mix(vec3(0.90, 0.98, 1.0), vec3(1.05, 1.02, 0.92), field), rich * (snow ? 0.4 : 1.0));
+		float sky = cloud(at * 0.021 + vec2(TIME * 0.018, TIME * 0.011)) * 0.65 + cloud(at * 0.052 + vec2(TIME * 0.03, 0.0)) * 0.35;
+		c *= 1.0 - smoothstep(0.52, 0.72, sky) * 0.17 * rich * (1.0 - night);
 	}
 	c = veil(c, lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));

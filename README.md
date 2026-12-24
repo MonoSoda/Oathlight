@@ -16,6 +16,9 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 - **Hauptmann schützen:** Fällt er, ist die Mission verloren.
 - **Anhöhen nutzen:** Von oben sieht und schießt man weiter. Von unten ist man oben nur nah an der Kante zu sehen und zu treffen.
 - **Im Wald lauern:** Wer versteckt angreift, überrumpelt den Feind.
+- **Verletzte und Gefallene:** Die Leiste eines Trupps geht von Grün über Gelb nach Rot. Erst im roten Bereich fallen Leute. Heiler versorgen Verletzte von selbst, Gefallene bringt nur der Elfen-Erwecker zurück.
+- **Spezialtruppen:** Reiter sind stark und schnell, kommen aber nicht in den Wald. Heiler und Erwecker sind Einzelfiguren. Von allen dreien gibt es nur wenige zugleich.
+- **Die Horde denkt mit:** Unter Beschuss stürmt sie die Schützen oder weicht aus. Schwer angeschlagene Trupps fliehen und erholen sich, nur Untote und Oger kennen keine Angst.
 - **Schützentürme bauen:** Pioniere bauen sie, ein Trupp Bogenschützen kann hinauf. Brennt der Turm nieder, müssen sie fliehen.
 - **Knien:** Kniende Bogenschützen schießen ein Drittel weiter.
 - **Erkunden:** Hasen-Späher ziehen auf Wunsch allein über die Karte und weichen Feinden aus.
@@ -33,6 +36,7 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 - **Feldzug** mit bisher vier Missionen, Wetter, Tag und Nacht, Entscheidungen mit Folgen und einer erzählten Kamerafahrt zu Beginn
 - **Wellenmodus** in der Burg Eidwacht: zerstörbare Tore, Bauplätze, Fallen und Kriegsgerät, Belohnungen nach jeder Welle und dauerhafte Verbesserungen vor dem Start
 - **Speichern und Laden** auf drei Plätzen über die Pause, dazu eine automatische Sicherung beim Verlassen der App
+- **Grafik-Regler** in den Optionen: fünf Stufen von „Sparsam“ bis „Ultra“ für Gras, Schatten, Wasser und Kantenglättung
 - **Pixel-Regler** in den Optionen: sechs Stufen von grob bis sehr fein
 
 ## Aufbau

@@ -16,6 +16,7 @@ var _eye := Camera3D.new()
 var _show := ColorRect.new()
 var _step := 0
 var fine := 2: set = _set_fine
+var taps := 0: set = _set_taps # weiche Schatten in Ecken
 var _edge := ShaderMaterial.new()
 
 
@@ -68,6 +69,11 @@ func _set_fine(value: int) -> void:
 	fine = clampi(value, 0, FINE.size() - 1)
 	# Auch die Tupfen am Boden werden feiner
 	RenderingServer.global_shader_parameter_set("pixel_dot", 0.2 / minf(FINE[fine], 3.6))
+
+
+func _set_taps(value: int) -> void:
+	taps = value
+	_edge.set_shader_parameter("taps", taps)
 
 
 func _set_asleep(value: bool) -> void:

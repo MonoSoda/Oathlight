@@ -2,6 +2,7 @@ shader_type canvas_item;
 // Zeigt das kleine Bild gross: harte Pixel, abgestufte Farben, etwas Glanz, am Rand ein Hauch Unschaerfe.
 uniform sampler2D view : filter_linear, repeat_disable;
 global uniform float night;
+global uniform float rich;
 
 vec3 step_tone(vec3 c) {
 	float v = max(max(c.r, c.g), c.b);
@@ -40,6 +41,9 @@ void fragment() {
 	c += glow * mix(0.02, 0.07, night);
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.04);
 	c = mix(c, c * c * (3.0 - 2.0 * c), 0.15);
+	// Waermeres Licht, kuehlere Schatten
+	float v = dot(c, vec3(0.3, 0.59, 0.11));
+	c *= mix(vec3(1.0), mix(vec3(0.93, 0.97, 1.08), vec3(1.05, 1.01, 0.94), smoothstep(0.15, 0.7, v)), rich * (1.0 - night));
 	vec2 q = UV - 0.5;
 	c *= 1.0 - dot(q, q) * 0.38;
 	COLOR = vec4(c, 1.0);

@@ -129,7 +129,7 @@ func _ready() -> void:
 	col.add_child(space)
 	camp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camp.visible = false
-	camp.custom_minimum_size.x = 420
+	camp.custom_minimum_size.x = 504
 	var sheet_box := Slab.panel(0.9)
 	for side in [SIDE_LEFT, SIDE_RIGHT]:
 		sheet_box.set_content_margin(side, 9)
@@ -155,7 +155,7 @@ func _ready() -> void:
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 2)
 	sheet.add_child(trades)
-	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "engineer", "officer"]:
+	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "reviver", "engineer", "officer"]:
 		var b := _button(trades, kind, "Unter-Hauptmann" if kind == "officer" else Squad.KINDS[kind]["name"])
 		b.custom_minimum_size = Vector2(77, 86)
 		b.split = true
@@ -408,6 +408,10 @@ func show_pause(on: bool) -> void:
 
 func show_camp(v: Village, m: Mission) -> void:
 	camp.visible = v != null
+	# Ein Dorf ist allein ausgewaehlt, Knoepfe fuer Trupps waeren dann ohne Wirkung
+	multi_button.visible = unfolded and v == null
+	hold_button.visible = unfolded and v == null
+	skill_button.visible = v == null
 	stats.visible = v == null # schafft auf schmalen Displays Platz
 	hint.add_theme_font_size_override("font_size", 14 if v else 16)
 	_beside.custom_minimum_size.x = camp.custom_minimum_size.x if v else 0.0

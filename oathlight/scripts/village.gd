@@ -119,32 +119,29 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	add_child(_ring)
 
 
-## Platz des Flaggenturms: am Weg vor dem Dorf, mit freiem Boden ringsum.
+## Platz des Flaggenturms: dicht am Zaun, neben dem Weg und auf derselben Hoehe wie das Dorf.
 func _find_post() -> void:
 	var best := INF
-	for far: float in [15.0, 13.0, 11.0, 9.0, 7.0, 20.0, 24.0, 28.0]: # auf Anhoehen notfalls am Fuss des Hangs
-		for i in 48:
-			var p := at + Vector2.from_angle(i * TAU / 48.0) * (yard + far)
+	for far: float in [3.6, 4.6, 6.0, 8.0, 10.0]:
+		for i in 72:
+			var p := at + Vector2.from_angle(i * TAU / 72.0) * (yard + far)
 			var way := _t.road_dist(p)
-			for road: Array in _t.level["roads"]:
-				for n in road.size() - 1:
-					way = minf(way, Geometry2D.get_closest_point_to_segment(p, road[n], road[n + 1]).distance_to(p))
-			if way < 5.0 or absf(p.x) > Terrain.HALF - 14.0 or absf(p.y) > Terrain.HALF - 14.0:
+			if way < 4.6 or absf(p.x) > Terrain.HALF - 14.0 or absf(p.y) > Terrain.HALF - 14.0 or absf(_t.height(p.x, p.y) - position.y) > 1.6:
 				continue
 			var free := true
 			for k in 16:
-				var q := p + Vector2.from_angle(k * TAU / 8.0) * (3.0 if k < 8 else 6.0)
-				free = free and _t.walkable(q) and _t.height(q.x, q.y) > 0.4
-			if not free or _t.near_cliff(p):
+				var q := p + Vector2.from_angle(k * TAU / 8.0) * (1.6 if k < 8 else 3.2)
+				free = free and _t.walkable(q) and _t.height(q.x, q.y) > 0.3 and absf(_t.height(q.x, q.y) - _t.height(p.x, p.y)) < 1.2
+			if not free:
 				continue
-			var cost := way + (25.0 if _t.in_forest(p) else 0.0)
+			var cost := way + (12.0 if _t.in_forest(p) else 0.0)
 			if cost < best:
 				best = cost
 				post = p
 		if best < INF:
 			break
 	if best == INF:
-		post = at + Vector2.from_angle(PI / 2.0) * (yard + 15.0)
+		post = at + Vector2.from_angle(PI / 2.0) * (yard + 5.0)
 
 
 ## Flaggenturm vor dem Dorf. Wem er gehoert, dem gehoert das Dorf. Er waechst beim Bauen,

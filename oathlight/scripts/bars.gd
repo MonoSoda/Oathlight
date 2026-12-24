@@ -39,7 +39,6 @@ func _draw() -> void:
 		if cam.is_position_behind(w):
 			continue
 		var p := cam.unproject_position(w)
-		var full: float = s._full * float(s.stats["hp"])
 		if s.kind == "ogre":
 			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
 		if s.side == Squad.EVIL and (s.stats.has("machine") or s.kind == "sapper"):
@@ -60,10 +59,11 @@ func _draw() -> void:
 			_text(font, Vector2(p.x, p.y + 24), tr(s.stats["name"]), 17, Color("ffd45c"))
 		elif s.selected or s.leads():
 			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffd45c"))
-		draw_rect(Rect2(p.x - 27, p.y - 1, 54, 8), Color("20281acc"))
-		draw_rect(Rect2(p.x - 26, p.y, 52.0 * clampf(s.hp / full, 0, 1), 6), (Color("9df08a") if s.ally else (Color("ffd45c") if s.kind == "captain" else Color("5fb4f0"))) if s.side == Squad.GOOD else Color("e4533f"))
+		_draw_health(s, p)
 		var note := ""
-		if s.ambush_t > 0.0:
+		if s.rout_t > 0.0 and s.fled > 0:
+			note = tr("flieht")
+		elif s.ambush_t > 0.0:
 			note = tr("Hinterhalt!")
 		elif s.skill_t > 0.0:
 			note = tr(Squad.SKILLS[s.kind]["name"])
@@ -83,6 +83,24 @@ func _draw() -> void:
 			note += " · " + tr("lauert") if note != "" else tr("lauert")
 		if note != "":
 			_text(font, Vector2(p.x, p.y - 6), note, 13, Color("ffe08a") if s.ambush_t > 0.0 else Color("fff6dc"))
+
+
+## Gruen, gelb, rot: Erst im roten Bereich fallen Leute. Wo die Leiste leer und dunkel schraffiert ist,
+## fehlen Gefallene. Der Rahmen zeigt die Seite: blau eigene, gruen Verbuendete, dunkelrot die Horde.
+func _draw_health(s: Squad, p: Vector2) -> void:
+	var rim := (Color("8fe07a") if s.ally else (Color("ffd45c") if s.kind == "captain" else Color("6fb8ff"))) if s.side == Squad.GOOD else Color("b3283c")
+	var box := Rect2(p.x - 26, p.y, 52, 6)
+	draw_rect(box.grow(2.5), Color("171022"))
+	draw_rect(box.grow(1.5), rim)
+	draw_rect(box, Color("20281a"))
+	var h := s.health()
+	draw_rect(Rect2(box.position, Vector2(52.0 * s.strength(), 6)), Color("6fd35f") if h > Squad.YELLOW else (Color("f4c53c") if h > Squad.RED + 0.02 else Color("ec4632")))
+	if s.men < s._full:
+		var x := box.position.x + 52.0 * s.men / s._full
+		draw_rect(Rect2(x, box.position.y, box.end.x - x, 6), Color("4a4458"))
+	if s.kind == "reviver":
+		draw_rect(Rect2(p.x - 26, p.y + 9, 52, 4), Color("171022"))
+		draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * s.glow / Squad.GLOW, 4), Color("8dffc8"))
 
 
 ## Zustand der Schuetzentuerme.
