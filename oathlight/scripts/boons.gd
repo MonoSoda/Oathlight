@@ -11,7 +11,7 @@ const LIST := {
 	"medic": {"symbol": "cross", "title": "Feldscher", "text": "Trupps in der Burg erholen sich zwischen den Kämpfen, Verwundete kehren zurück."},
 	"pitch": {"symbol": "flame", "title": "Siedendes Pech", "text": "Feinde, die durch ein Tor stürmen, werden mit heißem Pech übergossen."},
 	"folk": {"symbol": "all", "title": "Zulauf", "text": "Neue Bewohner kommen deutlich schneller ins Lager."},
-	"height": {"symbol": "hill", "title": "Herren der Höhe", "text": "Der Vorteil von oben herab wird größer."},
+	"height": {"symbol": "hill", "title": "Herren der Höhe", "text": "Von Anhöhen und Türmen schießen deine Schützen noch weiter."},
 	"wall": {"symbol": "fort", "title": "Fester Stand", "text": "Schildträger und Axtkämpfer, die nicht marschieren, stecken weniger Schaden ein."},
 	"reach": {"symbol": "archer", "title": "Lange Sehnen", "text": "Elfen-Bogenschützen schießen vier Meter weiter."},
 	"signal": {"symbol": "horn", "title": "Hornsignal", "text": "Trupps nahe beim Hauptmann schlagen härter zu."},

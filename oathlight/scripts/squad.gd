@@ -41,7 +41,7 @@ const SKILLS := {
 	"captain": {"name": "Zum Banner!", "time": 8.0, "wait": 45.0, "text": "Zum Banner! Trupps in der Nähe fassen Mut und laufen 8 Sekunden lang schneller."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
 	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Die Heiler bleiben stehen und heilen alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
-	"engineer": {"name": "Außenposten", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Außenposten. Greift der Feind sie an, brechen sie ab."},
+	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
 	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Die Berserker verwandeln sich und stürzen sich auf den nächsten Feind. Befehle hören sie erst danach wieder."},
 	"cat": {"name": "Schattenpfote", "stay": true, "roam": true, "wait": 12.0, "text": "Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen. Sie bewegen sich dabei langsamer."},
 }
@@ -64,6 +64,8 @@ var roaming := false
 var pace := 1.0
 var limit := INF # Marschtempo, damit eine Armee zusammenbleibt
 var inside: Village # Anfuehrer in einem Dorf, solange nicht auf der Karte
+var post: Outpost # steht oben auf diesem Turm
+var goal: Outpost # will auf diesen Turm
 var raze: Village # dieses Dorf soll der Trupp zerstoeren
 var ally := false # Verbuendete, die fuer sich entscheiden
 var mend_t := 0.0 # wird gerade geheilt
@@ -174,9 +176,14 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 func order(target: Vector2) -> bool:
 	if raging():
 		return false
-	if standing():
+	if post:
+		if target.distance_to(post.at) < 4.0:
+			return false
+		climb_down()
+	if skill_t > 0.0 and standing():
 		end_skill()
 	raze = null
+	goal = null
 	stand_yaw = NAN
 	limit = INF
 	path = terrain.find_path(pos, target)
@@ -246,7 +253,14 @@ func leads() -> bool:
 
 ## Haltung, in der sich der Trupp nicht von der Stelle bewegt.
 func standing() -> bool:
-	return skill_t > 0.0 and SKILLS[kind].has("stay") and not SKILLS[kind].has("roam")
+	return post != null or skill_t > 0.0 and SKILLS[kind].has("stay") and not SKILLS[kind].has("roam")
+
+
+## Verlaesst den Turm.
+func climb_down() -> void:
+	post.crew = null
+	post = null
+	_settled = false
 
 
 ## Beendet eine Haltung.
@@ -313,9 +327,10 @@ func tick_skill(delta: float) -> void:
 func attack(target: Squad) -> void:
 	if raging():
 		return
-	if standing():
+	if standing() and post == null:
 		end_skill()
 	raze = null
+	goal = null
 	foe = target
 	marching = false
 	flee_t = 0.0
@@ -389,6 +404,11 @@ func _set_selected(on: bool) -> void:
 
 
 func _slot(i: int) -> Vector2:
+	if post:
+		# Dicht an dicht auf der Plattform
+		var side_by := ceili(sqrt(float(_full)))
+		var gap := 4.0 / side_by
+		return pos + Vector2(i % side_by - (side_by - 1) / 2.0, i / side_by - (side_by - 1) / 2.0) * gap
 	var rows := ceili(float(men) / _cols)
 	var row := i / _cols
 	var in_row := _cols if row < rows - 1 else men - row * _cols
@@ -446,7 +466,7 @@ func step(delta: float) -> void:
 
 
 func _place(delta: float) -> void:
-	var ground := terrain.height(pos.x, pos.y)
+	var ground := terrain.height(pos.x, pos.y) + (Outpost.LIFT if post else 0.0)
 	position = Vector3(pos.x, ground, pos.y)
 	var busy := not path.is_empty() or fighting
 	var rage := 1.0 if fighting else 0.0
@@ -454,7 +474,7 @@ func _place(delta: float) -> void:
 	_crouch = move_toward(_crouch, low, 2.5 * delta) if delta > 0.0 else low
 	if _crouch != low:
 		busy = true
-	var tight := terrain.near_cliff(pos)
+	var tight := terrain.near_cliff(pos) and post == null
 	for i in men:
 		var p := _men[i]
 		var to := (terrain.keep(pos, _slot(i)) if tight else _slot(i)) - p
@@ -474,7 +494,7 @@ func _place(delta: float) -> void:
 		_walk[i] = move_toward(_walk[i], speed, 5.0 * delta)
 		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], yaw)) > 0.01:
 			busy = true
-		var h := terrain.height(p.x, p.y) - ground
+		var h := 0.0 if post else terrain.height(p.x, p.y) - ground
 		var s := sin(_yaws[i])
 		var c := cos(_yaws[i])
 		var o := i * FLOATS
@@ -508,7 +528,7 @@ func _place(delta: float) -> void:
 		if kind == "captain":
 			# Banner schraeg hinter der Hauptfigur, damit es sie nie verdeckt
 			lead = _men[0] - Vector2(sin(yaw), cos(yaw)) * 0.9 + Vector2(cos(yaw), -sin(yaw)) * 1.5
-		_banner.position = Vector3(lead.x - pos.x, terrain.height(lead.x, lead.y) - ground, lead.y - pos.y)
+		_banner.position = Vector3(lead.x - pos.x, 0.0 if post else terrain.height(lead.x, lead.y) - ground, lead.y - pos.y)
 		_banner.rotation.y = yaw
 	_settled = not busy
 
