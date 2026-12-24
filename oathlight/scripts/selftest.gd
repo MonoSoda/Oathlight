@@ -18,6 +18,9 @@ func _ready() -> void:
 	if "--switch" in a:
 		await _wait(1.0)
 		_check("Missionswechsel", get_parent().mission.wagons.size() == 3 and not get_parent().hud.choice.visible)
+	elif "--speichern" in a:
+		if not await _saving(get_parent()):
+			return # die Karte wird gewechselt, danach geht es hier weiter
 	else:
 		await _run()
 	get_tree().quit()
@@ -1401,8 +1404,9 @@ func _news(m: Node) -> void:
 		m.cam.dist = 30.0
 		await _wait(0.6)
 		var rows: int = m.pixels.view.size.y
-		_check("Pixelgroesse auf dem Fold", rows > 300 and rows < 390, "%s, Pixel %d" % [m.pixels.view.size, m.pixels.grain()])
+		_check("Pixelgroesse auf dem Fold", rows > 560 and rows < 740, "%s, Pixel %.1f" % [m.pixels.view.size, m.pixels.grain()])
 		await _shot("fold_%d" % size.x)
+	await _scale(m)
 	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
 		get_window().size = size
 		var tall: float = size.y
@@ -1575,6 +1579,165 @@ func _news(m: Node) -> void:
 		two.step(0.05)
 		b._separate(0.05)
 	_check("Trupps blockieren sich nicht", one.pos.y < lane.y + 2.0 and two.pos.y < lane.y + 6.0, "%s %s" % [one.pos, two.pos])
+
+
+## Regler fuer die Feinheit der Pixel und die beiden Hasen mit ihren Tieren.
+func _scale(m: Node) -> void:
+	var t: Title = m.hud.title
+	var before: int = m.pixels.fine
+	get_window().size = Vector2i(930, 378)
+	t.open()
+	t._show(true)
+	await _wait(0.2)
+	t.grade.value = 5
+	_check("Regler wirkt sofort", m.pixels.fine == 5 and t.peek)
+	_check("Regler passt ins Bild", t.back_button.get_global_rect().end.y <= 378, str(t.back_button.get_global_rect().end))
+	t.grade.value = before
+	t._show(false)
+	_check("Startbild ist wieder da", t._art.visible and not t.peek)
+	t.hide()
+	get_window().size = Vector2i(1280, 950)
+	m.manual = true
+	m.cam.dist = 30.0
+	await _wait(0.3)
+	var rows: Array[int] = []
+	for i in 6:
+		m.pixels.fine = i
+		await get_tree().process_frame
+		await get_tree().process_frame
+		rows.append(m.pixels.view.size.y)
+	var up := true
+	for i in 5:
+		up = up and rows[i + 1] >= rows[i]
+	_check("Jede Stufe ist feiner", up and rows[5] > rows[0] * 2, str(rows))
+	m.pixels.fine = before
+	var b: Battle = m.battle
+	var h: Squad = m.mission.spawn.call("hare", m.terrain.start + Vector2(4, 2), 0.3)
+	_sim(m, 0.5)
+	_check("Zwei Hasen, zwei Tiere", h.men == 2 and b.critters.size() == 2 and b.critters.all(func(c: Critter) -> bool: return c.visible))
+	_check("Fuchs zieht los, Kauz bleibt", b.critter(h, "fox").send(h.pos + Vector2(20, 0)))
+	_sim(m, 1.0)
+	_check("Nur der Fuchs ist unterwegs", b.critter(h, "owl").state == Critter.HOME and b.critter(h, "fox").state != Critter.HOME)
+	h.hurt(41.0)
+	_sim(m, 0.15)
+	_check("Ein Hase weniger, ein Tier weniger", h.men == 1 and h.pets.size() == 1 and b.critters.size() == 1, str(h.pets))
+	h.heal(100.0)
+	_sim(m, 0.15)
+	_check("Geheilt sind beide zurueck", h.men == 2 and b.critters.size() == 2)
+	m.start()
+	m.manual = false
+
+
+## Wo sich zwei Spielstaende unterscheiden.
+func _differ(a: Variant, b: Variant, at: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if typeof(a) != typeof(b):
+		out.append(at)
+	elif a is Dictionary:
+		for k: Variant in a:
+			out.append_array(_differ(a[k], b.get(k), at + "." + str(k)))
+		for k: Variant in b:
+			if k not in a:
+				out.append(at + ".+" + str(k))
+	elif a is Array:
+		if a.size() != b.size():
+			out.append(at + ".size")
+		else:
+			for i in a.size():
+				out.append_array(_differ(a[i], b[i], at + "[%d]" % i))
+	elif a != b and not (a is float and (is_nan(a) and is_nan(b) or absf(a - b) < 0.001)):
+		out.append(at)
+	return out
+
+
+## Speichern und Laden. Liefert false, solange der Kartenwechsel noch aussteht.
+func _saving(m: Node) -> bool:
+	m.manual = true
+	if Story._now.has("probe"):
+		if not Story._now.has("probe_laden"):
+			Story._now["probe_laden"] = true
+			m._load("2")
+			return false
+		_check("Laden aus einer anderen Mission", Levels.current == Story._now["probe"] and is_equal_approx(m.mission.clock, Story._now["probe_uhr"]) and m.paused and not m.hud.title.visible)
+		m.paused = false
+		_sim(m, 5.0)
+		_check("Geladene Mission laeuft", m.mission.over or m.mission.clock > Story._now["probe_uhr"] + 4.0)
+		_wipe()
+		return true
+	_wipe()
+	TranslationServer.set_locale("de")
+	m.start()
+	_check("Ohne Spielstand kein Laden", not SaveGame.any())
+	get_window().size = Vector2i(930, 378)
+	if Levels.current == 0:
+		# Moeglichst viele verschiedene Zustaende auf einmal
+		var v: Village = m.mission.villages[1]
+		v.side = Squad.GOOD
+		m.mission.enter(m.mission.captain(), v)
+		v.folk = 72.0
+		_check("Ausbildung vor dem Speichern", m.mission.recruit(v, "archer") and m.mission.recruit(v, "hare"))
+		_sim(m, 14.0)
+		var at: Vector2 = m.terrain.start
+		var hare: Squad = m.mission.spawn.call("hare", at, 0.0)
+		var bow: Squad = m.mission.spawn.call("archer", at + Vector2(0, 8), 0.0)
+		var crew: Squad = m.mission.spawn.call("engineer", at + Vector2(8, 8), 0.0)
+		var wolf: Squad = m.mission.spawn.call("wolf", at + Vector2(-8, 8), 0.0)
+		wolf.hurt(60.0)
+		_sim(m, 0.3)
+		m.battle._raise(crew)
+		m.battle.outposts[0].climb(bow)
+		m.battle.outposts[0].strength = 0.6
+		m.battle.critter(hare, "fox").send(hare.pos + Vector2(30, 0))
+		m.groups[1] = [bow, hare]
+		wolf.use_skill()
+		_sim(m, 1.0)
+	else:
+		_sim(m, 75.0)
+	_check("Speichern", SaveGame.write("2", m) and SaveGame.head("2")["level"] == Levels.current and SaveGame.any())
+	var a: Dictionary = SaveGame.read("2")["body"]
+	_sim(m, 20.0)
+	m._load("2")
+	var off := _differ(a, SaveGame._collect(m), "")
+	_check("Gleicher Stand nach dem Laden", off.is_empty(), ", ".join(off.slice(0, 8)))
+	_check("Geladen wartet in der Pause", m.paused)
+	m.paused = false
+	_sim(m, 40.0)
+	_check("Laeuft nach dem Laden weiter", m.mission.over or m.mission.clock > a["mission"]["clock"] + 30.0)
+	m.start()
+	m.manual = false
+	await _wait(0.3)
+	m._back()
+	_check("Zurueck-Taste pausiert zuerst", m.paused and not m.hud.saves.visible)
+	await _wait(0.1)
+	_check("Pausenmenue passt", m.hud.pause_menu.visible and m.hud.pause_menu.get_global_rect().end.y <= 378 and m.hud.save_button.is_visible_in_tree())
+	await _shot("pausenmenue")
+	m._back()
+	_check("Danach die Frage vor dem Verlassen", m.hud.saves.visible and not m.hud.title.visible)
+	m.hud.saves.rows[0].pressed.emit()
+	await _wait(0.1)
+	_check("Liste passt", m.hud.saves.back.get_global_rect().end.y <= 378, str(m.hud.saves.back.get_global_rect().end))
+	var old: float = SaveGame.head("2")["clock"]
+	m.hud.saves.rows[1].pressed.emit()
+	_check("Rueckfrage vor dem Ueberschreiben", m.hud.saves.visible and m.hud.saves._sure == "2" and is_equal_approx(SaveGame.head("2")["clock"], old))
+	await _shot("ueberschreiben")
+	m.hud.saves.rows[0].pressed.emit()
+	_check("Speichert und geht ins Hauptmenue", m.hud.title.visible and not SaveGame.head("1").is_empty())
+	_check("Laden im Hauptmenue", not m.hud.title.load_button.disabled)
+	var f := FileAccess.open("user://spielstand_3.sav", FileAccess.WRITE)
+	f.store_string("Unsinn, kein Spielstand")
+	f.close()
+	_check("Kaputte Datei gilt als leer", SaveGame.head("3").is_empty() and SaveGame.read("3").is_empty())
+	Story._now["probe"] = Levels.current
+	Story._now["probe_uhr"] = old
+	Levels.current = 0 if Levels.current == 2 else 2
+	get_tree().reload_current_scene()
+	return false
+
+
+func _wipe() -> void:
+	for file in DirAccess.get_files_at("user://"):
+		if file.begins_with("spielstand_"):
+			DirAccess.remove_absolute("user://" + file)
 
 
 ## Bildfolge ohne Bewegung: Nur die Tageszeit laeuft weiter. So sieht man, ob Schatten flackern.
