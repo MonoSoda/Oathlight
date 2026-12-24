@@ -952,13 +952,16 @@ func _stored(m: Node) -> void:
 	ms._prepare(3.0)
 	ms.call_wave()
 	_sim(m, 20.0)
+	var state := func() -> Array: return [castle.gates[2].broken, castle.works.sites[2].field != null, b.crafts.traps.size(), b.squads.filter(func(s: Squad) -> bool: return s.kind == "catapult").size()]
+	var before: Array = state.call()
 	SaveGame.write("test", m)
 	var was: Dictionary = SaveGame.read("test")["body"]
 	_sim(m, 20.0)
 	castle.works.clear(castle.works.sites[1])
 	m._load("test")
 	_check("Gleicher Stand nach dem Laden", _differ(was, SaveGame._collect(m), "").is_empty(), str(_differ(was, SaveGame._collect(m), "").slice(0, 8)))
-	_check("Burg geladen", castle.gates[2].broken and castle.works.sites[2].field != null and b.crafts.traps.size() >= 2 and b.squads.any(func(s: Squad) -> bool: return s.kind == "catapult"))
+	# Was in den 20 Sekunden vor dem Sichern verloren ging, darf auch nach dem Laden fehlen
+	_check("Burg geladen", state.call() == before and before[0] and before[1], "%s %s" % [before, state.call()])
 	m.paused = false
 	_sim(m, 30.0)
 	_check("Laeuft nach dem Laden weiter", ms.over or ms.clock > was["mission"]["clock"] + 25.0)
