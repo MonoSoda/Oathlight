@@ -16,9 +16,10 @@ const POOL := 16
 const SAME := 3 # so viele gleiche Effekte zugleich
 # Stimmen nach Art alter Abenteuerspiele: ein kurzer Ausruf am Anfang der Zeile, danach laeuft
 # der Text mit einem leisen Ton ein. Die Fassungen unterscheiden sich nur in den Ausrufen,
-# audio/stimmen/<wer>_<Fassung>_<Gefuehl>.ogg. "aus" schaltet beides ab.
-const STYLES := ["acht", "probe", "aus"]
-const STYLE := "probe" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
+# audio/stimmen/<wer>_<Fassung>_<Gefuehl>.ogg. "ton" hat keine Ausrufe, nur einen gleichbleibenden
+# Ton je Figur (<wer>_text.wav). "aus" schaltet alles ab.
+const STYLES := ["ton", "acht", "probe", "aus"]
+const STYLE := "ton" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
 # Gefuehl -> Laenge des Ausrufs in Sekunden
 const MOODS := {"entschlossen": 0.36, "fragend": 0.42, "ueberrascht": 0.42, "lachend": 0.68, "seufzend": 0.68, "schrei": 0.62}
 const LEAD := 0.2 # Sekunden, bevor der Text einlaeuft
@@ -131,7 +132,7 @@ static func troop(what: String, list: Array) -> void:
 			s = o
 			break
 	me._effect("ruf_" + AS.get(s.kind, s.kind), Vector2.INF, 0.7)
-	if s.kind not in CALLS or style() == "aus" or (me._caller.playing and me._caller.get_playback_position() < 0.3):
+	if s.kind not in CALLS or style() in ["ton", "aus"] or (me._caller.playing and me._caller.get_playback_position() < 0.3):
 		return
 	var call: Array = CALLS[s.kind]
 	me._caller.stream = _cry(call[0], ORDERS[what])
@@ -531,7 +532,7 @@ func _talk(delta: float) -> void:
 		_said += 1
 	if due.is_empty():
 		return
-	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else _ton(_speaker, due[1])
+	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else (_stream("stimmen/%s_text.wav" % _speaker) if style() == "ton" else _ton(_speaker, due[1]))
 	if sound == null:
 		return
 	_mouth = (_mouth + 1) % _mouths.size()
@@ -564,7 +565,7 @@ func _ton(who: String, field: int) -> AudioStream:
 
 ## Gefuehl der Zeile, leer heisst ohne Ausruf.
 static func _mood(who: String, text: String, mood: String) -> String:
-	if who == "chronik" or style() == "aus":
+	if who == "chronik" or style() in ["ton", "aus"]:
 		return ""
 	if mood in MOODS:
 		return mood
@@ -595,6 +596,15 @@ static func plan(who: String, text: String, mood: String, secs := 0.0) -> Array:
 		return []
 	var times := _clock(who, text, mood, secs)
 	var out: Array = []
+	if style() == "ton":
+		var letters := 0
+		for k in text.length():
+			if text[k] in " .,;:!?…\n–—-„“”\"»«’'":
+				continue
+			if letters % 2 == 0:
+				out.append([times[k], 0, 0.85])
+			letters += 1
+		return out
 	var from := 0.0
 	if mood != "":
 		out.append([0.05, mood, 1.0])
