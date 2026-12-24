@@ -115,7 +115,7 @@ const LIST: Array[Dictionary] = [
 			# Weg nach Kraehenhorst
 			["goblin", Vector2(-25, -14)], ["orc", Vector2(-19, -44)], ["goblin", Vector2(-10, -63)], ["darkelf", Vector2(-8, -84)],
 		],
-		"raid": {"first": 120.0, "every": 95.0, "squads": 1, "cap": 15},
+		"raid": {"first": 135.0, "every": 105.0, "squads": 1, "cap": 13},
 	},
 	{
 		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,

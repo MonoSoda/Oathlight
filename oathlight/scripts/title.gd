@@ -32,8 +32,8 @@ var _quality_note := Label.new()
 var _main := VBoxContainer.new()
 var fine := 2 # Stufe des Reglers
 var scene := TitleScene.new()
-var _art := TextureRect.new()
-var _live := ColorRect.new() # die lebendige Szene, blendet sich ueber das Standbild
+var _dark := ColorRect.new() # Nachtblau, bis die Szene steht
+var _live := ColorRect.new() # die lebendige Szene, blendet sich aus dem Dunkeln ein
 var _want := -1
 var _note := Label.new()
 var _shadow_on := true
@@ -43,13 +43,10 @@ var _pixel_on := true
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var art := _art
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(art)
+	_dark.color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	_dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dark)
 	add_child(scene)
 	var show := ShaderMaterial.new()
 	show.shader = load("res://scripts/title_show.gdshader")
@@ -60,7 +57,6 @@ func _ready() -> void:
 	_live.modulate.a = 0.0
 	add_child(_live)
 	visibility_changed.connect(_wake)
-	resized.connect(_paint)
 	var edge := MarginContainer.new()
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -195,7 +191,7 @@ func _set_peek(on: bool) -> void:
 	if peek == on:
 		return
 	peek = on
-	_art.visible = not on
+	_dark.visible = not on
 	_live.visible = not on
 	_wake()
 	for c in get_parent().get_children():
@@ -205,16 +201,10 @@ func _set_peek(on: bool) -> void:
 
 func open() -> void:
 	visible = true
-	_paint()
 	_show(false)
 
 
 ## Das Bild zeigt den Stand des Feldzugs, breit oder hoch je nach Bildschirm.
-func _paint() -> void:
-	if visible:
-		_art.texture = load("res://art/title_%s%d.png" % ["w" if size.x > size.y * 1.8 else "h", Story.stage()])
-
-
 ## Die Szene rechnet nur, solange man sie sieht.
 func _wake() -> void:
 	var on := is_visible_in_tree() and not peek
@@ -237,7 +227,7 @@ func _process(delta: float) -> void:
 	(_live.material as ShaderMaterial).set_shader_parameter("dots", 1.0 if _pixel_on else 0.0)
 	scene.step(delta)
 	if scene.stage == g:
-		_live.modulate.a = move_toward(_live.modulate.a, 1.0, delta * 1.5)
+		_live.modulate.a = move_toward(_live.modulate.a, 1.0, minf(delta, 0.05) * 2.5)
 
 
 ## Zurueck-Taste. Liefert false, wenn es nichts mehr zu schliessen gibt.

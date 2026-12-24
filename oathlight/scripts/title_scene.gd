@@ -1,7 +1,7 @@
 class_name TitleScene
 extends SubViewport
 ## Lebendiges Titelbild: das Lager auf dem Huegel, je nach Stand des Feldzugs.
-## Wird in kleinen Stuecken aufgebaut, damit das Menue dabei fluessig bleibt.
+## Wird in kleinen Stuecken aufgebaut, damit das Menue dabei bedienbar bleibt.
 
 signal built
 
@@ -15,7 +15,7 @@ const SKIES := [
 	{"c0": Vector3(1.0, 0.34, 0.16), "c1": Vector3(0.66, 0.10, 0.16), "c2": Vector3(0.26, 0.04, 0.14), "c3": Vector3(0.07, 0.02, 0.08), "hi": Vector3(0.95, 0.30, 0.16), "lo": Vector3(0.16, 0.04, 0.10), "orb": Vector3(0.05, 0.01, 0.04), "at": Vector3(-0.30, 0.25, -1.0), "rim": 1.0},
 	{"c0": Vector3(1.0, 0.90, 0.62), "c1": Vector3(1.0, 0.76, 0.66), "c2": Vector3(0.50, 0.74, 0.94), "c3": Vector3(0.26, 0.54, 0.90), "hi": Vector3(1.0, 0.97, 0.88), "lo": Vector3(1.0, 0.84, 0.80), "orb": Vector3(1.0, 0.96, 0.70), "stars": 0.0, "at": Vector3(0.06, 0.20, -1.0)}]
 const TONES := [["ffe2ae", 0.9, "9ab4e6", 0.45, "b8c4dc"], ["ffbd85", 1.1, "a99be0", 0.6, "7a4c86"], ["d8dcff", 0.62, "98a6e6", 0.52, "98a4d0"], ["8fa4ff", 0.55, "6a72d0", 0.55, "30307a"], ["ff6a48", 0.85, "80509a", 0.5, "5c1830"], ["ffe6b0", 0.8, "a4bcf0", 0.38, "e8d4c4"]]
-const SLICE := 5000 # so viele Mikrosekunden je Bild wird gebaut
+const SLICE := 14000 # so viele Mikrosekunden je Bild wird gebaut
 
 var stage := -1 # fertig aufgebauter Stand
 var eye := Camera3D.new()
@@ -166,8 +166,9 @@ func _land(g: int, run: int) -> bool:
 			for t: Array in [[a, b, c], [a, c, d]]:
 				var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
 				var tone := Color(LANDS[g][0]).lerp(Color(LANDS[g][1]), _rng.randf())
-				if absf(n.y) < 0.72:
-					tone = Color("6d6590").lerp(Color("554c78"), _rng.randf())
+				# Weicher Uebergang zum Fels, eine harte Grenze ergab ein Karomuster am Hang
+				var grain := _rng.randf() if absf(n.y) < 0.72 else 0.5
+				tone = tone.lerp(Color("6d6590").lerp(Color("554c78"), grain), smoothstep(0.70, 0.42, absf(n.y)))
 				if (t[0].y + t[1].y + t[2].y) / 3.0 > 14.0:
 					tone = Color("e9e2f2")
 				if t[0].z < -150.0 and g != 5:

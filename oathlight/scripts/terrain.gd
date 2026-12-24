@@ -12,6 +12,8 @@ const WATER := -0.7
 const DEEP := -1.25
 const EDGE := 2.6 # Breite der Steilhaenge
 const RAMP := 16.0
+const GROVE := 70 # kleinster Wald in Feldern
+const GLADE := 190 # kleinste Lichtung, rund 25 m im Durchmesser
 const PARTS := 3 # so fein sind Felder an Steilhaengen unterteilt
 const GREENS := 26000 # Bueschel auf der hoechsten Grafikstufe
 
@@ -71,6 +73,7 @@ func _ready() -> void:
 			if border or height(p.x, p.y) < DEEP or slope > 2.6:
 				grid.set_point_solid(Vector2i(x, z))
 	_mark_cliffs()
+	_plan_forest()
 	_build_ground()
 	_build_water()
 	_build_trees()
@@ -412,6 +415,11 @@ func _build_ground() -> void:
 	var flat := Image.create(N, N, false, Image.FORMAT_RGB8)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/ground.gdshader")
+	var floor_map := Image.create_empty(N, N, false, Image.FORMAT_L8)
+	for i in N * N:
+		if _forest[i]:
+			floor_map.set_pixel(i % N, i / N, Color.WHITE)
+	mat.set_shader_parameter("wood", ImageTexture.create_from_image(floor_map))
 	var w := N / CHUNKS
 	for cz in CHUNKS:
 		for cx in CHUNKS:
@@ -599,6 +607,78 @@ func near_road(p: Vector2, far: float) -> bool:
 	return _road[c.y * (N + 1) + c.x] < far
 
 
+## Waelder sind geschlossene Flaechen mit klarem Rand: keine Loecher, keine einzelnen Baumreste.
+## Lichtungen bleiben nur, wenn sie gross genug sind, um sie als solche zu erkennen.
+func _plan_forest() -> void:
+	var may := PackedByteArray() # hier darf Wald stehen
+	var never := PackedByteArray() # hier auch dann nicht, wenn rundherum Wald ist
+	_forest.resize(N * N)
+	may.resize(N * N)
+	never.resize(N * N)
+	for z in N:
+		for x in N:
+			var i := z * N + x
+			var p := cell_pos(Vector2i(x, z))
+			var bare := _road[z * (N + 1) + x] < 5.5 or p.distance_to(start) < 14.0 or _in_field(p) or on_plateau(p, 4.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
+			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)):
+				never[i] = 1
+				continue
+			if height(p.x, p.y) < 0.1 or grid.is_point_solid(Vector2i(x, z)):
+				continue
+			may[i] = 1
+			var wood := _noise.get_noise_2d(p.x + 300.0, p.y) > 0.2
+			for grove: Vector3 in level["groves"]:
+				wood = wood or p.distance_to(Vector2(grove.x, grove.y)) < grove.z * 1.2
+			_forest[i] = int(wood)
+	# Schmale Luecken schliessen, danach duenne Auslaeufer abschneiden
+	_grow(1, 3)
+	_grow(0, 3)
+	_grow(0, 2)
+	_grow(1, 2)
+	for i in N * N:
+		_forest[i] &= may[i]
+	_drop_patches(1, GROVE, never)
+	_drop_patches(0, GLADE, never)
+
+
+## Weitet alle Felder mit dem Wert what um reach Felder aus.
+func _grow(what: int, reach: int) -> void:
+	var old := _forest.duplicate()
+	for z in N:
+		for x in N:
+			var i := z * N + x
+			if old[i] != what or not ((x > 0 and old[i - 1] != what) or (x < N - 1 and old[i + 1] != what) or (z > 0 and old[i - N] != what) or (z < N - 1 and old[i + N] != what)):
+				continue
+			for dz in range(maxi(-reach, -z), mini(reach, N - 1 - z) + 1):
+				for dx in range(maxi(-reach, -x), mini(reach, N - 1 - x) + 1):
+					if dx * dx + dz * dz <= reach * reach + 1:
+						_forest[i + dz * N + dx] = what
+
+
+## Zusammenhaengende Flaechen mit dem Wert what, die kleiner als least sind, wechseln ihren Wert.
+## Wege, Felder und Doerfer (never) werden dabei nie zu Wald.
+func _drop_patches(what: int, least: int, never: PackedByteArray) -> void:
+	var seen := PackedByteArray()
+	seen.resize(N * N)
+	for first in N * N:
+		if seen[first] or _forest[first] != what:
+			continue
+		var patch := PackedInt32Array([first])
+		seen[first] = 1
+		var k := 0
+		while k < patch.size():
+			var i := patch[k]
+			k += 1
+			var x := i % N
+			for j: int in [i - 1 if x > 0 else -1, i + 1 if x < N - 1 else -1, i - N, i + N]:
+				if j >= 0 and j < N * N and not seen[j] and _forest[j] == what:
+					seen[j] = 1
+					patch.append(j)
+		if patch.size() < least:
+			for i in patch:
+				_forest[i] = 0 if never[i] else 1 - what
+
+
 func _build_trees() -> void:
 	var frost := 0.55 if snow else 0.0
 	var white := Color("f2f7fd")
@@ -614,7 +694,6 @@ func _build_trees() -> void:
 	ball.radial_segments = 6
 	ball.rings = 3
 	oak.add(ball, Transform3D(Basis(), Vector3(0, 2.3, 0)), Color.WHITE)
-	_forest.resize(N * N)
 	tree_material.shader = load("res://scripts/tree.gdshader")
 	var chunks := {} # Vector3i(Teil x, Teil z, Baumart) -> Lagen
 	var w := N / CHUNKS
@@ -625,21 +704,14 @@ func _build_trees() -> void:
 			var cell := Vector2i(x, z)
 			var p := cell_pos(cell)
 			var h := height(p.x, p.y)
-			if h < 0.1 or _road[z * (N + 1) + x] < 5.5 or p.distance_to(start) < 14.0 or _in_field(p) or grid.is_point_solid(cell) or on_plateau(p, 4.0):
+			if _forest[z * N + x] == 0:
 				continue
-			if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0):
-				continue
-			var wood := _noise.get_noise_2d(p.x + 300.0, p.y) > 0.22
-			for grove: Vector3 in level["groves"]:
-				wood = wood or p.distance_to(Vector2(grove.x, grove.y)) < grove.z
-			if not wood:
-				continue
-			_forest[z * N + x] = 1
 			map_image.set_pixel(x, z, Color("3f6b3a").lerp(white, frost * 0.5))
 			grid.set_point_weight_scale(cell, 1.7)
-			if rng.randf() < 0.5:
-				var q := p + Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
-				var s := rng.randf_range(0.8, 1.25)
+			# Schachbrett, damit sich die Kronen ueberall beruehren
+			if (x + z) % 2 == 0 and h > -0.2 and not grid.is_point_solid(cell):
+				var q := p + Vector2(rng.randf_range(-0.45, 0.45), rng.randf_range(-0.45, 0.45))
+				var s := rng.randf_range(0.95, 1.3)
 				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.2), s))
 				var key := Vector3i(x / w, z / w, 0 if rng.randf() < 0.6 else 1)
 				chunks.get_or_add(key, []).append(Transform3D(b, Vector3(q.x, height(q.x, q.y) - 0.1, q.y)))

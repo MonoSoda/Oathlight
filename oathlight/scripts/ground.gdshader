@@ -6,6 +6,7 @@ global uniform float pixel_style;
 global uniform float pixel_dot;
 global uniform float rich;
 uniform sampler2D ground_map : filter_linear, repeat_disable;
+uniform sampler2D wood : filter_linear, repeat_disable; // 1 = Wald, hier ist man versteckt
 uniform float size;
 uniform float cell;
 uniform bool snow;
@@ -60,6 +61,11 @@ void fragment() {
 			c = COLOR.rgb * (0.78 + 0.30 * crack + 0.16 * band);
 		}
 	}
+	// Dunkler Waldboden mit klarem Rand, damit man sieht, wo das Versteck beginnt
+	float trees = texture(wood, at / size + 0.5).r + (cloud(at * 1.3) - 0.5) * 0.25;
+	vec3 leaf = snow ? vec3(0.50, 0.58, 0.68) : mix(vec3(0.13, 0.27, 0.20), vec3(0.24, 0.31, 0.17), cloud(at * 0.9 + 5.0));
+	leaf *= 0.88 + 0.24 * hash(floor(at / 0.21));
+	c = mix(c, leaf, smoothstep(0.40, 0.52, trees) * 0.88);
 	if (rich > 0.1) {
 		// Grosse Farbfelder und langsam ziehende Wolkenschatten
 		float field = cloud(at * 0.045 + 3.0);

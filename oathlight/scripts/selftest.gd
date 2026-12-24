@@ -342,6 +342,7 @@ func _rules(m: Node) -> void:
 
 ## Jeder Ort der Karte ist erreichbar, und niemand beginnt im Hindernis.
 func _map(m: Node) -> void:
+	_woods(m.terrain)
 	var ms: Mission = m.mission
 	var t: Terrain = m.terrain
 	var from: Vector2 = t.start
@@ -402,6 +403,39 @@ func _map(m: Node) -> void:
 
 
 ## Freie, waldlose Flaeche in der Naehe eines Ortes.
+## Waelder sind geschlossen: jedes Loch ist entweder ein Weg oder eine grosse Lichtung, jeder Wald hat genug Baeume.
+func _woods(t: Terrain) -> void:
+	var n := Terrain.N
+	var seen := {}
+	var sizes := []
+	var holes := []
+	for i in n * n:
+		if seen.has(i):
+			continue
+		var kind := t._forest[i]
+		var patch := [i]
+		var fixed := false
+		seen[i] = true
+		var k := 0
+		while k < patch.size():
+			var c: int = patch[k]
+			k += 1
+			var p := t.cell_pos(Vector2i(c % n, c / n))
+			fixed = fixed or t.road_dist(p) < 7.5 or t._in_field(p) or t.on_plateau(p, 5.0) or p.distance_to(t.start) < 15.0 or c % n < 2 or c % n > n - 3 or c / n < 2 or c / n > n - 3 or t.places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 19.0)
+			for j: int in [c - 1 if c % n > 0 else -1, c + 1 if c % n < n - 1 else -1, c - n, c + n]:
+				if j >= 0 and j < n * n and not seen.has(j) and t._forest[j] == kind:
+					seen[j] = true
+					patch.append(j)
+		if kind == 1:
+			sizes.append(patch.size())
+		elif not fixed:
+			holes.append(patch.size())
+	_check("Keine kleinen Loecher im Wald", holes.all(func(s: int) -> bool: return s >= Terrain.GLADE), str(holes))
+	_check("Keine Waldsplitter", sizes.all(func(s: int) -> bool: return s >= Terrain.GROVE), "%d Waelder, zusammen %d Felder, kleinster %d" % [sizes.size(), sizes.reduce(func(a: int, b: int) -> int: return a + b, 0), sizes.min() if not sizes.is_empty() else 0])
+	for g: Array in t.level["troops"]:
+		_check("Reiter beginnen nicht im Wald", g[0] != "rider" or not t.in_forest(g[1]))
+
+
 func _clearing(m: Node, near: Vector2, r: float) -> Vector2:
 	var t: Terrain = m.terrain
 	for i in 900:
@@ -2293,10 +2327,13 @@ func _news(m: Node) -> void:
 		await _shot("titel_%d" % size.x)
 		Story._now["stage"] = 3
 		m.hud.title.open()
+		await _wait(0.2)
+		_check("Titelbild folgt dem Feldzug", m.hud.title._want == 3)
 		await _shot("titel_%d_drei" % size.x)
 		Story._now.erase("stage")
 		m.hud.title.open()
-		_check("Titelbild folgt dem Feldzug", m.hud.title._art.texture.resource_path.ends_with("0.png"))
+		await _wait(0.2)
+		_check("Titelbild folgt ihm auch zurueck", m.hud.title._want == 0)
 		await _tap(m.hud.title.options_button.get_global_rect().get_center())
 		await _wait(0.1)
 		_check("Optionen", m.hud.title.options.visible and m.hud.title.back_button.get_global_rect().end.y <= tall)
@@ -2499,7 +2536,7 @@ func _scale(m: Node) -> void:
 	_check("Regler passt ins Bild", t.back_button.get_global_rect().end.y <= 378, str(t.back_button.get_global_rect().end))
 	t.grade.value = before
 	t._show(false)
-	_check("Startbild ist wieder da", t._art.visible and not t.peek)
+	_check("Startbild ist wieder da", t._dark.visible and t._live.visible and not t.peek)
 	t.hide()
 	get_window().size = Vector2i(1280, 950)
 	m.manual = true

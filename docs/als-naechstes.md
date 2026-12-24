@@ -18,6 +18,12 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.17
+
+- Wälder sind geschlossene Flächen mit klarem Rand und dunklem Boden (`_plan_forest` in `terrain.gd`). Lichtungen gibt es nur noch, wenn sie groß genug sind. Der Selbsttest prüft das auf jeder Karte.
+- App-Symbol im Pixel-Stil: Schwert mit heller und dunkler Flamme (`entwurf/symbol/icon.py`).
+- Startbildschirm ohne altes Standbild, die bewegte Szene blendet aus dem Dunkeln auf.
+
 ## Fertig in 0.16
 
 - Flaggentürme stehen dicht am Dorfzaun und auf derselben Höhe wie das Dorf.
