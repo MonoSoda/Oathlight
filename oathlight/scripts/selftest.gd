@@ -1059,6 +1059,29 @@ func _bar(m: Node) -> void:
 	await _wait(0.1)
 	_check("Patrouille befohlen", s.beat.size() == 2 and not s.firm and m.hud.orders["patrol"].button_pressed)
 	await _shot("befehle")
+	var before := get_window().size
+	get_window().size = Vector2i(930, 378)
+	await _wait(0.3)
+	m._choose(own)
+	await _wait(0.2)
+	var shown: Array = m.hud.menu.get_children().filter(func(b: Control) -> bool: return b.visible)
+	_check("Handy: eine Zeile Befehle", shown.size() <= 5 and m.hud.menu.size.y < 64.0 and m.hud.tray.size.y < 64.0, "%d Knoepfe" % shown.size())
+	_check("Handy: Bilder und Befehle ueberlappen nicht", not m.hud.tray.get_global_rect().intersects(m.hud.menu.get_global_rect()))
+	await _tap(mid.call(m.hud.skill_button))
+	await _wait(0.1)
+	_check("Handy: Stern zeigt Faehigkeiten", m.hud.skill_row.get_children().any(func(b: Control) -> bool: return b.visible))
+	await _tap(mid.call(m.hud.skill_button))
+	m._choose([own[1]])
+	await _wait(0.1)
+	_check("Handy: eigene Faehigkeit steht direkt da", m.hud.skills[own[1].kind].visible)
+	await _tap(Vector2(60, 24))
+	await _wait(0.1)
+	_check("Handy: Ziel antippen zeigt die ganze Liste", m.hud.goals_open and m.hud.stats.visible)
+	await _tap(Vector2(60, 24))
+	get_window().size = before
+	await _wait(0.3)
+	m._choose([own[1]])
+	await _wait(0.1)
 	await _tap(mid.call(m.hud.orders["patrol"]))
 	_check("Patrouille abbestellt", s.beat.is_empty() and s.path.is_empty() and not s.firm)
 
@@ -1271,12 +1294,19 @@ func _touching(m: Node) -> void:
 		await _shot("%dx%d" % [size.x, size.y])
 		var fold: Button = m.hud.menu_button
 		var mid := fold.global_position + fold.size / 2.0
-		await _tap(mid)
+		if m.hud.slim:
+			_check("Handy beginnt eingeklappt", not m.hud.unfolded and m.hud.menu.size.y < 64.0 and not m.hud.stats.visible, str(m.hud.menu.size))
+			m.hud.goals_open = true
+			await _tap(mid)
+			await _wait(0.2)
+			_check("Handy-Menue klappt auf", m.hud.unfolded)
+		await _tap(fold.global_position + fold.size / 2.0)
 		await _wait(0.2)
 		_check("Alles im Bild", m.hud._box.size.y <= m.get_viewport().get_visible_rect().size.y + 0.5 and fold.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y, "%s %s" % [m.hud._box.size, fold.get_global_rect().end])
 		_check("Menue eingeklappt", not m.hud.hold_button.is_visible_in_tree() and fold.get_global_rect().has_point(mid))
 		await _shot("%dx%d_zu" % [size.x, size.y])
-		await _tap(mid)
+		await _tap(fold.global_position + fold.size / 2.0)
+		await _wait(0.2)
 		_check("Menue wieder offen", fold.symbol == "close" and m.hud.hold_button.is_visible_in_tree() == (m.camp == null))
 		m.hud.title.language.emit()
 		await _wait(0.6)
@@ -1297,6 +1327,8 @@ func _touching(m: Node) -> void:
 		await _shot("%dx%d_fahrt" % [size.x, size.y])
 		m.intro.finish()
 		await _wait(0.2)
+		m.hud.goals_open = true
+		await _wait(0.1)
 		_check("Wieder Deutsch", m.hud.goal.text.begins_with("Das Tal"))
 
 

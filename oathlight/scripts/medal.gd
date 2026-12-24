@@ -23,6 +23,7 @@ var progress := 0.0 # Fortschritt der Ausbildung
 var badge := ""
 var small := false # ohne Truppennamen, wenn viele Faehigkeiten nebeneinander stehen
 var tiny := false # kleiner Knopf nur mit Ziffer, fuer die Gruppen
+var bare := false: set = _set_bare # nur das Zeichen ohne Beschriftung, fuer die Handy-Ansicht
 var picture: Texture2D # rundes Truppenbild statt Symbol
 var _art: Texture2D # muss gehalten werden, sonst bleibt die Flaeche weiss
 var hue := "" # Farbe, sonst nach dem Zeichen
@@ -46,6 +47,16 @@ static func image(what: String) -> Texture2D:
 func _set_symbol(to: String) -> void:
 	symbol = to
 	_art = image(SIGNS.get(to, [to])[0])
+	queue_redraw()
+
+
+func _set_bare(to: bool) -> void:
+	if bare == to:
+		return
+	bare = to
+	if to:
+		set_meta("full", custom_minimum_size)
+	custom_minimum_size = Vector2(58, 58) if to else get_meta("full")
 	queue_redraw()
 
 
@@ -88,6 +99,8 @@ func _draw() -> void:
 		draw_rect(Rect2(bar.position + Vector2(1.5, 1.5), Vector2((bar.size.x - 3.0) * progress, 5)), Color("8fe07a"))
 	if badge != "":
 		_draw_badge(Vector2(rect.end.x - 5.0, 10.0), 11.0, 14, font)
+	if bare:
+		return
 	var text := tr(caption)
 	var top := tr(who)
 	if small:

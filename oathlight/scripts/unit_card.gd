@@ -6,6 +6,7 @@ const DARK := Color("171022")
 const BOX := Vector2(46, 58)
 
 var squad: Squad
+var slim := false: set = _set_slim # kleiner in der Handy-Ansicht
 var _art: Texture2D
 
 
@@ -19,9 +20,20 @@ func _init(s: Squad, art: Texture2D) -> void:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 
 
+static func box(tight: bool) -> Vector2:
+	return BOX * (0.76 if tight else 1.0)
+
+
+func _set_slim(to: bool) -> void:
+	slim = to
+	custom_minimum_size = box(to)
+
+
 func _draw() -> void:
 	if not is_instance_valid(squad) or squad.dead:
 		return
+	if slim:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * 0.76)
 	var low := squad.health() <= Squad.RED + 0.02 or squad.men < squad._full * 0.5
 	var face := Rect2(0, 0, 46, 46)
 	draw_rect(face, DARK)

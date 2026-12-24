@@ -46,6 +46,13 @@ var pause_button: Medal
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
 const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "wolf": "claw", "cat": "paw"}
 var unfolded := true
+var slim := false # Handy im Querformat: niedriger Bildschirm, nur das Noetigste bleibt stehen
+var goals_open := false # in der Handy-Ansicht die ganze Zielliste, sonst nur eine Zeile
+var _picked := 0 # ausgewaehlte Trupps
+var _kinds := 0 # davon verschiedene Arten
+var _in_camp := false
+var _side := BoxContainer.new()
+var _trio := HBoxContainer.new()
 var skills := {} # Truppenart -> Knopf ihrer Faehigkeit
 var skill_row := HFlowContainer.new() # ausklappbares Faehigkeitenmenue
 var light: Medal # Eidlicht im Wellenmodus
@@ -87,7 +94,7 @@ func _ready() -> void:
 	var info := VBoxContainer.new()
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var board := PanelContainer.new()
-	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.gui_input.connect(_tap_goals)
 	board.add_theme_stylebox_override("panel", Slab.panel(0.55))
 	board.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	board.add_child(info)
@@ -115,7 +122,7 @@ func _ready() -> void:
 	pause_button.pressed.connect(func() -> void: pause.emit())
 	map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(map)
-	var trio := HBoxContainer.new()
+	var trio := _trio
 	trio.add_theme_constant_override("separation", 0)
 	corner.add_child(trio)
 	for i in 3:
@@ -191,7 +198,8 @@ func _ready() -> void:
 	left.add_child(camp)
 	_beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(_beside)
-	var side := VBoxContainer.new()
+	var side := _side
+	side.vertical = true
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -282,6 +290,8 @@ func _ready() -> void:
 	forge.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(forge)
 	add_child(saves)
+	for b: Medal in menu.get_children():
+		b.pressed.connect(_used)
 	_arrange()
 	get_window().size_changed.connect(_fit)
 	_fit()
@@ -292,13 +302,47 @@ func _fold() -> void:
 	# Unsichtbar statt entfernt, damit der Knopf an seinem Platz bleibt
 	unfolded = not unfolded
 	_arrange()
-	menu_button.symbol = "close" if unfolded else "open"
-	menu_button.caption = "Einklappen" if unfolded else "Menü"
 
 
 func _arrange() -> void:
+	menu_button.symbol = "close" if unfolded else "open"
+	menu_button.caption = "Einklappen" if unfolded else "Menü"
+	var few := slim and not unfolded
+	var row: Array = menu.get_children()
+	if few:
+		# Eingeklappt bleibt auf dem Handy eine Zeile mit dem, was gerade Sinn hat
+		row = [orders["strike"], orders["firm"], skill_button] if _picked > 0 else [multi_button, captain_button]
+		row.append(menu.get_child(4)) # Alle
+		row.append_array([multi_button, hold_button, orders["patrol"]].filter(func(b: Medal) -> bool: return b.button_pressed))
+		if _kinds < 2:
+			row.erase(skill_button) # eine einzelne Faehigkeit steht ohnehin da
+	elif not unfolded:
+		row = []
+	if _in_camp:
+		# Ein Dorf ist allein ausgewaehlt, Knoepfe fuer Trupps waeren dann ohne Wirkung
+		for b: Medal in [multi_button, hold_button, skill_button] + orders.values():
+			row.erase(b)
+		if horn.visible:
+			row.erase(captain_button) # neben der Dorftafel ist es eng
 	for b: Medal in menu.get_children():
-		b.visible = unfolded
+		b.visible = b in row
+		b.bare = few
+	menu.columns = maxi(row.size(), 1) if few else 4
+	for b: Medal in [menu_button, pause_button, horn, light]:
+		b.bare = slim
+	menu_button.bare = few
+	_trio.visible = not slim or unfolded or multi_button.button_pressed or groups.any(func(g: Medal) -> bool: return g.badge != "")
+
+
+## Auf dem Handy klappt das grosse Menue nach einem Befehl wieder zu.
+func _used() -> void:
+	if slim and unfolded:
+		unfolded = false
+
+
+func _tap_goals(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and slim:
+		goals_open = not goals_open
 
 
 func _make_pause_menu() -> void:
@@ -361,6 +405,15 @@ func _fit() -> void:
 		pad = [maxf(12, safe.position.x / f), maxf(12, safe.position.y / f), maxf(12, (win.size.x - safe.end.x) / f), maxf(12, (win.size.y - safe.end.y) / f)]
 	if not is_equal_approx(win.content_scale_factor, f):
 		win.content_scale_factor = f
+	var low := win.size.y / f < 480.0
+	if low != slim:
+		slim = low
+		unfolded = not low
+		goals_open = false
+		skills_open = not low
+		skill_button.set_pressed_no_signal(skills_open)
+		_arrange()
+	map.custom_minimum_size = Vector2.ONE * (100.0 if slim else 132.0)
 	var sides := ["left", "top", "right", "bottom"]
 	for i in 4:
 		_box.add_theme_constant_override("margin_" + sides[i], int(pad[i]))
@@ -378,10 +431,15 @@ func tick(delta: float, squads: int, men: int) -> void:
 
 ## Ein Knopf je Truppenart in der Auswahl.
 func show_skills(list: Array[Squad]) -> void:
+	var sorts := {}
+	for s in list:
+		sorts[s.kind] = true
+	_picked = list.size()
+	_kinds = sorts.size()
 	for kind: String in skills:
 		var b: Medal = skills[kind]
 		var able := list.filter(func(s: Squad) -> bool: return s.kind == kind and not s.dead)
-		b.visible = skills_open and not able.is_empty()
+		b.visible = _skills_on() and not able.is_empty()
 		if able.is_empty():
 			continue
 		var wait := INF
@@ -395,13 +453,24 @@ func show_skills(list: Array[Squad]) -> void:
 		b.queue_redraw()
 
 
+## Auf dem Handy stehen Faehigkeiten von selbst nur da, wenn eine einzige Truppenart gewaehlt ist.
+func _skills_on() -> bool:
+	return skills_open or (slim and _kinds == 1)
+
+
 ## Auftrag mit Zielliste. Neben einer offenen Tafel nur das Hauptziel, dort ist wenig Platz.
 func show_goals(m: Mission, short: bool) -> void:
 	goal.text = tr(m.level["title"])
 	if m.status() != "":
 		goal.text += "\n" + m.status()
 	var list := m.goals()
-	if short:
+	var brief := slim and not goals_open
+	goal.visible = not brief or m.status() != ""
+	if brief:
+		goal.text = m.status()
+		if m.status() != "":
+			list = []
+	if short or brief:
 		list = list.filter(func(g: Array) -> bool: return not g[1]).slice(0, 1)
 	while tasks.get_child_count() < list.size():
 		tasks.add_child(TaskLine.new())
@@ -415,7 +484,7 @@ func show_goals(m: Mission, short: bool) -> void:
 ## Viele Faehigkeiten auf einmal ruecken enger zusammen, damit eine Reihe reicht.
 func fit_skills() -> void:
 	var shown := skill_row.get_children().filter(func(b: Control) -> bool: return b.visible)
-	var tight := shown.size() > 5
+	var tight := shown.size() > 5 or slim
 	for b: Medal in shown:
 		if b.small == tight and b.has_meta("wide"):
 			continue
@@ -436,14 +505,26 @@ func show_orders(list: Array[Squad], aiming: String) -> void:
 			c.queue_free()
 		for s in list:
 			var c := UnitCard.new(s, _icon(s.kind))
+			c.slim = slim
 			c.pressed.connect(func() -> void: card_tapped(c))
 			cards.add_child(c)
-	for c: Control in cards.get_children():
+	for c: UnitCard in cards.get_children():
+		if c.slim != slim:
+			c.slim = slim
 		c.queue_redraw()
 	tray.visible = not list.is_empty()
 	# So breit wie noetig, hoechstens der freie Platz
-	var room := (tray.get_parent() as Control).size.x
-	var each := UnitCard.BOX.x + 4.0
+	# Auf dem Handy stehen wenige Faehigkeiten neben den Bildern statt darueber
+	var shown := skill_row.get_children().filter(func(b: Control) -> bool: return b.visible).size()
+	var flat := slim and shown <= 3
+	if _side.vertical == flat:
+		_side.vertical = not flat
+		_side.move_child(tray, 0 if flat else 1)
+		skill_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray.size_flags_vertical = Control.SIZE_SHRINK_END
+	skill_row.size_flags_vertical = Control.SIZE_SHRINK_END
+	var room := _side.size.x - (shown * 60.0 + 8.0 if flat else 0.0)
+	var each := UnitCard.box(slim).x + 4.0
 	tray.custom_minimum_size.x = minf(list.size() * each + 14.0, maxf(floorf((room - 14.0) / each), 1.0) * each + 14.0)
 	tray.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	for what: String in orders:
@@ -473,13 +554,13 @@ func show_groups(sets: Array, chosen: Array[Squad]) -> void:
 ## Knoepfe fuer Fuchs und Kauz, sobald Hasenvolk ausgewaehlt ist.
 func show_scouts(list: Array[Squad], battle: Battle, aiming: String) -> void:
 	var hares := list.filter(func(s: Squad) -> bool: return s.kind == "hare" and not s.dead)
-	roam_button.visible = skills_open and not hares.is_empty()
+	roam_button.visible = _skills_on() and not hares.is_empty()
 	roam_button.set_pressed_no_signal(not hares.is_empty() and hares.all(func(s: Squad) -> bool: return s.scouting))
 	roam_button.queue_redraw()
 	for kind: String in scouts:
 		var b: Medal = scouts[kind]
 		var owners := hares.filter(func(s: Squad) -> bool: return kind in s.pets)
-		b.visible = skills_open and not owners.is_empty()
+		b.visible = _skills_on() and not owners.is_empty()
 		if owners.is_empty():
 			continue
 		var wait := INF
@@ -504,15 +585,10 @@ func show_pause(on: bool) -> void:
 
 
 func show_camp(v: Village, m: Mission) -> void:
-	captain_button.visible = unfolded and not (v and horn.visible) # neben der Dorftafel ist es eng
+	_in_camp = v != null
+	_arrange()
 	camp.visible = v != null
-	# Ein Dorf ist allein ausgewaehlt, Knoepfe fuer Trupps waeren dann ohne Wirkung
-	multi_button.visible = unfolded and v == null
-	hold_button.visible = unfolded and v == null
-	skill_button.visible = unfolded and v == null
-	for what: String in orders:
-		orders[what].visible = unfolded and v == null
-	stats.visible = v == null # schafft auf schmalen Displays Platz
+	stats.visible = v == null and (not slim or goals_open) # schafft auf schmalen Displays Platz
 	hint.add_theme_font_size_override("font_size", 14 if v else 16)
 	_beside.custom_minimum_size.x = camp.custom_minimum_size.x if v else 0.0
 	_aside.custom_minimum_size.x = _beside.custom_minimum_size.x

@@ -18,6 +18,10 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.19
+
+- Schlanke Handy-Ansicht im Querformat (`slim` in `hud.gd`, unter 480 Punkten Höhe): eine Zeile Ziel, eine Zeile Befehle passend zur Auswahl, kleinere Bilder und Karte. Der Pfeil klappt alles auf, der Stern zeigt Fähigkeiten. Auf dem Tablet bleibt alles wie vorher.
+
 ## Fertig in 0.18
 
 - Banner mit Symbol und Leiste über jedem Trupp (antippbar), Bildleiste der Auswahl, Aufgabenliste, Reichweitenring, Befehle Angreifen, Halten und Patrouille.
