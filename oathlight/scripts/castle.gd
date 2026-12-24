@@ -409,6 +409,9 @@ func step(delta: float, b: Battle) -> Gate:
 						fell = g
 		_mend(g, b, delta)
 	works.step(delta, b)
+	for s in b.squads:
+		if not s.dead and s.path.is_empty() and s.post == null and s.inside == null and not _t.walkable(s.pos):
+			_free(s, delta)
 	beacon.step(delta)
 	return fell
 
@@ -428,6 +431,17 @@ func _batter(s: Squad, g: Gate, d: float, delta: float) -> bool:
 		s.volley_t = 2.0
 		return g.hit(float(s.stats["siege"]) * 2.0, true)
 	return g.hit(s.men * float(s.stats["atk"]) * AXES * delta)
+
+
+## Im Gedraenge an Turm oder Graben hineingeschoben: Von dort findet niemand einen Weg.
+func _free(s: Squad, delta: float) -> void:
+	for far: float in [1.6, 2.4, 3.2, 4.8]:
+		for i in 8:
+			var p := s.pos + Vector2.from_angle(i * TAU / 8.0) * far
+			if _t.walkable(p) and gate_at(p) == gate_at(s.pos):
+				s.pos = s.pos.move_toward(p, 3.0 * delta)
+				s.wake()
+				return
 
 
 ## Pioniere vor einem beschaedigten Tor reparieren von selbst, unter Beschuss langsamer.

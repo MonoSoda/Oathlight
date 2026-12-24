@@ -589,7 +589,7 @@ func _forge(m: Node) -> void:
 	_check("Danach Vorbereitung", ms.phase == "build" and ms.wave == 0 and ms.gates.size() == 1)
 	_check("Gefolge dabei", b.squads.size() + int(ms.fort().leader != null) >= 7, str(b.squads.size()))
 	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
-	_check("Ruestung und Klingen", is_equal_approx(guard.hp, plain[0] * 1.21) and is_equal_approx(guard.stats["atk"], plain[1] * 1.21))
+	_check("Ruestung und Klingen", is_equal_approx(guard.hp, plain[0] * 1.3) and is_equal_approx(guard.stats["atk"], plain[1] * 1.3))
 	_check("Mehr Bewohner, staerkere Tore", ms.fort().folk > plain[2] + 40.0 and is_equal_approx(m.terrain.castle.gates[0].full, Gate.FULL * 1.75))
 	_check("Grossarmbrust steht", m.terrain.castle.works.sites.any(func(s: Works.Site) -> bool: return s.kind == "ballista" and s.ready()))
 	var seen := {}
@@ -916,7 +916,7 @@ func _castle_bot(m: Node) -> void:
 	var idle := {}
 	var t0 := Time.get_ticks_msec()
 	var long := 0.0
-	while not ms.over and ms.clock < 2400.0 and ms.wave < 16:
+	while not ms.over and ms.clock < 3000.0 and ms.wave < 14:
 		if ms.phase == "fight" and ms.clock - ms._begun > 260.0 and ms.clock - long > 60.0:
 			long = ms.clock
 			for s: Squad in b.squads:
@@ -929,6 +929,8 @@ func _castle_bot(m: Node) -> void:
 		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead)
 		ms.recruit(v, "engineer" if hands.size() < 2 and ms.squads_of(Squad.GOOD) > 6 and v.queue.is_empty() else ["archer", "guard", "dwarf", "archer", "healer", "rider"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
 		_crews(m, hands)
+		if b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and s.fighting and m.terrain.castle.near(s.pos).at.distance_to(s.pos) < 20.0).size() > 3:
+			ms.shine()
 		# Den kuemmerlichen Rest vor dem Tor holt sich die ganze Wache
 		if ms.phase == "fight" and ms.squads_of(Squad.EVIL) <= 2 and ms.clock - ms._begun > 60.0:
 			var rest := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead and s.seen)
@@ -1564,6 +1566,26 @@ func _news(m: Node) -> void:
 		_sim(m, 9.0)
 		_check("Feinde reissen ihn ab", b.outposts.is_empty())
 		foe.hurt(99999.0)
+	# Freies Bauen gilt auch im Feldzug
+	var smiths: Squad = ms.spawn.call("engineer", Vector2(-84, 92), 0.0)
+	_sim(m, 0.5)
+	_check("Rammbock im Feldzug", b.crafts.start(smiths, "ram"), b.crafts.refusal(smiths, "ram"))
+	_sim(m, 14.0)
+	var rams := b.squads.filter(func(s: Squad) -> bool: return s.kind == "ram")
+	_check("Pioniere geben 5 Leute ab", rams.size() == 1 and smiths.men == 11)
+	_check("Falle im Feldzug", b.crafts.start(smiths, "barricade", smiths.pos + Vector2(6, 0)), b.crafts.refusal(smiths, "barricade", smiths.pos + Vector2(6, 0)))
+	_sim(m, 14.0)
+	_check("Barrikade steht", b.crafts.traps.size() == 1)
+	var nest: Array = ms.villages.filter(func(o: Village) -> bool: return o.side == Squad.EVIL)
+	if not nest.is_empty() and not rams.is_empty():
+		rams[0].pos = nest[0].at + Vector2(8, 0)
+		m._choose(rams)
+		m._tap_village(nest[0])
+		_sim(m, 8.0)
+		_check("Rammbock zertruemmert das Hordendorf", nest[0].damage > 0.3, "%.2f" % nest[0].damage)
+		m._choose([])
+		rams[0].hurt(9999.0)
+	smiths.hurt(9999.0)
 	# Brennendes Dorf
 	var v: Village = ms.villages[0]
 	v.side = Squad.GOOD

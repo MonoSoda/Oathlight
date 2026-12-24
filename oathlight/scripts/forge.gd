@@ -10,8 +10,8 @@ const LIST := {
 	"folk": {"name": "Zuzug", "symbol": "all", "cost": [5, 10, 18], "text": ["14 Bewohner mehr zu Beginn, neue kommen etwas schneller.", "28 Bewohner mehr zu Beginn, neue kommen schneller.", "42 Bewohner mehr zu Beginn, neue kommen viel schneller."]},
 	"gates": {"name": "Eisentore", "symbol": "fort", "cost": [6, 14, 26], "text": ["Tore halten ein Viertel mehr aus.", "Tore halten die Hälfte mehr aus.", "Tore halten drei Viertel mehr aus."]},
 	"craft": {"name": "Meisterbau", "symbol": "anvil", "cost": [6, 16], "text": ["Pioniere bauen und reparieren ein Drittel schneller.", "Außerdem steht am ersten angegriffenen Tor schon eine Großarmbrust."]},
-	"armor": {"name": "Rüstkammer", "symbol": "guard", "cost": [8, 18, 32], "text": ["Deine Trupps haben 7 % mehr Leben.", "Deine Trupps haben 14 % mehr Leben.", "Deine Trupps haben 21 % mehr Leben."]},
-	"blades": {"name": "Klingen", "symbol": "claw", "cost": [8, 18, 32], "text": ["Deine Trupps richten 7 % mehr Schaden an.", "Deine Trupps richten 14 % mehr Schaden an.", "Deine Trupps richten 21 % mehr Schaden an."]},
+	"armor": {"name": "Rüstkammer", "symbol": "guard", "cost": [8, 18, 32], "text": ["Deine Trupps haben 10 % mehr Leben.", "Deine Trupps haben 20 % mehr Leben.", "Deine Trupps haben 30 % mehr Leben."]},
+	"blades": {"name": "Klingen", "symbol": "claw", "cost": [8, 18, 32], "text": ["Deine Trupps richten 10 % mehr Schaden an.", "Deine Trupps richten 20 % mehr Schaden an.", "Deine Trupps richten 30 % mehr Schaden an."]},
 	"pot": {"name": "Neue Gaben", "symbol": "book", "cost": [8, 16], "text": ["Nach den Wellen kann „Eingespielte Mannschaft“ zur Wahl stehen: Bauten und Pioniere arbeiten schneller.", "Außerdem kann „Bürgerwehr“ zur Wahl stehen: Nach jeder Welle ziehen neue Bewohner zu."]},
 	"gift": {"name": "Vorzeichen", "symbol": "star", "cost": [12], "text": ["Du wählst schon vor der ersten Welle eine Belohnung."]},
 	"light": {"name": "Eidlicht", "symbol": "flame", "cost": [15, 30], "text": ["Neue Fähigkeit, einmal je Welle: Licht bricht aus allen Toren, verletzt und blendet Feinde davor.", "Das Eidlicht trifft doppelt so hart und richtet die Tore ein Stück weit wieder auf."]},
@@ -98,6 +98,6 @@ static func earn(wave: int, run: int) -> int:
 static func arm(s: Squad) -> void:
 	if s.side != Squad.GOOD:
 		return
-	s.toughen(1.0 + 0.07 * level("armor"))
+	s.toughen(1.0 + 0.1 * level("armor"))
 	for key: String in ["atk", "shot"]:
-		s.stats[key] *= 1.0 + 0.07 * level("blades")
+		s.stats[key] *= 1.0 + 0.1 * level("blades")

@@ -573,7 +573,7 @@ func _prepare(seconds: float) -> void:
 	# Wo der Schwerpunkt liegt, wechselt von Welle zu Welle
 	gates.shuffle()
 	horde.clear()
-	for i in mini(2 + int(wave * 0.4 + wave * wave * 0.1), 14):
+	for i in mini(2 + int(wave * 0.6 + wave * wave * 0.13), 18):
 		horde.append(horde_kind(i, wave))
 	if (wave + 1) % 5 == 0:
 		horde.append("ogre")
@@ -647,7 +647,7 @@ func _launch() -> void:
 	phase = "fight"
 	lit = true
 	_begun = clock
-	var tough := 1.0 + 0.08 * wave + (0.1 * (wave - 9) if wave > 9 else 0.0)
+	var tough := 1.0 + 0.08 * wave + 0.053 * wave * wave
 	var kinds := horde
 	var boss := "ogre" in kinds
 	for i in kinds.size():
