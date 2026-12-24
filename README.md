@@ -2,8 +2,8 @@
 <h1 align="center">Oathlight</h1>
 <p align="center"><b>Neun Feuer. Ein gebrochener Eid. Dein Heer.</b><br>Taktik in Echtzeit für Android und Windows, auf Deutsch und Englisch</p>
 <p align="center">
-<a href="download/Oathlight_0.23.apk"><img src="https://img.shields.io/badge/Android-APK_laden-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Für Android laden"></a>
-<a href="download/Oathlight_0.23_Windows.zip"><img src="https://img.shields.io/badge/Windows-ZIP_laden-2b6cb0?style=for-the-badge" alt="Für Windows laden"></a>
+<a href="download/Oathlight_0.24.apk"><img src="https://img.shields.io/badge/Android-APK_laden-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Für Android laden"></a>
+<a href="download/Oathlight_0.24_Windows.zip"><img src="https://img.shields.io/badge/Windows-ZIP_laden-2b6cb0?style=for-the-badge" alt="Für Windows laden"></a>
 <a href="docs/devblog/2026-12-24-vom-roemer-zum-eidfeuer.md"><img src="https://img.shields.io/badge/Tagebuch-lesen-c9973f?style=for-the-badge" alt="Entwicklungstagebuch lesen"></a>
 </p>
 
@@ -26,11 +26,11 @@ Du baust keine Städte und sammelst kein Holz. Es zählen Gelände, Verstecke un
 
 ## Herunterladen
 
-Aktuelle Version: **0.23**
+Aktuelle Version: **0.24**
 
 ### Android
 
-1. [**Oathlight_0.23.apk**](download/Oathlight_0.23.apk) auf dem Handy oder Tablet laden (auf der Seite dann auf „Download raw file“ tippen).
+1. [**Oathlight_0.24.apk**](download/Oathlight_0.24.apk) auf dem Handy oder Tablet laden (auf der Seite dann auf „Download raw file“ tippen).
 2. Datei öffnen und die Installation aus dieser Quelle erlauben.
 3. Eine neue Version einfach über die alte installieren, der Spielstand bleibt.
 
@@ -38,7 +38,7 @@ Gemacht für Querformat, auch für Klapphandys auf- und zugeklappt.
 
 ### Windows
 
-1. [**Oathlight_0.23_Windows.zip**](download/Oathlight_0.23_Windows.zip) laden und entpacken.
+1. [**Oathlight_0.24_Windows.zip**](download/Oathlight_0.24_Windows.zip) laden und entpacken.
 2. `Oathlight.exe` starten. Eine Installation ist nicht nötig.
 3. Warnt Windows vor einer unbekannten App: „Weitere Informationen“, dann „Trotzdem ausführen“. Das Programm ist nicht signiert.
 
@@ -111,4 +111,4 @@ Selbsttest: `godot --path oathlight -- --test <vorhandener Ordner für Bilder>`.
 
 </details>
 
-Die Schrift Grenze steht unter der SIL Open Font License (`oathlight/fonts/OFL.txt`). Der Signaturschlüssel liegt absichtlich nicht im Repository.
+Die Schrift Jersey 15 steht unter der SIL Open Font License (`oathlight/fonts/OFL.txt`). Der Signaturschlüssel liegt absichtlich nicht im Repository.

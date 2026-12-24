@@ -13,6 +13,8 @@ var spots: Array[Vector2] = []
 var _heights := PackedFloat32Array()
 var _noise := FastNoiseLite.new()
 var _paint := StandardMaterial3D.new()
+var _wall := ShaderMaterial.new() # gemalte Mauern, Felsen und Kronen
+var _tints := {}
 var _glow: StandardMaterial3D
 var _sky := ShaderMaterial.new()
 var _sun := DirectionalLight3D.new()
@@ -42,6 +44,7 @@ func _init() -> void:
 	_paint.roughness = 1.0
 	_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_glow = _paint.duplicate()
+	_wall.shader = load("res://scripts/world_paint.gdshader")
 	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 
@@ -56,12 +59,12 @@ func build() -> void:
 	var solid := MeshKit.new()
 	var falls := MeshKit.new()
 	var trees := MeshKit.new()
-	_ground(solid)
+	_ground()
 	_rock(solid, falls)
 	_plants(solid, trees)
-	add_child(_node(solid, _paint))
+	add_child(_node(solid, _wall))
 	add_child(_node(falls, _flow(Vector3.DOWN, 9.0, 0.7, 0.3)))
-	add_child(_node(trees, TitleScene.leaves(0.05)))
+	add_child(_node(trees, _wall))
 	_sky_life()
 	_hero.mesh = Squad.figure("hero")
 	_hero.scale = Vector3.ONE * 3.0
@@ -125,20 +128,17 @@ func _flow(way: Vector3, speed: float, stripe: float, shine: float) -> ShaderMat
 func _sky_life() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var mist := _paint.duplicate() as StandardMaterial3D
-	mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mist.cull_mode = BaseMaterial3D.CULL_BACK
-	mist.albedo_color.a = 0.72 # Tuerme bleiben dahinter erkennbar
+	var mist := _wall.duplicate() as ShaderMaterial
+	mist.set_shader_parameter("haze", 1.0)
 	for i in 7:
 		var kit := MeshKit.new()
 		for k in 5:
 			var r := rng.randf_range(1.6, 3.0) * (1.0 - 0.14 * absf(k - 2))
 			var at := Vector3((k - 2) * 2.3, r * 0.28, rng.randf_range(-0.9, 0.9))
-			kit.cone(at, r, r * 0.92, r * 0.5, 7, Color("dfe6fb"))
-			kit.cone(at + Vector3(0, r * 0.5, 0), r * 0.92, r * 0.35, r * 0.55, 7, Color("ffffff"))
+			_shell(kit, at, [[-r * 0.35, r * 0.6, Color.WHITE], [0.0, r, Color.WHITE], [r * 0.4, r * 0.84, Color.WHITE], [r * 0.78, 0.05, Color.WHITE]], 10, 0.06, 6.0, rng)
 		var cloud := _node(kit, mist)
-		cloud.scale = Vector3.ONE * 0.8
-		cloud.set_meta("way", Vector3(rng.randf_range(32, 52), rng.randf_range(14, 19), i * TAU / 7.0))
+		cloud.scale = Vector3.ONE * 0.62
+		cloud.set_meta("way", Vector3(rng.randf_range(58, 70), rng.randf_range(1, 8), i * TAU / 7.0))
 		add_child(cloud)
 		_clouds.append(cloud)
 	for i in 6:
@@ -161,23 +161,103 @@ func _node(kit: MeshKit, mat: Material) -> MeshInstance3D:
 	return n
 
 
-func _ground(kit: MeshKit) -> void:
-	const TONES := [[Color("6fae52"), Color("86bd58")], [Color("5b8a68"), Color("6b9a62")], [Color("bccaea"), Color("a9badf")], [Color("b89a4a"), Color("a3a04c")], [Color("4b3a66"), Color("574372")]]
-	for z in range(-REACH, REACH):
-		for x in range(-REACH, REACH):
-			if Vector2(x, z).length() > 48.5:
+## Netz mit weichen Hoehen, die Farbe malt der Shader aus zwei kleinen Karten
+func _ground() -> void:
+	const TONES: Array[Color] = [Color("6aa650"), Color("4f7f62"), Color("bccaea"), Color("b08a48"), Color("4b3a70")]
+	const TWIN: Array[Color] = [Color("7db356"), Color("688f58"), Color("aabce2"), Color("9c944a"), Color("5a447c")]
+	var n := 2 * REACH + 1
+	var tones := Image.create_empty(n * 2, n * 2, false, Image.FORMAT_RGB8)
+	var kinds := Image.create_empty(n * 2, n * 2, false, Image.FORMAT_RGBA8)
+	var depths := Image.create_empty(n, n, false, Image.FORMAT_RF)
+	var line := PackedVector2Array()
+	for i in spots.size() - 1:
+		for k in 13:
+			line.append(road(i, k / 12.0))
+	for z in n * 2:
+		for x in n * 2:
+			var p := Vector2(x + 0.5, z + 0.5) / 2.0 - Vector2.ONE * n / 2.0
+			if p.length() > 51.0:
 				continue
-			var a := Vector3(x, height(Vector2(x, z)), z)
-			var b := Vector3(x + 1, height(Vector2(x + 1, z)), z)
-			var c := Vector3(x + 1, height(Vector2(x + 1, z + 1)), z + 1)
-			var d := Vector3(x, height(Vector2(x, z + 1)), z + 1)
-			if maxf(maxf(a.y, b.y), maxf(c.y, d.y)) < -0.6:
-				continue # liegt unter Wasser
-			var zone := _zone(x, z)
-			var tone: Color = TONES[zone][0].lerp(TONES[zone][1], clampf(_noise.get_noise_2d(x * 5.0, z * 5.0) + 0.5, 0, 1))
-			for t: Array in [[a, b, c], [a, c, d]]:
-				var sand: bool = (t[0].y + t[1].y + t[2].y) / 3.0 < 0.35
-				kit.tri(t[0], t[1], t[2], (Color("e6cf94") if zone != 4 else Color("6a5878")) if sand else tone)
+			var zone := _zone(p.x, p.y)
+			tones.set_pixel(x, z, TONES[zone].lerp(TWIN[zone], clampf(_noise.get_noise_2d(p.x * 5.0, p.y * 5.0) + 0.5, 0, 1)))
+			var off := 1.0
+			for i in line.size() - 1:
+				if line[i].distance_squared_to(p) < 160.0:
+					off = minf(off, Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1]).distance_to(p) / 10.0)
+			kinds.set_pixel(x, z, Color(1.0 if zone in [0, 1, 3] else 0.0, 1.0 if zone == 2 else 0.0, 1.0 if zone == 4 else 0.0, off))
+	for z in n:
+		for x in n:
+			depths.set_pixel(x, z, Color(_heights[z * n + x], 0, 0))
+	var look := ShaderMaterial.new()
+	look.shader = load("res://scripts/world_ground.gdshader")
+	look.set_shader_parameter("tones", ImageTexture.create_from_image(tones))
+	look.set_shader_parameter("kinds", ImageTexture.create_from_image(kinds))
+	_tints["depths"] = ImageTexture.create_from_image(depths)
+	var pts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for z in n:
+		for x in n:
+			var q := Vector2(x - REACH, z - REACH)
+			pts.append(_place(q))
+			norms.append(Vector3(height(q - Vector2(1, 0)) - height(q + Vector2(1, 0)), 2.0, height(q - Vector2(0, 1)) - height(q + Vector2(0, 1))).normalized())
+			if x < n - 1 and z < n - 1 and q.length() < 48.5:
+				var i := z * n + x
+				idx.append_array([i, i + 1, i + n + 1, i, i + n + 1, i + n])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mesh.surface_set_material(0, look)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	add_child(node)
+
+
+## Unregelmaessiger runder Koerper aus Ringen: [Hoehe, Radius, Farbe]
+func _shell(kit: MeshKit, at: Vector3, rings: Array, sides: int, rough: float, what: float, rng: RandomNumberGenerator) -> void:
+	var rows := []
+	var spin := rng.randf() * TAU
+	for ring: Array in rings:
+		var row := PackedVector3Array()
+		for i in sides:
+			var a := spin + i * TAU / sides
+			var wide: float = ring[1] * (1.0 + rng.randf_range(-rough, rough))
+			row.append(at + Vector3(cos(a) * wide, ring[0] + rng.randf_range(-rough, rough) * ring[1] * 0.5, sin(a) * wide))
+		rows.append(row)
+	for k in rows.size() - 1:
+		for i in sides:
+			var j := (i + 1) % sides
+			for t: Array in [[rows[k][i], rows[k][j], rows[k + 1][j]], [rows[k][i], rows[k + 1][j], rows[k + 1][i]]]:
+				var mid: Vector3 = (t[0] + t[1] + t[2]) / 3.0
+				var out := (mid - at) * Vector3(1, 0, 1)
+				var turned: bool = (t[2] - t[0]).cross(t[1] - t[0]).dot(out) < 0.0
+				var from := kit._v.size()
+				kit.tri(t[0], t[2] if turned else t[1], t[1] if turned else t[2], rings[k + 1][2])
+				for v in range(from, kit._v.size()):
+					kit._uv[v] = Vector2(what, kit._v[v].y - at.y)
+
+
+## Laubkrone aus einer grossen und zwei kleinen Kugeln
+func _crown(kit: MeshKit, at: Vector3, r: float, leaf: Color, rng: RandomNumberGenerator, what := 3.0) -> void:
+	for b in 3:
+		var small := r * (1.0 if b == 0 else 0.68)
+		var o := at + (Vector3.ZERO if b == 0 else Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.35, 0.15), rng.randf_range(-0.7, 0.7)) * r)
+		var from := kit._v.size()
+		_shell(kit, o, [[-small * 0.8, small * 0.45, leaf], [-small * 0.2, small, leaf], [small * 0.45, small * 0.82, leaf.lightened(0.08)], [small * 0.95, 0.02, leaf.lightened(0.14)]], 7, 0.1, what, rng)
+		for v in range(from, kit._v.size()):
+			kit._uv[v].y = kit._v[v].y - at.y + 1.3
+
+
+## Bauteil eines Hauses oder Turms mit Muster
+func _piece(kit: MeshKit, center: Vector3, low: float, high: float, tall: float, sides: int, c: Color, what: float, foot: float) -> void:
+	var from := kit._v.size()
+	kit.cone(center, low, high, tall, sides, c)
+	for v in range(from, kit._v.size()):
+		kit._uv[v] = Vector2(what, kit._v[v].y - foot)
 
 
 ## Wasser, Fels darunter, Wasserfaelle und kleine Inseln ringsum
@@ -186,13 +266,17 @@ func _rock(kit: MeshKit, falls: MeshKit) -> void:
 	rng.seed = 3
 	var sea := MeshKit.new()
 	sea.cone(Vector3(0, -0.8, 0), 51, 51.5, 1.0, 56, Color("2a70b4"))
-	add_child(_node(sea, _flow(Vector3(1, 0, 0.4), 0.9, 0.9, 0.12)))
-	kit.cone(Vector3(0, -6.3, 0), 40, 51, 10.0, 30, Color("6a5a86"))
-	kit.cone(Vector3(0, -17.0, 0), 20, 40, 12.0, 22, Color("54467a"))
-	kit.cone(Vector3(0, -31.0, 0), 0.5, 20, 17.0, 14, Color("40346a"))
+	var wet := ShaderMaterial.new()
+	wet.shader = load("res://scripts/world_sea.gdshader")
+	wet.set_shader_parameter("depths", _tints["depths"])
+	add_child(_node(sea, wet))
+	_shell(kit, Vector3.ZERO, [[-39.5, 0.5, Color("40346a")], [-31.0, 11.0, Color("463a70")], [-23.0, 21.0, Color("4e4078")], [-15.0, 33.0, Color("5a4a82")], [-8.0, 44.0, Color("66588c")], [-1.5, 51.2, Color("7c6c9c")]], 40, 0.05, 2.0, rng)
 	for i in 34:
 		var d := Vector2.from_angle(i * TAU / 34.0 + rng.randf_range(-0.07, 0.07)) * rng.randf_range(34, 48)
-		kit.cone(Vector3(d.x, -9.0 - (48.0 - d.length()) * 0.6, d.y), 0.0, rng.randf_range(3.0, 6.0), rng.randf_range(8, 18), 6, Color("7a6a9c").lerp(Color("4a3c72"), rng.randf()))
+		var tone := Color("7a6a9c").lerp(Color("4a3c72"), rng.randf())
+		var deep := rng.randf_range(8, 18)
+		var wide := rng.randf_range(3.0, 6.0)
+		_shell(kit, Vector3(d.x, -9.0 - (48.0 - d.length()) * 0.6 - deep / 2.0, d.y), [[0.0, 0.05, tone], [deep * 0.5, wide * 0.55, tone], [deep, wide, tone.lightened(0.08)]], 7, 0.2, 2.0, rng)
 	for i in 11:
 		var side := Basis(Vector3.UP, -i * TAU / 11.0 - 0.3)
 		for k in 3:
@@ -204,13 +288,15 @@ func _rock(kit: MeshKit, falls: MeshKit) -> void:
 		var big := rng.randf_range(2.6, 5.0)
 		var isle := MeshKit.new()
 		var glow := MeshKit.new()
-		isle.cone(o + Vector3(0, -big * 0.9, 0), 0.2, big, big * 1.8, 8, Color("6a5a8c"))
-		isle.cone(o + Vector3(0, 0.2, 0), big * 1.02, big * 0.95, 0.7, 8, [Color("7cc257"), Color("e6eefb"), Color("d8a448")][i % 3])
+		_shell(isle, o, [[-big * 1.8, 0.1, Color("5a4c80")], [-big * 0.9, big * 0.55, Color("6a5a8c")], [0.0, big, Color("7c6c9c")]], 9, 0.16, 2.0, rng)
+		_shell(isle, o, [[-0.1, big * 1.02, Color("8a7a6a")], [0.5, big * 0.96, [Color("7cc257"), Color("e6eefb"), Color("d8a448")][i % 3]], [0.75, 0.05, [Color("8ccc60"), Color("f2f7ff"), Color("e0b254")][i % 3]]], 9, 0.06, 3.0, rng)
 		for k in 4:
-			isle.cone(o + Vector3(rng.randf_range(-0.5, 0.5) * big, 1.7, rng.randf_range(-0.5, 0.5) * big), 0.9, 0.0, 2.6, 6, [Color("2f8a5c"), Color("7fb8b4"), Color("e08a34")][i % 3])
+			var root := o + Vector3(rng.randf_range(-0.5, 0.5) * big, 0.5, rng.randf_range(-0.5, 0.5) * big)
+			_piece(isle, root + Vector3(0, 0.4, 0), 0.2, 0.16, 1.0, 5, Color("6a4a34"), 0.0, root.y)
+			_crown(isle, root + Vector3(0, 1.5, 0), 0.85, [Color("4fa34f"), Color("9cc4d4"), Color("e08a34")][i % 3], rng)
 		if i % 2 == 0:
 			glow.cone(o + Vector3(0, 3.4, 0), 0.5, 0.0, 3.2, 5, Color("c99cff"))
-		var node := _node(isle, _paint)
+		var node := _node(isle, _wall)
 		if i % 2 == 0:
 			node.add_child(_node(glow, _glow))
 		add_child(node)
@@ -220,30 +306,75 @@ func _rock(kit: MeshKit, falls: MeshKit) -> void:
 func _plants(kit: MeshKit, trees: MeshKit) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for i in 1400:
-		var p := Vector2(rng.randf_range(-REACH, REACH), rng.randf_range(-REACH, REACH))
-		if p.length() > 47.0 or height(p) < 0.6:
-			continue
-		var free := spots[_nearest(p)].distance_to(p)
-		if free < 5.5 or _way_off(p) < 1.8:
-			continue
-		var zone := _zone(p.x, p.y)
-		var n := _noise.get_noise_2d(p.x * 3.0 + 200.0, p.y * 3.0)
-		var at := _place(p)
-		if (n > 0.34 or (zone == 4 and n > 0.24)) and free > 9.0:
-			var tall := rng.randf_range(3.5, 7.0)
-			kit.cone(at + Vector3(0, tall / 2.0 - 0.3, 0), tall * 0.55, 0.0, tall, 6, [Color("8d94a8"), Color("7c8a84"), Color("9aa6c6"), Color("9a7f6a"), Color("3c2c56")][zone])
-			if zone != 4:
-				kit.cone(at + Vector3(0, tall * 0.84 - 0.3, 0), tall * 0.19, 0.0, tall * 0.36, 6, Color("f4f8ff"))
-		elif n < 0.12:
-			var s := rng.randf_range(0.8, 1.25)
-			var leaf: Color = [Color("2f8a5c"), Color("3a6f5a"), Color("5c9a96"), [Color("e08a34"), Color("d2602c"), Color("e6b53c")][i % 3], Color("6a3f86")][zone]
-			var from := trees._v.size()
-			trees.cone(at + Vector3(0, 0.4, 0), 0.2, 0.2, 0.8, 4, Color("5a4030"))
-			trees.cone(at + Vector3(0, 1.5 * s, 0), 0.95 * s, 0.0, 2.2 * s, 6, leaf)
-			if zone == 2:
-				trees.cone(at + Vector3(0, 1.95 * s, 0), 0.6 * s, 0.0, 1.3 * s, 6, Color("f0f6ff"))
-			TitleScene.bend(trees, from, at.y)
+	var taken: Array[Vector3] = [] # Fuss der Berge und Haeuser: x, z, Radius
+	for i in 8:
+		# Kleine Siedlung neben jedem Turm
+		for k in 7:
+			var a := spots[i].angle() + (k - 3) * 0.75
+			var p := spots[i] + Vector2.from_angle(a) * rng.randf_range(4.2, 5.4)
+			if absi(k - 3) < 1 or _way_near(p) < 2.0 or height(p) < 0.6:
+				continue
+			_hut(kit, _place(p), ZONES[i], rng)
+			taken.append(Vector3(p.x, p.y, 1.8))
+	for turn_ in 2:
+		for i in 2600 if turn_ == 0 else [900, 1500, 2600, 2600][Gfx.stored()]: # Baeume je Grafikstufe
+			var p := Vector2(rng.randf_range(-REACH, REACH), rng.randf_range(-REACH, REACH))
+			if p.length() > 47.0 or height(p) < 0.7 or _way_near(p) < 1.7:
+				continue
+			var free := spots[_nearest(p)].distance_to(p)
+			if free < 4.6:
+				continue
+			var zone := _zone(p.x, p.y)
+			var n := _noise.get_noise_2d(p.x * 3.0 + 200.0, p.y * 3.0)
+			var at := _place(p)
+			var peak := (n > 0.33 or (zone == 4 and n > 0.22)) and free > 8.5 and _way_near(p) > 4.0
+			if turn_ == 0:
+				if not peak or taken.any(func(t: Vector3) -> bool: return Vector2(t.x, t.y).distance_to(p) < t.z * 0.75 + 1.4):
+					continue
+				var tall := rng.randf_range(3.6, 7.4)
+				var rock: Color = [Color("8b8f9c"), Color("78867e"), Color("8c9cc4"), Color("9c7c62"), Color("46336a")][zone]
+				var top := Color("f4f8ff") if zone != 4 else Color("7a4aa8")
+				_shell(kit, at - Vector3(0, 0.5, 0), [[0.0, tall * 0.60, rock], [tall * 0.30, tall * 0.42, rock], [tall * 0.60, tall * 0.23, rock.lightened(0.06)], [tall * 0.80, tall * 0.12, top if tall > 4.6 else rock], [tall, 0.03, top]], 8, 0.24, 2.0, rng)
+				taken.append(Vector3(p.x, p.y, tall * 0.55))
+				continue
+			if n > 0.16 or i % 5 > 2 or taken.any(func(t: Vector3) -> bool: return Vector2(t.x, t.y).distance_to(p) < t.z + 0.3):
+				continue
+			var s := rng.randf_range(0.75, 1.2)
+			_piece(trees, at + Vector3(0, 0.4 * s, 0), 0.24 * s, 0.16 * s, 1.1 * s, 5, Color("6a4a34") if zone != 4 else Color("33264a"), 0.0, at.y)
+			if zone == 2 or (zone in [0, 1] and n < -0.12):
+				var fir: Color = [Color("2f8458"), Color("33695a"), Color("4c8a86")][zone]
+				for k in 3:
+					var y := (0.55 + k * 0.72) * s
+					var w := (1.05 - k * 0.27) * s
+					_shell(trees, at, [[y, w, fir], [y + 0.62 * s, w * 0.52, fir.lightened(0.05 * k)], [y + 1.15 * s, 0.03, Color("eef5ff") if zone == 2 else fir.lightened(0.10)]], 7, 0.10, 4.0, rng)
+			elif zone == 4:
+				if i % 3 == 0:
+					_shell(trees, at, [[0.0, 0.34 * s, Color("8a4fd0")], [1.3 * s, 0.42 * s, Color("a86af0")], [2.3 * s, 0.02, Color("e0b4ff")]], 5, 0.12, 0.0, rng)
+				else:
+					_crown(trees, at + Vector3(0, 1.45 * s, 0), 0.72 * s, Color("6f4192"), rng)
+			else:
+				var leaf: Color = [Color("4fa34f"), Color("5a8f52"), Color.WHITE, [Color("e58a30"), Color("cf5a2a"), Color("ecbb40")][i % 3]][zone]
+				if zone == 0 and i % 11 == 0:
+					leaf = Color("e79ab8")
+				_crown(trees, at + Vector3(0, 1.6 * s, 0), 0.92 * s, leaf, rng)
+
+
+## Huette in der Bauart des Landes
+func _hut(kit: MeshKit, at: Vector3, zone: int, rng: RandomNumberGenerator) -> void:
+	var s := rng.randf_range(1.05, 1.3)
+	var wall: Color = [Color("e6d3a8"), Color("a98d68"), Color("a7aec4"), Color("d9b98a"), Color("5a4a78")][zone]
+	var roof: Color = [Color("c65b34"), Color("5f8a4a"), Color("6f8fd0"), Color("8d4a2c"), Color("3a2560")][zone]
+	_piece(kit, at + Vector3(0, 0.45 * s, 0), 0.82 * s, 0.78 * s, 1.1 * s, 6, wall, 1.0, at.y)
+	_piece(kit, at + Vector3(0, 1.5 * s, 0), 1.18 * s, 0.06, 1.15 * s, 6, roof, 5.0, at.y)
+
+
+## Abstand zum gemalten Weg, der leicht geschwungen laeuft
+func _way_near(p: Vector2) -> float:
+	var best := INF
+	for i in spots.size() - 1:
+		for k in 8:
+			best = minf(best, Geometry2D.get_closest_point_to_segment(p, road(i, k / 8.0), road(i, (k + 1) / 8.0)).distance_to(p))
+	return best
 
 
 func _way_off(p: Vector2) -> float:
@@ -273,20 +404,39 @@ func show_state(lit: Array[bool], ready: Array[bool]) -> void:
 		var n := int(spots[i].distance_to(spots[i + 1]) / 1.9)
 		for k in range(2, n - 1):
 			var q := road(i, float(k) / n)
-			(bright if lit[i] else kit).cone(Vector3(q.x, maxf(height(q), -0.2) + 0.22, q.y), 0.55, 0.45, 0.3, 6, Color("ffd45c") if lit[i] else Color("f4ead0"))
+			(bright if lit[i] else kit).cone(Vector3(q.x, maxf(height(q), -0.2) + 0.22, q.y), 0.42, 0.34, 0.3, 6, Color("ffd45c") if lit[i] else Color("f4ead0"))
 	for i in spots.size():
 		var b := _place(spots[i])
 		var flame: MeshInstance3D = null
 		if i == spots.size() - 1:
-			for t: Array in [[0, 8, 1.7], [-3, 5.4, 1.2], [3, 5.8, 1.2]]:
-				kit.cone(b + Vector3(t[0], t[1] / 2.0, 0), t[2], t[2] * 0.7, t[1], 6, Color("2c1d46"))
-				kit.cone(b + Vector3(t[0], t[1] + 1.3, 0), t[2] * 1.05, 0.0, 2.8, 6, Color("c0408a"))
-				bright.box(b + Vector3(t[0], t[1] * 0.7, t[2] * 0.85), Vector3(0.5, 1.1, 0.3), Color("f07bff"))
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 5
+			var dark := Color("4a3a70")
+			_piece(kit, b + Vector3(0, 0.6, 0), 5.2, 4.7, 1.8, 10, dark.darkened(0.15), 1.0, b.y)
+			for k in 10:
+				var o := Vector2.from_angle(k * TAU / 10.0) * 4.7
+				_shell(kit, b + Vector3(o.x, 1.2, o.y), [[0.0, 0.42, dark], [1.7, 0.02, Color("8a5ac0")]], 5, 0.1, 0.0, rng)
+			for t: Array in [[0, 9.5, 1.8, 0], [-3.1, 6.4, 1.2, 0.6], [3.1, 6.9, 1.2, 0.6], [0, 5.2, 1.1, 3.2]]:
+				var o := b + Vector3(t[0], 0, t[3])
+				_piece(kit, o + Vector3(0, t[1] / 2.0, 0), t[2], t[2] * 0.72, t[1], 8, dark, 1.0, b.y)
+				_piece(kit, o + Vector3(0, t[1], 0), t[2] * 0.72, t[2] * 1.05, 0.7, 8, dark.lightened(0.1), 1.0, b.y)
+				_piece(kit, o + Vector3(0, t[1] + 1.8, 0), t[2] * 1.1, 0.03, 3.0, 8, Color("a8356f"), 5.0, b.y)
+				bright.box(o + Vector3(0, t[1] * 0.72, t[2] * 0.84), Vector3(0.45, 1.0, 0.25), Color("f07bff"))
 		else:
-			var stone := Color("f0e2c0") if ready[i] else Color("8f8ca6")
-			kit.cone(b + Vector3(0, 0.3, 0), 2.3, 2.1, 0.7, 10, stone.darkened(0.25))
-			kit.cone(b + Vector3(0, 2.7, 0), 1.35, 1.0, 4.6, 8, stone)
-			kit.cone(b + Vector3(0, 5.2, 0), 1.05, 1.5, 0.7, 8, stone.darkened(0.15))
+			var stone := Color("f2e4c4") if ready[i] else Color("9794b0")
+			_piece(kit, b + Vector3(0, 0.3, 0), 2.4, 2.15, 0.8, 12, stone.darkened(0.22), 1.0, b.y)
+			_piece(kit, b + Vector3(0, 2.7, 0), 1.4, 1.02, 4.4, 10, stone, 1.0, b.y)
+			_piece(kit, b + Vector3(0, 3.3, 0), 1.24, 1.2, 0.35, 10, Color("d9a63c") if ready[i] else stone.darkened(0.3), 0.0, b.y)
+			_piece(kit, b + Vector3(0, 5.1, 0), 1.02, 1.6, 0.7, 10, stone.darkened(0.10), 1.0, b.y)
+			for k in 8:
+				var o := Vector2.from_angle(k * TAU / 8.0) * 1.42
+				kit.box(b + Vector3(o.x, 5.7, o.y), Vector3(0.42, 0.6, 0.42), stone)
+			if ready[i]:
+				# Wimpel des Lichts rundum, damit er von jeder Seite zu sehen ist
+				for k in 4:
+					var side := Basis(Vector3.UP, k * PI / 2.0 + i * STEP)
+					kit.box(b + side * Vector3(0, 4.0, 1.16), Vector3(0.7, 1.5, 0.1), Color("2f6ad8"))
+					kit.box(b + side * Vector3(0, 4.1, 1.22), Vector3(0.28, 0.42, 0.1), Color("ffd45c"))
 			var one := MeshKit.new()
 			one.cone(Vector3(0, 1.5, 0), 1.2, 0.0, 3.4, 7, Color("ff8a2a"))
 			one.cone(Vector3(0.1, 1.1, 0.5), 0.75, 0.0, 2.2, 7, Color("ffe88a"))
@@ -295,7 +445,7 @@ func show_state(lit: Array[bool], ready: Array[bool]) -> void:
 			flame.visible = lit[i]
 			_state.add_child(flame)
 		_fires.append(flame)
-	_state.add_child(_node(kit, _paint))
+	_state.add_child(_node(kit, _wall))
 	_state.add_child(_node(bright, _glow))
 
 

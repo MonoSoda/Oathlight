@@ -15,6 +15,12 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.24
+
+- Kampagnenkarte im Pixel-Stil (`world_map.gd`, `mission_menu.gd`, Shader `world_*.gdshader`): bemaltes Land, harte Pixel nach der Option „Pixel fein“, auf niedrigen Grafikstufen weniger Bäume.
+- Titelbild zeigt den Krieg (`title_scene.gd`): brennende Dörfer, Rauch und Hordenbanner, je weiter der Feldzug, desto ernster.
+- Schriftzug als eigene Pixelkunst (`art/schriftzug.png`, erzeugt in `entwurf/weltkarte_titelbild/schrift`), Schrift Jersey 15 für alle Texte. Lange Truppennamen werden kleiner statt abgeschnitten.
+
 ## Fertig in 0.23
 
 - Prolog (`prologue.gd`, Bilder aus `entwurf/prolog/film.py`): acht bewegte Pixelbilder mit eigenem Musikstück, das genau auf die Schnitte passt. Läuft beim ersten Start der Kampagne, danach über den Knopf „Prolog“ auf der Karte.

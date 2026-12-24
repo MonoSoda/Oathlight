@@ -145,7 +145,7 @@ func _ready() -> void:
 	info.add_child(stats)
 	camp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	camp.visible = false
-	camp.custom_minimum_size.x = 504
+	camp.custom_minimum_size.x = 548
 	var sheet_box := Slab.panel(0.9)
 	for side in [SIDE_LEFT, SIDE_RIGHT]:
 		sheet_box.set_content_margin(side, 9)
@@ -173,7 +173,7 @@ func _ready() -> void:
 	sheet.add_child(trades)
 	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "reviver", "engineer", "officer"]:
 		var b := _button(trades, kind, "Unter-Hauptmann" if kind == "officer" else Squad.KINDS[kind]["name"])
-		b.custom_minimum_size = Vector2(77, 86)
+		b.custom_minimum_size = Vector2(84, 86)
 		b.split = true
 		b.picture = _icon(kind)
 		b.badge = str(Mission.COST[kind])

@@ -22,5 +22,5 @@ void fragment() {
 	// Gleichmaessig geneigter Boden hebt sich in der Summe auf und bleibt frei
 	float gap = max(min(max(l, r), l + r), min(max(u, o), u + o));
 	ALBEDO = vec3(0.012, 0.008, 0.03);
-	ALPHA = smoothstep(0.7, 1.4, gap) * 0.6;
+	ALPHA = smoothstep(0.55, 1.1, gap) * 0.75;
 }

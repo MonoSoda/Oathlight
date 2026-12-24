@@ -48,6 +48,8 @@ const FIRES := {
 	"horde": [Color("ffe0ff"), Color("e46bff"), Color("8a22d8"), Color(0.62, 0.20, 0.95)],
 	"crystal": [Color("eaffff"), Color("6ff0ff"), Color("2a9ae0"), Color(0.25, 0.75, 1.0)]}
 const ROCK_AT := Vector2(5.2, -0.6)
+## Doerfer im Tal: Ort und ab welchem Stand sie brennen. Beim Sieg stehen sie wieder.
+const HAMLETS := [[Vector2(-13.0, -50.0), 0], [Vector2(33.0, -62.0), 0], [Vector2(-34.0, -92.0), 1], [Vector2(62.0, -96.0), 2], [Vector2(-4.0, -128.0), 3], [Vector2(88.0, -140.0), 4]]
 const KEEP_AT := Vector2(20.0, -118.0)
 const GRASS := [["4a9446", "78b04a"], ["8fa83e", "cfae48"], ["9ab8a4", "c4d2dc"], ["4f9a72", "7fb06c"], ["8a8a4a", "a8844e"], ["74b545", "bcd95a"]]
 const CROWN := [["6fa04a", "8fb84e", "d9b04e"], ["e0a63a", "d9742e", "b8b048"], ["9fc4b8", "c4dcdc", "7fae9a"], ["3fa58c", "6f8ac4", "5fb59a"], ["a5653f", "8a4a5c", "b0793c"], ["8fd04a", "f3a6bf", "ffd0dc"]]
@@ -203,10 +205,14 @@ func _compose(g: int, run: int) -> bool:
 	_g = g
 	show = {"rays": 0.36, "ray_tint": Vector3(1.0, 0.82, 0.58), "bloom": 0.45, "quiet": 0.10, "vivid": 1.12}
 	var storm := g == 4
-	_air({"c0": Color("ffdc9c"), "c1": Color("f6c3a4") if not storm else Color("e08a86"), "c2": Color("74b2e4") if not storm else Color("7a78b0"), "c3": Color("3a86d8") if not storm else Color("35407e"),
-		"hi": Color("fff0d0"), "lo": Color("b99ac0") if not storm else Color("7d5a86"), "orb": Color("fff3c0"), "lift": 1.7, "at": Vector3(0.30, 0.175, -1.0), "disc": 0.05, "glare": 0.72, "stars": 0.0, "moon": 0.0, "cover": 0.40 if not storm else 0.75, "bank": 0.26,
+	var dread: float = [0.55, 0.62, 0.7, 0.82, 1.0, 0.0][g] # wie ernst die Lage aussieht
+	show["rays"] = lerpf(0.36, 0.16, dread)
+	show["vivid"] = lerpf(1.12, 1.0, dread)
+	show["ray_tint"] = Vector3(1.0, 0.82, 0.58).lerp(Vector3(1.0, 0.50, 0.28), dread)
+	_air({"c0": Color("ffdc9c").lerp(Color("ff8a3c"), dread), "c1": Color("f6c3a4").lerp(Color("b8483c"), dread), "c2": Color("74b2e4").lerp(Color("6a4668"), dread), "c3": Color("3a86d8").lerp(Color("2a2650"), dread),
+		"hi": Color("fff0d0").lerp(Color("ffae78"), dread), "lo": Color("b99ac0").lerp(Color("4a3450"), dread), "orb": Color("fff3c0"), "lift": 1.7, "at": Vector3(0.30, 0.175, -1.0), "disc": 0.05, "glare": lerpf(0.72, 0.5, dread), "stars": 0.0, "moon": 0.0, "cover": lerpf(0.40, 0.80, dread), "bank": 0.26,
 		"omen_at": Vector3(0.67, 0.08, -1.0), "omen": Color(0.36, 0.18, 0.52, [0.35, 0.42, 0.5, 0.6, 0.85, 0.0][g])},
-		[Color("ffdfb4"), 1.22, 0.85], [Color("8fa6e0"), 0.62], [Color("ffc9a0") if not storm else Color("c08a98"), 0.0024], Vector3(0.55, 0.42, -0.55))
+		[Color("ffdfb4").lerp(Color("ffab70"), dread), lerpf(1.22, 0.98, dread), 0.85], [Color("8fa6e0").lerp(Color("7a72a8"), dread), lerpf(0.62, 0.52, dread)], [Color("ffc9a0").lerp(Color("8a5058"), dread), lerpf(0.0024, 0.0034, dread)], Vector3(0.55, 0.42, -0.55))
 	_body.set_shader_parameter("rim_tint", Vector3(1.0, 0.78, 0.42))
 	_body.set_shader_parameter("rim_power", 0.75)
 	_body.set_shader_parameter("own_light", Vector3.ONE * 0.10)
@@ -219,8 +225,8 @@ func _compose(g: int, run: int) -> bool:
 		return false
 	var wet := _shader("title_wet")
 	wet.set_shader_parameter("deep", Vector3(0.10, 0.34, 0.55))
-	wet.set_shader_parameter("sky", Vector3(0.62, 0.80, 0.95))
-	wet.set_shader_parameter("far_sky", Vector3(1.0, 0.80, 0.58))
+	wet.set_shader_parameter("sky", Vector3(0.62, 0.80, 0.95).lerp(Vector3(0.52, 0.34, 0.42), dread))
+	wet.set_shader_parameter("far_sky", Vector3(1.0, 0.80, 0.58).lerp(Vector3(1.0, 0.46, 0.26), dread))
 	wet.set_shader_parameter("sun", sun_to)
 	var line := PackedVector3Array()
 	var half := PackedFloat32Array()
@@ -239,6 +245,8 @@ func _compose(g: int, run: int) -> bool:
 		if _noise.get_noise_2d(x * 1.5 + 40.0, z * 1.5) < lerpf(0.10, -0.06, smoothstep(40.0, 120.0, d)) or absf(x - _river(z)) < 12.0 or Vector2(x, z).distance_to(KEEP_AT) < 24.0:
 			continue
 		if d < 66.0 and x > _way(z) - 16.0 and x < _way(z) + 21.0:
+			continue
+		if HAMLETS.any(func(v: Array) -> bool: return v[0].distance_to(Vector2(x, z)) < 9.0):
 			continue
 		if _h(x, z) > 14.0:
 			continue
@@ -264,12 +272,13 @@ func _compose(g: int, run: int) -> bool:
 	_doom(Vector3(150.0, 6.0, -225.0), [0.8, 0.95, 1.1, 1.3, 1.7, 1.1][g], g)
 	if not await _army(g, run):
 		return false
+	_war(g)
 	# Feuerkette den Fluss hinauf
 	for i in 5:
 		var s: Vector2 = [Vector2(-24, -58), Vector2(44, -84), Vector2(-20, -140), Vector2(62, -170), Vector2(104, -215)][i]
 		_beacon(Vector3(s.x, _h(s.x, s.y), s.y), 1.25 + i * 0.14, i < mini(g + 1, 5))
 	for i in 5:
-		_mist(Vector3([-20.0, 30.0, -10.0, 60.0, 10.0][i], -13.0 + i * 1.6, -76.0 - i * 36.0), Vector2(150.0 + i * 40.0, 11.0 + i * 3.0), Color(1.0, 0.86, 0.74, 0.55), i, 0.04)
+		_mist(Vector3([-20.0, 30.0, -10.0, 60.0, 10.0][i], -13.0 + i * 1.6, -76.0 - i * 36.0), Vector2(150.0 + i * 40.0, 11.0 + i * 3.0), Color(1.0, 0.86, 0.74, 0.55).lerp(Color(0.50, 0.33, 0.36, 0.55), dread), i, 0.04)
 	var p := _dust(Vector3(3, 3, -3), Vector3(14, 4, 8), [46, 46, 130, 40, 70, 90][g], 8.0, Color(["fff0b0", "e6923c", "ffffff", "d8ffb0", "ff8a4a", "ffc0dc"][g]), [0.045, 0.10, 0.07, 0.05, 0.05, 0.10][g])
 	p.direction = Vector3(1, [0.2, -0.6, -1.0, 0.2, 1.0, -0.5][g], 0)
 	p.initial_velocity_min = 0.2
@@ -1100,3 +1109,91 @@ static func bird(mat: Material) -> Node3D:
 static func flap(one: Node3D, beat: float) -> void:
 	for w in 2:
 		one.get_child(w).rotation.z = (1.0 if w else -1.0) * (0.15 + 0.55 * sin(beat))
+
+
+## Der Krieg im Tal: brennende Doerfer, Rauch, Horden auf dem Marsch und Spuren des letzten Gefechts vorn
+func _war(g: int) -> void:
+	var kit := MeshKit.new()
+	var n := 0
+	for v: Array in HAMLETS:
+		n += 1
+		var burns: bool = g >= v[1] and g < 5
+		var mid: Vector2 = v[0]
+		for i in 7:
+			var a := i * TAU / 7.0 + n
+			var p := mid + Vector2(cos(a), sin(a) * 0.8) * (0.0 if i == 0 else 5.6 + (i % 3) * 0.9)
+			var at := Vector3(p.x, _h(p.x, p.y) - 0.3, p.y)
+			var big := 1.0 + 0.22 * ((i * 5 + n) % 3)
+			_house(kit, at, big, a * 1.7, burns and i % 3 != 2, burns and i % 3 == 1)
+			if burns and i % 3 != 2:
+				_fire(at + Vector3(0, 1.5 * big, 1.6), (3.0 + (i % 2) * 1.2) * big, "camp", 4.0 if i % 2 else 0.0, 0.34, 8 if i % 2 and level > 0 else 0)
+		if burns:
+			var high := 46.0 + 9.0 * (n % 3)
+			_smoke(Vector3(mid.x - 2.0, _h(mid.x, mid.y) + 1.0, mid.y - 2.0), Vector2(high * 0.95, high), n * 3.7, 0.9 if mid.x < 50.0 else 0.5) # rechts duenner, die Feste bleibt sichtbar
+			_halo(Vector3(mid.x, _h(mid.x, mid.y) + 3.0, mid.y + 3.0), 34.0, Color(1.0, 0.40, 0.10, 0.36), true)
+			# Pluenderer am Dorf
+			_block("goblin-" if n % 2 else "orc-", mid + Vector2(7.0 if mid.x < 0.0 else -8.5, 8.0), 0.0, 4, 2, 1.6, 1.15)
+			var f := mid + Vector2(5.0 if mid.x < 0.0 else -6.0, 7.0)
+			_flag(Vector3(f.x, _h(f.x, f.y), f.y), 6.0, Vector2(1.7, 2.8), TROPHIES[n % 4], true, true, 0.0, 0.1)
+	if g < 5:
+		# Spuren vorn: Pfeile im Gras, ein zerbrochener Schild, ein gefallenes Banner
+		for i in 11:
+			var x := -4.6 + 13.4 * fposmod(i * 0.618, 1.0)
+			var z := 1.4 - 5.0 * fposmod(i * 0.381 + 0.2, 1.0)
+			if absf(x - ROCK_AT.x) < 1.6:
+				continue
+			_arrow(kit, Vector3(x, _h(x, z), z), 0.35 - 0.09 * (i % 5), 0.3 * ((i % 3) - 1))
+		var s := Vector3(1.2, _h(1.2, 0.6) + 0.22, 0.6)
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.62
+		disc.bottom_radius = 0.62
+		disc.height = 0.12
+		disc.radial_segments = 12
+		disc.rings = 0
+		var lie := Basis.from_euler(Vector3(1.05, 0.5, 0.2))
+		kit.add(disc, Transform3D(lie, s), Color("4a2a5c"))
+		disc.top_radius = 0.24
+		disc.height = 0.24
+		kit.add(disc, Transform3D(lie, s), Color("b8a27c"))
+	_add(kit, _built)
+
+
+## Bauernhaus, burnt: verkohlt, open: ohne Dach
+func _house(kit: MeshKit, at: Vector3, big: float, yaw: float, burnt: bool, open: bool) -> void:
+	var wall := Color("e2cfa8") if not burnt else Color("4c3a34")
+	_slab(kit, at, Vector3(3.4, 2.1, 2.6) * big, yaw, wall)
+	if open:
+		for i in 3: # nur noch Sparren
+			var beam := BoxMesh.new()
+			beam.size = Vector3(0.22, 2.6, 0.22) * big
+			kit.add(beam, Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, 0.5 - 0.5 * i), at + Vector3((i - 1) * 1.2, 2.8, 0) * big), Color("241a1c"))
+		return
+	var roof := PrismMesh.new()
+	roof.size = Vector3(3.2, 1.9, 3.9) * big
+	kit.add(roof, Transform3D(Basis(Vector3.UP, yaw + PI / 2.0), at + Vector3(0, 3.0, 0) * big), Color("b4532f") if not burnt else Color("38262a"))
+
+
+func _arrow(kit: MeshKit, at: Vector3, tip_x: float, tip_z: float) -> void:
+	var turn := Basis.from_euler(Vector3(tip_z, 0, tip_x))
+	var rod := BoxMesh.new()
+	rod.size = Vector3(0.035, 0.95, 0.035)
+	kit.add(rod, Transform3D(turn, at + turn * Vector3(0, 0.38, 0)), Color("8a6238"))
+	for q in 2:
+		rod.size = Vector3(0.17, 0.24, 0.02) if q == 0 else Vector3(0.02, 0.24, 0.17)
+		kit.add(rod, Transform3D(turn, at + turn * Vector3(0, 0.78, 0)), Color("7a3aa0"))
+
+
+func _smoke(at: Vector3, room: Vector2, seed_n: float, thick := 0.9) -> void:
+	var m := _shader("title_smoke")
+	m.set_shader_parameter("tint", Color(0.16, 0.13, 0.17, thick))
+	m.set_shader_parameter("seed", seed_n)
+	var q := QuadMesh.new()
+	q.size = room
+	q.center_offset = Vector3(room.x * 0.22, room.y / 2.0, 0)
+	q.material = m
+	var one := MeshInstance3D.new()
+	one.mesh = q
+	one.position = at
+	one.extra_cull_margin = 40.0
+	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(one)

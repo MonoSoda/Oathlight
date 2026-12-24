@@ -19,6 +19,7 @@ var fine := 2 # Stufe des Reglers
 var pixel := true # Pixel-Stil wie im Spiel
 var world := WorldMap.new()
 var _picture := TextureRect.new()
+var _look := ShaderMaterial.new() # harte Pixel und abgestufte Farben
 var _tags := Control.new()
 var _head := Label.new()
 var _title := Label.new()
@@ -41,6 +42,7 @@ func _ready() -> void:
 	add_child(world)
 	_picture.texture = world.get_texture()
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_look.shader = load("res://scripts/world_show.gdshader")
 	_tags.draw.connect(_draw_tags)
 	for c: Control in [_picture, _tags]:
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -240,6 +242,7 @@ func _process(delta: float) -> void:
 	var want := Vector2i((Vector2(win) / grain).ceil())
 	if world.size != want:
 		world.size = want
+	_picture.material = _look if pixel else null
 	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if pixel else CanvasItem.TEXTURE_FILTER_LINEAR
 	if _tour >= 0.0:
 		_tour += delta

@@ -118,6 +118,8 @@ func _draw() -> void:
 
 
 func _write(font: Font, at: Vector2, text: String, px: int, color: Color) -> void:
+	while px > 10 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x + 4.0:
+		px -= 1 # lange Namen kleiner statt abgeschnitten
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, px, 6, DARK)
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, px, color)
 

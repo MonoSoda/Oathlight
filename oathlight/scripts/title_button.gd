@@ -13,8 +13,7 @@ func _init(label := "", px := 20, color := "blue", sign := "") -> void:
 	_mat = stone(self, label)
 	super(label, px, color, sign)
 	var heavy := FontVariation.new()
-	heavy.base_font = load("res://fonts/Grenze.ttf")
-	heavy.variation_opentype = {2003265652: 700} # Achse "wght"
+	heavy.base_font = load("res://fonts/Jersey15.ttf")
 	heavy.spacing_glyph = 1
 	add_theme_font_override("font", heavy)
 
