@@ -684,6 +684,8 @@ func _bot(m: Node) -> void:
 			await _look(m, b.squads.filter(func(s: Squad) -> bool: return s.fighting)[0].pos, 48.0, "kampf%d" % Levels.current)
 	var won: bool = ms.won if trial < 0 else _second_t > 0.0
 	var sum := "%.0f s, Wagen %d, Eigene %d, Feinde %d, Dorf 1 nach %.0f s, Dorf 2 nach %.0f s, ausgebildet %d, verloren %d, Hauptmann %s" % [ms.clock, ms.wagons.size(), ms.squads_of(Squad.GOOD), ms.squads_of(Squad.EVIL), _first_t, _second_t, _trained, had + _trained - _army(b).size(), "lebt" if ms.captain() else "tot"]
+	if ms.over and trial >= 0:
+		sum += ", Mission " + ("gewonnen" if ms.won else "verloren")
 	_check(("Mission %d mit einfachem Spieler" % (Levels.current + 1)) if trial < 0 else ("Mission %d, zweites Dorf mit %d Trupps, einfach" % [Levels.current + 1, trial]), won, sum)
 	if m.squads.size() > 0:
 		await _look(m, ms.wagons[0].pos if not ms.wagons.is_empty() and is_instance_valid(ms.wagons[0]) else ms.fort().at, 60.0, "ende%d" % Levels.current)
@@ -725,9 +727,10 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	var fresh := ms.villages.any(func(v: Village) -> bool: return v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "officer"))
 	for v: Village in own:
 		if v.leader and v.queue.size() < 2 and not never:
-			if trial < 0 and officer == null and not fresh and army.size() + ms.in_training() >= 4 and kind == "capture":
+			var due := army.size() + ms.in_training() >= 4 and kind == "capture" if trial < 0 else trial > 0 and _trained + ms.in_training() >= trial and kind != "parley"
+			if officer == null and not fresh and due:
 				ms.recruit(v, "officer")
-			elif trial < 0 or _trained + ms.in_training() < trial:
+			elif trial < 0 or _trained + ms.in_training() < trial or (officer and kind != "capture"):
 				var want: String = ["guard", "archer", "dwarf", "archer", "healer", "guard", "wolf"][(_trained + ms.in_training()) % 7]
 				if ms.refusal(v, want) == "":
 					ms.recruit(v, want)
@@ -750,7 +753,13 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	var next: Village = order[0]
 	var needs := [0, 6, 7, 9] if kind == "capture" else [0, 7, 9, 9]
 	# Bei der Probe zaehlt, wie viele fertig ausgebildet wurden, nicht wer noch lebt
-	var ready: bool = own.is_empty() or (army.size() >= needs[ms.villages.find(next)] if trial < 0 else _trained >= trial)
+	var ready: bool = own.is_empty() or (army.size() >= needs[ms.villages.find(next)] if trial < 0 else _trained >= trial and (officer != null or trial == 0 or kind == "parley"))
+	# Wacht und Wagen behalten ihre Startbesetzung, nur die neuen Trupps ziehen los
+	var home: Array = []
+	if trial > 0 and kind in ["hold", "escort"] and not own.is_empty():
+		home = army.slice(0, 3 if kind == "hold" else 4)
+		army = army.slice(home.size())
+		_guard(m, c, home)
 	var goal := next.at
 	if not ready:
 		goal = own[-1].at
@@ -758,12 +767,12 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	for s: Squad in army:
 		mid += s.pos / army.size()
 	for v: Village in own:
-		if b.nearby(v.at, 40.0, Squad.EVIL) > 0 and mid.distance_to(next.at) > 45.0 and trial != 0:
+		if b.nearby(v.at, 40.0, Squad.EVIL) > 0 and home.is_empty() and mid.distance_to(next.at) > 45.0 and trial != 0:
 			goal = v.at
 	_march(m, army, goal)
 	# Wer nimmt das Dorf ein? Im ersten und fuer das Gespraech der Hauptmann, sonst der Unterhauptmann
 	var taker := officer
-	if own.is_empty() or trial >= 0 or (next == ms.fort() and kind == "parley"):
+	if own.is_empty() or trial == 0 or (next == ms.fort() and kind == "parley"):
 		taker = c
 	for lead: Squad in ms.leaders():
 		var go := Vector2.INF
@@ -815,8 +824,8 @@ func _march(m: Node, army: Array, goal: Vector2) -> void:
 			lead = s
 	if _hop == goal and lead.pos.distance_to(goal) < 14.0:
 		return
-	# 24 Meter weiter auf dem Weg
-	var left := 24.0
+	# Ein Stueck weiter auf dem Weg
+	var left := randf_range(17.0, 28.0) # nicht jeder Lauf gleich
 	var at := lead.pos
 	for p in m.terrain.find_path(lead.pos, goal):
 		var d := at.distance_to(p)
@@ -831,7 +840,7 @@ func _march(m: Node, army: Array, goal: Vector2) -> void:
 
 
 ## Haelt den Trupp am Lager oder am vordersten Wagen zusammen.
-func _guard(m: Node, c: Squad) -> void:
+func _guard(m: Node, c: Squad, only: Array = []) -> void:
 	var ms: Mission = m.mission
 	var to: Vector2 = ms.fort().at
 	var chief := to
@@ -843,11 +852,11 @@ func _guard(m: Node, c: Squad) -> void:
 		for v in ms.villages:
 			if v.side == Village.NONE and v.at.distance_to(w.pos) < 45.0 and m.battle.nearby(v.at, 20.0, Squad.EVIL) == 0:
 				chief = v.at
-	if c.home.distance_to(chief) > 4.0:
+	if c.inside == null and c.home.distance_to(chief) > 4.0:
 		c.order(chief)
 	var i := 0
 	for s: Squad in m.battle.squads:
-		if s.side != Squad.GOOD or s == c or s.kind == "wagon":
+		if s.side != Squad.GOOD or s == c or s.leads() or s.kind == "wagon" or (not only.is_empty() and s not in only):
 			continue
 		i += 1
 		var spot := to + Vector2.from_angle(i * 2.4) * (3.0 + i)
