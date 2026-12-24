@@ -52,6 +52,8 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 	battle = b
 	spawn = make
 	battle.crafts.spawn = make
+	if terrain.castle:
+		terrain.castle.works.told.connect(func(text: String) -> void: news.emit(text))
 	battle.crafts.told.connect(func(text: String) -> void: news.emit(text))
 	level = Levels.now()
 	for title: String in level["places"]:
@@ -297,6 +299,16 @@ func _bands() -> int:
 		if s.side == Squad.GOOD and s.stats.has("machine") and not battle.squads.any(func(o: Squad) -> bool: return o.band == s.band and o.kind == "engineer" and not o.dead):
 			seen[s.band] = true
 	return seen.size()
+
+
+## Baut auf einem festen Bauplatz, bezahlt mit Dorfbewohnern.
+func raise(s: Works.Site, kind: String) -> bool:
+	var v := fort()
+	if s.kind != "" or v == null or terrain.castle.works.refusal(s, kind, v.folk) != "":
+		return false
+	v.folk -= Works.LIST[kind]["cost"]
+	terrain.castle.works.order(s, kind)
+	return true
 
 
 ## Leer, wenn das Ausheben moeglich ist, sonst der Grund.

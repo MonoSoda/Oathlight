@@ -482,6 +482,91 @@ func _bot(m: Node) -> void:
 	print("  Rechenzeit %d ms, laengster Schritt %.1f ms" % [Time.get_ticks_msec() - t0, worst / 1000.0])
 
 
+## Feste Bauplaetze: bezahlen, bauen, jede Wirkung, Zerstoerung und Abriss.
+func _works(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var w: Works = m.terrain.castle.works
+	m.start()
+	ms.timer = 1e9
+	for s: Works.Site in w.sites:
+		var ring := 0
+		for i in 8:
+			ring += int(m.terrain.walkable(s.at + Vector2.from_angle(i * TAU / 8.0) * 5.5))
+		_check("Bauplatz erreichbar", ring >= 6 and not m.terrain.walkable(s.at) and m.terrain.height(s.at.x, s.at.y) < Castle.GROUND + 0.5, "%s %d" % [s.at, ring])
+	var v := ms.fort()
+	v.folk = 10.0
+	_check("Ohne Bewohner kein Bau", not ms.raise(w.sites[0], "catapult"))
+	v.folk = 80.0
+	m.cam.look_to(w.sites[1].at)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _tap(m.cam.unproject_position(Vector3(w.sites[1].at.x, Castle.GROUND, w.sites[1].at.y)))
+	m._process(0.0)
+	_check("Tippen oeffnet den Bauplatz", m.builder.site == w.sites[1] and m.builder.menu.visible)
+	await _look(m, w.sites[1].at + Vector2(-4, 0), 34.0, "bauplatz")
+	m.builder.menu.medals["catapult"].pressed.emit()
+	m._process(0.0)
+	m.builder.menu.go.pressed.emit()
+	_check("Bau kostet 18 Bewohner", absf(v.folk - 62.0) < 0.5 and w.sites[1].kind == "catapult", "%.1f" % v.folk)
+	_sim(m, 45.0)
+	_check("Pioniere kommen und bauen", w.sites[1].ready(), "%.1f s fehlen" % w.sites[1].left)
+	for q: Array in [[0, "ballista"], [2, "moat"], [3, "tent"], [4, "catapult"], [5, "ballista"]]:
+		v.folk = 80.0
+		_check("Baut " + q[1], ms.raise(w.sites[q[0]], q[1]))
+		w.sites[q[0]].left = 0.01
+	_check("Nur ein Graben je Tor", w.refusal(w.sites[3], "moat", 80.0) != "")
+	var crew: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer")[0]
+	for s: Works.Site in w.sites:
+		crew.pos = s.at.move_toward(Vector2.ZERO, 5.5)
+		crew.home = crew.pos
+		_sim(m, 0.1)
+	_check("Alles steht", w.sites.all(func(s: Works.Site) -> bool: return s.ready()))
+	await _look(m, Vector2(0, 46), 44.0, "bauten_sued")
+	await _look(m, Vector2(-54, -8), 44.0, "bauten_west")
+	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
+	guard.pos = w.sites[3].at + Vector2(9, 0)
+	guard.home = guard.pos
+	guard.hurt(60.0)
+	var low := guard.hp
+	_sim(m, 6.0)
+	_check("Lazarett heilt", guard.hp > low + 5.0, "%.0f auf %.0f" % [low, guard.hp])
+	for s: Squad in b.squads:
+		s.pos = Vector2(28, -30)
+		s.home = s.pos
+	var orc: Squad = ms.spawn.call("orc", Vector2(-79, -8), PI / 2.0)
+	low = orc.hp
+	_sim(m, 1.0)
+	_check("Pfahlgraben bremst und verletzt", orc.hp < low - 1.0 and b.crafts.drag(orc) < 1.0)
+	orc.hurt(99999.0)
+	for q: Array in [["hordram", Vector2(4, 92)], ["ogre", Vector2(0, 82)]]:
+		var foe: Squad = ms.spawn.call(q[0], q[1], PI)
+		low = foe.hp
+		m.terrain.castle.gates[0].hp = 9999.0
+		for i in 240:
+			foe.seen = true
+			m.advance(0.05)
+			if i == 38 and q[0] == "ogre":
+				await _look(m, Vector2(0, 66), 60.0, "geschuetze")
+		_check("Geschuetze treffen " + q[0], foe.dead or foe.hp < low - 90.0, "%.0f von %.0f" % [foe.hp, low])
+		foe.hurt(99999.0)
+	b.crafts.smash(w.sites[0].at, Squad.EVIL)
+	_check("Felsen beschaedigen Bauten", w.sites[0].life < 0.8)
+	var thug: Squad = ms.spawn.call("goblin", w.sites[4].at + Vector2(-5, 0), 0.0)
+	thug.path.clear()
+	thug.home = thug.pos
+	_sim(m, 18.0)
+	_check("Ungestoerte Feinde reissen Bauten ab", w.sites[4].kind == "", "%.2f" % w.sites[4].life)
+	thug.hurt(99999.0)
+	v.folk = 20.0
+	m.builder.visit(w.sites[1])
+	m._process(0.0)
+	await _look(m, w.sites[1].at, 34.0, "bauplatz_fertig")
+	m.builder.menu.raze.pressed.emit()
+	_check("Abriss gibt die Haelfte zurueck", w.sites[1].kind == "" and absf(v.folk - 29.0) < 0.5, "%.1f" % v.folk)
+	m.builder.close()
+
+
 ## Freies Bauen beider Seiten: Leute abziehen, neue Trupps, Abbruch, Fallen und die Wahl der Horde.
 func _sappers(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -502,9 +587,9 @@ func _sappers(m: Node) -> void:
 	if engines.is_empty():
 		return
 	var cat: Squad = engines[0]
-	cat.order(Vector2(-14, 40))
+	cat.order(Vector2(-4, 34))
 	_sim(m, 14.0)
-	_check("Katapult ist ein eigener Trupp", cat.pos.distance_to(Vector2(-14, 40)) < 2.0, str(cat.pos))
+	_check("Katapult ist ein eigener Trupp", cat.pos.distance_to(Vector2(-4, 34)) < 2.0, str(cat.pos))
 	_check("Rammbock beginnen", c.start(crew, "ram"))
 	_sim(m, 14.0)
 	crew.order(Vector2(20, 20))
@@ -696,7 +781,13 @@ func _castle_bot(m: Node) -> void:
 	var stuck := 0
 	var idle := {}
 	var t0 := Time.get_ticks_msec()
+	var long := 0.0
 	while not ms.over and ms.clock < 2400.0 and ms.wave < 16:
+		if ms.phase == "fight" and ms.clock - ms._begun > 260.0 and ms.clock - long > 60.0:
+			long = ms.clock
+			for s: Squad in b.squads:
+				if s.side == Squad.EVIL:
+					print("  zaeh: %s bei %s, Weg %d, Ziel %s, Bau %s, Wuerfe %d, Kampf %.1f, gesehen %s" % [s.kind, s.pos.round(), s.path.size(), s.foe.kind if s.foe else "", s.craft, s.shots, s.combat_t, s.seen])
 		if ms.phase == "boon":
 			print("  Welle %d nach %.0f s, eigene %d" % [ms.wave, ms.clock, ms.squads_of(Squad.GOOD)])
 			ms.pick(ms.offered.pick_random())
@@ -704,6 +795,12 @@ func _castle_bot(m: Node) -> void:
 		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead)
 		ms.recruit(v, "engineer" if hands.size() < 2 and ms.squads_of(Squad.GOOD) > 6 and v.queue.is_empty() else ["archer", "guard", "dwarf", "archer", "healer", "rider"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
 		_crews(m, hands)
+		# Den kuemmerlichen Rest vor dem Tor holt sich die ganze Wache
+		if ms.phase == "fight" and ms.squads_of(Squad.EVIL) <= 2 and ms.clock - ms._begun > 60.0:
+			var rest := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead and s.seen)
+			for s: Squad in b.squads:
+				if not rest.is_empty() and s.side == Squad.GOOD and s.kind in ["guard", "dwarf", "rider"] and s.foe == null:
+					s.attack(rest[0])
 		# Zwei schnelle Trupps gegen Belagerungsgeraet und bauende Schanzer
 		var prey := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead and s.seen and (s.stats.has("machine") or not s.craft.is_empty()))
 		if not prey.is_empty():
@@ -757,6 +854,17 @@ func _crews(m: Node, hands: Array) -> void:
 			if s.home.distance_to(worst.bench()) > 6.0:
 				s.order(m._free_place(worst.bench(), worst.bench(), [] as Array[Vector2]))
 			continue
+		var works: Works = m.terrain.castle.works
+		var rough: Array = works.sites.filter(func(w: Works.Site) -> bool: return w.kind != "" and (w.left > 0.0 or w.life < 0.7))
+		if not rough.is_empty():
+			var at: Vector2 = rough[0].at.move_toward(Vector2.ZERO, 5.5)
+			if s.home.distance_to(at) > 2.5:
+				s.order(m._free_place(at, at, [] as Array[Vector2]))
+			continue
+		var ms: Mission = m.mission
+		var free: Array = works.sites.filter(func(w: Works.Site) -> bool: return w.kind == "" and ms.gates.any(func(g: Dictionary) -> bool: return g["name"] == ["Süden", "Westen", "Osten"][m.terrain.castle.gates.find(w.gate)]))
+		if not free.is_empty() and ms.squads_of(Squad.GOOD) >= 9 and ms.fort().folk > 34.0:
+			ms.raise(free[0], "catapult" if works.sites.find(free[0]) % 2 else "ballista")
 
 
 ## Haelt den Trupp am Lager oder am vordersten Wagen zusammen.
@@ -1084,6 +1192,7 @@ func _castle(m: Node) -> void:
 	_check("Pech trifft am Tor", foe.hp < had - 3.0, "%.0f -> %.0f" % [had, foe.hp])
 	await _gates(m)
 	await _sappers(m)
+	await _works(m)
 	m.start()
 	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
 		await _look(m, shot[1], shot[2], shot[0])

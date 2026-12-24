@@ -35,6 +35,7 @@ var _t: Terrain
 var _walls: Array[PackedVector2Array] = [] # Mauerstuecke zwischen Toren und Ecken
 var _towers: Array[Vector3] = [] # x, z, Radius
 var gates: Array[Gate] = []
+var works := Works.new() # feste Bauplaetze
 var _fires: Array[MeshInstance3D] = [] # Warnfeuer je Tor
 var _ring := PackedVector2Array(RING)
 
@@ -161,6 +162,8 @@ func build() -> void:
 		add_child(g)
 		g.setup(GATES[i][0], GATES[i][1], NAMES[i])
 		gates.append(g)
+	add_child(works)
+	works.setup(_t, gates)
 	_hang_banners(flags)
 	_keep(kit, flags)
 	_yard(kit)
@@ -291,6 +294,7 @@ func _gate(kit: MeshKit, flags: MeshKit, at: Vector2, out: Vector2) -> void:
 func reset(strength: float) -> void:
 	for g in gates:
 		g.reset(Gate.FULL * strength)
+	works.reset()
 
 
 ## Naechster Platz auf dem Wehrgang neben einem Tor.
@@ -307,8 +311,8 @@ func dais(g: Gate, near: Vector2) -> Vector2:
 
 
 ## Fertige Bauten an diesem Tor.
-func built(_g: Gate) -> int:
-	return 0
+func built(g: Gate) -> int:
+	return works.built(g)
 
 
 ## Felsen der Horde schlagen ein.
@@ -316,6 +320,7 @@ func shake(p: Vector2) -> void:
 	for g in gates:
 		if g.at.distance_to(p) < 6.0:
 			g.hit(30.0, true)
+	works.strike(p, 0.25)
 
 
 ## Haelt ein geschlossenes Tor diesen Schritt auf?
@@ -370,6 +375,7 @@ func step(delta: float, b: Battle) -> Gate:
 					if _batter(s, g, d, delta):
 						fell = g
 		_mend(g, b, delta)
+	works.step(delta, b)
 	return fell
 
 
@@ -397,7 +403,7 @@ func _mend(g: Gate, b: Battle, delta: float) -> void:
 	for s in b.squads:
 		if s.kind == "engineer" and not s.dead and s.path.is_empty() and s.skill_t <= 0.0 and s.combat_t <= 0.0 and s.pos.distance_to(g.bench()) < 9.0:
 			s.work = "repariert"
-			g.repair(MASONS * delta * s.men / float(s.stats["men"]) * (0.5 if g.harried > 0.0 else 1.0))
+			g.repair(MASONS * delta * s.men / float(s.stats["men"]) * (0.3 if g.harried > 0.0 else 1.0))
 
 
 ## Warnfeuer brennen ueber den Toren, die als Naechstes angegriffen werden.

@@ -111,7 +111,7 @@ const LIST: Array[Dictionary] = [
 		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,
 		"title": "Die Eidwacht", "goal": "Überstehe zehn Angriffswellen",
 		"brief": "Wellenmodus. Verteidige eine Burg mit drei Toren. Die Horde kommt erst durch ein Tor, dann durch zwei, zuletzt durch alle. Nach jeder Welle wählst du eine von drei Belohnungen, jede fünfte führt ein Oger an.",
-		"hint": "Warnfeuer zeigen, welches Tor angegriffen wird. Bilde in der Eidwacht Truppen aus. Schützen gehören auf die Wehrgänge, Pioniere reparieren Tore: Tippe ein beschädigtes Tor an.",
+		"hint": "Warnfeuer zeigen, welches Tor angegriffen wird. Bilde in der Eidwacht Truppen aus. Pioniere reparieren Tore und bauen: Tippe ein Tor oder ein Schild „Bauplatz“ an oder wähle sie aus und drücke „Bauen“.",
 		"castle": true, # steht in echten Massen in castle.gd, daher wird diese Karte nicht vergroessert
 		"start": Vector2(0, 10), "river": Vector3(999, 0, 0),
 		"places": {

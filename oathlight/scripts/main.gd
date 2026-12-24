@@ -441,6 +441,16 @@ func _on_tap(at: Vector2) -> void:
 		if q.distance_to(v.at) < 14.0:
 			_tap_village(v)
 			return
+	if terrain.castle:
+		var site := terrain.castle.works.site_at(q)
+		var hands := chosen.filter(func(s: Squad) -> bool: return s.kind == "engineer")
+		if site and (chosen.is_empty() or not hands.is_empty()):
+			# Ausgewaehlte Pioniere gehen gleich hin
+			for s: Squad in hands.slice(0, 1):
+				s.order(_free_place(q.move_toward(Vector2.ZERO, 5.5), q.move_toward(Vector2.ZERO, 5.5), []))
+			builder.visit(site)
+			hud.hint.text = ""
+			return
 	if terrain.castle and _tap_gate(terrain.castle.gate_at(q)):
 		return
 	if not chosen.is_empty():
@@ -694,6 +704,7 @@ func _process(delta: float) -> void:
 	hud.bars.traps = battle.crafts.traps
 	if terrain.castle:
 		hud.bars.gates = terrain.castle.gates
+		hud.bars.sites = terrain.castle.works.sites
 		hud.map.doors = terrain.castle.gates
 	hud.map.critters = battle.critters
 	for c in battle.critters:

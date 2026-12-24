@@ -170,7 +170,9 @@ func _lay(s: Squad, c: Dictionary) -> void:
 func drag(s: Squad) -> float:
 	if s.stuck_t > 0.0:
 		return 0.0
-	return 0.5 if s.side == Squad.EVIL and traps.any(func(t: Trap) -> bool: return t.slows(s.pos)) else 1.0
+	if s.side == Squad.GOOD:
+		return 1.0
+	return 0.5 if traps.any(func(t: Trap) -> bool: return t.slows(s.pos)) or (battle.terrain.castle and battle.terrain.castle.works.slows(s.pos)) else 1.0
 
 
 ## Geraet ist im Nahkampf leicht zu zerlegen, am besten von Reitern. Der eigene Rammbock zerdrueckt es.
@@ -233,6 +235,12 @@ func aim(s: Squad) -> Vector2:
 		if v > score:
 			score = v
 			best = t.pos
+	if s.side == Squad.EVIL and battle.terrain.castle:
+		for w in battle.terrain.castle.works.sites:
+			var v := 2.6 if w.kind in ["catapult", "ballista"] else (1.0 if w.kind != "" else 0.0)
+			if v > score and s.pos.distance_to(w.at) < REACH:
+				score = v
+				best = w.at
 	if best == Vector2.INF and s.side == Squad.EVIL and battle.terrain.castle:
 		var g := near_gate(s.pos)
 		if not g.broken and s.pos.distance_to(g.at) < REACH:

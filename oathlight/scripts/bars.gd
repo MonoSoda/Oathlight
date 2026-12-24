@@ -8,6 +8,7 @@ var villages: Array[Village] = []
 var critters: Array[Critter] = []
 var gates: Array[Gate] = []
 var traps: Array[Trap] = []
+var sites: Array[Works.Site] = []
 var paused := false # dann sind die Marschbefehle eingezeichnet
 
 
@@ -24,6 +25,8 @@ func _draw() -> void:
 		_draw_gate(g, font)
 	for t in traps:
 		_draw_trap(t)
+	for s in sites:
+		_draw_site(s, font)
 	if paused:
 		_draw_orders()
 	for s in squads:
@@ -106,6 +109,21 @@ func _draw_orders() -> void:
 		var b := cam.unproject_position(to)
 		draw_dashed_line(a, b, color, 3.0, 10.0)
 		draw_circle(b, 7.0, color, false, 3.0, true)
+
+
+func _draw_site(s: Works.Site, font: Font) -> void:
+	var w := s.node.position + Vector3(0, 5.4 if s.kind != "" else 4.6, 0)
+	if cam.is_position_behind(w) or (s.ready() and s.life >= 1.0):
+		return
+	var p := cam.unproject_position(w)
+	if s.kind == "":
+		_text(font, p, tr("Bauplatz"), 13, Color("ffe08a"))
+		return
+	var share := s.life if s.ready() else 1.0 - s.left / float(Works.LIST[s.kind]["time"])
+	if not s.ready():
+		_text(font, p - Vector2(0, 4), tr(Works.LIST[s.kind]["name"]), 13, Color("fff6dc"))
+	draw_rect(Rect2(p.x - 27, p.y, 54, 7), Color("20281acc"))
+	draw_rect(Rect2(p.x - 26, p.y + 1, 52.0 * share, 5), Color("c9a26a") if s.ready() else Color("ffd45c"))
 
 
 func _draw_trap(t: Trap) -> void:
