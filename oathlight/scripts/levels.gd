@@ -13,7 +13,7 @@ const LIST: Array[Dictionary] = [
 		"first": ["Eichenhof"], "title": "Das Tal am Grauen Fluss", "goal": "Erobere die Schartenburg im Nordosten",
 		"brief": "Goblins haben das Tal überrannt. Führe den Bund der freien Völker, nimm Dörfer ein, hebe Truppen aus und stürme die Schartenburg.",
 		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Deine Pioniere bauen davor euren Flaggenturm, dann zieht der Hauptmann ein. Tippe es dann an, um Truppen auszubilden. Kleine Steintürme abseits der Straßen verraten Schleichwege.",
-		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045),
+		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045), "bridges": [-31],
 		"places": {
 			"Eichenhof": {"style": "tree", "at": Vector2(-64, 58), "side": N, "folk": 44.0, "beastfolk": true},
 			"Steinkuppe": {"style": "terrace", "at": Vector2(-58, -44), "side": N, "folk": 50.0, "dwarven": true},
@@ -102,7 +102,7 @@ const LIST: Array[Dictionary] = [
 		"title": "Die Kristallstraße", "goal": "Bringe mindestens zwei Kristallwagen zum Wachturm",
 		"brief": "Das Licht der Wachtürme erlischt. Führe drei Wagen voller Leuchtkristalle durch Feindesland. In den Wäldern lauert die Horde.",
 		"hint": "Die Wagen fahren von selbst und halten, wenn Feinde nahe sind. Schicke deine Trupps voraus. Im Nebel an der Furt sieht man einander erst spät.",
-		"start": Vector2(-88, 52), "river": Vector3(30, 9, 0.04),
+		"start": Vector2(-88, 52), "river": Vector3(30, 9, 0.04), "bridges": [-66],
 		# Nebelbaenke (x, z, Radius): drei am Fluss, eine kleine im Waldtal
 		"fog": [Vector3(35, 14, 16), Vector3(25, -62, 14), Vector3(33, 72, 13), Vector3(-24, -22, 10)],
 		"places": {
@@ -168,7 +168,7 @@ const LIST: Array[Dictionary] = [
 		"first": ["Schilfgrund"], "title": "Krummbach", "goal": "Bringe den Hauptmann in das Goblindorf Krummbach",
 		"brief": "Die Spur der gelöschten Feuer führt über den Fluss zu einem Goblindorf. Die Horde bewacht beide Furten, im Dorf selbst ist es merkwürdig still.",
 		"hint": "Zwei Furten führen über den Fluss. Nimm zuerst Schilfgrund ein. In den Furten ist jeder Trupp langsam und ein leichtes Ziel.",
-		"start": Vector2(-100, 62), "river": Vector3(10, 14, 0.04),
+		"start": Vector2(-100, 62), "river": Vector3(10, 14, 0.04), "bridges": [7],
 		"places": {
 			"Schilfgrund": {"style": "lake", "at": Vector2(-46, -4), "side": N, "folk": 50.0},
 			"Krummbach": {"style": "mound", "at": Vector2(82, -8), "side": N, "folk": 44.0, "main": true, "horde": true},
@@ -242,6 +242,7 @@ static func _grow(raw: Dictionary) -> Dictionary:
 			if (place["at"] as Vector2).distance_to(Vector2(v.x, v.y) * GROW) < 4.0:
 				r = (Village.FENCE_FORT if place.get("fort", false) else Village.FENCE) + place.get("ledge", LEDGE)
 		p[0] = Vector4(v.x * GROW, v.y * GROW, r, v.w)
+	l["bridges"] = l.get("bridges", []).map(func(z: float) -> float: return z * GROW)
 	for road: Array in l["roads"] + l.get("trails", []):
 		for i in road.size():
 			road[i] *= GROW

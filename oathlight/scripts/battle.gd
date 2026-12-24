@@ -122,7 +122,7 @@ func _site(s: Squad) -> Vector2:
 
 
 func _raise(s: Squad) -> void:
-	var p := _site(s)
+	var p: Vector2 = s.get_meta("site", _site(s))
 	if p == Vector2.INF:
 		return
 	var o := Outpost.new()
@@ -290,6 +290,8 @@ func boon(id: String) -> int:
 
 func clear() -> void:
 	crafts.clear()
+	for b in terrain.bridges:
+		b.set_left(Bridge.TIME)
 	boons.clear()
 	chief = null
 	for c in critters:
@@ -378,7 +380,11 @@ func _sight(a: Squad, b: Squad) -> float:
 
 
 func use_skill(s: Squad) -> bool:
-	if refusal(s) != "" or not s.use_skill():
+	if refusal(s) != "":
+		return false
+	if s.kind == "engineer":
+		s.set_meta("site", _site(s))
+	if not s.use_skill():
 		return false
 	if s.kind == "captain":
 		for b in squads:
@@ -455,7 +461,6 @@ func _look() -> void:
 func _think(s: Squad, delta: float) -> void:
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < ward else 1.0
-	s.stuck_t -= delta
 	s.drag *= crafts.drag(s)
 	var building := s.kind == "engineer" and s.skill_t > 0.0
 	if building and s.combat_t > 0.0:
@@ -465,6 +470,9 @@ func _think(s: Squad, delta: float) -> void:
 	s.tick_skill(delta)
 	if building:
 		s.drag = 0.0
+		s.work = "baut"
+		if s.has_meta("site"):
+			s.face(s.get_meta("site"), delta)
 		if s.skill_t <= 0.0:
 			_raise(s)
 	if s.kind == "healer":

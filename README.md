@@ -36,7 +36,8 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 
 - **Feldzug** mit bisher vier Missionen, Wetter, Tag und Nacht, Entscheidungen mit Folgen und einer erzählten Kamerafahrt zu Beginn
 - **Landschaften**, die ineinander übergehen: Zauberwald, Bergland, Feuchtland, Goldwald, Blütenwiese und Ödland, dazu Dörfer in fünf Bauweisen
-- **Wellenmodus** in der Burg Eidwacht: zerstörbare Tore, Bauplätze, Fallen und Kriegsgerät, Belohnungen nach jeder Welle und dauerhafte Verbesserungen vor dem Start
+- **Wellenmodus** in der Burg Eidwacht: zerstörbare Tore, feste Bauplätze und Kriegsgerät, Belohnungen nach jeder Welle und dauerhafte Verbesserungen vor dem Start
+- **Pioniere** bauen Schützentürme, Katapulte und Rammböcke und richten eingestürzte Brücken wieder auf. Jeder Bau wächst sichtbar Stück für Stück
 - **Speichern und Laden** auf drei Plätzen über die Pause, dazu eine automatische Sicherung beim Verlassen der App
 - **Grafik-Regler** in den Optionen: fünf Stufen von „Sparsam“ bis „Ultra“ für Gras, Schatten, Wasser und Kantenglättung
 - **Pixel-Regler** in den Optionen: sechs Stufen von grob bis sehr fein

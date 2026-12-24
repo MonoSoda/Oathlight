@@ -28,7 +28,8 @@ var yard := 0.0 # bis hierhin kommen nur Anfuehrer
 var rally := Vector2.INF # Sammelpunkt fuer neue Trupps, sonst vor dem Tor
 var _seat: MeshInstance3D # Banner und Licht am Haupthaus, solange ein Anfuehrer darin wohnt
 var _mast := Node3D.new() # Flaggenturm, der das Dorf fuer den Bund beansprucht
-var _tower: MeshInstance3D
+var _towers := {} # Seite -> Flaggenturm in deren Bauart
+var _look: int = Squad.GOOD # wessen Bauart gerade steht
 var _pennants := {} # Seite -> Fahne am Turm
 var post := Vector2.INF # hier steht der Flaggenturm
 var towered := true # im Wellenmodus gibt es keinen, dort zaehlt der Hof selbst
@@ -163,26 +164,11 @@ func _make_mast() -> void:
 	var base := MeshInstance3D.new()
 	base.mesh = stones.build(MeshKit.paint_material())
 	_mast.add_child(base)
-	var wood := Color("a87842")
-	var dark := Color("5b4028")
-	var kit := MeshKit.new()
-	for x: float in [-1.4, 1.4]:
-		for z: float in [-1.4, 1.4]:
-			kit.box(Vector3(x, 2.9, z), Vector3(0.4, 6.4, 0.4), dark)
-	for y: float in [1.4, 3.4]:
-		for d: float in [-1.4, 1.4]:
-			kit.box(Vector3(0, y, d), Vector3(3.0, 0.28, 0.2), wood)
-			kit.box(Vector3(d, y, 0), Vector3(0.2, 0.28, 3.0), wood)
-	kit.box(Vector3(0, 6.1, 0), Vector3(3.9, 0.3, 3.9), wood)
-	for d: float in [-1.85, 1.85]:
-		kit.box(Vector3(0, 6.75, d), Vector3(3.9, 0.9, 0.2), Color("b98850"))
-		kit.box(Vector3(d, 6.75, 0), Vector3(0.2, 0.9, 3.9), Color("b98850"))
-	kit.box(Vector3(0, 9.4, 0), Vector3(0.28, 7.0, 0.28), dark)
-	kit.cone(Vector3(0, 13.1, 0), 0.36, 0.0, 0.8, 5, Color("ffd45c"))
-	_tower = MeshInstance3D.new()
-	_tower.mesh = kit.build(MeshKit.paint_material())
-	_mast.add_child(_tower)
 	for who: int in [Squad.GOOD, Squad.EVIL]:
+		var tower := Rise.new()
+		_mast.add_child(tower)
+		tower.setup(TowerLook.post(who))
+		_towers[who] = tower
 		var good := who == Squad.GOOD
 		var cloth := MeshKit.new()
 		cloth.box(Vector3(1.9, 0, 0), Vector3(3.6, 2.3, 0.12), Color("2f69b3") if good else Color("8c1f2c"))
@@ -296,13 +282,15 @@ func _process(delta: float) -> void:
 		# Fremde Tuerme zeigen im Dunkeln den zuletzt gesehenen Stand
 		var who := (side if side != NONE else taker) if near else known
 		var goal := progress if near and side == NONE else float(who != NONE and (near or known != NONE))
-		if _grown != goal:
+		if _grown != goal or who not in [NONE, _look]:
 			_grown = goal if goal == 0.0 else move_toward(_grown, goal, delta * 0.8)
-			_tower.scale.y = clampf(_grown / 0.75, 0.04, 1.0)
-		_tower.visible = _grown > 0.01
+			_look = who if who != NONE else _look
+			_towers[_look].show_share(_grown / 0.8)
+		for w: int in _towers:
+			_towers[w].visible = _grown > 0.01 and w == _look
 		for w: int in _pennants:
-			_pennants[w].visible = _grown > 0.7 and w == who
-			_pennants[w].position.y = lerpf(8.0, 11.4, clampf((_grown - 0.7) / 0.3, 0.0, 1.0))
+			_pennants[w].visible = _grown > 0.8 and w == who
+			_pennants[w].position.y = lerpf(7.0, TowerLook.FLAG, clampf((_grown - 0.8) / 0.2, 0.0, 1.0))
 	var want := 1.0 if side == Squad.GOOD and not ruined() else 0.0
 	if _shine != want:
 		_shine = move_toward(_shine, want, delta * 0.8)

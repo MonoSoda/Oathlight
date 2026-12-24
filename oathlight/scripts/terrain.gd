@@ -45,7 +45,7 @@ var _worn := PackedFloat32Array() # wie _road, aber mit Ausbuchtungen und Plaetz
 var _loners: Array = [] # frei stehende Baeume: [MultiMesh, Nummer, Ort, Deckkraft]
 var _noise := FastNoiseLite.new()
 var castle: Castle # nur im Wellenmodus
-var hurdles: Array[Trap] = [] # Fallen der Pioniere
+var bridges: Array[Bridge] = []
 
 
 func _ready() -> void:
@@ -95,7 +95,21 @@ func _ready() -> void:
 	_build_loners()
 	if castle:
 		castle.build()
+	for z: float in level.get("bridges", []):
+		var b := Bridge.new()
+		add_child(b)
+		b.setup(self, z)
+		bridges.append(b)
 	_build_halos()
+
+
+## Eingestuerzte Bruecke an diesem Ort oder null.
+func wreck_at(p: Vector2) -> Bridge:
+	for b in bridges:
+		var d := p - b.at
+		if not b.whole() and absf(d.dot(b.along)) < Bridge.LONG + 3.0 and absf(d.dot(b.along.orthogonal())) < Bridge.WIDE + 1.5:
+			return b
+	return null
 
 
 ## Sperrt jede Zelle, durch die ein Steilhang laeuft. Frei bleibt nur, was auf einer Rampe liegt.
@@ -180,6 +194,20 @@ func blocks_view(eye: Vector3, at: Vector3) -> bool:
 func river_x(z: float) -> float:
 	var v: Vector3 = level["river"]
 	return v.x + sin(z * v.z) * v.y
+
+
+## Abstand zu den kurzen Wegstuecken an beiden Koepfen einer Bruecke.
+func to_bridge(p: Vector2) -> float:
+	var best := INF
+	for z: float in level.get("bridges", []):
+		var mid := Vector2(river_x(z), z)
+		if p.distance_to(mid) > 50.0:
+			continue
+		var over := Vector2(1.0, -(river_x(z + 1.0) - river_x(z - 1.0)) / 2.0).normalized()
+		for side: float in [-1.0, 1.0]:
+			var on := Geometry2D.get_closest_point_to_segment(p, mid + over * side * (Bridge.LONG - 1.0), mid + over * side * (Bridge.LONG + 15.0))
+			best = minf(best, p.distance_to(on))
+	return best
 
 
 func road_dist(p: Vector2) -> float:
@@ -427,6 +455,10 @@ func open(p: Vector2, inner := false, horse := false) -> bool:
 
 
 func height(x: float, z: float) -> float:
+	for b in bridges:
+		var top := b.deck(Vector2(x, z))
+		if top > -10.0:
+			return top
 	var gx := clampf((x + HALF) / CELL, 0.0, N - 0.001)
 	var gz := clampf((z + HALF) / CELL, 0.0, N - 0.001)
 	var ix := int(gx)
@@ -470,9 +502,9 @@ func in_fog(p: Vector2) -> bool:
 	return false
 
 
-## Haelt etwas diesen Trupp auf dem naechsten Schritt auf: ein geschlossenes Tor oder eine Barrikade?
+## Haelt etwas diesen Trupp auf dem naechsten Schritt auf: ein geschlossenes Tor?
 func bars(s: Squad, to: Vector2) -> bool:
-	return (castle and castle.bars(s, to)) or hurdles.any(func(t: Trap) -> bool: return t.bars(s, to))
+	return castle != null and castle.bars(s, to)
 
 
 func walkable(p: Vector2) -> bool:
@@ -634,7 +666,7 @@ func _plan_ways() -> void:
 				# Grasinseln, wo er breit ist
 				if road > 3.0:
 					near = maxf(near, minf(6.0, 3.0 + (_noise.get_noise_2d(p.x * 2.6 - 700.0, p.y * 2.6) - 0.28) * 24.0))
-				_worn[i] = near
+				_worn[i] = minf(near, to_bridge(p) + 0.6 + _noise.get_noise_2d(p.x * 3.0, p.y * 3.0) * 3.0)
 			for at in places:
 				_worn[i] = minf(_worn[i], p.distance_to(at) - PLAZA + (_noise.get_noise_2d(p.x * 3.0, p.y * 3.0) * 7.0 if looks.has(at) else 0.0))
 			if road > 3.6 and (_in_field(p) or in_forest(p) or height(p.x, p.y) < 0.0):
@@ -975,7 +1007,7 @@ func _plan_forest() -> void:
 		for x in N:
 			var i := z * N + x
 			var p := cell_pos(Vector2i(x, z))
-			var bare := _road[z * (N + 1) + x] < 5.5 or p.distance_to(start) < 14.0 or _in_field(p) or _peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + 1.0) or on_plateau(p, 4.0) or (on_plateau(p, RAMP) and trail_dist(p) < 6.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
+			var bare := _road[z * (N + 1) + x] < 5.5 or to_bridge(p) < 8.0 or p.distance_to(start) < 14.0 or _in_field(p) or _peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + 1.0) or on_plateau(p, 4.0) or (on_plateau(p, RAMP) and trail_dist(p) < 6.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
 			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)):
 				never[i] = 1
 				continue

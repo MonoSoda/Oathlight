@@ -128,10 +128,10 @@ var within := false # steht in der Burg
 var forced := false # der Spieler hat das Ziel selbst gewaehlt
 var craft := {} # Bauvorhaben: what, left, time, at
 var band := 0 # Trupp, aus dem dieser hervorging
-var stuck_t := 0.0 # sitzt in einer Fallgrube
 var shots := 0 # geworfene Felsen
 var fling_t := 0.0 # Wurfarm schnellt hoch
 static var _bands := 0
+var toil_t := 0.0 # hantiert gerade mit Hammer und Saege
 var work := "" # was die Pioniere gerade tun, fuer die Anzeige
 var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
 var skill_wait := 0.0
@@ -629,7 +629,7 @@ func step(delta: float) -> void:
 		go *= clampf(1.15 - absf(angle_difference(yaw, want)) * 0.6, 0.25, 1.0)
 		var next := path[0] if to.length() <= go else pos + to.normalized() * go
 		if terrain.bars(self, next):
-			pass # wartet vor Tor oder Barrikade
+			pass # wartet vor dem Tor
 		elif to.length() <= go:
 			pos = path[0]
 			path.remove_at(0)
@@ -647,6 +647,11 @@ func step(delta: float) -> void:
 	if fighting:
 		_swing += delta * 2.0
 		_settled = false
+	if work != "":
+		toil_t = 0.3
+	if toil_t > 0.0:
+		toil_t -= delta
+		_settled = false
 	if not _settled:
 		_place(delta)
 
@@ -654,8 +659,8 @@ func step(delta: float) -> void:
 func _place(delta: float) -> void:
 	var ground := terrain.height(pos.x, pos.y) + (Outpost.LIFT if post else 0.0)
 	position = Vector3(pos.x, ground, pos.y)
-	var busy := not path.is_empty() or fighting or fling_t > 0.0
-	var rage := 1.0 if fighting or fling_t > 0.0 else 0.0
+	var busy := not path.is_empty() or fighting or fling_t > 0.0 or toil_t > 0.0
+	var rage := 1.0 if fighting or fling_t > 0.0 else (0.75 if toil_t > 0.0 else 0.0)
 	var wide := 4.2 if stats.has("machine") else 1.0
 	var low := 1.0 if hidden else 0.0
 	if kneeling():

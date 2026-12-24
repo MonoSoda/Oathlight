@@ -8,7 +8,7 @@ var mission_fort: Village # Krummbach vor dem Gespraech: dort wird nicht gebaut
 var villages: Array[Village] = []
 var critters: Array[Critter] = []
 var gates: Array[Gate] = []
-var traps: Array[Trap] = []
+var bridges: Array[Bridge] = []
 var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
 ## Zeichen auf dem Banner je Truppenart
@@ -43,8 +43,8 @@ func _draw() -> void:
 	_draw_critters(font)
 	for g in gates:
 		_draw_gate(g, font)
-	for t in traps:
-		_draw_trap(t)
+	for b in bridges:
+		_draw_bridge(b, font)
 	for s in sites:
 		_draw_site(s, font)
 	_draw_towers(font)
@@ -208,13 +208,15 @@ func _draw_site(s: Works.Site, font: Font) -> void:
 	draw_rect(Rect2(p.x - 26, p.y + 1, 52.0 * share, 5), Color("c9a26a") if s.ready() else Color("ffd45c"))
 
 
-func _draw_trap(t: Trap) -> void:
-	var w := t.position + Vector3(0, 2.4, 0)
-	if t.life >= 1.0 or t.sprung or cam.is_position_behind(w):
+func _draw_bridge(b: Bridge, font: Font) -> void:
+	var w := b.position + Vector3(0, 4.2, 0)
+	if b.whole() or cam.is_position_behind(w):
 		return
 	var p := cam.unproject_position(w)
-	draw_rect(Rect2(p.x - 23, p.y, 46, 7), Color("20281acc"))
-	draw_rect(Rect2(p.x - 22, p.y + 1, 44.0 * t.share(), 5), Color("c9a26a"))
+	_text(font, p, tr("Eingestürzte Brücke") if b.share() <= 0.0 else tr("Brücke · %d %%") % int(b.share() * 100.0), 13, Color("ffe08a"))
+	if b.share() > 0.0:
+		draw_rect(Rect2(p.x - 37, p.y + 5, 74, 8), Color("20281acc"))
+		draw_rect(Rect2(p.x - 36, p.y + 6, 72.0 * b.share(), 6), Color("ffd45c"))
 
 
 ## Lebensleiste eines beschaedigten Tores.

@@ -195,7 +195,7 @@ func _claims(m: Node) -> void:
 		await _look(m, v.post, 42.0, "flagge_bau")
 	_sim(m, 6.0)
 	v._process(5.0)
-	_check("Pioniere bauen den Turm schnell", v.side == Squad.GOOD and v._tower.visible and v._pennants[Squad.GOOD].visible, "%.2f %s, Pioniere %.0f vom Dorf, Weg %d, Gefecht %.1f, Feinde %s" % [v.progress, v.title, crew.pos.distance_to(v.at), crew.path.size(), crew.combat_t, b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and s.pos.distance_to(v.at) < v.yard + 30.0).map(func(s: Squad) -> String: return "%s %.0f" % [s.kind, s.pos.distance_to(v.at)])])
+	_check("Pioniere bauen den Turm schnell", v.side == Squad.GOOD and v._towers[Squad.GOOD].visible and v._pennants[Squad.GOOD].visible, "%.2f %s, Pioniere %.0f vom Dorf, Weg %d, Gefecht %.1f, Feinde %s" % [v.progress, v.title, crew.pos.distance_to(v.at), crew.path.size(), crew.combat_t, b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and s.pos.distance_to(v.at) < v.yard + 30.0).map(func(s: Squad) -> String: return "%s %.0f" % [s.kind, s.pos.distance_to(v.at)])])
 	_sim(m, 12.0)
 	_check("Hauptmann zieht von selbst ein", v.leader == c, "%s %.0f vom Dorf %s, Feind %s, Haltung %s, links %s" % [ms.over, c.pos.distance_to(v.at), v.side, c.foe.kind if c.foe else "-", c.hold, c.left.title if c.left else "-"])
 	if DisplayServer.get_name() != "headless":
@@ -260,7 +260,6 @@ func _claims(m: Node) -> void:
 	# Turmabstand
 	_put(crew, ms._gate(v))
 	_check("Kein Schuetzenturm am Dorf", b.refusal(crew) != "" and b.crafts.refusal(crew, "tower") != "")
-	_check("Keine Falle im Dorf", not b.crafts._room(v.at))
 	_put(crew, _clearing(m, v.at + Vector2(50, -40), 12.0))
 	_check("Abseits geht der Turm", b.refusal(crew) == "", b.refusal(crew))
 	# Hasen
@@ -387,6 +386,16 @@ func _map(m: Node) -> void:
 		for i in 72:
 			ring += int(t.open(v.at + Vector2.from_angle(i * TAU / 72.0) * (v.yard + 1.6)))
 		_check("Platz rund um " + v.title, ring > 50, "%d von 72" % ring)
+	for br in t.bridges:
+		var a := br.bench(br.at - br.along)
+		var z := br.bench(br.at + br.along)
+		var far := _length(a, t.find_path(a, z, false))
+		br.set_left(0.0)
+		var near_by := _length(a, t.find_path(a, z, false))
+		var hoof := _length(a, t.find_path(a, z, false, true))
+		br.set_left(Bridge.TIME)
+		_check("Bruecke kuerzt ab", t.walkable(a) and t.walkable(z) and near_by < 45.0 and hoof < 60.0 and far > near_by * 2.0, "%.0f, Reiter %.0f, sonst %.0f" % [near_by, hoof, far])
+		_check("Kaputte Bruecke sperrt wieder", not t.walkable(br.at) and _length(a, t.find_path(a, z, false)) > near_by * 2.0)
 	for s: Squad in m.squads:
 		_check("Beginnt ausserhalb: " + s.kind, s.leads() or (t.open(s.pos) and (s.pos == from or t.find_path(from, s.pos, false)[-1].distance_to(s.pos) < 2.0)), str(s.pos / GROW))
 	var near := 99.0
@@ -1652,14 +1661,12 @@ func _stored(m: Node) -> void:
 	castle.gates[2].hit(9999.0)
 	var crew: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer")[0]
 	b.crafts._muster(crew, {"what": "catapult"})
-	b.crafts._lay(crew, {"what": "pit", "at": Vector2(-5, 111)})
-	b.crafts._lay(crew, {"what": "barricade", "at": Vector2(0, 96)})
-	b.crafts.start(crew, "spikes", Vector2(0, 78))
+	b.crafts.start(crew, "ram")
 	ms.wave = 4
 	ms._prepare(3.0)
 	ms.call_wave()
 	_sim(m, 20.0)
-	var state := func() -> Array: return [castle.gates[2].broken, castle.works.sites[2].field != null, b.crafts.traps.size(), b.squads.filter(func(s: Squad) -> bool: return s.kind == "catapult").size()]
+	var state := func() -> Array: return [castle.gates[2].broken, castle.works.sites[2].field != null, b.squads.filter(func(s: Squad) -> bool: return s.kind == "catapult").size()]
 	var before: Array = state.call()
 	SaveGame.write("test", m)
 	var was: Dictionary = SaveGame.read("test")["body"]
@@ -1847,6 +1854,50 @@ func _works(m: Node) -> void:
 	m.builder.close()
 
 
+static func _length(from: Vector2, way: PackedVector2Array) -> float:
+	var sum := 0.0
+	for p in way:
+		sum += from.distance_to(p)
+		from = p
+	return sum
+
+
+## Eingestuerzte Bruecke: versperrt, Antippen schickt Pioniere, danach fuehrt der Weg hinueber.
+func _bridges(m: Node) -> void:
+	var t: Terrain = m.terrain
+	if t.bridges.is_empty():
+		return
+	var br: Bridge = t.bridges[0]
+	var a := br.bench(br.at - br.along)
+	var z := br.bench(br.at + br.along)
+	_check("Beide Ufer frei", t.walkable(a) and t.walkable(z), "%s %s" % [a, z])
+	_check("Kaputte Bruecke sperrt", not t.walkable(br.at) and t.height(br.at.x, br.at.y) < Terrain.WATER)
+	var far := _length(a, t.find_path(a, z, false))
+	await _look(m, br.at, 44.0, "bruecke_%d_0" % Levels.current)
+	var crew: Squad = m.mission.spawn.call("engineer", a - br.along * 8.0, 0.0)
+	m._choose([crew])
+	_check("Antippen schickt Pioniere", m._tap_wreck(t.wreck_at(br.at)))
+	for goal: int in [20, 55]:
+		for i in 80:
+			if br.share() * 100.0 < goal:
+				_sim(m, 0.5)
+		await _look(m, br.at, 34.0, "bruecke_%d_%d" % [Levels.current, goal])
+	_check("Pioniere arbeiten sichtbar", crew.work == "baut" and not br.whole(), crew.work)
+	_sim(m, 14.0)
+	_check("Bruecke steht", br.whole() and t.wreck_at(br.at) == null, "%.1f" % br.left)
+	_check("Fahrbahn liegt ueber dem Wasser", t.height(br.at.x, br.at.y) > Terrain.WATER + 0.6)
+	var near := _length(a, t.find_path(a, z, false))
+	_check("Bruecke ist eine Abkuerzung", near < 45.0 and far > near * 2.0, "%.0f statt %.0f" % [near, far])
+	var guard: Squad = m.mission.spawn.call("guard", a, 0.0)
+	guard.order(z)
+	_sim(m, 3.0)
+	await _look(m, br.at, 34.0, "bruecke_%d_100" % Levels.current)
+	_sim(m, 9.0)
+	_check("Trupp geht hinueber", guard.pos.distance_to(z) < 5.0, str(guard.pos - z))
+	guard.hurt(99999.0)
+	crew.hurt(99999.0)
+
+
 ## Freies Bauen beider Seiten: Leute abziehen, neue Trupps, Abbruch, Fallen und die Wahl der Horde.
 func _sappers(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -1874,9 +1925,6 @@ func _sappers(m: Node) -> void:
 	_sim(m, 14.0)
 	crew.order(Vector2(20, 20))
 	_check("Rest bleibt Pioniertrupp", crew.men == men - 11 and not crew.dead, str(crew.men))
-	_check("Falle kostet Leute", c.start(crew, "spikes", Vector2(0, 78)) and c.traps.is_empty(), c.refusal(crew, "spikes", Vector2(0, 78)))
-	_sim(m, 45.0)
-	_check("Stachelfeld liegt draussen", c.traps.size() == 1 and crew.men == men - 12, str(crew.pos))
 	_check("Zu wenige Leute", c.refusal(crew, "catapult") != "")
 	crew.order(Vector2(20, 30))
 	_sim(m, 20.0)
@@ -1896,52 +1944,11 @@ func _sappers(m: Node) -> void:
 		var panel: BuildMenu = m.builder.menu
 		_check("Bauauswahl passt %d" % size.x, panel.visible and m.get_viewport().get_visible_rect().grow(1.0).encloses(panel.get_global_rect()) and not panel.get_global_rect().intersects(m.hud.menu.get_global_rect()), str(panel.get_global_rect()))
 		await _look(m, idle.pos, 30.0, "bauauswahl_%d" % size.x)
-	m.builder.menu.medals["barricade"].pressed.emit()
-	m._process(0.0)
-	m.builder.menu.go.pressed.emit()
-	var place := Vector2(14, 26)
-	m.cam.look_to(place)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	await _tap(m.cam.unproject_position(Vector3(place.x, m.terrain.height(place.x, place.y), place.y)))
-	_check("Falle per Tippen", idle.craft.get("what", "") == "barricade", str(idle.craft))
+	_check("Keine Fallen mehr im Angebot", m.builder.menu.medals.keys() == ["tower", "catapult", "ram"], str(m.builder.menu.medals.keys()))
 	idle.hurt(9999.0)
-	# Fallen wirken nur auf Feinde
-	var field: Trap = c.traps[0]
-	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
-	guard.pos = field.at
-	guard.home = guard.pos
-	var full := guard.hp
-	_sim(m, 2.0)
-	_check("Stacheln schonen eigene Trupps", guard.hp >= full - 0.1 and c.drag(guard) == 1.0)
-	guard.pos = Vector2(0, 30)
-	guard.home = guard.pos
 	cat.pos = Vector2(-30, 0)
 	cat.home = cat.pos
-	var orc: Squad = ms.spawn.call("orc", field.at, 0.0)
-	full = orc.hp
-	_sim(m, 2.0)
-	_check("Stacheln verletzen und bremsen Feinde", orc.hp < full - 5.0 and c.drag(orc) < 1.0, "%.0f von %.0f" % [orc.hp, full])
-	orc.hurt(99999.0)
-	for what: Array in [["barricade", Vector2(0, 96)], ["pit", Vector2(-5, 111)]]:
-		c._lay(guard, {"what": what[0], "at": what[1]})
-	_check("Barrikade und Grube stehen", c.traps.size() == 3)
-	await _look(m, Vector2(0, 92), 46.0, "fallen")
-	await _look(m, Vector2(1, 104), 26.0, "fallen_nah")
-	var goblin: Squad = ms.spawn.call("goblin", Vector2(-7, 126), PI)
-	goblin.go(Vector2(0, 70))
-	full = goblin.hp
-	_sim(m, 9.0)
-	_check("Grube schnappt zu", goblin.hp < full - 60.0 and c.traps.any(func(t: Trap) -> bool: return t.sprung), "%.0f" % goblin.hp)
-	_sim(m, 9.0)
-	_check("Barrikade haelt auf", goblin.pos.y > 98.0 and c.traps.any(func(t: Trap) -> bool: return t.kind == "barricade" and t.life < 1.0), str(goblin.pos))
-	goblin.hurt(99999.0)
-	for i in 12:
-		if c._room(Vector2(-110 + i * 14, 130)):
-			c._lay(guard, {"what": "spikes", "at": Vector2(-110 + i * 14, 130)})
-	var many := c.traps.size()
 	var crew2: Squad = ms.spawn.call("engineer", Vector2(0, 30), 0.0)
-	_check("Obergrenze fuer Fallen", many < Trap.MOST or c.refusal(crew2, "pit") != "", str(many))
 	c.start(crew2, "ram")
 	var raider: Squad = ms.spawn.call("goblin", crew2.pos + Vector2(3, 0), 0.0)
 	_sim(m, 1.5)
@@ -2761,13 +2768,7 @@ func _news(m: Node) -> void:
 	_sim(m, 14.0)
 	var rams := b.squads.filter(func(s: Squad) -> bool: return s.kind == "ram")
 	_check("Pioniere geben 5 Leute ab", rams.size() == 1 and smiths.men == 11)
-	var free := smiths.pos
-	for i in 40:
-		if not b.crafts._room(free):
-			free = smiths.pos + Vector2.from_angle(i * 2.4) * (5.0 + i * 0.5)
-	_check("Falle im Feldzug", b.crafts.start(smiths, "barricade", free), b.crafts.refusal(smiths, "barricade", free))
-	_sim(m, 22.0)
-	_check("Barrikade steht", b.crafts.traps.size() == 1)
+	await _bridges(m)
 	var nest: Array = ms.villages.filter(func(o: Village) -> bool: return o.side == Squad.EVIL)
 	if not nest.is_empty() and not rams.is_empty():
 		for s: Squad in b.squads:
@@ -2938,6 +2939,8 @@ func _saving(m: Node) -> bool:
 		_sim(m, 1.0)
 	else:
 		_sim(m, 75.0)
+	for br: Bridge in m.terrain.bridges:
+		br.set_left(9.5)
 	_check("Speichern", SaveGame.write("2", m) and SaveGame.head("2")["level"] == Levels.current and SaveGame.any())
 	var past := FileAccess.open(SaveGame._file("3"), FileAccess.WRITE)
 	past.store_var({"format": SaveGame.FORMAT - 1, "level": 0})

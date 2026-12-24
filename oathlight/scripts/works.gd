@@ -22,6 +22,7 @@ class Site:
 	var wait := 0.0
 	var node := Node3D.new()
 	var arm: Node3D
+	var rise: Rise # solange gebaut wird
 	var field: MeshInstance3D # Pfaehle vor dem Tor
 
 
@@ -105,6 +106,7 @@ func _dress(s: Site) -> void:
 		c.queue_free()
 	s.arm = null
 	s.field = null
+	s.rise = null
 	var k := MeshKit.new()
 	# Bodenplatte mit vier Pfloecken
 	k.box(Vector3(0, 0.12, 0), Vector3(5.6, 0.24, 5.6), Color("a08a62"))
@@ -122,12 +124,18 @@ func _dress(s: Site) -> void:
 			k.box(Vector3(1.5, 2.35, 1.74), Vector3(0.22, 1.0, 0.1), Machines.BONE)
 			k.box(Vector3(1.5, 2.85, 1.74), Vector3(0.9, 0.4, 0.14), Machines.GOLD)
 		else:
-			for x: float in [-2.0, 2.0]:
-				for z: float in [-2.0, 2.0]:
-					k.box(Vector3(x, 1.7, z), Vector3(0.24, 3.4, 0.24), Machines.WOOD)
-				k.box(Vector3(x, 3.2, 0), Vector3(0.24, 0.24, 4.4), Machines.WOOD)
-			for z: float in [-2.0, 2.0]:
-				k.box(Vector3(0, 2.2, z), Vector3(4.4, 0.24, 0.24), Machines.WOOD)
+			var raw := model(s.kind)
+			if s.kind == "moat":
+				raw = MeshKit.new()
+				for i in 4:
+					raw.cone(Vector3(-1.5 + i, 1.4, 0), 0.26, 0.0, 2.6, 5, Color("f2d08c") if i % 2 else Color("c98f50"))
+				raw.box(Vector3(0, 0.6, 0), Vector3(4.4, 0.5, 0.5), Machines.DARK)
+			elif s.kind == "catapult":
+				raw = Machines.engine("catapult", false)
+			s.rise = Rise.new()
+			s.node.add_child(s.rise)
+			s.rise.setup(raw)
+			s.rise.show_share(1.0 - s.left / float(LIST[s.kind]["time"]))
 	elif s.kind == "catapult":
 		var arm := MeshKit.new()
 		Machines.catapult(k, arm, false)
@@ -232,6 +240,8 @@ func step(delta: float, b: Battle) -> void:
 				if s.left > 0.0:
 					q.work = "baut"
 					s.left -= delta * b.haste() * q.men / float(q.stats["men"])
+					if s.rise:
+						s.rise.show_share(1.0 - s.left / float(LIST[s.kind]["time"]))
 					if s.left <= 0.0:
 						_dress(s)
 						told.emit(tr("%s fertig.") % tr(LIST[s.kind]["name"]))

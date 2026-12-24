@@ -38,7 +38,7 @@ static func crew(kit: MeshKit, kind: String, at: Vector3) -> void:
 
 
 ## Rammbock: Horde mit Fellen, Knochen und Stierschaedel, der Bund mit blauem Dach und Goldkeil.
-static func ram(horde: bool) -> MeshKit:
+static func ram(horde: bool, manned := true) -> MeshKit:
 	var k := MeshKit.new()
 	for x: float in [-1.0, 1.0]:
 		k.box(Vector3(x, 0.95, 0), Vector3(0.36, 0.4, 5.4), DARK if horde else WOOD)
@@ -84,7 +84,7 @@ static func ram(horde: bool) -> MeshKit:
 		wedge.rings = 0
 		k.add(wedge, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 1.6, 5.2)), GOLD)
 		k.box(Vector3(0, 4.55, 0), Vector3(0.24, 0.24, 4.7), GOLD)
-	for x: float in [-2.2, 2.2]:
+	for x: float in ([-2.2, 2.2] if manned else []):
 		crew(k, "goblin" if horde else "engineer", Vector3(x, 0, 0.0))
 		crew(k, "goblin" if horde else "engineer", Vector3(x, 0, -1.7))
 	return k
@@ -108,6 +108,15 @@ static func catapult(k: MeshKit, arm: MeshKit, horde: bool, limb := Vector2.ZERO
 	arm.box(Vector3(0, 1.5, -2.0), Vector3(0.38, 0.38, 4.6), Color("a97a48"), limb)
 	arm.box(Vector3(0, 1.65, -4.2), Vector3(1.5, 0.4, 1.5), IRON, limb)
 	arm.box(Vector3(0, 2.15, -4.2), Vector3(1.0, 0.9, 1.0), Color("6a5a74") if horde else Color("999ca6"), limb)
+
+
+## Geraet ohne Mannschaft, fuer die Baustelle.
+static func engine(what: String, horde: bool) -> MeshKit:
+	if what == "ram":
+		return ram(horde, false)
+	var k := MeshKit.new()
+	catapult(k, k, horde)
+	return k
 
 
 static func sapper() -> MeshKit:
@@ -143,30 +152,4 @@ static func trap(what: String) -> MeshKit:
 						k.add(spike, Transform3D(Basis(Vector3.BACK, lean), p + Vector3(0, 1.0, 0)), Color("f2d08c") if lean > 0.0 else Color("c98f50"))
 					k.box(p + Vector3(0, 0.9, 0), Vector3(0.5, 0.5, 0.5), DARK)
 				k.box(Vector3(0, 0.35, (row - 1) * 2.7), Vector3(11.6, 0.3, 0.3), DARK)
-		"barricade":
-			for i in 5:
-				var x := (i - 2) * 2.3
-				for lean: float in [-0.6, 0.6]:
-					var log := BoxMesh.new()
-					log.size = Vector3(0.36, 3.2, 0.36)
-					k.add(log, Transform3D(Basis(Vector3.RIGHT, lean), Vector3(x, 1.0, 0)), WOOD if lean > 0.0 else DARK)
-			for y: float in [0.7, 1.55]:
-				k.box(Vector3(0, y, 0.45), Vector3(11.4, 0.42, 0.3), Color("a97a48") if y < 1.0 else WOOD)
-			for x: float in [-3.4, 3.4]:
-				k.box(Vector3(x, 1.2, 0.7), Vector3(1.2, 1.3, 0.14), BLUE)
-				k.box(Vector3(x, 1.2, 0.8), Vector3(0.4, 0.4, 0.1), GOLD)
-		"pit":
-			k.cone(Vector3(0, 0.1, 0), 3.2, 3.0, 0.14, 10, Color("6b5434"))
-			for i in 9:
-				var twig := BoxMesh.new()
-				twig.size = Vector3(0.2, 0.14, 5.4 - absf(i - 4.0) * 0.7)
-				k.add(twig, Transform3D(Basis(Vector3.UP, 0.1 * sin(i * 3.0) + (PI / 2.0 if i % 2 else 0.0)), Vector3(0 if i % 2 else (i - 4) * 0.62, 0.22, (i - 4) * 0.62 if i % 2 else 0)), Color("7d8a3a") if i % 3 else WOOD)
-			for i in 4:
-				k.cone(Vector3(sin(i * 1.57 + 0.8), 0.0, cos(i * 1.57 + 0.8)) * 3.3 + Vector3(0, 0.9, 0), 0.16, 0.12, 1.8, 4, GOLD)
-				k.box(Vector3(sin(i * 1.57 + 0.8), 0.0, cos(i * 1.57 + 0.8)) * 3.3 + Vector3(0.45, 1.5, 0), Vector3(0.9, 0.6, 0.12), BLUE)
-		"hole":
-			k.cone(Vector3(0, 0.08, 0), 3.3, 3.1, 0.12, 10, Color("6b5434"))
-			k.cone(Vector3(0, 0.16, 0), 2.7, 2.6, 0.06, 10, Color("1d1420"))
-			for i in 5:
-				k.cone(Vector3(sin(i * 1.26) * 1.3, 0.5, cos(i * 1.26) * 1.3), 0.18, 0.0, 0.9, 4, Color("a97a48"))
 	return k

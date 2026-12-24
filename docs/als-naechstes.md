@@ -18,6 +18,14 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.22
+
+- Einführung jeder Mission neu (`intro.gd`, `story.gd`): Kapiteltafel, Kamerafahrten mit eigenen Darstellern, Erzähler und sprechende Figuren, sanfter Übergang ins Spiel.
+- Freie Fallen und Barrikaden gibt es nicht mehr. Der Pfahlgraben bleibt als fester Ausbau vor den Burgtoren.
+- Eingestürzte Brücken (`bridge.gd`, Feld `bridges` in `levels.gd`) in den Missionen 1, 2 und 3: Pioniere richten sie auf, danach können beide Seiten hinüber.
+- Türme beider Seiten (`tower_look.gd`): Zelttürme mit blauem Dach beim Licht, Palisadentürme bei der Horde. Ist ein Schützenturm besetzt, ist das Dach vorn offen.
+- Baufortschritt Teil für Teil mit Gerüst und Holzstapel (`rise.gd`) bei Türmen, Katapult, Rammbock und den Bauplätzen der Burg.
+
 ## Fertig in 0.21
 
 - Wege sind freier gezeichnet (`_plan_ways` in `terrain.gd`): Sie weiten sich, bilden an Kreuzungen Plätze, haben Grasinseln. Die Wegsuche richtet sich weiter nach der Wegmitte.

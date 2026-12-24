@@ -1,18 +1,15 @@
 class_name Crafts
 extends Node3D
 ## Freies Bauen der Pioniere beider Seiten: Aus Leuten des Trupps wird Belagerungsgeraet,
-## das als eigener Trupp zieht, oder eine Falle auf dem Feld.
+## das als eigener Trupp zieht.
 
 signal told(text: String)
 
-# run: Funktion, die am Ende (oder sofort) ausgefuehrt wird. ground: Der Spieler tippt den Ort an.
+# run: Funktion, die am Ende (oder sofort) ausgefuehrt wird.
 const LIST := {
-	"tower": {"name": "Schützenturm", "short": "Turm", "icon": "tower", "crew": 0, "time": 12.0, "ground": false, "run": "_tower", "text": "Ein Trupp Bogenschützen kann hinauf und sieht und schießt weiter. Er entsteht direkt vor den Pionieren."},
-	"catapult": {"name": "Katapult", "icon": "catapult", "crew": 6, "time": 16.0, "ground": false, "run": "_muster", "text": "6 Pioniere bemannen ein Katapult. Es fährt als eigener Trupp und wirft Felsen auf Feindgruppen."},
-	"ram": {"name": "Rammbock", "icon": "ram", "crew": 5, "time": 13.0, "ground": false, "run": "_muster", "text": "5 Pioniere schieben einen Rammbock. Er zertrümmert Dörfer der Horde und ihr Kriegsgerät, gegen Fußtruppen ist er schwach."},
-	"spikes": {"name": "Stachelfeld", "short": "Stacheln", "icon": "spikes", "crew": 1, "time": 7.0, "ground": true, "run": "_lay", "text": "Bremst und verletzt Feinde, bis es niedergetrampelt ist. Kostet 1 Pionier."},
-	"barricade": {"name": "Barrikade", "icon": "barricade", "crew": 2, "time": 9.0, "ground": true, "run": "_lay", "text": "Hält Feinde auf, bis sie zerschlagen ist. Eigene Trupps kommen durch. Kostet 2 Pioniere."},
-	"pit": {"name": "Fallgrube", "icon": "pit", "crew": 2, "time": 10.0, "ground": true, "run": "_lay", "text": "Der erste Feindtrupp stürzt hinein: viel Schaden, dann sitzt er kurz fest. Kostet 2 Pioniere."},
+	"tower": {"name": "Schützenturm", "short": "Turm", "icon": "tower", "crew": 0, "time": 12.0, "run": "_tower", "text": "Ein Trupp Bogenschützen kann hinauf und sieht und schießt weiter. Er entsteht direkt vor den Pionieren."},
+	"catapult": {"name": "Katapult", "icon": "catapult", "crew": 6, "time": 16.0, "run": "_muster", "text": "6 Pioniere bemannen ein Katapult. Es fährt als eigener Trupp und wirft Felsen auf Feindgruppen."},
+	"ram": {"name": "Rammbock", "icon": "ram", "crew": 5, "time": 13.0, "run": "_muster", "text": "5 Pioniere schieben einen Rammbock. Er zertrümmert Dörfer der Horde und ihr Kriegsgerät, gegen Fußtruppen ist er schwach."},
 }
 const HORDE := {"ram": "hordram", "catapult": "hurler"} # Bauten der Schanzgoblins
 const LEAST := 4 # bleiben weniger uebrig, gehen alle zum neuen Trupp
@@ -22,8 +19,8 @@ const YARD := 46.0 # so weit vor dem Tor baut die Horde, ausser Reichweite der S
 
 var battle: Battle
 var spawn: Callable # wie in Mission
-var traps: Array[Trap] = []
 var shots := Shots.new()
+var _yards := {} # Trupp -> Baustelle, wird aus dem Stand der Trupps abgeleitet
 
 
 func setup(b: Battle) -> void:
@@ -33,10 +30,9 @@ func setup(b: Battle) -> void:
 
 
 func clear() -> void:
-	for t in traps:
-		t.queue_free()
-	traps.clear()
-	battle.terrain.hurdles = traps
+	for y: Rise in _yards.values():
+		y.queue_free()
+	_yards.clear()
 	shots.clear()
 
 
@@ -45,56 +41,31 @@ static func builds(s: Squad) -> bool:
 
 
 ## Warum dieser Trupp das nicht bauen kann, sonst leer.
-func refusal(s: Squad, what: String, at := Vector2.INF) -> String:
+func refusal(s: Squad, what: String) -> String:
 	if what == "tower":
 		if s.skill_wait > 0.0:
 			return tr("Die Pioniere müssen sich noch %d s ausruhen.") % ceili(s.skill_wait)
 		return battle.refusal(s)
-	var info: Dictionary = LIST[what]
 	if s.combat_t > 0.0:
 		return tr("Unter Angriff können Pioniere nicht bauen.")
-	if s.men < info["crew"] + (3 if info["ground"] else 0):
-		return tr("Dafür sind es zu wenige Pioniere.") + (" " + tr("Für Fallen müssen drei übrig bleiben.") if info["ground"] else "")
-	if info["ground"]:
-		if traps.size() + _planned(s) >= Trap.MOST:
-			return tr("Mehr als %d Fallen zugleich gehen nicht.") % Trap.MOST
-		if at != Vector2.INF and not _room(at):
-			return tr("Hier ist kein Platz für eine Falle.")
+	if s.men < LIST[what]["crew"]:
+		return tr("Dafür sind es zu wenige Pioniere.")
 	return ""
 
 
-## Fallen, zu denen andere Trupps gerade unterwegs sind.
-func _planned(but: Squad) -> int:
-	return battle.squads.filter(func(s: Squad) -> bool: return s != but and not s.craft.is_empty() and LIST[s.craft["what"]]["ground"]).size()
-
-
-func _room(p: Vector2) -> bool:
-	var t := battle.terrain
-	for i in 8:
-		if not t.open(p + Vector2.from_angle(i * TAU / 8.0) * 2.6):
-			return false
-	if t.in_forest(p) or (t.castle and t.castle.gate_at(p, 5.5)):
-		return false
-	return t.height(p.x, p.y) > Terrain.WATER + 0.3 and not t.places.any(func(v: Vector2) -> bool: return v.distance_to(p) < 22.0) and not traps.any(func(o: Trap) -> bool: return o.at.distance_to(p) < 9.0)
-
-
 ## Beginnt den Bau. Leute werden erst abgezogen, wenn er fertig ist.
-func start(s: Squad, what: String, at := Vector2.INF) -> bool:
-	if refusal(s, what, at) != "":
+func start(s: Squad, what: String) -> bool:
+	if refusal(s, what) != "":
 		return false
 	var info: Dictionary = LIST[what]
 	if info["run"] == "_tower":
 		return battle.use_skill(s)
-	if info["ground"]:
-		if s.pos.distance_to(at) > 2.0 and not s.order(at):
-			return false
-	else:
-		s.path.clear()
-		s.marching = false
-		s.foe = null
-		s.chasing = false
-		s.home = s.pos
-	s.craft = {"what": what, "left": info["time"], "time": info["time"], "at": at}
+	s.path.clear()
+	s.marching = false
+	s.foe = null
+	s.chasing = false
+	s.home = s.pos
+	s.craft = {"what": what, "left": info["time"], "time": info["time"]}
 	return true
 
 
@@ -111,10 +82,6 @@ func step(delta: float) -> void:
 			continue
 		if not s.path.is_empty():
 			continue
-		if c["at"] != Vector2.INF and s.pos.distance_to(c["at"]) > 5.0:
-			s.craft = {}
-			told.emit(tr("Die Pioniere kommen dort nicht hin."))
-			continue
 		s.work = "baut"
 		if s.side == Squad.EVIL:
 			# Das Haemmern verraet sie
@@ -124,19 +91,60 @@ func step(delta: float) -> void:
 		if c["left"] <= 0.0:
 			s.craft = {}
 			call(LIST[c["what"]]["run"], s, c)
-	for t in traps:
-		if not t.step(delta, battle):
-			t.queue_free()
-	traps.assign(traps.filter(func(t: Trap) -> bool: return not t.is_queued_for_deletion()))
-	battle.terrain.hurdles = traps
+	_show_yards()
+	for br in battle.terrain.bridges:
+		if br.step(delta, battle):
+			told.emit(tr("Die Brücke steht wieder! Jetzt führt ein neuer Weg über den Fluss."))
+
+
+## Platz neben dem Trupp, auf dem Kriegsgeraet entsteht.
+func _slip(s: Squad) -> Vector2:
+	for i in 8:
+		var a := s.yaw + PI / 2.0 + (i + 1) / 2 * (PI / 4.0 if i % 2 else -PI / 4.0)
+		var p := s.pos + Vector2(sin(a), cos(a)) * 6.0
+		if battle.terrain.open(p) and not battle.outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 8.0):
+			return p
+	return s.pos
+
+
+## Zeigt, wie weit jeder Bau ist. Bricht ein Trupp ab, verschwindet die Baustelle.
+func _show_yards() -> void:
+	for s: Variant in _yards.keys():
+		if not is_instance_valid(s) or s.dead or _share(s) < 0.0:
+			_yards[s].queue_free()
+			_yards.erase(s)
+	for s in battle.squads:
+		var share := _share(s)
+		if share < 0.0 or s.dead:
+			continue
+		if s not in _yards:
+			var what: String = s.craft.get("what", "tower")
+			var at: Vector2 = _slip(s) if what != "tower" else s.get_meta("site")
+			var y := Rise.new()
+			add_child(y)
+			y.position = Vector3(at.x, battle.terrain.height(at.x, at.y), at.y)
+			y.rotation.y = s.yaw if what != "tower" else 0.0
+			var kit := TowerLook.watch() if what == "tower" else Machines.engine(what, s.side == Squad.EVIL)
+			y.setup(kit)
+			_yards[s] = y
+		_yards[s].show_share(share)
+		_yards[s].visible = s.visible
+
+
+## Fortschritt des Baus oder -1, wenn der Trupp nichts baut.
+func _share(s: Squad) -> float:
+	if not s.craft.is_empty():
+		return 1.0 - float(s.craft["left"]) / float(s.craft["time"])
+	if s.kind == "engineer" and s.skill_t > 0.0 and s.has_meta("site") and s.get_meta("site") != Vector2.INF:
+		return 1.0 - s.skill_t / float(Squad.SKILLS["engineer"]["time"])
+	return -1.0
 
 
 ## Aus einem Teil der Leute wird ein neuer Trupp. Er zaehlt nicht zur Obergrenze.
 func _muster(s: Squad, c: Dictionary) -> void:
 	var crew: int = LIST[c["what"]]["crew"]
 	var rest := s.men - crew
-	var side := s.pos + Vector2(cos(s.yaw), -sin(s.yaw)) * 6.0
-	var n: Squad = spawn.call(HORDE[c["what"]] if s.side == Squad.EVIL else c["what"], side if battle.terrain.open(side) else s.pos, s.yaw)
+	var n: Squad = spawn.call(HORDE[c["what"]] if s.side == Squad.EVIL else c["what"], _slip(s), s.yaw)
 	n.band = s.band
 	n.wave = s.wave
 	if s.side == Squad.EVIL:
@@ -151,35 +159,8 @@ func _muster(s: Squad, c: Dictionary) -> void:
 		told.emit(tr("%s ist bereit und hört auf deine Befehle.") % tr(n.stats["name"]) + (" " + tr("Alle Pioniere fahren mit.") if rest < LEAST else ""))
 
 
-func _lay(s: Squad, c: Dictionary) -> void:
-	if not _room(c["at"]):
-		return
-	# Front dorthin, wo es vom Lager weggeht, sonst in Blickrichtung
-	var dir: Vector2 = c["at"] - battle.camp if battle.terrain.castle else Vector2(sin(s.yaw), cos(s.yaw))
-	if battle.terrain.castle:
-		var g := near_gate(c["at"])
-		if g.aside(c["at"]) < 16.0:
-			dir = g.out
-	place(c["what"], c["at"], dir.normalized())
-	s.detach(LIST[c["what"]]["crew"])
-	told.emit(tr("%s fertig.") % tr(LIST[c["what"]]["name"]))
-
-
-func place(what: String, at: Vector2, dir: Vector2) -> Trap:
-	var t := Trap.new()
-	add_child(t)
-	t.setup(battle.terrain, what, at, dir)
-	traps.append(t)
-	battle.terrain.hurdles = traps
-	return t
-
-
 func drag(s: Squad) -> float:
-	if s.stuck_t > 0.0:
-		return 0.0
-	if s.side == Squad.GOOD:
-		return 1.0
-	return 0.5 if traps.any(func(t: Trap) -> bool: return t.slows(s.pos)) or (battle.terrain.castle and battle.terrain.castle.works.slows(s.pos)) else 1.0
+	return 0.5 if s.side == Squad.EVIL and battle.terrain.castle and battle.terrain.castle.works.slows(s.pos) else 1.0
 
 
 ## Geraet ist im Nahkampf leicht zu zerlegen, am besten von Reitern. Der eigene Rammbock zerdrueckt es.

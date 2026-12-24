@@ -590,10 +590,6 @@ func _on_tap(at: Vector2) -> void:
 		aiming = ""
 		hud.hint.text = ""
 		return
-	if builder.laying != "":
-		var to := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
-		if to != Vector3.INF and builder.tap(Vector2(to.x, to.z)):
-			return
 	# Trupps in Bildschirmnaehe des Fingers haben Vorrang vor dem Boden
 	var best: Squad = null
 	var reach := 42.0
@@ -652,8 +648,7 @@ func _on_tap(at: Vector2) -> void:
 		_send(q, NAN, mode)
 		return
 	camp = null
-	if builder.laying == "":
-		builder.close()
+	builder.close()
 	for v in mission.villages:
 		if q.distance_to(v.at) < v.yard - 4.0 or (v.towered and v.side != Squad.GOOD and q.distance_to(v.post) < 5.0):
 			_tap_village(v)
@@ -669,6 +664,8 @@ func _on_tap(at: Vector2) -> void:
 			hud.hint.text = ""
 			return
 	if terrain.castle and _tap_gate(terrain.castle.gate_at(q)):
+		return
+	if _tap_wreck(terrain.wreck_at(q)):
 		return
 	for o in battle.outposts:
 		if q.distance_to(o.at) < 5.0 and not chosen.is_empty():
@@ -695,6 +692,27 @@ func _tap_gate(g: Gate) -> bool:
 		hud.hint.text = state + " · " + (tr("Pioniere sind unterwegs, um es zu reparieren.") if g.hp < g.full else tr("Pioniere halten sich hier bereit."))
 	else:
 		hud.hint.text = state + " · " + tr("Das Tor öffnet sich von selbst, wenn du Trupps nach draußen schickst.")
+	return true
+
+
+## Eine eingestuerzte Bruecke antippen: Pioniere gehen hin und bauen sie wieder auf.
+func _tap_wreck(b: Bridge) -> bool:
+	if b == null:
+		return false
+	var hands := chosen.filter(func(s: Squad) -> bool: return s.kind == "engineer")
+	if not chosen.is_empty() and hands.is_empty():
+		hud.hint.text = tr("Die Brücke ist eingestürzt. Nur Pioniere können sie wieder aufbauen.")
+		return true
+	if hands.is_empty():
+		hands = battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and s.combat_t <= 0.0 and s.craft.is_empty() and s.skill_t <= 0.0)
+		hands.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(b.at) < y.pos.distance_to(b.at))
+	if hands.is_empty():
+		hud.hint.text = tr("Die Brücke ist eingestürzt. Bilde Pioniere aus, um sie wieder aufzubauen.")
+		return true
+	var to := b.bench(hands[0].pos)
+	hands[0].order(_free_place(to, to, []))
+	_mark(to, Color("ffd45c"))
+	hud.hint.text = tr("Pioniere sind unterwegs, um die Brücke wieder aufzubauen.")
 	return true
 
 
@@ -756,10 +774,6 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 	var a := terrain.hit(cam.project_ray_origin(from), cam.project_ray_normal(from))
 	var b := cam._on_plane(to)
 	if a == Vector3.INF:
-		return
-	if builder.laying != "":
-		if done:
-			_on_tap(to)
 		return
 	var spot := Vector2(a.x, a.z)
 	var way := Vector2(b.x, b.z) - Vector2(cam._on_plane(from).x, cam._on_plane(from).z)
@@ -998,7 +1012,8 @@ func _process(delta: float) -> void:
 	hud.show_scouts(chosen, battle, aiming)
 	hud.fit_skills()
 	hud.bars.critters = battle.critters
-	hud.bars.traps = battle.crafts.traps
+	hud.bars.bridges = terrain.bridges
+	hud.map.bridges = terrain.bridges
 	if terrain.castle:
 		hud.bars.gates = terrain.castle.gates
 		hud.bars.sites = terrain.castle.works.sites

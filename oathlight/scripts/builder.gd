@@ -1,11 +1,10 @@
 class_name Builder
 extends Node
-## Bedienung des Bauens: Bauauswahl der Pioniere und Fallen, die auf den Boden getippt werden.
+## Bedienung des Bauens: Bauauswahl der Pioniere und feste Bauplaetze.
 
 var main: Node
 var menu := BuildMenu.new()
 var site: Works.Site # angetippter Bauplatz
-var laying := "" # Falle, deren Ort gleich angetippt wird
 var _on := false
 
 
@@ -20,7 +19,6 @@ func setup(m: Node) -> void:
 func close() -> void:
 	_on = false
 	site = null
-	laying = ""
 	menu.visible = false
 
 
@@ -77,34 +75,9 @@ func _build(what: String) -> void:
 	var s := crew()
 	if s == null:
 		return
-	if Crafts.LIST[what]["ground"]:
-		laying = what
-		_say(tr("%s: Tippe auf den Boden, wo sie entstehen soll.") % tr(Crafts.LIST[what]["name"]))
-		return
 	if main.battle.crafts.start(s, what):
 		close()
 		_say(tr("%s: Die Pioniere bauen. Greift der Feind sie an, brechen sie ab.") % tr(Crafts.LIST[what]["name"]))
-
-
-## Nimmt einen Tipp auf den Boden an, wenn gerade ein Ort gesucht wird.
-func tap(at: Vector2) -> bool:
-	if laying == "":
-		return false
-	var s := crew()
-	if s == null:
-		close()
-		return false
-	var no: String = main.battle.crafts.refusal(s, laying, at)
-	if no != "":
-		_say(no)
-		return true
-	if main.battle.crafts.start(s, laying, at):
-		main._mark(at, Color("ffd45c"))
-		_say(tr("Die Pioniere gehen hin und bauen."))
-	else:
-		_say(tr("Die Pioniere kommen dort nicht hin."))
-	laying = ""
-	return true
 
 
 func _say(text: String) -> void:
@@ -118,7 +91,7 @@ func tick() -> void:
 	var s := crew()
 	if _on and s == null:
 		close()
-	menu.visible = site != null or (_on and laying == "")
+	menu.visible = site != null or _on
 	main.hud.skill_row.visible = true
 	if menu.visible:
 		main.hud._beside.custom_minimum_size.x = menu.custom_minimum_size.x
