@@ -6,7 +6,7 @@ extends Node
 const N := 84
 const CELL := Terrain.SIZE / N
 const EVERY := 0.25
-const INTRO := 18.0 # so lange leuchten zu Beginn alle Doerfer auf
+const INTRO := 18.0 # so lange zeigt zu Beginn ein Rand, wo die Doerfer liegen
 const POST := 34.0 # Sicht eines eigenen Dorfes
 
 var tex := ImageTexture.new() # aktueller Stand, auch fuer die Uebersichtskarte
@@ -69,7 +69,7 @@ func _look(battle: Battle, mission: Mission) -> void:
 		eyes.append(Vector3(o.at.x, o.at.y, POST))
 	for v in mission.villages:
 		if v.side == Squad.GOOD:
-			eyes.append(Vector3(v.at.x, v.at.y, POST))
+			eyes.append(Vector3(v.at.x, v.at.y, v.light()))
 	for e in eyes:
 		_shine(Vector2(e.x, e.y), e.z, 1.0)
 	var show := intro(mission.clock)
@@ -79,8 +79,6 @@ func _look(battle: Battle, mission: Mission) -> void:
 		if near or show > 0.0:
 			v.look() # Fahne zeigt den zuletzt gesehenen Besitzer
 		v.near = near
-		if show > 0.0 and not near:
-			_shine(v.at, 24.0, show * 0.75)
 	tex.update(Image.create_from_data(N, N, false, Image.FORMAT_L8, _bytes))
 
 

@@ -29,6 +29,7 @@ const KINDS := {
 	"imp": {"name": "Imps", "side": EVIL, "men": 28, "cols": 7, "hp": 6.5, "atk": 0.54, "speed": 5.6, "range": 0.0, "shot": 0.0},
 }
 
+const CROWN := 0.01 # Mitte des Helms
 const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und bilden dort aus
 
 # Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden.
@@ -504,6 +505,9 @@ func _place(delta: float) -> void:
 		_discs.buffer = _disc_buf
 	if men > 0:
 		var lead := _men[mini(_cols / 2, men - 1)] + Vector2(sin(yaw), cos(yaw)) * 1.1
+		if kind == "captain":
+			# Banner schraeg hinter der Hauptfigur, damit es sie nie verdeckt
+			lead = _men[0] - Vector2(sin(yaw), cos(yaw)) * 0.9 + Vector2(cos(yaw), -sin(yaw)) * 1.5
 		_banner.position = Vector3(lead.x - pos.x, terrain.height(lead.x, lead.y) - ground, lead.y - pos.y)
 		_banner.rotation.y = yaw
 	_settled = not busy
@@ -514,7 +518,7 @@ func wake() -> void:
 	_settled = false
 
 
-## Die Hauptfigur: groesser als alle anderen, weisse und goldene Ruestung, roter Umhang, Krone und Flammenklinge.
+## Die Hauptfigur: groesser als alle anderen, weisser Panzer, roter Umhang und Krone.
 static func _hero(base: ArrayMesh, mat: Material) -> ArrayMesh:
 	var arr := base.surface_get_arrays(0)
 	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -525,40 +529,44 @@ static func _hero(base: ArrayMesh, mat: Material) -> ArrayMesh:
 	for i in cols.size():
 		var c := cols[i]
 		if c.b > c.r + 0.06:
-			# Blaues Tuch wird zu hellem Gold und Elfenbein
-			cols[i] = Color("8a5a1c").lerp(Color("fff0c0"), clampf(c.get_luminance() * 1.7, 0.0, 1.0))
-	arr[Mesh.ARRAY_COLOR] = cols
-	var st := SurfaceTool.new()
-	var body := ArrayMesh.new()
-	body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			# Blaues Tuch und Helmbusch werden rot
+			cols[i] = Color("8c1a26").lerp(Color("f2604e"), clampf(c.get_luminance() * 1.6, 0.0, 1.0))
+		elif c.r > c.b + 0.3 and c.g > 0.5 and pts[i].y > top * 0.3:
+			# Goldener Panzer wird zu weissem Stahl
+			cols[i] = Color("b9c4dc").lerp(Color("ffffff"), clampf(c.get_luminance(), 0.0, 1.0))
+		elif pts[i].z < -0.035 * top and pts[i].y < top * 0.68 and c.get_luminance() > 0.35 and c.r < c.b + 0.3:
+			# Umhang
+			cols[i] = Color("c02a36")
 	var k := MeshKit.new()
-	var red := Color("c02a36")
-	# Umhang, faellt nach hinten auseinander
-	for i in 5:
-		var a := (i - 2) * 0.2
-		var b := (i - 1) * 0.2 if i < 4 else 0.6
-		var up := top * 0.66
-		k.tri(Vector3(a * 0.9, up, -0.24), Vector3(a * 2.0, 0.12, -0.85 + absf(a) * 0.3), Vector3(b * 2.0, 0.12, -0.85 + absf(b) * 0.3), red.darkened(0.12 * (i % 2)))
-		k.tri(Vector3(a * 0.9, up, -0.24), Vector3(b * 2.0, 0.12, -0.85 + absf(b) * 0.3), Vector3(b * 0.9, up, -0.24), red.darkened(0.12 * (i % 2)))
-		k.tri(Vector3(a * 0.9, up, -0.2), Vector3(b * 2.0, 0.12, -0.8 + absf(b) * 0.3), Vector3(a * 2.0, 0.12, -0.8 + absf(a) * 0.3), red.darkened(0.3))
-		k.tri(Vector3(a * 0.9, up, -0.2), Vector3(b * 0.9, up, -0.2), Vector3(b * 2.0, 0.12, -0.8 + absf(b) * 0.3), red.darkened(0.3))
-	# Krone
-	for i in 6:
-		var d := Vector3(sin(i * TAU / 6.0), 0, cos(i * TAU / 6.0)) * 0.26
-		k.cone(Vector3(0, top + 0.02, 0) + d, 0.12, 0.0, 0.42, 4, Color("ffd45c"))
-	k.cone(Vector3(0, top - 0.1, 0), 0.32, 0.34, 0.16, 8, Color("e8a92e"))
-	st.append_from(body, 0, Transform3D())
-	st.append_from(k.build(null), 0, Transform3D())
-	var out := ArrayMesh.new()
-	var grown := MeshKit.new()
-	var sum := st.commit().surface_get_arrays(0)
-	var v: PackedVector3Array = sum[Mesh.ARRAY_VERTEX]
-	var uv: PackedVector2Array = sum[Mesh.ARRAY_TEX_UV]
+	# Krone um den Helm
+	for i in 8:
+		var d := Vector3(sin(i * TAU / 8.0), 0, cos(i * TAU / 8.0)) * top * 0.088
+		k.cone(Vector3(0, top * 0.845, top * CROWN) + d, top * 0.034, 0.0, top * 0.1, 4, Color("ffd45c"))
+	k.cone(Vector3(0, top * 0.79, top * CROWN), top * 0.1, top * 0.1, top * 0.035, 10, Color("e8a92e"))
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var order: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] else PackedInt32Array(range(pts.size()))
+	for i in order:
+		v.append(pts[i])
+		n.append(arr[Mesh.ARRAY_NORMAL][i])
+		c.append(cols[i])
+		uv.append(arr[Mesh.ARRAY_TEX_UV][i])
+	v.append_array(k._v)
+	n.append_array(k._n)
+	c.append_array(k._c)
+	uv.append_array(k._uv)
 	for i in v.size():
 		v[i] *= 1.35
 		uv[i].y *= 1.35
+	var sum := []
+	sum.resize(Mesh.ARRAY_MAX)
 	sum[Mesh.ARRAY_VERTEX] = v
+	sum[Mesh.ARRAY_NORMAL] = n
+	sum[Mesh.ARRAY_COLOR] = c
 	sum[Mesh.ARRAY_TEX_UV] = uv
+	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sum)
 	out.surface_set_material(0, mat)
 	return out
@@ -615,13 +623,13 @@ static func _make_meshes() -> void:
 
 	var royal := MeshKit.new()
 	royal.box(Vector3(0, 2.3, 0), Vector3(0.12, 4.6, 0.12), gold)
-	royal.box(Vector3(0, 4.35, 0), Vector3(1.7, 0.12, 0.12), gold)
-	royal.box(Vector3(0, 3.4, 0.03), Vector3(1.5, 1.8, 0.06), Color("fff6dc"))
-	for x: float in [-0.5, 0.5]:
-		royal.box(Vector3(x, 2.25, 0.03), Vector3(0.5, 0.6, 0.06), Color("fff6dc"))
+	royal.box(Vector3(0, 4.35, 0), Vector3(1.3, 0.12, 0.12), gold)
+	royal.box(Vector3(0, 3.6, 0.03), Vector3(1.1, 1.4, 0.06), Color("c02a36"))
+	for x: float in [-0.36, 0.36]:
+		royal.box(Vector3(x, 2.75, 0.03), Vector3(0.36, 0.5, 0.06), Color("c02a36"))
 	# Flamme des Eids
-	royal.cone(Vector3(0, 3.3, 0.08), 0.42, 0.0, 1.2, 4, Color("f0692a"))
-	royal.cone(Vector3(0, 3.1, 0.16), 0.3, 0.0, 0.7, 4, Color("ffd45c"))
+	for z: float in [-0.02, 0.08]:
+		royal.cone(Vector3(0, 3.55, z), 0.34, 0.0, 1.0, 4, Color("ffd45c"))
 	royal.cone(Vector3(0, 4.85, 0), 0.22, 0.0, 0.6, 4, gold)
 	_banners[2] = royal.build(MeshKit.paint_material())
 	for s in 2:

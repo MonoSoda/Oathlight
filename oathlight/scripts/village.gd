@@ -26,6 +26,10 @@ var leader: Squad # Hauptmann oder Unterhauptmann im Dorf
 var known := NONE # Besitzer, den der Spieler zuletzt gesehen hat
 var near := true # gerade in Sichtweite
 var _whole: MeshInstance3D
+var _flags: MeshInstance3D
+var _aura := MeshInstance3D.new() # Lichtkreis um eigene Doerfer
+var _aura_mat := ShaderMaterial.new()
+var _shine := 0.0
 var _rubble := MeshInstance3D.new()
 var _posts: Array[Vector3] = []
 var _roofs: Array[Vector3] = [] # hier brennt es
@@ -63,6 +67,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = flags.build(_cloth)
 	add_child(cloth)
+	_flags = cloth
 	_make_rubble()
 	_make_fire()
 	var loop := TorusMesh.new()
@@ -70,6 +75,17 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	loop.outer_radius = loop.inner_radius + 0.7
 	loop.rings = 48
 	loop.ring_segments = 4
+	var span := loop.inner_radius + 12.0
+	var disc := PlaneMesh.new()
+	disc.size = Vector2(span, span) * 2.0
+	_aura_mat.shader = load("res://scripts/aura.gdshader")
+	_aura_mat.set_shader_parameter("rim", (loop.inner_radius + 0.6) / span)
+	disc.material = _aura_mat
+	_aura.mesh = disc
+	_aura.position.y = 0.55
+	_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_aura.visible = false
+	add_child(_aura)
 	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ring_mat.no_depth_test = true
@@ -104,6 +120,7 @@ func _set_damage(to: float) -> void:
 	damage = clampf(to, 0.0, 1.0)
 	if _whole:
 		_whole.visible = damage < 1.0
+		_flags.visible = damage < 1.0
 		_rubble.visible = damage >= 1.0
 
 
@@ -172,6 +189,20 @@ func flicker(clock: float) -> void:
 ## So gut arbeitet das Dorf noch.
 func vigor() -> float:
 	return 1.0 - 0.75 * damage
+
+
+## Eigene Doerfer leuchten sanft auf, sobald sie eingenommen sind.
+func _process(delta: float) -> void:
+	var want := 1.0 if side == Squad.GOOD and not ruined() else 0.0
+	if _shine != want:
+		_shine = move_toward(_shine, want, delta * 0.8)
+		_aura.visible = _shine > 0.0
+		_aura_mat.set_shader_parameter("power", _shine)
+
+
+## So weit ist es um das eigene Dorf hell.
+func light() -> float:
+	return (FENCE_FORT if full > 600.0 else FENCE) + 22.0
 
 
 ## Leuchtender Rand, der zu Beginn einer Mission fremde Doerfer verraet.

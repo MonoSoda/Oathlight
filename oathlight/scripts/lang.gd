@@ -211,6 +211,7 @@ const EN := {
 	"Mehr als %d Trupps kannst du nicht führen.": "You cannot lead more than %d squads.",
 	"Sieg! Die Schartenburg ist gefallen, das Tal ist wieder frei.": "Victory! The Jagged Hold has fallen and the valley is free again.",
 	"Unterhauptmann": "Sub-Captain",
+	"Unter-Hauptmann": "Sub-Captain",
 	"Dorf verlassen": "Leave village",
 	"Trupps hierher": "Send squads",
 	"Schließen": "Close",

@@ -145,11 +145,11 @@ func _ready() -> void:
 	var trades := HFlowContainer.new()
 	trades.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	trades.add_theme_constant_override("h_separation", 4)
-	trades.add_theme_constant_override("v_separation", 8)
+	trades.add_theme_constant_override("v_separation", 2)
 	sheet.add_child(trades)
 	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "engineer", "officer"]:
-		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
-		b.custom_minimum_size = Vector2(77, 90)
+		var b := _button(trades, kind, "Unter-Hauptmann" if kind == "officer" else Squad.KINDS[kind]["name"])
+		b.custom_minimum_size = Vector2(77, 86)
 		b.split = true
 		b.picture = _icon(kind)
 		b.badge = str(Mission.COST[kind])
@@ -269,7 +269,7 @@ static func style(l: Label, size: int) -> void:
 func _plank(row: Control, text: String, hue: String) -> Plank:
 	var b := Plank.new(text, 15)
 	b.hue = hue
-	b.custom_minimum_size = Vector2(0, 36)
+	b.custom_minimum_size = Vector2(0, 32)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(b)
 	return b
