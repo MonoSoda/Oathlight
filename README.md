@@ -8,7 +8,7 @@ Taktikspiel in Echtzeit für Android, in einer eigenen Fantasywelt. Der Bund aus
 
 ## Herunterladen
 
-Die fertige APK liegt unter [Releases](../../releases/latest). Auf dem Handy herunterladen, öffnen und die Installation aus dieser Quelle erlauben. Eine neue Version einfach über die alte installieren, der Spielstand bleibt erhalten.
+Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunterladen, öffnen und die Installation aus dieser Quelle erlauben. Eine neue Version einfach über die alte installieren, der Spielstand bleibt erhalten.
 
 ## So spielt es sich
 
