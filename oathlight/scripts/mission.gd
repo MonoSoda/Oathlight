@@ -153,6 +153,7 @@ func _befriend(kind: String, at: Vector2) -> Squad:
 
 ## Ein grosser Angriff ausser der Reihe.
 func _storm(kinds: Array, from: Array) -> void:
+	Sound.play("horn_horde")
 	_stormed = true
 	for i in kinds.size():
 		var gate: Vector2 = from[i % from.size()]
@@ -411,6 +412,7 @@ func shine() -> bool:
 	if not lit or phase != "fight" or Forge.level("light") == 0:
 		return false
 	lit = false
+	Sound.play("eidlicht")
 	terrain.castle.shine(battle, Forge.level("light"))
 	news.emit(tr("Das Eidlicht bricht aus den Toren!"))
 	return true
@@ -476,6 +478,7 @@ func _train(v: Village, delta: float) -> void:
 		if v.rally != Vector2.INF:
 			s.order(_free_near(v.rally))
 		mustered.emit(s)
+		Sound.play("fertig")
 
 
 func _free_spot(v: Village) -> Vector2:
@@ -594,6 +597,7 @@ func _burn(v: Village, delta: float) -> void:
 	v.sally_t = maxf(v.sally_t - delta, 0.0)
 	if force > 0.0:
 		if v.damage == 0.0 and v.side == Squad.GOOD:
+			Sound.play("alarm")
 			news.emit(tr("Der Flaggenturm von %s wird angegriffen! Fällt er, verlierst du das Dorf.") % tr(v.title) if v.towered else tr("%s brennt! Vertreibe die Horde. Pioniere können die Häuser reparieren.") % tr(v.title))
 		v.damage += force * delta / v.full
 		if v.towered and v.side == Squad.EVIL:
@@ -618,6 +622,7 @@ func _sally(v: Village) -> void:
 	if v.sally_t > 0.0 or v.folk < 24.0 or squads_of(Squad.EVIL) >= level["raid"]["cap"]:
 		return
 	v.sally_t = SALLY
+	Sound.play("horde_ruf", v.at, 1.3)
 	v.folk -= 24.0
 	var s: Squad = spawn.call(horde_kind(_raids, _raids), _free_spot(v), 0.0)
 	s.home = v.post
@@ -629,6 +634,9 @@ func _sally(v: Village) -> void:
 ## Im Wellenmodus bleiben von der Eidwacht nur Truemmer.
 func _destroy(v: Village) -> void:
 	var was := v.side
+	Sound.play("turm_faellt")
+	if was == Squad.GOOD:
+		Sound.play("verloren")
 	var lead := leave(v)
 	if lead:
 		lead.hurt(lead.hp * 0.2)
@@ -764,6 +772,7 @@ func _occupy(v: Village, delta: float) -> void:
 	v.damage = 0.0
 	v.side = by
 	v.look()
+	Sound.play("dorf" if by == Squad.GOOD else "verloren")
 	if level["kind"] == "hold" and not villages.any(func(w: Village) -> bool: return w.side == Squad.EVIL):
 		_end(true, tr("Sieg! Kein Hordenlager bedroht die Wacht mehr."))
 	elif v == fort() and level["kind"] == "capture" and by == Squad.GOOD:
@@ -805,6 +814,7 @@ func _share(i: int) -> int:
 ## Der Spieler ruft die Welle vorzeitig.
 func call_wave() -> void:
 	if phase == "build":
+		Sound.play("horn")
 		timer = 0.0
 
 
@@ -856,6 +866,7 @@ static func horde_kind(i: int, age: int) -> String:
 func _launch() -> void:
 	phase = "fight"
 	lit = true
+	Sound.play("horn_horde")
 	_begun = clock
 	var tough := 1.0 + 0.08 * wave + 0.053 * wave * wave
 	var kinds := horde
@@ -873,6 +884,7 @@ func _launch() -> void:
 		if kinds[i] == "ogre":
 			s.trait_name = "iron" if (wave + 1) % 10 == 5 else "roar"
 	if boss:
+		Sound.play("oger")
 		news.emit(tr("Ein steinhäutiger Oger führt sie an. Pfeile richten bei ihm wenig aus.") if (wave + 1) % 10 == 5 else tr("Ein brüllender Oger treibt sie an. Feinde in seiner Nähe schlagen härter zu."))
 	else:
 		news.emit(tr("Die Horde greift an!"))
@@ -881,6 +893,7 @@ func _launch() -> void:
 func pick(id: String) -> void:
 	if phase != "boon" or id not in offered:
 		return
+	Sound.play("belohnung")
 	if id == "cohort":
 		spawn.call("dwarf", _free_spot(fort()), PI)
 	else:

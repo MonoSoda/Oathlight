@@ -244,6 +244,7 @@ func step(delta: float, b: Battle) -> void:
 						s.rise.show_share(1.0 - s.left / float(LIST[s.kind]["time"]))
 					if s.left <= 0.0:
 						_dress(s)
+						Sound.play("turm_fertig", s.at, 1.2)
 						told.emit(tr("%s fertig.") % tr(LIST[s.kind]["name"]))
 				elif s.life < 1.0:
 					q.work = "repariert"

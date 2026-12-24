@@ -37,6 +37,7 @@ func _init(what := "", label := "") -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	pressed.connect(Sound.play.bind("klick"))
 
 
 static func image(what: String) -> Texture2D:

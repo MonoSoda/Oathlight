@@ -8,6 +8,7 @@ var _flying: Array[Dictionary] = []
 
 ## land wird beim Einschlag mit dem Ort aufgerufen. foe: Ziel, dem ein Bolzen folgt.
 func launch(from: Vector3, to: Vector2, stone: bool, land: Callable, foe: Squad = null) -> void:
+	Sound.play("katapult" if stone else "armbrust", Vector2(from.x, from.z))
 	var kit := MeshKit.new()
 	if stone:
 		kit.cone(Vector3(0, -0.4, 0), 0.6, 0.95, 0.9, 7, Color("83868f"))

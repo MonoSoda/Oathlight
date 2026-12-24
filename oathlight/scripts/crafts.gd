@@ -94,6 +94,7 @@ func step(delta: float) -> void:
 	_show_yards()
 	for br in battle.terrain.bridges:
 		if br.step(delta, battle):
+			Sound.play("bruecke")
 			told.emit(tr("Die Brücke steht wieder! Jetzt führt ein neuer Weg über den Fluss."))
 
 
@@ -156,6 +157,7 @@ func _muster(s: Squad, c: Dictionary) -> void:
 	else:
 		s.detach(crew)
 	if s.side == Squad.GOOD:
+		Sound.play("fertig")
 		told.emit(tr("%s ist bereit und hört auf deine Befehle.") % tr(n.stats["name"]) + (" " + tr("Alle Pioniere fahren mit.") if rest < LEAST else ""))
 
 
@@ -238,6 +240,7 @@ func aim(s: Squad) -> Vector2:
 
 ## Einschlag eines Felsens.
 func smash(p: Vector2, by: int, power := 1.0) -> void:
+	Sound.play("fels", p)
 	for t in battle.squads:
 		if t.side != by and not t.dead and t.pos.distance_to(p) < 6.0:
 			battle._wound(t, (90.0 if t.stats.has("machine") else (34.0 if by == Squad.GOOD else 22.0)) * power)

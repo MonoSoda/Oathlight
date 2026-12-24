@@ -101,8 +101,10 @@ func _ready() -> void:
 		hud.title.open())
 	mission.parley.connect(func(_id: String) -> void:
 		if not manual:
-			hud.story.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"}))
+			hud.story.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+			Sound.voice("pikk", hud.story._text.text))
 	hud.story.picked.connect(mission.decide)
+	hud.story.picked.connect(func(_answer: String) -> void: Sound.hush())
 	hud.choice.chosen.connect(_play)
 	hud.keep.connect(hud.saves.open_save)
 	hud.fetch.connect(hud.saves.open_load)
@@ -136,6 +138,7 @@ func _ready() -> void:
 	intro.terrain = terrain
 	intro.sight = sight
 	add_child(intro)
+	intro.says.connect(func(who: String, text: String) -> void: Sound.voice(who, text))
 	intro.finished.connect(func() -> void:
 		hud.visible = true
 		sight.reset(battle, mission))
@@ -157,7 +160,8 @@ func _ready() -> void:
 		if win and mission.level["kind"] != "waves":
 			Lang.mark_won(Levels.current)
 		_result = text
-		_result_t = 3.0)
+		_result_t = 3.0
+		Sound.music("sieg" if win else "niederlage"))
 	hud.title.richer.connect(func(level: int) -> void: Gfx.apply(level, terrain, pixels))
 	Gfx.apply(Gfx.stored(), terrain, pixels)
 	start()
@@ -321,6 +325,8 @@ func _more() -> void:
 
 
 func _set_paused(on: bool) -> void:
+	if is_node_ready() and paused != on:
+		Sound.play("auf" if on else "zu")
 	paused = on
 	hud.show_pause(on)
 	hud.hint.text = ""
@@ -370,6 +376,7 @@ func _save(slot: String, leaving: bool) -> void:
 		hud.hint.text = tr("Speichern hat nicht geklappt. Ist noch Speicherplatz frei?")
 		return
 	hud.hint.text = tr("Gespeichert auf Platz %s.") % slot
+	Sound.play("speichern")
 	if leaving:
 		_to_title()
 
@@ -452,6 +459,7 @@ func _choose(list: Array) -> void:
 		s.selected = false
 	chosen.assign(list.filter(func(s: Squad) -> bool: return s.inside == null))
 	if not chosen.is_empty():
+		Sound.troop("wahl", chosen)
 		if hud.hint.text == tr(mission.level["hint"]):
 			hud.hint.text = "" # der lange Starthinweis verdeckt sonst die Faehigkeiten
 		camp = null # entweder ein Dorf oder Trupps
@@ -617,6 +625,7 @@ func _on_tap(at: Vector2) -> void:
 	if best and best.side == Squad.EVIL:
 		for s in chosen:
 			s.attack(best)
+		Sound.troop("befehl", chosen)
 		_mark(best.pos, Color("ff6a4a"))
 		hud.hint.text = tr("Angriff!")
 		return
@@ -735,6 +744,7 @@ func _open_camp(v: Village) -> void:
 	_set_multi(false)
 	builder.close()
 	camp = v
+	Sound.play("auf")
 	hud.hint.text = ""
 
 
@@ -906,6 +916,7 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 			s.turn_to(facing)
 	if not any:
 		return
+	Sound.troop("befehl", chosen)
 	_mark(target, Color("ffd45c") if mode == "" else (Color("ff8a4a") if mode == "strike" else Color("8fe07a")))
 	if mode != "":
 		hud.hint.text = tr("Vorrücken! Unterwegs wird alles angegriffen.") if mode == "strike" else tr("Der Trupp geht Patrouille, bis ein neuer Befehl kommt.")
@@ -932,6 +943,7 @@ func advance(delta: float) -> void:
 	battle.eye = cam.global_position
 	battle.step(delta)
 	mission.step(delta)
+	Sound.field(delta, battle, mission)
 	weather.step(delta, squads)
 	sight.step(delta, battle, mission)
 	daylight.step(delta)
@@ -949,6 +961,23 @@ func advance(delta: float) -> void:
 		squads = squads.filter(func(s: Squad) -> bool: return not s.dead)
 
 
+## Welche Musik und welches Wetter gerade zu hoeren sind.
+func _listen(running: bool) -> void:
+	var out: bool = hud.title.visible
+	var maps: bool = hud.choice.visible or hud.forge.visible
+	Sound.loop("regen", 0.8 if terrain.rain and not out and not maps else 0.0)
+	Sound.loop("wind", (0.8 if terrain.snow else 0.22) if not terrain.rain and not out and not maps else 0.0)
+	if not running:
+		Sound.heat(0.0)
+		Sound.loop("feuer", 0.0)
+	if out:
+		Sound.music("titel")
+	elif maps:
+		Sound.music("karte")
+	elif not mission.over:
+		Sound.music("burg" if mission.level["kind"] == "waves" else "mission")
+
+
 var _crown_t := 0.0
 
 
@@ -957,6 +986,7 @@ func _process(delta: float) -> void:
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
 	pixels.asleep = hud.choice.visible or (hud.title.visible and not hud.title.peek)
 	var running := not intro.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.story.visible and not hud.boons.visible and not hud.saves.visible and not paused
+	_listen(running)
 	if intro.visible:
 		sight.step(delta, battle, mission)
 	weather.follow(cam.target, running)

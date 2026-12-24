@@ -129,6 +129,7 @@ func _raise(s: Squad) -> void:
 	add_child(o)
 	o.setup(terrain, p)
 	outposts.append(o)
+	Sound.play("turm_fertig", p, 1.2)
 
 
 func _step_outposts(delta: float) -> void:
@@ -209,6 +210,7 @@ func _rouse(s: Squad, delta: float) -> void:
 		s.volley_t = 1.5
 		s.glow -= 1.0
 		mate.revive(1)
+		Sound.play("erwecken", mate.pos, 0.5)
 
 
 ## Braucht b die Hilfe dieses Heilers oder Erweckers?
@@ -386,6 +388,7 @@ func use_skill(s: Squad) -> bool:
 		s.set_meta("site", _site(s))
 	if not s.use_skill():
 		return false
+	Sound.play({"captain": "mut", "wolf": "raserei", "rider": "sturm", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
 	if s.kind == "captain":
 		for b in squads:
 			if b.side == s.side and b.pos.distance_to(s.pos) < 18.0:
@@ -692,6 +695,7 @@ func _shoot(s: Squad, t: Squad) -> void:
 	if t.side == Squad.GOOD and outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(t.pos) < Outpost.COVER):
 		f *= 0.7
 	s.spotted_t = 2.6
+	Sound.play("pfeil", s.pos)
 	var time := 0.5 + s.pos.distance_to(t.pos) / 28.0
 	for i in ceili(s.men / 2.0):
 		if _arrows.size() >= ARROWS - 6:
@@ -714,6 +718,7 @@ func _fly(delta: float) -> void:
 		elif is_instance_valid(w["foe"]) and not w["foe"].dead:
 			var foe: Squad = w["foe"]
 			_wound(foe, w["dmg"], true)
+			Sound.play("einschlag", foe.pos, 0.7)
 			if foe.side == Squad.EVIL and boon("fire") > 0:
 				foe.burn_t = 4.0
 				foe.burn = 2.5 * boon("fire")

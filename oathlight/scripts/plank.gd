@@ -22,6 +22,7 @@ func _init(label := "", px := 20, color := "blue", sign := "") -> void:
 	add_theme_color_override("font_disabled_color", Medal.DIM)
 	symbol = sign
 	hue = color
+	pressed.connect(Sound.play.bind("klick"))
 
 
 func _set_symbol(to: String) -> void:

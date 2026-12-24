@@ -21,6 +21,8 @@ var tongue := Plank.new()
 var shade := Plank.new()
 var look := Plank.new()
 var unlock := Plank.new()
+var sound_button := Plank.new("Sound", 20, "violet")
+var sounds := SoundMenu.new()
 var grade := HSlider.new() # wie fein die Pixel sind
 var quality := HSlider.new() # Grafikstufe
 var peek := false: set = _set_peek # zeigt beim Verstellen das Spiel im Hintergrund
@@ -84,7 +86,8 @@ func _ready() -> void:
 	for side: String in ["h", "v"]:
 		options.add_theme_constant_override(side + "_separation", 7)
 	_main.add_theme_constant_override("separation", 5)
-	for box: Container in [_main, options]:
+	sounds.setup(self)
+	for box: Container in [_main, options, sounds]:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(box)
@@ -104,7 +107,7 @@ func _ready() -> void:
 		peek = true
 		finer.emit(int(value))
 		_label())
-	for b: Control in [_quality_box, _grade_box, look, shade, tongue, unlock, back_button]:
+	for b: Control in [_quality_box, _grade_box, look, shade, tongue, unlock, sound_button, back_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -117,6 +120,11 @@ func _ready() -> void:
 	load_button.pressed.connect(func() -> void: fetch.emit())
 	options_button.pressed.connect(_show.bind(true))
 	back_button.pressed.connect(_show.bind(false))
+	sounds.closed.connect(_show.bind(true))
+	sound_button.pressed.connect(func() -> void:
+		options.visible = false
+		sounds.label()
+		sounds.visible = true)
 	exit_button.pressed.connect(func() -> void: get_tree().quit())
 	tongue.pressed.connect(func() -> void:
 		language.emit()
@@ -232,6 +240,9 @@ func _process(delta: float) -> void:
 
 ## Zurueck-Taste. Liefert false, wenn es nichts mehr zu schliessen gibt.
 func back() -> bool:
+	if sounds.visible:
+		_show(true)
+		return true
 	if not options.visible:
 		return false
 	_show(false)
@@ -241,6 +252,7 @@ func back() -> bool:
 func _show(more: bool) -> void:
 	peek = false
 	options.visible = more
+	sounds.visible = false
 	_main.visible = not more
 	load_button.disabled = not SaveGame.any()
 	_label()
