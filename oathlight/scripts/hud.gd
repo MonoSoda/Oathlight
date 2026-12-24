@@ -6,7 +6,9 @@ signal find_captain
 signal leave
 signal send_here
 signal close_camp
-signal missions
+signal keep # Spielstand sichern
+signal fetch # Spielstand laden
+signal quit_mission
 signal recruit(kind: String)
 signal reset
 signal next_wave
@@ -29,11 +31,13 @@ var choice := MissionMenu.new()
 var boons := BoonMenu.new()
 var title := Title.new()
 var card := StoryCard.new()
+var saves := SaveMenu.new()
+var pause_menu := PanelContainer.new() # nur in der Pause, die Karte bleibt daneben bedienbar
+var save_button: Plank
 var horn: Medal
 var pause_button: Medal
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
 const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "wolf": "claw", "cat": "paw"}
-var extra: Array[Medal] = [] # nur in der Pause zu sehen
 var unfolded := true
 var skills := {} # Truppenart -> Knopf ihrer Faehigkeit
 var skill_row := HFlowContainer.new() # ausklappbares Faehigkeitenmenue
@@ -193,9 +197,6 @@ func _ready() -> void:
 	hold_button.toggle_mode = true
 	hold_button.pressed.connect(func() -> void: hold_toggled.emit())
 	_button(row, "captain", "Hauptmann").pressed.connect(func() -> void: find_captain.emit())
-	extra = [_button(row, "map", "Missionen"), _button(row, "again", "Neustart")]
-	extra[0].pressed.connect(func() -> void: missions.emit())
-	extra[1].pressed.connect(func() -> void: reset.emit())
 	for kind: String in SIGNS:
 		var b := _button(skill_row, SIGNS[kind], "Bauen" if kind == "engineer" else Squad.SKILLS[kind]["name"])
 		b.custom_minimum_size = Vector2(92, 90)
@@ -228,11 +229,13 @@ func _ready() -> void:
 	menu_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	menu_button.pressed.connect(_fold)
 	boons.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_make_pause_menu()
 	add_child(boons)
 	choice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(choice)
 	add_child(card)
 	add_child(title)
+	add_child(saves)
 	_arrange()
 	get_window().size_changed.connect(_fit)
 	_fit()
@@ -247,10 +250,30 @@ func _fold() -> void:
 	menu_button.caption = "Einklappen" if unfolded else "Menü"
 
 
-## Missionen und Neustart braucht man selten, sie stehen nur in der Pause.
 func _arrange() -> void:
 	for b: Medal in menu.get_children():
-		b.visible = unfolded and (bars.paused or b not in extra)
+		b.visible = unfolded
+
+
+func _make_pause_menu() -> void:
+	pause_menu.add_theme_stylebox_override("panel", Slab.panel(0.85))
+	pause_menu.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	pause_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pause_menu.offset_top = 12
+	pause_menu.visible = false
+	add_child(pause_menu)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	for side: String in ["h", "v"]:
+		grid.add_theme_constant_override(side + "_separation", 6)
+	pause_menu.add_child(grid)
+	for a: Array in [["Speichern", "green", keep], ["Laden", "blue", fetch], ["Neustart", "amber", reset], ["Verlassen", "red", quit_mission]]:
+		var b := Plank.new(a[0], 16, a[1])
+		b.custom_minimum_size = Vector2(134, 42)
+		b.pressed.connect(func() -> void: a[2].emit())
+		grid.add_child(b)
+		if a[0] == "Speichern":
+			save_button = b
 
 
 func _icon(kind: String) -> Texture2D:
@@ -339,12 +362,13 @@ func show_scouts(list: Array[Squad], battle: Battle, aiming: String) -> void:
 	var hares := list.filter(func(s: Squad) -> bool: return s.kind == "hare" and not s.dead)
 	for kind: String in scouts:
 		var b: Medal = scouts[kind]
-		b.visible = skills_open and not hares.is_empty()
-		if hares.is_empty():
+		var owners := hares.filter(func(s: Squad) -> bool: return kind in s.pets)
+		b.visible = skills_open and not owners.is_empty()
+		if owners.is_empty():
 			continue
 		var wait := INF
 		var away := true
-		for s: Squad in hares:
+		for s: Squad in owners:
 			var c := battle.critter(s, kind)
 			if c.state == Critter.HOME:
 				away = false

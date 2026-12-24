@@ -7,7 +7,7 @@ signal told(text: String)
 
 # run: Funktion, die am Ende (oder sofort) ausgefuehrt wird. ground: Der Spieler tippt den Ort an.
 const LIST := {
-	"tower": {"name": "Bogenschützenturm", "short": "Turm", "icon": "tower", "crew": 0, "time": 12.0, "ground": false, "run": "_tower", "text": "Ein Holzturm hält die Umgebung im Blick. Er entsteht direkt vor den Pionieren."},
+	"tower": {"name": "Schützenturm", "short": "Turm", "icon": "tower", "crew": 0, "time": 12.0, "ground": false, "run": "_tower", "text": "Ein Trupp Bogenschützen kann hinauf und sieht und schießt weiter. Er entsteht direkt vor den Pionieren."},
 	"catapult": {"name": "Katapult", "icon": "catapult", "crew": 6, "time": 16.0, "ground": false, "run": "_muster", "text": "6 Pioniere bemannen ein Katapult. Es fährt als eigener Trupp und wirft Felsen auf Feindgruppen."},
 	"ram": {"name": "Rammbock", "icon": "ram", "crew": 5, "time": 13.0, "ground": false, "run": "_muster", "text": "5 Pioniere schieben einen Rammbock. Er zertrümmert Dörfer der Horde und ihr Kriegsgerät, gegen Fußtruppen ist er schwach."},
 	"spikes": {"name": "Stachelfeld", "short": "Stacheln", "icon": "spikes", "crew": 1, "time": 7.0, "ground": true, "run": "_lay", "text": "Bremst und verletzt Feinde, bis es niedergetrampelt ist. Kostet 1 Pionier."},
@@ -153,18 +153,24 @@ func _muster(s: Squad, c: Dictionary) -> void:
 func _lay(s: Squad, c: Dictionary) -> void:
 	if not _room(c["at"]):
 		return
-	var t := Trap.new()
-	add_child(t)
 	# Front dorthin, wo es vom Lager weggeht, sonst in Blickrichtung
 	var dir: Vector2 = c["at"] - battle.camp if battle.terrain.castle else Vector2(sin(s.yaw), cos(s.yaw))
 	if battle.terrain.castle:
 		var g := near_gate(c["at"])
 		if g.aside(c["at"]) < 16.0:
 			dir = g.out
-	t.setup(battle.terrain, c["what"], c["at"], dir.normalized())
-	traps.append(t)
+	place(c["what"], c["at"], dir.normalized())
 	s.detach(LIST[c["what"]]["crew"])
 	told.emit(tr("%s fertig.") % tr(LIST[c["what"]]["name"]))
+
+
+func place(what: String, at: Vector2, dir: Vector2) -> Trap:
+	var t := Trap.new()
+	add_child(t)
+	t.setup(battle.terrain, what, at, dir)
+	traps.append(t)
+	battle.terrain.hurdles = traps
+	return t
 
 
 func drag(s: Squad) -> float:

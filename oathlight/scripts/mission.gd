@@ -13,7 +13,7 @@ signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
 const GUARD := 15.0 # Feinde in diesem Umkreis verhindern die Einnahme
 # Jeder Soldat ist ein Bewohner weniger. Der Hauptmann bringt sein Gefolge mit.
-const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 16, "wolf": 18, "cat": 16, "healer": 10, "engineer": 16, "officer": 12}
+const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "engineer": 16, "officer": 12}
 const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 15.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 12.0, "engineer": 10.0, "officer": 14.0} # Sekunden
 const QUEUE := 3
 const MAX_OWN := 12

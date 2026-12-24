@@ -9,6 +9,7 @@ var critters: Array[Critter] = []
 var gates: Array[Gate] = []
 var traps: Array[Trap] = []
 var sites: Array[Works.Site] = []
+var outposts: Array[Outpost] = []
 var paused := false # dann sind die Marschbefehle eingezeichnet
 
 
@@ -27,6 +28,7 @@ func _draw() -> void:
 		_draw_trap(t)
 	for s in sites:
 		_draw_site(s, font)
+	_draw_towers(font)
 	if paused:
 		_draw_orders()
 	for s in squads:
@@ -70,6 +72,8 @@ func _draw() -> void:
 			note = tr("überrumpelt")
 		elif s.hidden:
 			note = tr("versteckt")
+		elif s.post:
+			note = tr("im Turm")
 		elif s.side == Squad.GOOD and s.position.y > 4.5:
 			note = tr("Anhöhe")
 		elif s.side == Squad.GOOD and s.misty:
@@ -80,11 +84,23 @@ func _draw() -> void:
 			_text(font, Vector2(p.x, p.y - 6), note, 13, Color("ffe08a") if s.ambush_t > 0.0 else Color("fff6dc"))
 
 
+## Zustand der Schuetzentuerme.
+func _draw_towers(font: Font) -> void:
+	for o in outposts:
+		var w := o.position + Vector3(0, 1.2 if o.crew else Outpost.LIFT + 4.6, 0) # besetzt: unter die Schuetzen
+		if not is_instance_valid(o) or cam.is_position_behind(w) or (o.strength > 0.99 and o.crew):
+			continue
+		var p := cam.unproject_position(w)
+		draw_rect(Rect2(p.x - 31, p.y - 1, 62, 8), Color("20281acc"))
+		draw_rect(Rect2(p.x - 30, p.y, 60.0 * o.strength, 6), Color("5fb4f0") if o.strength > 0.5 else Color("ff9a4a"))
+		_text(font, Vector2(p.x, p.y - 5), tr("Schützenturm"), 13, Color("fff6dc"))
+
+
 ## Name und Ausdauer der Spaehtiere.
 func _draw_critters(font: Font) -> void:
 	for c in critters:
 		var w := c.position + Vector3(0, 2.6, 0)
-		if not c.visible or cam.is_position_behind(w):
+		if not c.visible or c.state == Critter.HOME or cam.is_position_behind(w):
 			continue
 		var p := cam.unproject_position(w)
 		draw_rect(Rect2(p.x - 21, p.y - 1, 42, 7), Color("20281acc"))

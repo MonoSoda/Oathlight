@@ -51,7 +51,7 @@ func setup(t: Terrain, gates: Array[Gate]) -> void:
 
 func reset() -> void:
 	for s in sites:
-		_empty(s)
+		_raze(s)
 
 
 func _empty(s: Site) -> void:

@@ -482,6 +482,55 @@ func _bot(m: Node) -> void:
 	print("  Rechenzeit %d ms, laengster Schritt %.1f ms" % [Time.get_ticks_msec() - t0, worst / 1000.0])
 
 
+## Spielstand der Burg: Tore, Bauten, Fallen und Geraet stehen nach dem Laden wie vorher.
+func _stored(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var castle: Castle = m.terrain.castle
+	m.start()
+	ms.fort().folk = 70.0
+	ms.raise(castle.works.sites[1], "catapult")
+	ms.raise(castle.works.sites[2], "moat")
+	castle.works.sites[2].left = 0.0
+	castle.works._dress(castle.works.sites[2])
+	castle.gates[1].hit(500.0)
+	castle.gates[2].hit(9999.0)
+	var crew: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer")[0]
+	b.crafts._muster(crew, {"what": "catapult"})
+	b.crafts._lay(crew, {"what": "pit", "at": Vector2(-5, 111)})
+	b.crafts._lay(crew, {"what": "barricade", "at": Vector2(0, 96)})
+	b.crafts.start(crew, "spikes", Vector2(0, 78))
+	ms.wave = 4
+	ms._prepare(3.0)
+	ms.call_wave()
+	_sim(m, 20.0)
+	SaveGame.write("test", m)
+	var was: Dictionary = SaveGame.read("test")["body"]
+	_sim(m, 20.0)
+	castle.works.clear(castle.works.sites[1])
+	m._load("test")
+	_check("Gleicher Stand nach dem Laden", _differ(was, SaveGame._collect(m), "") == 0)
+	_check("Burg geladen", castle.gates[2].broken and castle.works.sites[2].field != null and b.crafts.traps.size() >= 2 and b.squads.any(func(s: Squad) -> bool: return s.kind == "catapult"))
+	m.paused = false
+	_sim(m, 30.0)
+	_check("Laeuft nach dem Laden weiter", ms.over or ms.clock > was["mission"]["clock"] + 25.0)
+	DirAccess.remove_absolute(SaveGame._file("test"))
+
+
+func _differ(a: Variant, b: Variant, at: String) -> int:
+	var n := 0
+	if a is Dictionary and b is Dictionary and a.size() == b.size():
+		for key: Variant in a:
+			n += _differ(a[key], b.get(key), at + "." + str(key))
+	elif a is Array and b is Array and a.size() == b.size():
+		for i in a.size():
+			n += _differ(a[i], b[i], at + "[%d]" % i)
+	elif typeof(a) != typeof(b) or (a != b and not (a is float and (is_nan(a) and is_nan(b) or absf(a - b) < 0.001))):
+		print("   ANDERS ", at, " ", str(a).left(90), " | ", str(b).left(90))
+		n = 1
+	return n
+
+
 ## Feste Bauplaetze: bezahlen, bauen, jede Wirkung, Zerstoerung und Abriss.
 func _works(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -1193,6 +1242,7 @@ func _castle(m: Node) -> void:
 	await _gates(m)
 	await _sappers(m)
 	await _works(m)
+	_stored(m)
 	m.start()
 	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
 		await _look(m, shot[1], shot[2], shot[0])

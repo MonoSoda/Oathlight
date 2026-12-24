@@ -6,7 +6,7 @@
 - **Generäle:** vier, etwa alle zwei bis drei Missionen einer. Einer von ihnen macht Truppen der Horde nachts stärker. In den ersten Missionen ist die Nacht nur Stimmung.
 - **Vharoth** verdient am Ende Mitleid.
 - **Wetter:** jede Mission führt in ein neues Gebiet mit eigenem Wetter.
-- **Wellenmodus:** zurückgestellt. Ziel ist die Verteidigung einer Burg, die je Welle neue Einwohner bekommt; Pioniere reparieren Tor und Mauern.
+- **Wellenmodus:** spielt in der Burg Eidwacht und wird eigenständig weiterentwickelt, siehe `als-naechstes.md`.
 
 ## Stand im Spiel
 

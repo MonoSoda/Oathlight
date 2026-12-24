@@ -25,6 +25,12 @@ func setup(t: Terrain, what: String, p: Vector2, dir: Vector2) -> void:
 	add_child(_node)
 
 
+## Nach dem Laden
+func restored() -> void:
+	if sprung:
+		_node.mesh = Machines.trap("hole").build(MeshKit.paint_material())
+
+
 func _off(p: Vector2) -> Vector2:
 	return Vector2((p - at).dot(ahead.orthogonal()), (p - at).dot(ahead))
 

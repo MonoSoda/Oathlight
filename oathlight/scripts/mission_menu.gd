@@ -13,6 +13,7 @@ var play := Plank.new("Spielen", 22, "red", "swords")
 var back := Medal.new("open")
 var next := Medal.new("close")
 var step := 0
+var fine := 2 # Stufe des Reglers
 var pixel := true # Pixel-Stil wie im Spiel
 var world := WorldMap.new()
 var _picture := TextureRect.new()
@@ -224,7 +225,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	var win := get_window().size
-	var grain := maxi(1, roundi(mini(win.x, win.y) / 380.0)) if pixel else 1
+	var grain := maxi(1, roundi(mini(win.x, win.y) / (380.0 * PixelView.FINE[fine]))) if pixel else 1
 	var want := Vector2i((Vector2(win) / grain).ceil())
 	if world.size != want:
 		world.size = want

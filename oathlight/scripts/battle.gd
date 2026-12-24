@@ -1,6 +1,7 @@
 class_name Battle
 extends Node3D
-## Kampfregeln: Sicht, Verstecke, Nahkampf, Pfeile und Hoehenvorteil.
+## Kampfregeln: Sicht, Verstecke, Nahkampf, Pfeile und Anhoehen.
+## Wer oben steht, sieht und schiesst weiter. Von unten trifft man nur, wer nah an der Kante steht.
 
 const CONTACT := 4.6
 const SIGHT := 30.0
@@ -9,7 +10,9 @@ const HIGH := 4.5 # ab hier gilt der Boden als Anhoehe
 const SPOT_HIDDEN := 7.5 # so nah muss man an einen versteckten Trupp heran
 const MIST := 14.0 # Sicht, sobald einer von beiden im Nebel steht
 const PACE := 0.8
-const UP := 2.0 # ab diesem Unterschied zaehlt die Anhoehe
+const UP := 2.0 # ab diesem Unterschied schiesst man von oben weiter
+const RISE := 3.0 # so viel hoeher ist von unten nicht mehr zu sehen und zu treffen
+const EDGE := 5.0 # so nah an der Kante sieht man jemanden doch
 const ARROWS := 160
 const BODIES := 160
 
@@ -72,11 +75,11 @@ func refusal(s: Squad) -> String:
 	if s.kind != "engineer" or s.skill_wait > 0.0:
 		return ""
 	if outposts.size() >= Outpost.MOST:
-		return tr("Mehr als drei Außenposten könnt ihr nicht halten.")
+		return tr("Mehr als drei Schützentürme könnt ihr nicht halten.")
 	if s.combat_t > 0.0 or not s.path.is_empty():
 		return tr("Zum Bauen müssen die Pioniere stehen und Ruhe haben.")
 	if _site(s) == Vector2.INF:
-		return tr("Hier ist kein Platz für einen Außenposten.")
+		return tr("Hier ist kein Platz für einen Schützenturm.")
 	return ""
 
 
@@ -100,12 +103,26 @@ func _raise(s: Squad) -> void:
 
 
 func _step_outposts(delta: float) -> void:
+	for s in squads:
+		if s.goal and (not is_instance_valid(s.goal) or not s.goal.fits(s)):
+			s.goal = null
+		elif s.goal and s.pos.distance_to(s.goal.at) < 3.5:
+			s.goal.climb(s)
 	for o in outposts:
-		if nearby(o.at, 7.0, Squad.EVIL) > 0 and nearby(o.at, 10.0, Squad.GOOD) == 0:
+		if o.crew and o.crew.dead:
+			o.crew = null
+		if o.crew:
+			# Eine Besatzung haelt den Turm, bis Feinde ihn niederbrennen
+			if nearby(o.at, 9.0, Squad.EVIL) == 0:
+				o.strength = minf(o.strength + delta / 40.0, 1.0)
+		elif nearby(o.at, 7.0, Squad.EVIL) > 0 and nearby(o.at, 10.0, Squad.GOOD) == 0:
 			o.strength -= delta / 7.0
 		else:
 			o.strength = minf(o.strength + delta / 20.0, 1.0)
+		o.step(delta)
 		if o.strength <= 0.0:
+			if o.crew:
+				_bail_out(o)
 			o.queue_free()
 	outposts = outposts.filter(func(o: Outpost) -> bool: return o.strength > 0.0)
 
@@ -113,6 +130,19 @@ func _step_outposts(delta: float) -> void:
 ## Trennt die Burgmauer die beiden? Dann laeuft niemand von selbst hinaus.
 func _walled(s: Squad, b: Squad) -> bool:
 	return s.side == Squad.GOOD and not s.forced and s.within != b.within and s.pos.distance_to(b.pos) > CONTACT + 0.4
+
+
+## Der Turm brennt nieder: Die Schuetzen springen hinunter, sind ueberrumpelt und laufen davon.
+func _bail_out(o: Outpost) -> void:
+	var s := o.crew
+	s.climb_down()
+	var away := Vector2.ZERO
+	for b in squads:
+		if b.side != s.side and b.pos.distance_to(o.at) < 14.0:
+			away += (o.at - b.pos).normalized()
+	s.order(o.at + (away.normalized() if away.length() > 0.1 else Vector2.DOWN) * 14.0)
+	s.shaken_t = 6.0
+	s.flee_t = 3.0
 
 
 ## Heiler versorgen nach dem Kampf den schwaechsten Trupp, im Lichtkreis alle zugleich.
@@ -209,6 +239,8 @@ func view(s: Squad) -> float:
 func _sight(a: Squad, b: Squad) -> float:
 	if b.hidden:
 		return SPOT_HIDDEN
+	if b.combat_t <= 0.0 and not reaches(a, b):
+		return SPOT_HIDDEN
 	return minf(view(a), MIST) if b.misty else view(a)
 
 
@@ -236,8 +268,11 @@ func critter(s: Squad, kind: String) -> Critter:
 
 
 func _step_critters(delta: float) -> void:
+	for s in squads:
+		for pet in s.pets:
+			critter(s, pet)
 	for c in critters:
-		if not is_instance_valid(c.keeper) or c.keeper.dead:
+		if not is_instance_valid(c.keeper) or c.keeper.dead or c.kind not in c.keeper.pets:
 			c.queue_free()
 		else:
 			c.step(delta, self)
@@ -248,11 +283,20 @@ func _step_critters(delta: float) -> void:
 func warn_shots(by: Squad, at: Vector3) -> void:
 	for i in 6:
 		var a := by._men[randi_range(0, by.men - 1)]
-		_arrows.append({"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5, a.y), "b": at + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)), "t": -randf() * 0.2, "time": 0.7, "foe": null, "by": by, "dmg": 0.0})
+		_arrows.append({"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (Outpost.LIFT if by.post else 0.0), a.y), "b": at + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)), "t": -randf() * 0.2, "time": 0.7, "foe": null, "by": by, "dmg": 0.0})
 
 
 func ground(s: Squad) -> float:
-	return terrain.height(s.pos.x, s.pos.y)
+	return terrain.height(s.pos.x, s.pos.y) + (Outpost.LIFT if s.post else 0.0)
+
+
+## Kann a den Trupp b sehen und beschiessen? Weiter oben nur nah an der Kante, auf einer Rampe oder im Turm.
+func reaches(a: Squad, b: Squad) -> bool:
+	var high := ground(b)
+	if b.post or high <= ground(a) + RISE:
+		return true
+	var p := b.pos + (a.pos - b.pos).limit_length(EDGE)
+	return terrain.height(p.x, p.y) < high - 1.5
 
 
 func _look() -> void:
@@ -322,6 +366,8 @@ func _think(s: Squad, delta: float) -> void:
 	for b in squads:
 		if b.side != s.side and b.seen and not b.dead:
 			var d := s.pos.distance_to(b.pos)
+			if ranged > 0.0 and d > CONTACT and not reaches(s, b):
+				continue
 			if d < nd and (ranged > 0.0 or not _walled(s, b)):
 				nd = d
 				near = b
@@ -331,7 +377,7 @@ func _think(s: Squad, delta: float) -> void:
 	if ranged > 0.0 and s.side == Squad.GOOD:
 		ranged += 4.0 * boon("reach")
 	if near and ranged > 0.0 and ground(s) > ground(near) + UP:
-		ranged *= 1.3
+		ranged *= 1.3 + (0.1 * boon("height") if s.side == Squad.GOOD else 0.0)
 	if near and s.flee_t <= 0.0:
 		var reach := 11.0
 		if s.raging():
@@ -371,8 +417,16 @@ func _think(s: Squad, delta: float) -> void:
 	s.pace = 1.0
 	s.limit = INF
 	s.chasing = true
+	if t.post and d <= CONTACT and s.post == null and s.kind != "archer":
+		# Schuetzen im Turm erreicht man nicht, aber der Turm brennt
+		s.path.clear()
+		s.fighting = true
+		s.face(t.pos, delta)
+		s.combat_t = 3.0
+		t.post.strength -= s.men * float(s.stats["atk"]) * PACE * delta / Outpost.HP
+		return
 	# Ueber eine Felskante hinweg kann niemand zuschlagen
-	if d <= CONTACT and absf(ground(s) - ground(t)) < 3.0:
+	if d <= CONTACT and s.post == null and absf(ground(s) - ground(t)) < 3.0:
 		s.path.clear()
 		s.marching = false
 		s.fighting = true
@@ -384,7 +438,7 @@ func _think(s: Squad, delta: float) -> void:
 		_surprise(s, t)
 		_wound(t, s.men * float(s.stats["atk"]) * PACE * _factor(s, t) * delta)
 		s.combat_t = 3.0
-	elif ranged > 0.0 and d <= ranged:
+	elif ranged > 0.0 and d <= ranged and reaches(s, t):
 		s.path.clear()
 		s.face(t.pos, delta)
 		s.volley_t -= delta
@@ -426,13 +480,7 @@ func _factor(a: Squad, b: Squad) -> float:
 		f *= 0.35
 	if a.charge_t > 0.0:
 		f *= 2.0
-	if ground(a) > ground(b) + UP:
-		f *= _height_bonus(a)
 	return minf(f * _spirit(a), TOP_FACTOR) * Crafts.versus(a, b)
-
-
-func _height_bonus(s: Squad) -> float:
-	return 1.3 + (0.15 * boon("height") if s.side == Squad.GOOD else 0.0)
 
 
 ## Boons und Oger, die einen Trupp haerter zuschlagen lassen.
@@ -475,8 +523,8 @@ func _wound(t: Squad, damage: float, arrow := false) -> void:
 
 func _shoot(s: Squad, t: Squad) -> void:
 	var f := 2.0 if s.ambush_t > 0.0 else 1.0
-	if ground(s) > ground(t) + UP:
-		f *= _height_bonus(s)
+	if t.post:
+		f *= 0.5 # Bruestung
 	f = minf(f * _spirit(s), TOP_FACTOR)
 	if terrain.in_forest(t.pos):
 		f *= 0.5
@@ -489,7 +537,8 @@ func _shoot(s: Squad, t: Squad) -> void:
 		var a := s._men[randi_range(0, s.men - 1)]
 		var b := t._men[randi_range(0, t.men - 1)] if t.men > 0 else t.pos
 		_arrows.append({
-			"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5, a.y), "b": Vector3(b.x, terrain.height(b.x, b.y) + 0.8, b.y),
+			"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (Outpost.LIFT if s.post else 0.0), a.y),
+			"b": Vector3(b.x, terrain.height(b.x, b.y) + 0.8 + (Outpost.LIFT if t.post else 0.0), b.y),
 			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
 		})
 
@@ -507,7 +556,7 @@ func _fly(delta: float) -> void:
 				foe.burn_t = 4.0
 				foe.burn = 2.5 * boon("fire")
 			# Wer beschossen wird und nichts zu tun hat, geht auf den Schuetzen los
-			if foe.foe == null and not foe.marching and not foe.hold and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen:
+			if foe.foe == null and not foe.marching and not foe.hold and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen and (foe.side == Squad.EVIL or float(foe.stats["range"]) <= 0.0 or reaches(foe, w["by"])):
 				foe.foe = w["by"]
 	_arrows = keep
 	_arrow_mm.visible_instance_count = keep.size()
@@ -542,7 +591,7 @@ func _separate(delta: float) -> void:
 			var b := squads[j]
 			var gap := 5.0 if a.side == b.side else 3.6
 			var d := b.pos - a.pos
-			if d.length() >= gap or a.marching or b.marching:
+			if d.length() >= gap or a.marching or b.marching or a.post or b.post:
 				continue
 			var push := (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * (gap - d.length()) * delta * 1.5
 			if _may(a, a.pos - push):

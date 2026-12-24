@@ -79,8 +79,7 @@ func sees(b: Squad) -> bool:
 func step(delta: float, battle: Battle) -> void:
 	var data: Dictionary = KINDS[kind]
 	if state == HOME:
-		visible = false
-		pos = keeper.pos
+		_rest(delta)
 		energy = minf(energy + data["range"] / data["rest"] * (0.5 if scared else 1.0) * delta, data["range"])
 		if share() >= READY:
 			scared = false
@@ -115,6 +114,24 @@ func step(delta: float, battle: Battle) -> void:
 		if state != BACK and energy < pos.distance_to(keeper.pos) * 1.2:
 			_turn_back()
 	_pose(from)
+
+
+## Zu Hause sitzt der Fuchs neben seinem Hasen, der Kauz auf dessen Schulter.
+func _rest(delta: float) -> void:
+	visible = keeper.visible
+	_beat += delta
+	pos = keeper.pet_spot(kind)
+	var ground := terrain.height(pos.x, pos.y)
+	rotation.y = keeper.yaw
+	if kind == "fox":
+		var hop := absf(sin(_beat * 11.0)) * 0.22 if not keeper.path.is_empty() else 0.0
+		position = Vector3(pos.x, ground + hop, pos.y)
+	else:
+		# Klein auf der Schulter, in der Luft wieder gross genug zum Erkennen
+		scale = Vector3.ONE * 0.5
+		position = Vector3(pos.x, ground + 2.1 + 0.05 * sin(_beat * 2.0), pos.y)
+		for i in 2:
+			_wings[i].rotation.z = -1.35 if i == 0 else 1.35
 
 
 func _turn_back() -> void:
@@ -162,6 +179,8 @@ func _danger(delta: float, battle: Battle) -> void:
 
 
 func _pose(from: Vector2) -> void:
+	if kind == "owl":
+		scale = Vector3.ONE * 1.3
 	visible = true
 	var ground := maxf(terrain.height(pos.x, pos.y), Terrain.WATER)
 	var way := pos - from

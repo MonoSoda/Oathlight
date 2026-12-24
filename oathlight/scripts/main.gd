@@ -32,7 +32,7 @@ var _result_t := 0.0
 func _ready() -> void:
 	Lang.setup()
 	var args := OS.get_cmdline_user_args()
-	if "--level" in args:
+	if "--level" in args and Levels.ask: # nur beim ersten Start
 		Levels.current = int(args[args.find("--level") + 1])
 	add_child(daylight)
 	_light()
@@ -43,6 +43,7 @@ func _ready() -> void:
 	cam.make_current()
 	pixels.cam = cam
 	pixels.on = Lang.read("pixel", true)
+	pixels.fine = Lang.read("feinheit", 2)
 	add_child(pixels)
 	add_child(weather)
 	weather.setup(terrain)
@@ -93,7 +94,13 @@ func _ready() -> void:
 			hud.card.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"}))
 	hud.card.picked.connect(mission.decide)
 	hud.choice.chosen.connect(_play)
-	hud.missions.connect(_open_menu)
+	hud.keep.connect(hud.saves.open_save)
+	hud.fetch.connect(hud.saves.open_load)
+	hud.quit_mission.connect(_ask_leave)
+	hud.saves.save.connect(_save)
+	hud.saves.load_from.connect(_load)
+	hud.saves.leave.connect(_to_title)
+	hud.title.fetch.connect(hud.saves.open_load)
 	hud.use_skill.connect(_use_skill)
 	hud.scout.connect(_aim)
 	hud.multi_toggled.connect(func() -> void: _set_multi(not multi))
@@ -114,6 +121,10 @@ func _ready() -> void:
 	builder.setup(self)
 	hud.title.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
 	hud.choice.pixel = pixels.on
+	hud.choice.fine = pixels.fine
+	hud.title.finer.connect(func(level: int) -> void:
+		pixels.fine = level
+		hud.choice.fine = level)
 	hud.title.pixels.connect(func(on: bool) -> void:
 		pixels.on = on
 		hud.choice.pixel = on)
@@ -129,7 +140,10 @@ func _ready() -> void:
 	start()
 	sun.shadow_enabled = Lang.read("schatten", true)
 	get_tree().quit_on_go_back = false
-	if "--test" not in args and Levels.ask:
+	if not SaveGame.pending.is_empty():
+		_apply(SaveGame.pending)
+		SaveGame.pending = {}
+	elif "--test" not in args and Levels.ask:
 		hud.title.open()
 	Levels.ask = false
 	if "--test" in args:
@@ -261,6 +275,9 @@ func _set_paused(on: bool) -> void:
 ## Wird die App verlassen, wartet das Spiel in der Pause.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not mission.over:
+		# Android darf die App jetzt jederzeit beenden
+		if _can_save() and not hud.title.visible and not hud.choice.visible:
+			SaveGame.write(SaveGame.AUTO, self)
 		paused = true
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
 		_back()
@@ -268,14 +285,76 @@ func _notification(what: int) -> void:
 
 ## Zurueck-Taste: immer eine Ebene hoeher, geschlossen wird nur aus dem Hauptmenue.
 func _back() -> void:
-	if hud.title.visible:
+	if hud.saves.visible:
+		hud.saves.hide()
+	elif hud.title.visible:
 		if not hud.title.back():
 			get_tree().quit()
 	elif hud.choice.visible:
 		hud.choice.hide()
 		hud.title.open()
 	elif not hud.card.visible and not hud.boons.visible:
-		_open_menu()
+		if paused or mission.over:
+			_ask_leave()
+		else:
+			paused = true
+
+
+func _can_save() -> bool:
+	return not mission.over and mission.clock > 0.0
+
+
+func _save(slot: String, leaving: bool) -> void:
+	if not SaveGame.write(slot, self):
+		hud.hint.text = tr("Speichern hat nicht geklappt. Ist noch Speicherplatz frei?")
+		return
+	hud.hint.text = tr("Gespeichert auf Platz %s.") % slot
+	if leaving:
+		_to_title()
+
+
+func _load(slot: String) -> void:
+	var data := SaveGame.read(slot)
+	if data.is_empty():
+		hud.hint.text = tr("Dieser Spielstand lässt sich nicht laden.")
+		return
+	var level: int = data["head"]["level"]
+	if level != Levels.current:
+		SaveGame.pending = data["body"]
+		Levels.current = level
+		get_tree().reload_current_scene()
+		return
+	start()
+	_apply(data["body"])
+
+
+func _apply(body: Dictionary) -> void:
+	hud.title.hide()
+	hud.choice.hide()
+	SaveGame.apply(self, body)
+	battle._look()
+	sight.reset(battle, mission)
+	Squad.tell_time(fmod(weather.clock, 3600.0))
+	paused = true
+	hud.hint.text = tr("Spielstand geladen. Mit „Weiter“ geht es los.")
+	if manual:
+		return
+	# Ein offenes Gespraech oder eine offene Belohnung wieder zeigen
+	if mission.phase == "parley":
+		mission.parley.emit("pikk")
+	elif mission.phase == "boon":
+		mission.reward.emit(mission.offered)
+
+
+func _ask_leave() -> void:
+	if _can_save():
+		hud.saves.ask_leave()
+	else:
+		_to_title()
+
+
+func _to_title() -> void:
+	hud.title.open()
 
 
 func _find_captain() -> void:
@@ -387,7 +466,7 @@ func _on_tap(at: Vector2) -> void:
 		if to == Vector3.INF:
 			return
 		for s in chosen:
-			if s.kind == "hare" and battle.critter(s, aiming).send(Vector2(to.x, to.z)):
+			if aiming in s.pets and battle.critter(s, aiming).send(Vector2(to.x, to.z)):
 				_mark(Vector2(to.x, to.z), Color("ffb14a"))
 				break
 		aiming = ""
@@ -404,7 +483,7 @@ func _on_tap(at: Vector2) -> void:
 		if not s.visible or s.kind == "wagon" or (s.side == Squad.EVIL and chosen.is_empty()):
 			continue
 		for m in s._men:
-			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + 0.9, m.y)).distance_to(at)
+			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)).distance_to(at)
 			if d < reach:
 				reach = d
 				best = s
@@ -453,6 +532,10 @@ func _on_tap(at: Vector2) -> void:
 			return
 	if terrain.castle and _tap_gate(terrain.castle.gate_at(q)):
 		return
+	for o in battle.outposts:
+		if q.distance_to(o.at) < 5.0 and not chosen.is_empty():
+			_man_tower(o)
+			return
 	if not chosen.is_empty():
 		_send(q)
 
@@ -475,6 +558,18 @@ func _tap_gate(g: Gate) -> bool:
 	else:
 		hud.hint.text = state + " · " + tr("Das Tor öffnet sich von selbst, wenn du Trupps nach draußen schickst.")
 	return true
+
+
+## Schickt den ersten Schuetzentrupp auf den Turm, alle anderen daneben.
+func _man_tower(o: Outpost) -> void:
+	var list := chosen.filter(func(s: Squad) -> bool: return o.fits(s))
+	_send(o.at)
+	if list.is_empty():
+		hud.hint.text = tr("Auf den Turm passt ein Trupp Bogenschützen.")
+		return
+	list[0].order(o.at)
+	list[0].goal = o
+	hud.hint.text = tr("Die Bogenschützen steigen auf den Turm. Ein Marschbefehl holt sie wieder herunter.")
 
 
 ## Ein eigenes Dorf oeffnet sein Menue. Ist ein Anfuehrer ausgewaehlt und dort noch keiner, geht er hinein.
@@ -634,7 +729,7 @@ func _send(target: Vector2, facing := NAN) -> void:
 	if terrain.in_forest(target):
 		hud.hint.text = tr("Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.")
 	elif terrain.height(target.x, target.y) > 4.5:
-		hud.hint.text = tr("Von der Anhöhe schießen Elfenschützen weiter, und alle treffen härter.")
+		hud.hint.text = tr("Von oben siehst und schießt du weiter. Von unten kann man dich nur am Rand sehen und treffen.")
 	elif chosen.size() == 1 and chosen[0].home.distance_to(target) > 2.0:
 		hud.hint.text = tr("Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran.")
 	else:
@@ -671,8 +766,8 @@ func advance(delta: float) -> void:
 func _process(delta: float) -> void:
 	# Die Schatten reichen immer bis zum oberen Bildrand, in groben Stufen, damit sie beim Zoomen ruhig bleiben
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
-	pixels.asleep = hud.choice.visible or hud.title.visible
-	var running := not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not paused
+	pixels.asleep = hud.choice.visible or (hud.title.visible and not hud.title.peek)
+	var running := not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not hud.saves.visible and not paused
 	weather.follow(cam.target, running)
 	daylight.follow(cam.target, running)
 	if not manual and running:
@@ -696,8 +791,10 @@ func _process(delta: float) -> void:
 	hud.show_camp(camp, mission, not chosen.is_empty())
 	hud.show_skills(chosen)
 	builder.tick()
+	hud.pause_menu.visible = paused and camp == null and not hud.card.visible and not hud.boons.visible
+	hud.save_button.disabled = not _can_save()
 	hud.show_groups(groups, chosen)
-	if aiming != "" and not chosen.any(func(s: Squad) -> bool: return s.kind == "hare"):
+	if aiming != "" and not chosen.any(func(s: Squad) -> bool: return aiming in s.pets):
 		aiming = ""
 	hud.show_scouts(chosen, battle, aiming)
 	hud.bars.critters = battle.critters
@@ -706,6 +803,7 @@ func _process(delta: float) -> void:
 		hud.bars.gates = terrain.castle.gates
 		hud.bars.sites = terrain.castle.works.sites
 		hud.map.doors = terrain.castle.gates
+	hud.bars.outposts = battle.outposts
 	hud.map.critters = battle.critters
 	for c in battle.critters:
 		if c.told != "":

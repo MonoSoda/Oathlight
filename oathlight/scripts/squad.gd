@@ -10,7 +10,7 @@ const EVIL := 1
 const KINDS := {
 	"guard": {"name": "Menschen-Schildträger", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"dwarf": {"name": "Zwergen-Axtkämpfer", "side": GOOD, "men": 20, "cols": 7, "hp": 14.0, "atk": 0.8, "speed": 3.6, "range": 0.0, "shot": 0.0},
-	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
+	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 2, "cols": 2, "gap": 2.6, "size": 1.3, "hp": 40.0, "atk": 1.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
 	"wolf": {"name": "Wolfs-Berserker", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
 	"cat": {"name": "Katzen-Schleicher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
@@ -46,7 +46,7 @@ const SKILLS := {
 	"captain": {"name": "Zum Banner!", "time": 8.0, "wait": 45.0, "text": "Zum Banner! Trupps in der Nähe fassen Mut und laufen 8 Sekunden lang schneller."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
 	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Die Heiler bleiben stehen und heilen alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
-	"engineer": {"name": "Außenposten", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Außenposten. Greift der Feind sie an, brechen sie ab."},
+	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
 	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Die Berserker verwandeln sich und stürzen sich auf den nächsten Feind. Befehle hören sie erst danach wieder."},
 	"cat": {"name": "Schattenpfote", "stay": true, "roam": true, "wait": 12.0, "text": "Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen. Sie bewegen sich dabei langsamer."},
 }
@@ -69,6 +69,8 @@ var roaming := false
 var pace := 1.0
 var limit := INF # Marschtempo, damit eine Armee zusammenbleibt
 var inside: Village # Anfuehrer in einem Dorf, solange nicht auf der Karte
+var post: Outpost # steht oben auf diesem Turm
+var goal: Outpost # will auf diesen Turm
 var raze: Village # dieses Dorf soll der Trupp zerstoeren
 var ally := false # Verbuendete, die fuer sich entscheiden
 var mend_t := 0.0 # wird gerade geheilt
@@ -117,6 +119,8 @@ var _gap := GAP
 var haste_t := 0.0 # schneller durch den Ruf des Hauptmanns
 var tired_t := 0.0 # erschoepft nach der Raserei
 
+var pets: Array[String] = [] # Spaehtiere, je Hase eines, in der Reihenfolge der Leute
+var _size := 1.0
 var _cols := 8
 var _full := 0 # Sollstaerke
 var _speed := 4.2
@@ -147,6 +151,9 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_cols = stats["cols"]
 	_speed = stats["speed"]
 	_gap = stats.get("gap", GAP)
+	_size = stats.get("size", 1.0)
+	if kind == "hare":
+		pets.assign(Critter.KINDS.keys())
 	pos = at
 	home = at
 	yaw = facing
@@ -190,11 +197,16 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 func order(target: Vector2) -> bool:
 	if raging():
 		return false
-	if standing():
+	if post:
+		if target.distance_to(post.at) < 4.0:
+			return false
+		climb_down()
+	if skill_t > 0.0 and standing():
 		end_skill()
 	raze = null
 	craft = {}
 	forced = false
+	goal = null
 	stand_yaw = NAN
 	limit = INF
 	path = terrain.find_path(pos, target)
@@ -264,7 +276,14 @@ func leads() -> bool:
 
 ## Haltung, in der sich der Trupp nicht von der Stelle bewegt.
 func standing() -> bool:
-	return skill_t > 0.0 and SKILLS[kind].has("stay") and not SKILLS[kind].has("roam")
+	return post != null or skill_t > 0.0 and SKILLS[kind].has("stay") and not SKILLS[kind].has("roam")
+
+
+## Verlaesst den Turm.
+func climb_down() -> void:
+	post.crew = null
+	post = null
+	_settled = false
 
 
 ## Beendet eine Haltung.
@@ -331,11 +350,12 @@ func tick_skill(delta: float) -> void:
 func attack(target: Squad) -> void:
 	if raging():
 		return
-	if standing():
+	if standing() and post == null:
 		end_skill()
 	raze = null
 	craft = {}
 	forced = true
+	goal = null
 	foe = target
 	marching = false
 	flee_t = 0.0
@@ -356,6 +376,8 @@ func hurt(damage: float) -> PackedVector2Array:
 	while men > left:
 		var i := randi_range(0, men - 1)
 		fallen.append(_men[i])
+		if i < pets.size():
+			pets.remove_at(i)
 		_men.remove_at(i)
 		_yaws.remove_at(i)
 		_walk.remove_at(i)
@@ -391,6 +413,11 @@ func heal(amount: float) -> void:
 	hp = minf(hp + amount, _full * float(stats["hp"]))
 	var before := men
 	while men < _full and men < ceili(hp / float(stats["hp"]) - 0.0001):
+		if kind == "hare":
+			for pet: String in Critter.KINDS:
+				if pet not in pets:
+					pets.append(pet)
+					break
 		_men.append(pos)
 		_yaws.append(yaw)
 		_walk.append(0.0)
@@ -400,6 +427,22 @@ func heal(amount: float) -> void:
 		_mm.visible_instance_count = men
 		_discs.visible_instance_count = men
 		_settled = false
+
+
+## Nach dem Laden: Darstellung an die gesicherten Werte anpassen.
+func restored() -> void:
+	if _mm.instance_count != _full:
+		_buf.resize(_full * FLOATS)
+		_disc_buf.resize(_full * 12)
+		_mm.instance_count = _full
+		_discs.instance_count = _full
+	_mm.visible_instance_count = men
+	_discs.visible_instance_count = men
+	if kind == "wolf":
+		_mm.mesh = _meshes["wolf_beast" if raging() else "wolf"]
+	visible = inside == null
+	_settled = false
+	_place(0.0)
 
 
 ## Staerkere Gegner in spaeten Wellen.
@@ -424,6 +467,11 @@ func _set_selected(on: bool) -> void:
 
 
 func _slot(i: int) -> Vector2:
+	if post:
+		# Dicht an dicht auf der Plattform
+		var side_by := ceili(sqrt(float(_full)))
+		var gap := 4.0 / side_by
+		return pos + Vector2(i % side_by - (side_by - 1) / 2.0, i / side_by - (side_by - 1) / 2.0) * gap
 	var rows := ceili(float(men) / _cols)
 	var row := i / _cols
 	var in_row := _cols if row < rows - 1 else men - row * _cols
@@ -484,7 +532,7 @@ func step(delta: float) -> void:
 
 
 func _place(delta: float) -> void:
-	var ground := terrain.height(pos.x, pos.y)
+	var ground := terrain.height(pos.x, pos.y) + (Outpost.LIFT if post else 0.0)
 	position = Vector3(pos.x, ground, pos.y)
 	var busy := not path.is_empty() or fighting or fling_t > 0.0
 	var rage := 1.0 if fighting or fling_t > 0.0 else 0.0
@@ -493,7 +541,7 @@ func _place(delta: float) -> void:
 	_crouch = move_toward(_crouch, low, 2.5 * delta) if delta > 0.0 else low
 	if _crouch != low:
 		busy = true
-	var tight := terrain.near_cliff(pos)
+	var tight := terrain.near_cliff(pos) and post == null
 	for i in men:
 		var p := _men[i]
 		var to := (terrain.keep(pos, _slot(i)) if tight else _slot(i)) - p
@@ -513,17 +561,17 @@ func _place(delta: float) -> void:
 		_walk[i] = move_toward(_walk[i], speed, 5.0 * delta)
 		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], yaw)) > 0.01:
 			busy = true
-		var h := terrain.height(p.x, p.y) - ground
+		var h := 0.0 if post else terrain.height(p.x, p.y) - ground
 		var s := sin(_yaws[i])
 		var c := cos(_yaws[i])
 		var o := i * FLOATS
-		_buf[o] = c
-		_buf[o + 2] = s
+		_buf[o] = c * _size
+		_buf[o + 2] = s * _size
 		_buf[o + 3] = p.x - pos.x
-		_buf[o + 5] = 1.0
+		_buf[o + 5] = _size
 		_buf[o + 7] = h
-		_buf[o + 8] = -s
-		_buf[o + 10] = c
+		_buf[o + 8] = -s * _size
+		_buf[o + 10] = c * _size
 		_buf[o + 11] = p.y - pos.y
 		for k in 4:
 			_buf[o + 12 + k] = 1.0
@@ -547,9 +595,15 @@ func _place(delta: float) -> void:
 		if kind == "captain":
 			# Banner schraeg hinter der Hauptfigur, damit es sie nie verdeckt
 			lead = _men[0] - Vector2(sin(yaw), cos(yaw)) * 0.9 + Vector2(cos(yaw), -sin(yaw)) * 1.5
-		_banner.position = Vector3(lead.x - pos.x, terrain.height(lead.x, lead.y) - ground, lead.y - pos.y)
+		_banner.position = Vector3(lead.x - pos.x, 0.0 if post else terrain.height(lead.x, lead.y) - ground, lead.y - pos.y)
 		_banner.rotation.y = yaw
 	_settled = not busy
+
+
+## Wo der Hase steht, dem dieses Tier gehoert.
+func pet_spot(kind_of: String) -> Vector2:
+	var i := pets.find(kind_of)
+	return _men[i] + Vector2(cos(yaw), -sin(yaw)) * (1.5 if i > 0 else -1.5) * (0.36 if kind_of == "owl" else 1.0) if i >= 0 and i < _men.size() else pos
 
 
 ## Nach dem Auswaehlen einmal neu setzen, damit die Ringe an der richtigen Stelle liegen.

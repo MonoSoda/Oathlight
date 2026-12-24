@@ -310,6 +310,15 @@ func dais(g: Gate, near: Vector2) -> Vector2:
 	return best
 
 
+## Nach dem Laden
+func restored(b: Battle) -> void:
+	for g in gates:
+		g.show_pitch(b.boon("pitch") > 0)
+		g._look()
+	for s in works.sites:
+		works._dress(s)
+
+
 ## Fertige Bauten an diesem Tor.
 func built(g: Gate) -> int:
 	return works.built(g)
