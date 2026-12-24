@@ -47,13 +47,7 @@ func setup(t: Terrain) -> void:
 	terrain = t
 	add_child(crafts)
 	crafts.setup(self)
-	var stick := BoxMesh.new()
-	stick.size = Vector3(0.06, 0.06, 1.0)
-	var pale := StandardMaterial3D.new()
-	pale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pale.albedo_color = Color("f4ead0")
-	stick.material = pale
-	_make_multi(_arrow_mm, stick, ARROWS)
+	_make_multi(_arrow_mm, _streak(), ARROWS)
 	var k := MeshKit.new()
 	k.box(Vector3(0, 0.16, 0), Vector3(0.52, 0.26, 0.95), Color.WHITE)
 	k.box(Vector3(0, 0.16, 0.65), Vector3(0.26, 0.24, 0.27), Color("d3a077"))
@@ -61,6 +55,29 @@ func setup(t: Terrain) -> void:
 	k.box(Vector3(-0.16, 0.1, -0.78), Vector3(0.17, 0.17, 0.7), Color("b08a68"))
 	_body_mm.use_colors = true
 	_make_multi(_body_mm, k.build(MeshKit.paint_material()), BODIES)
+
+
+## Ein Pfeil mit hellem Schweif, damit man eine Salve auch von weit oben fliegen sieht.
+static func _streak() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tip := Color("fffaf0")
+	var tail := Color(1.0, 0.95, 0.8, 0.0)
+	for up: Vector3 in [Vector3.UP, Vector3.RIGHT]:
+		var w := up * 0.1
+		for v: Array in [[Vector3(0, 0, -0.9), tip], [w, tip], [-w, tip]]:
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+		for v: Array in [[w, tip], [Vector3(0, 0, 3.2), tail], [-w, tip]]:
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+	var pale := StandardMaterial3D.new()
+	pale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pale.vertex_color_use_as_albedo = true
+	pale.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pale.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(pale)
+	return st.commit()
 
 
 func _make_multi(mm: MultiMesh, mesh: Mesh, amount: int) -> void:
@@ -205,7 +222,7 @@ func _hurts(s: Squad, b: Squad) -> bool:
 ## Befehle des Spielers gehen vor, und wer lauern soll, bleibt stehen.
 func _tend(s: Squad, delta: float) -> void:
 	s.tend_t -= delta
-	if s.tend_t > 0.0 or s.hold or s.standing() or not (s.tending or s.path.is_empty()):
+	if s.tend_t > 0.0 or s.hold or s.firm or s.standing() or not (s.tending or s.path.is_empty()):
 		return
 	s.tend_t = 0.7
 	var threat: Squad = null
@@ -338,6 +355,19 @@ func view(s: Squad) -> float:
 	return FAR_EYES.get(s.kind, SIGHT) + (10.0 if ground(s) > HIGH else 0.0)
 
 
+## Schussweite auf gleicher Hoehe.
+func range_of(s: Squad) -> float:
+	var r: float = s.stats["range"]
+	if r > 0.0 and s.side == Squad.GOOD:
+		r += 4.0 * boon("reach")
+	return r * KNEEL if s.kneeling() else r
+
+
+## So viel weiter fliegen Pfeile von oben nach unten.
+func downhill(s: Squad) -> float:
+	return 1.3 + (0.1 * boon("height") if s.side == Squad.GOOD else 0.0)
+
+
 ## Wie weit a den Trupp b sehen kann.
 func _sight(a: Squad, b: Squad) -> float:
 	if b.hidden:
@@ -464,6 +494,7 @@ func _think(s: Squad, delta: float) -> void:
 	s.ambush_t -= delta
 	s.shaken_t -= delta
 	s.repath_t -= delta
+	s.snub_t -= delta
 	s.hidden_t = 2.5 if s.hidden else s.hidden_t - delta
 	s.fighting = false
 	if s.kind == "wagon" or (s.stats.has("machine") and crafts.drive(s, delta)):
@@ -482,18 +513,19 @@ func _think(s: Squad, delta: float) -> void:
 	if s.foe and (s.foe.dead or not s.foe.seen or (ranged <= 0.0 and _walled(s, s.foe))):
 		s.foe = null
 	var t := s.foe
-	if ranged > 0.0 and s.side == Squad.GOOD:
-		ranged += 4.0 * boon("reach")
-	if s.kneeling():
-		ranged *= KNEEL
+	ranged = range_of(s)
 	if near and ranged > 0.0 and ground(s) > ground(near) + UP:
-		ranged *= 1.3 + (0.1 * boon("height") if s.side == Squad.GOOD else 0.0)
+		ranged *= downhill(s)
 	if near and s.flee_t <= 0.0:
 		var reach := 11.0
 		if s.raging():
 			reach = 26.0
 		elif s.standing():
 			reach = maxf(ranged, CONTACT)
+		elif s.firm:
+			reach = 5.5 if s.hold else maxf(ranged, CONTACT)
+		elif s.advance and not s.stats.has("shy"):
+			reach = CONTACT if s.snub_t > 0.0 else maxf(ranged, 14.0)
 		elif s.marching and s.side == Squad.GOOD:
 			reach = CONTACT
 		elif s.stats.has("shy"):
@@ -517,8 +549,13 @@ func _think(s: Squad, delta: float) -> void:
 			s.path.clear()
 			if s.side == Squad.GOOD and s.pos.distance_to(s.home) > 1.5:
 				var facing := s.stand_yaw
-				s.order(s.home)
+				if s.advance:
+					s.charge_on(s.home, s.beat.duplicate())
+				else:
+					s.order(s.home)
 				s.stand_yaw = facing
+		if s.advance and s.path.is_empty():
+			s.carry_on(delta)
 		if s.side == Squad.EVIL and s.path.is_empty() and s.rout_t <= 0.0 and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
 			s.repath_t = 1.0
 			s.pace = 0.7
@@ -558,7 +595,7 @@ func _think(s: Squad, delta: float) -> void:
 			_surprise(s, t)
 			_shoot(s, t)
 			s.combat_t = 2.5
-	elif s.standing():
+	elif s.standing() or s.firm:
 		s.chasing = false
 		s.foe = null
 	elif _walled(s, t):
@@ -566,6 +603,11 @@ func _think(s: Squad, delta: float) -> void:
 	elif s.repath_t <= 0.0:
 		s.repath_t = 0.5
 		s.path = terrain.find_path(s.pos, t.pos, false, s.kind == "rider")
+		if s.advance and (s.path.is_empty() or s.path[-1].distance_to(t.pos) > CONTACT + 2.0):
+			# Kommt dort nicht hin, etwa auf einen Felsen: weiter zum Ziel
+			s.snub_t = 4.0
+			s.foe = null
+			s.path.clear()
 
 
 ## Wer aus dem Versteck zuschlaegt, trifft sechs Sekunden lang viel haerter,
@@ -671,7 +713,7 @@ func _fly(delta: float) -> void:
 			if foe.side == Squad.EVIL:
 				if is_instance_valid(w["by"]) and not w["by"].dead:
 					wits.under_fire(foe, w["by"])
-			elif foe.foe == null and not foe.marching and not foe.hold and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen and (float(foe.stats["range"]) <= 0.0 or reaches(foe, w["by"])):
+			elif foe.foe == null and (not foe.marching or foe.advance and foe.snub_t <= 0.0) and not foe.hold and not foe.firm and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen and (float(foe.stats["range"]) <= 0.0 or reaches(foe, w["by"])):
 				foe.foe = w["by"]
 	_arrows = keep
 	_arrow_mm.visible_instance_count = keep.size()

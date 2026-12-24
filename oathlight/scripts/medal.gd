@@ -12,7 +12,7 @@ const SIGNS := {
 	"all": ["all", "blue"], "multi": ["multi", "green"], "hold": ["eye", "violet"], "captain": ["crown", "amber"], "spark": ["star", "red"],
 	"close": ["arrow", "grey"], "open": ["arrow", "grey"], "pause": ["pause", "grey"], "play": ["play", "grey"], "map": ["map", "green"], "again": ["again", "amber"],
 	"horn": ["horn", "amber"], "fox": ["fox", "red"], "owl": ["owl", "red"], "wall": ["wall", "red"], "anvil": ["anvil", "red"], "volley": ["volley", "red"],
-	"cross": ["cross", "red"], "fort": ["fort", "red"], "banner": ["banner", "red"], "claw": ["claw", "red"], "paw": ["paw", "red"],
+	"cross": ["heal", "red"], "strike": ["swords", "red"], "firm": ["halt", "blue"], "patrol": ["patrol", "green"], "fort": ["fort", "red"], "banner": ["banner", "red"], "claw": ["claw", "red"], "paw": ["paw", "red"],
 }
 
 var symbol := "": set = _set_symbol
@@ -21,6 +21,7 @@ var who := "": set = _set_who # Truppe, zu der eine Faehigkeit gehoert
 var split := false # Truppennamen auf zwei Zeilen
 var progress := 0.0 # Fortschritt der Ausbildung
 var badge := ""
+var small := false # ohne Truppennamen, wenn viele Faehigkeiten nebeneinander stehen
 var tiny := false # kleiner Knopf nur mit Ziffer, fuer die Gruppen
 var picture: Texture2D # rundes Truppenbild statt Symbol
 var _art: Texture2D # muss gehalten werden, sonst bleibt die Flaeche weiss
@@ -89,7 +90,9 @@ func _draw() -> void:
 		_draw_badge(Vector2(rect.end.x - 5.0, 10.0), 11.0, 14, font)
 	var text := tr(caption)
 	var top := tr(who)
-	if who != "":
+	if small:
+		top = ""
+	elif who != "":
 		top = trade(top)
 	elif split and ("-" in text or " " in text):
 		top = text.substr(0, text.length() - trade(text).length())
@@ -97,7 +100,7 @@ func _draw() -> void:
 	var at := Vector2(-10, size.y - 4.0)
 	if top != "":
 		_write(font, at - Vector2(0, 14), top, 14, SHINE)
-	_write(font, at, text, 15, DIM if disabled else PALE)
+	_write(font, at, text, 11 if small else 15, DIM if disabled else PALE)
 
 
 func _write(font: Font, at: Vector2, text: String, px: int, color: Color) -> void:

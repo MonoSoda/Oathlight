@@ -11,7 +11,25 @@ var gates: Array[Gate] = []
 var traps: Array[Trap] = []
 var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
+## Zeichen auf dem Banner je Truppenart
+const SIGNS := {"guard": "wall", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
+const CLOTH := Vector2(30, 27)
+var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
+var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
 var paused := false # dann sind die Marschbefehle eingezeichnet
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## Trupp, dessen Banner an dieser Stelle steht. Das zuletzt gezeichnete liegt oben.
+func pick(at: Vector2) -> Squad:
+	for i in range(_tags.size() - 1, -1, -1):
+		var s: Variant = _tags[i][1]
+		if is_instance_valid(s) and not s.dead and s.visible and _tags[i][0].has_point(at):
+			return s
+	return null
 
 
 func _process(_delta: float) -> void:
@@ -32,6 +50,8 @@ func _draw() -> void:
 	_draw_towers(font)
 	if paused:
 		_draw_orders()
+	_tags.clear()
+	var alone := squads.filter(func(s: Squad) -> bool: return s.selected).size() == 1
 	for s in squads:
 		if not s.visible or s.dead:
 			continue
@@ -57,8 +77,9 @@ func _draw() -> void:
 				draw_rect(r, Color("8fe07a"))
 		if s.kind == "captain":
 			_text(font, Vector2(p.x, p.y + 24), tr(s.stats["name"]), 17, Color("ffd45c"))
-		elif s.selected or s.leads():
+		elif (s.selected and alone) or s.leads():
 			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffd45c"))
+		_draw_cloth(s, p)
 		_draw_health(s, p)
 		var note := ""
 		if s.rout_t > 0.0 and s.fled > 0:
@@ -81,8 +102,33 @@ func _draw() -> void:
 			note = tr("im Nebel")
 		if s.hold and s.side == Squad.GOOD:
 			note += " · " + tr("lauert") if note != "" else tr("lauert")
+		if s.side == Squad.GOOD and (s.firm or not s.beat.is_empty()):
+			var duty := tr("hält") if s.firm else tr("Patrouille")
+			note += " · " + duty if note != "" else duty
 		if note != "":
-			_text(font, Vector2(p.x, p.y - 6), note, 13, Color("ffe08a") if s.ambush_t > 0.0 else Color("fff6dc"))
+			_text(font, Vector2(p.x, p.y - CLOTH.y - 8), note, 13, Color("ffe08a") if s.ambush_t > 0.0 else Color("fff6dc"))
+
+
+## Banner mit Zeichen der Truppe: blau eigene, gold der Hauptmann, gruen Verbuendete, rot die Horde.
+func _draw_cloth(s: Squad, p: Vector2) -> void:
+	var tint := Color("8c2036")
+	if s.side == Squad.GOOD:
+		tint = Color("3f8f52") if s.ally else (Color("c98a22") if s.leads() else Color("2f62d8"))
+	var box := Rect2(p.x - CLOTH.x / 2.0, p.y - CLOTH.y - 4.0, CLOTH.x, CLOTH.y)
+	_tags.append([box.grow_individual(8, 5, 8, 10), s])
+	for a: Array in [[2.0, Color("171022")], [0.5, Color("ffe08a") if s.selected else tint.lightened(0.35)], [-1.5, tint]]:
+		var b := box.grow(a[0])
+		draw_colored_polygon(PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), Vector2(b.end.x, b.end.y - 5), Vector2(p.x, b.end.y), Vector2(b.position.x, b.end.y - 5)]), a[1])
+	if s.kind not in _signs:
+		_signs[s.kind] = Medal.image(SIGNS.get(s.kind, "banner"))
+	var art: Texture2D = _signs[s.kind]
+	if art:
+		draw_texture_rect(art, Rect2(p.x - 11.5, box.position.y + 0.5, 23, 23), false)
+
+
+static func tone(s: Squad) -> Color:
+	var h := s.health()
+	return Color("6fd35f") if h > Squad.YELLOW else (Color("f4c53c") if h > Squad.RED + 0.02 else Color("ec4632"))
 
 
 ## Gruen, gelb, rot: Erst im roten Bereich fallen Leute. Wo die Leiste leer und dunkel schraffiert ist,
@@ -93,8 +139,7 @@ func _draw_health(s: Squad, p: Vector2) -> void:
 	draw_rect(box.grow(2.5), Color("171022"))
 	draw_rect(box.grow(1.5), rim)
 	draw_rect(box, Color("20281a"))
-	var h := s.health()
-	draw_rect(Rect2(box.position, Vector2(52.0 * s.strength(), 6)), Color("6fd35f") if h > Squad.YELLOW else (Color("f4c53c") if h > Squad.RED + 0.02 else Color("ec4632")))
+	draw_rect(Rect2(box.position, Vector2(52.0 * s.strength(), 6)), tone(s))
 	if s.men < s._full:
 		var x := box.position.x + 52.0 * s.men / s._full
 		draw_rect(Rect2(x, box.position.y, box.end.x - x, 6), Color("4a4458"))
@@ -138,6 +183,8 @@ func _draw_orders() -> void:
 			color = Color("ff6a4a")
 		elif not s.path.is_empty():
 			to = Vector3(s.path[-1].x, s.terrain.height(s.path[-1].x, s.path[-1].y), s.path[-1].y)
+			if s.advance:
+				color = Color("ff9a4a") if s.beat.is_empty() else Color("8fe07a")
 		if to == Vector3.INF or cam.is_position_behind(to) or cam.is_position_behind(s.position):
 			continue
 		var a := cam.unproject_position(s.position)

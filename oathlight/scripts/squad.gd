@@ -104,6 +104,11 @@ var wave := false # gehoert zu einem Angriff der Horde
 var marching := false
 var chasing := false
 var hold := false
+var firm := false # haelt die Stellung, bis ein neuer Befehl kommt
+var advance := false # rueckt vor und greift unterwegs alles an
+var beat := PackedVector2Array() # die beiden Enden einer Patrouille
+var beat_t := 0.0
+var snub_t := 0.0 # der Feind war nicht zu erreichen, weiter zum Ziel
 var hidden := false
 var seen := true
 var dead := false
@@ -221,6 +226,9 @@ func order(target: Vector2) -> bool:
 		end_skill()
 	raze = null
 	craft = {}
+	firm = false
+	advance = false
+	beat.clear()
 	forced = false
 	scouting = false
 	if left and target.distance_to(left.at) < left.yard:
@@ -239,6 +247,46 @@ func order(target: Vector2) -> bool:
 		if combat_t > 0.0:
 			flee_t = 3.0
 	return marching
+
+
+## Vorruecken: wie ein Marsch, aber unterwegs wird gekaempft. Danach geht es weiter zum Ziel.
+func charge_on(target: Vector2, between := PackedVector2Array()) -> bool:
+	var ok := order(target)
+	if raging():
+		return false
+	advance = true
+	beat = between
+	beat_t = 1.5
+	flee_t = 0.0
+	return ok
+
+
+## Anhalten und stehen bleiben. Wehrt sich und schiesst, laeuft aber niemandem nach.
+func stand() -> void:
+	if raging():
+		return
+	if not standing():
+		order(pos)
+	path.clear()
+	marching = false
+	chasing = false
+	foe = null
+	raze = null
+	limit = INF
+	home = pos
+	stand_yaw = yaw
+	firm = true
+
+
+## Am Ziel des Vorrueckens: fertig, oder auf Patrouille wieder zurueck.
+func carry_on(delta: float) -> void:
+	if beat.is_empty():
+		advance = false
+		return
+	beat_t -= delta
+	if beat_t <= 0.0:
+		var ends := beat.duplicate()
+		charge_on(ends[0] if pos.distance_to(ends[0]) > pos.distance_to(ends[1]) else ends[1], ends)
 
 
 ## Der Trupp dreht sich auf der Stelle oder nach dem Marsch in diese Richtung.
@@ -404,6 +452,9 @@ func attack(target: Squad) -> void:
 		end_skill()
 	raze = null
 	craft = {}
+	firm = false
+	advance = false
+	beat.clear()
 	forced = true
 	scouting = false
 	goal = null

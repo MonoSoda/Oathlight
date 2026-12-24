@@ -197,7 +197,11 @@ func _claims(m: Node) -> void:
 	_check("Geschickt geht er wieder hinein", v.leader == c)
 	# Die Horde muss den Turm erst einreissen und dann selbst einen bauen
 	c.hold = true
-	_put(crew, _clearing(m, v.at + Vector2(-60, 40), 8.0))
+	var away := v.post
+	for i in 16: # weit genug weg, damit niemand eingreift
+		if away.distance_to(v.post) < 60.0:
+			away = _clearing(m, v.at + Vector2.from_angle(PI * 0.8 + i * 0.4) * 85.0, 8.0)
+	_put(crew, away)
 	for s: Squad in b.squads:
 		if s.side == Squad.GOOD and s != c and s != crew:
 			_put(s, crew.pos + Vector2(randf_range(-9, 9), randf_range(-9, 9)))
@@ -280,7 +284,7 @@ func _rules(m: Node) -> void:
 		var side: Vector2 = (plateau[1][0] as Vector2).rotated(PI * 0.8)
 		var cliff := false
 		for k in 24:
-			cliff = cliff or not t.walkable(top + side * (plateau[0].z - 6.0 + k * 0.5))
+			cliff = cliff or not t.walkable(top + side * (t.rim(plateau, side) - 6.0 + k * 0.5))
 		_check("Steilhang gesperrt", cliff)
 	var s: Squad = m.squads[1]
 	var wood := Vector2(-34, 54) * GROW
@@ -323,6 +327,7 @@ func _rules(m: Node) -> void:
 	await _cliffs(m)
 	_leaders(m, v)
 	_stances(m)
+	_orders(m)
 	await _fresh(m)
 	await _tower(m)
 	m.start()
@@ -377,7 +382,43 @@ func _map(m: Node) -> void:
 			continue # wird beim Aufstellen vor den Zaun gesetzt
 		var way := t.find_path(from, g[1])
 		_check("Trupp steht frei: " + g[0], t.walkable(g[1]) and (g[1] == from or way[-1].distance_to(g[1]) < 2.0), str(g[1] / GROW))
-	for road: Array in t.level["roads"]:
+	for stream: Array in t.level.get("streams", []):
+		var wet := 0
+		var all := 0
+		for i in range(1, stream.size() - 1):
+			for k in 20:
+				var p: Vector2 = stream[i].lerp(stream[i + 1], k / 20.0)
+				all += 1
+				wet += int(t.walkable(p) and t.height(p.x, p.y) < Terrain.WATER)
+		_check("Bach am Wasserdorf ist seicht und begehbar", wet > all * 0.7, "%d von %d" % [wet, all])
+		var joined := 0
+		for k in 10:
+			var p: Vector2 = stream[0] + (stream[1] - stream[0]).normalized() * (13.0 + k)
+			var aside: Vector2 = (stream[1] - stream[0]).normalized().orthogonal() * 6.0
+			joined += int([p, p + aside, p - aside].any(func(q: Vector2) -> bool: return t.height(q.x, q.y) < Terrain.WATER))
+		for v: Village in m.mission.villages:
+			if v.at == stream[0]:
+				var dry := 0
+				var steps := 0
+				for trail: Array in t.level["trails"]:
+					for i in trail.size() - 1:
+						for k in 21:
+							var p: Vector2 = trail[i].lerp(trail[i + 1], k / 20.0)
+							if p.distance_to(v.at) < 45.0 and p.distance_to(v.at) > 6.0 and t.soaked(p):
+								steps += 1
+								dry += int(t.height(p.x, p.y) > Terrain.WATER)
+				_check("Hinter dem Steg geht es trocken ans Ufer", dry >= steps * 0.9, "%d von %d" % [dry, steps])
+		_check("Dorfwasser laeuft in den Bach", joined >= 6, "%d von 10" % joined)
+	for i in t.level.get("trails", []).size():
+		var trail: Array = t.level["trails"][i]
+		var guards: Array = t.level["troops"].filter(func(g: Array) -> bool: return g[1].distance_to(from) > 25.0 and t._line_dist(g[1], [trail]) < 8.0)
+		_check("Schleichweg %d ist bewacht" % (i + 1), not guards.is_empty(), str(guards.size()))
+		var off := 0
+		for k in trail.size() - 1:
+			for q in 20:
+				off += int(t.road_dist(trail[k].lerp(trail[k + 1], q / 20.0)) > 12.0)
+		_check("Schleichweg %d liegt abseits" % (i + 1), off > trail.size() * 8, "%d von %d" % [off, trail.size() * 20 - 20])
+	for road: Array in t.level["roads"] + t.level.get("trails", []):
 		var bad := PackedVector2Array()
 		for i in road.size() - 1:
 			for k in 41:
@@ -421,7 +462,7 @@ func _woods(t: Terrain) -> void:
 			var c: int = patch[k]
 			k += 1
 			var p := t.cell_pos(Vector2i(c % n, c / n))
-			fixed = fixed or t.road_dist(p) < 7.5 or t._in_field(p) or t.on_plateau(p, 5.0) or p.distance_to(t.start) < 15.0 or c % n < 2 or c % n > n - 3 or c / n < 2 or c / n > n - 3 or t.places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 19.0)
+			fixed = fixed or t._peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + 2.0) or t.way_dist(p) < 7.5 or t._in_field(p) or t.on_plateau(p, 5.0) or p.distance_to(t.start) < 15.0 or c % n < 2 or c % n > n - 3 or c / n < 2 or c / n > n - 3 or t.places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 19.0)
 			for j: int in [c - 1 if c % n > 0 else -1, c + 1 if c % n < n - 1 else -1, c - n, c + n]:
 				if j >= 0 and j < n * n and not seen.has(j) and t._forest[j] == kind:
 					seen[j] = true
@@ -447,6 +488,89 @@ func _clearing(m: Node, near: Vector2, r: float) -> Vector2:
 		if free and not m.mission.villages.any(func(v: Village) -> bool: return v.at.distance_to(p) < 30.0 + r):
 			return p
 	return near
+
+
+## Angreifen, Halten, Patrouille und die Schussweite.
+func _orders(m: Node) -> void:
+	m.start()
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	var at := _clearing(m, m.terrain.start, 16.0)
+	for q: Squad in b.squads:
+		if q.kind != "captain":
+			q.hurt(99999.0)
+	_sim(m, 0.1)
+	var s: Squad = ms.spawn.call("guard", at + Vector2(-15, 0), 0.0)
+	var foe: Squad = ms.spawn.call("goblin", at + Vector2(0, 8), 0.0)
+	foe.hold = true
+	foe.firm = true
+	var goal := at + Vector2(15, 0)
+	s.order(goal)
+	var fought := false
+	for k in 160:
+		m.advance(0.05)
+		fought = fought or s.fighting
+	_check("Marsch geht am Feind vorbei", not fought and s.pos.distance_to(goal) < 2.0, str(s.pos.distance_to(goal)))
+	_put(s, at + Vector2(-15, 0))
+	s.charge_on(goal)
+	fought = false
+	for k in 80:
+		m.advance(0.05)
+		fought = fought or s.fighting
+	_check("Angreifen kaempft unterwegs", fought and s.advance)
+	foe.hurt(99999.0)
+	_sim(m, 9.0)
+	_check("Danach weiter zum Ziel", s.pos.distance_to(goal) < 2.5 and not s.advance, str(s.pos.distance_to(goal)))
+	# Halten: kein Nachlaufen, aber Gegenwehr
+	_put(s, at)
+	s.stand()
+	foe = ms.spawn.call("goblin", at + Vector2(9, 0), 0.0)
+	foe.firm = true
+	_sim(m, 3.0)
+	_check("Halten laeuft niemandem nach", s.pos.distance_to(at) < 0.8 and not s.fighting, str(s.pos.distance_to(at)))
+	_put(foe, at + Vector2(4, 0))
+	_sim(m, 0.6)
+	_check("Halten wehrt sich", s.fighting and s.firm)
+	foe.hurt(99999.0)
+	_sim(m, 4.0)
+	s.order(goal)
+	_check("Marschbefehl beendet das Halten", not s.firm and s.marching)
+	# Patrouille
+	_put(s, at + Vector2(-12, 0))
+	s.charge_on(at + Vector2(12, 0), PackedVector2Array([at + Vector2(-12, 0), at + Vector2(12, 0)]))
+	var ends := [0, 0]
+	var was := 0
+	for k in 1100:
+		m.advance(0.05)
+		for i in 2:
+			if s.pos.distance_to(s.beat[i]) < 1.5 and was != i + 1:
+				was = i + 1
+				ends[i] += 1
+	_check("Patrouille geht hin und her", ends[0] >= 2 and ends[1] >= 2, str(ends))
+	s.order(at)
+	_check("Befehl beendet die Patrouille", s.beat.is_empty() and not s.advance)
+	# Der gezeigte Kreis ist die Reichweite im Kampf
+	var bow: Squad = ms.spawn.call("archer", at, 0.0)
+	var r := b.range_of(bow)
+	bow.use_skill()
+	_check("Hinknien weitet den Schusskreis", is_equal_approx(b.range_of(bow), r * Battle.KNEEL) and is_equal_approx(r, 24.0))
+	for gap: float in [-2.0, 2.5]:
+		foe = ms.spawn.call("goblin", at + Vector2(r * Battle.KNEEL + gap, 0), 0.0)
+		foe.firm = true
+		foe.combat_t = 3.0
+		bow.volley_t = 0.0
+		bow.combat_t = 0.0
+		for k in 8:
+			foe.seen = true
+			b._think(bow, 0.05)
+		_check("Schuss %s des Kreises" % ("innerhalb" if gap < 0 else "ausserhalb"), (bow.combat_t > 0.0) == (gap < 0), "%.1f" % bow.combat_t)
+		foe.hurt(99999.0)
+	var goals := ms.goals()
+	_check("Zielliste offen", goals.size() == 3 and not goals[0][1] and not goals[1][1])
+	for v in ms.villages:
+		if v.title == "Eichenhof":
+			v.side = Squad.GOOD
+	_check("Erledigtes Ziel ist abgehakt", ms.goals()[0][1] and not ms.goals()[1][1])
 
 
 func _put(s: Squad, p: Vector2) -> void:
@@ -822,7 +946,7 @@ func _cliffs(m: Node) -> void:
 					continue
 				seen[b] = true
 				open.append(b)
-				if p.distance_to(c) > pl[0].z + 5.0:
+				if p.distance_to(c) > t.rim(pl, p - c) + 5.0:
 					leak = p
 		_check("Steilhang ist dicht", leak == Vector2.INF, "%s %s" % [c, leak])
 	# Ein Trupp marschiert dicht um den Huegel herum
@@ -832,7 +956,7 @@ func _cliffs(m: Node) -> void:
 	var worst := 0
 	var ring := PackedVector2Array()
 	for i in 24:
-		var p := mid + Vector2.from_angle(i * TAU / 24.0) * (hill.z + 5.5)
+		var p := mid + Vector2.from_angle(i * TAU / 24.0) * (t.rim(t.level["plateaus"][-1], Vector2.from_angle(i * TAU / 24.0)) + 5.5)
 		if t.walkable(p):
 			ring.append(p)
 	s.pos = ring[0]
@@ -900,6 +1024,45 @@ func _dark(m: Node) -> void:
 	await _look(m, m.terrain.start + Vector2(14, -14), 60.0, "abend")
 
 
+## Banner, Bilderleiste und Befehlsknoepfe mit dem Finger.
+func _bar(m: Node) -> void:
+	m.start()
+	await _wait(0.3)
+	var t: Terrain = m.terrain
+	var cam: CameraRig = m.cam
+	var mid := func(b: Control) -> Vector2: return b.get_global_rect().get_center()
+	var own: Array = m.squads.filter(func(q: Squad) -> bool: return q.side == Squad.GOOD)
+	_check("Ohne Auswahl sind Befehle gesperrt", m.hud.orders["strike"].disabled and not m.hud.tray.visible)
+	var tag: Rect2 = m.hud.bars._tags.filter(func(a: Array) -> bool: return a[1] == own[1])[0][0]
+	await _tap(tag.position + Vector2(tag.size.x / 2.0, 8))
+	_check("Banner antippen waehlt aus", m.chosen == [own[1]], str(m.chosen.size()))
+	m._choose(own)
+	await _wait(0.2)
+	_check("Ein Bild je Trupp", m.hud.cards.get_child_count() == own.size() and m.hud.tray.is_visible_in_tree())
+	await _tap(mid.call(m.hud.cards.get_child(2)))
+	await _wait(0.1)
+	_check("Bild antippen waehlt nur diesen Trupp", m.chosen == [own[2]] and m.hud.cards.get_child_count() == 1)
+	m._choose([own[1]])
+	await _wait(0.1)
+	await _tap(mid.call(m.hud.orders["strike"]))
+	_check("Angreifen wartet auf ein Ziel", m.aiming == "strike")
+	var s: Squad = own[1]
+	var to := s.pos + Vector2(7, -3)
+	await _tap(cam.unproject_position(Vector3(to.x, t.height(to.x, to.y), to.y)))
+	_check("Vorruecken befohlen", s.advance and s.beat.is_empty() and m.aiming == "" and s.path[-1].distance_to(to) < 1.6)
+	await _tap(mid.call(m.hud.orders["firm"]))
+	await _wait(0.1)
+	_check("Halten sofort", s.firm and s.path.is_empty() and m.hud.orders["firm"].button_pressed)
+	await _tap(mid.call(m.hud.orders["patrol"]))
+	to = s.pos + Vector2(9, -4)
+	await _tap(cam.unproject_position(Vector3(to.x, t.height(to.x, to.y), to.y)))
+	await _wait(0.1)
+	_check("Patrouille befohlen", s.beat.size() == 2 and not s.firm and m.hud.orders["patrol"].button_pressed)
+	await _shot("befehle")
+	await _tap(mid.call(m.hud.orders["patrol"]))
+	_check("Patrouille abbestellt", s.beat.is_empty() and s.path.is_empty() and not s.firm)
+
+
 func _touching(m: Node) -> void:
 	m.start()
 	m.manual = false
@@ -962,11 +1125,16 @@ func _touching(m: Node) -> void:
 	var own: Array = m.squads.filter(func(q: Squad) -> bool: return q.side == Squad.GOOD)
 	var press := func(b: Control) -> Vector2: return b.global_position + b.size / 2.0
 	await _tap(press.call(m.hud.multi_button))
-	await _tap(at.call(own[0].pos))
-	await _tap(at.call(own[1].pos))
+	var tag := func(q: Squad) -> Vector2:
+		for a: Array in m.hud.bars._tags:
+			if a[1] == q:
+				return a[0].position + Vector2(a[0].size.x / 2.0, 6)
+		return at.call(q.pos)
+	await _tap(tag.call(own[0]))
+	await _tap(tag.call(own[1]))
 	_check("Mehrere Trupps auswaehlen", m.multi and m.chosen.size() == 2 and own[0] in m.chosen and own[1] in m.chosen, str(m.chosen.size()))
-	await _tap(at.call(own[2].pos))
-	await _tap(at.call(own[1].pos))
+	await _tap(tag.call(own[2]))
+	await _tap(tag.call(own[1]))
 	_check("Einen wieder herausnehmen", m.chosen.size() == 2 and own[1] not in m.chosen)
 	await _wait(0.1)
 	_check("Faehigkeiten der Auswahl", m.hud.skills["captain"].is_visible_in_tree() and m.hud.skills["archer"].is_visible_in_tree() and not m.hud.skills["guard"].visible)
@@ -1007,6 +1175,7 @@ func _touching(m: Node) -> void:
 	var had: Array = m.chosen.duplicate()
 	await _tap(m.hud.map.global_position + m.hud.map.size * Vector2(0.8, 0.25))
 	_check("Karte verschiebt Kamera", cam.target.x > 60.0 and cam.target.z < -50.0 and m.chosen == had, str(cam.target))
+	await _bar(m)
 	m.start()
 	var c: Squad = m.mission.captain()
 	var v: Village = m.mission.villages[0]
@@ -1108,7 +1277,7 @@ func _touching(m: Node) -> void:
 		_check("Menue eingeklappt", not m.hud.hold_button.is_visible_in_tree() and fold.get_global_rect().has_point(mid))
 		await _shot("%dx%d_zu" % [size.x, size.y])
 		await _tap(mid)
-		_check("Menue wieder offen", m.hud.menu.get_child(0).is_visible_in_tree() and not (m.camp and m.hud.hold_button.is_visible_in_tree()))
+		_check("Menue wieder offen", fold.symbol == "close" and m.hud.hold_button.is_visible_in_tree() == (m.camp == null))
 		m.hud.title.language.emit()
 		await _wait(0.6)
 		_check("Englisch", m.hud.goal.text.begins_with("The Valley"))
@@ -2388,11 +2557,11 @@ func _news(m: Node) -> void:
 		m._back()
 		_check("Zurueck ins Hauptmenue", m.hud.title.visible)
 		m.hud.title.hide()
-		m.hud.card.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+		m.hud.story.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 		await _wait(0.2)
-		_check("Gespraech passt", m.hud.card.answers[1].get_global_rect().end.y <= tall)
+		_check("Gespraech passt", m.hud.story.answers[1].get_global_rect().end.y <= tall)
 		await _shot("gespraech_%d" % size.x)
-		m.hud.card.hide()
+		m.hud.story.hide()
 	get_window().size = Vector2i(1100, 700)
 	m.manual = true
 	m.start()

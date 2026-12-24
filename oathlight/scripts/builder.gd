@@ -122,6 +122,7 @@ func tick() -> void:
 	main.hud.skill_row.visible = true
 	if menu.visible:
 		main.hud._beside.custom_minimum_size.x = menu.custom_minimum_size.x
+		main.hud._aside.custom_minimum_size.x = menu.custom_minimum_size.x
 		main.hud.stats.visible = false
 		main.hud.skill_row.visible = false # macht auf flachen Displays Platz
 		if site:

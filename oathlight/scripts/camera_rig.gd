@@ -7,6 +7,8 @@ signal aimed(from: Vector2, to: Vector2, done: bool) # gehalten und gezogen
 
 const NEAR_DIST := 14.0
 const FAR_DIST := 140.0
+const FLAT := 41.0 # Neigung ganz nah: schraeg von vorn, man sieht die Figuren stehen
+const STEEP := 56.0 # weit weg etwas steiler, damit die Uebersicht bleibt
 const TAP_SLOP := 14.0
 const HOLD := 0.32 # so lange halten, dann bestimmt der Finger die Blickrichtung
 
@@ -46,7 +48,7 @@ func apply() -> void:
 	var lim := Terrain.HALF - 6.0
 	target.x = clampf(target.x, -lim, lim)
 	target.z = clampf(target.z, -lim, lim)
-	var pitch := deg_to_rad(lerpf(46.0, 64.0, minf(inverse_lerp(NEAR_DIST, 100.0, dist), 1.0)))
+	var pitch := deg_to_rad(lerpf(FLAT, STEEP, minf(inverse_lerp(NEAR_DIST, 100.0, dist), 1.0)))
 	pitch -= deg_to_rad(lean)
 	position = target + Vector3(0, sin(pitch), cos(pitch)).rotated(Vector3.UP, swing) * dist
 	rotation = Vector3(-pitch, swing, 0)

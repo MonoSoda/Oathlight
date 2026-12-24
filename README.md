@@ -15,6 +15,7 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 - **Dörfer einnehmen:** Vor jedem Dorf steht ein Flaggenturm. Den Turm der Horde einreißen, mit Pionieren einen eigenen bauen, dann zieht der Hauptmann ein und bildet Truppen aus. Die Horde macht es genauso. Ins Dorf selbst dürfen nur Anführer.
 - **Hauptmann schützen:** Fällt er, ist die Mission verloren.
 - **Anhöhen nutzen:** Von oben sieht und schießt man weiter. Von unten ist man oben nur nah an der Kante zu sehen und zu treffen.
+- **Schleichwege finden:** Kleine Steintürme abseits der Straßen verraten versteckte Pfade, oft mit Wachposten.
 - **Im Wald lauern:** Wer versteckt angreift, überrumpelt den Feind.
 - **Verletzte und Gefallene:** Die Leiste eines Trupps geht von Grün über Gelb nach Rot. Erst im roten Bereich fallen Leute. Heiler versorgen Verletzte von selbst, Gefallene bringt nur der Elfen-Erwecker zurück.
 - **Spezialtruppen:** Reiter sind stark und schnell, kommen aber nicht in den Wald. Heiler und Erwecker sind Einzelfiguren. Von allen dreien gibt es nur wenige zugleich.
@@ -26,14 +27,15 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 
 | | |
 |---|---|
-| ![Eigener Flaggenturm vor dem Dorf](docs/bilder/dorf.jpg) | ![Angriff auf einen Schützenturm](docs/bilder/turm.jpg) |
-| Eigener Flaggenturm vor dem Dorf | Angriff auf einen Schützenturm |
+| ![Pfahldorf am Bach](docs/bilder/dorf.jpg) | ![Angriff auf einen Schützenturm](docs/bilder/turm.jpg) |
+| Pfahldorf am Bach | Angriff auf einen Schützenturm |
 | ![Verteidigung der Burg](docs/bilder/burg.jpg) | ![Karte des Feldzugs](docs/bilder/feldzug.jpg) |
 | Wellenmodus in der Burg Eidwacht | Karte des Feldzugs |
 
 ## Inhalt
 
 - **Feldzug** mit bisher vier Missionen, Wetter, Tag und Nacht, Entscheidungen mit Folgen und einer erzählten Kamerafahrt zu Beginn
+- **Landschaften**, die ineinander übergehen: Zauberwald, Bergland, Feuchtland, Goldwald, Blütenwiese und Ödland, dazu Dörfer in fünf Bauweisen
 - **Wellenmodus** in der Burg Eidwacht: zerstörbare Tore, Bauplätze, Fallen und Kriegsgerät, Belohnungen nach jeder Welle und dauerhafte Verbesserungen vor dem Start
 - **Speichern und Laden** auf drei Plätzen über die Pause, dazu eine automatische Sicherung beim Verlassen der App
 - **Grafik-Regler** in den Optionen: fünf Stufen von „Sparsam“ bis „Ultra“ für Gras, Schatten, Wasser und Kantenglättung

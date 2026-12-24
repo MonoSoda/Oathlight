@@ -241,6 +241,24 @@ func status() -> String:
 	return ""
 
 
+## Zielliste: [Text, erledigt]. Das Hauptziel steht immer an der Stelle, die main_goal nennt.
+func goals() -> Array:
+	var out := []
+	for v in villages:
+		if v.title in level.get("first", []):
+			out.append([tr("Zuerst: %s einnehmen") % tr(v.title), v.side == Squad.GOOD])
+	if phase == "defend":
+		out.append([tr("Verteidige Krummbach mit Pikks Goblins"), over and won])
+	else:
+		out.append([tr(level["goal"]), (over and won) or (level["kind"] == "waves" and wave >= level["waves"])])
+	if level["kind"] == "hold":
+		out.append([tr("Das Lager darf nicht fallen"), false])
+	elif level["kind"] == "waves":
+		out.append([tr("Die Eidwacht darf nicht fallen"), false])
+	out.append([tr("Der Hauptmann muss überleben"), false])
+	return out
+
+
 ## Der Hauptmann, auf der Karte oder in einem Dorf.
 func captain() -> Squad:
 	for s in leaders():
@@ -281,7 +299,7 @@ func _move_in(v: Village) -> void:
 			if s.path[-1].distance_to(v.at) < REACH:
 				return # schon jemand unterwegs
 			continue
-		if s.hold or s.left == v or s.foe or s.combat_t > 0.0 or s.pos.distance_to(v.at) > v.yard + NEAR:
+		if s.hold or s.firm or not s.beat.is_empty() or s.left == v or s.foe or s.combat_t > 0.0 or s.pos.distance_to(v.at) > v.yard + NEAR:
 			continue
 		if best == null or s.pos.distance_to(v.at) < best.pos.distance_to(v.at):
 			best = s
@@ -708,7 +726,7 @@ func _call_crew(v: Village) -> void:
 		var d := s.pos.distance_to(v.post)
 		if d < SMASH - 1.0 or (not s.path.is_empty() and s.path[-1].distance_to(v.post) < SMASH):
 			return # schon da oder unterwegs
-		if d < CALL and s.path.is_empty() and not s.hold and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and s.skill_t <= 0.0 and (best == null or d < best.pos.distance_to(v.post)):
+		if d < CALL and s.path.is_empty() and not s.hold and not s.firm and s.beat.is_empty() and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and s.skill_t <= 0.0 and (best == null or d < best.pos.distance_to(v.post)):
 			best = s
 	if best:
 		best.order(v.post + (best.pos - v.post).normalized() * 5.0)

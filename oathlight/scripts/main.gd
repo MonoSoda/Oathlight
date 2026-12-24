@@ -12,6 +12,8 @@ var weather := Weather.new()
 var sight := Sight.new()
 var daylight := Daylight.new()
 var pixels := PixelView.new()
+const ORDERS := ["strike", "patrol"]
+var ring := RangeRing.new()
 var _arrow := MeshInstance3D.new() # Blickrichtung beim Halten und Ziehen
 var paused := false: set = _set_paused
 var multi := false # Antippen fuegt Trupps zur Auswahl hinzu
@@ -64,6 +66,8 @@ func _ready() -> void:
 	hud.map.show_map(ImageTexture.create_from_image(terrain.map_image), sight.tex)
 	hud.map.jump.connect(func(to: Vector2) -> void: cam.look_to(to))
 	_make_marker()
+	ring.battle = battle
+	add_child(ring)
 	cam.tapped.connect(_on_tap)
 	cam.aimed.connect(_on_aim)
 	cam.may_aim = func() -> bool: return not chosen.is_empty() and aiming == ""
@@ -96,8 +100,8 @@ func _ready() -> void:
 		hud.title.open())
 	mission.parley.connect(func(_id: String) -> void:
 		if not manual:
-			hud.card.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"}))
-	hud.card.picked.connect(mission.decide)
+			hud.story.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"}))
+	hud.story.picked.connect(mission.decide)
 	hud.choice.chosen.connect(_play)
 	hud.keep.connect(hud.saves.open_save)
 	hud.fetch.connect(hud.saves.open_load)
@@ -145,6 +149,8 @@ func _ready() -> void:
 		hud.choice.pixel = on)
 	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind != "wagon" and not s.ally)))
 	hud.hold_toggled.connect(_toggle_hold)
+	hud.order_mode.connect(_order_mode)
+	hud.card.connect(_card)
 	mission.news.connect(func(text: String) -> void: hud.hint.text = text)
 	mission.ended.connect(func(win: bool, text: String) -> void:
 		hud.hint.text = text
@@ -278,7 +284,7 @@ func start() -> void:
 	_result = ""
 	_result_t = 0.0
 	hud.boons.hide()
-	hud.card.hide()
+	hud.story.hide()
 	builder.close()
 	for s in squads:
 		s.queue_free()
@@ -347,7 +353,7 @@ func _back() -> void:
 	elif hud.choice.visible:
 		hud.choice.hide()
 		hud.title.open()
-	elif not hud.card.visible and not hud.boons.visible:
+	elif not hud.story.visible and not hud.boons.visible:
 		if paused or mission.over:
 			_ask_leave()
 		else:
@@ -445,6 +451,8 @@ func _choose(list: Array) -> void:
 		s.selected = false
 	chosen.assign(list.filter(func(s: Squad) -> bool: return s.inside == null))
 	if not chosen.is_empty():
+		if hud.hint.text == tr(mission.level["hint"]):
+			hud.hint.text = "" # der lange Starthinweis verdeckt sonst die Faehigkeiten
 		camp = null # entweder ein Dorf oder Trupps
 	for s in chosen:
 		s.selected = true
@@ -471,6 +479,45 @@ func _use_skill(kind: String) -> void:
 			hud.hint.text = battle.refusal(s)
 		if battle.use_skill(s):
 			hud.hint.text = tr(Squad.SKILLS[kind]["text"])
+
+
+## Angreifen und Patrouille warten auf ein Ziel, Halten gilt sofort. Nochmal druecken hebt es auf.
+func _order_mode(what: String) -> void:
+	if chosen.is_empty():
+		return
+	if what == "firm":
+		aiming = ""
+		var on := not chosen.all(func(s: Squad) -> bool: return s.firm)
+		for s in chosen:
+			if on:
+				s.stand()
+			else:
+				s.firm = false
+		hud.hint.text = tr("Der Trupp bleibt hier stehen. Er wehrt sich, läuft aber niemandem nach.") if on else ""
+		return
+	if aiming == what:
+		aiming = ""
+		hud.hint.text = ""
+		return
+	if what == "patrol" and chosen.all(func(s: Squad) -> bool: return not s.beat.is_empty()):
+		for s in chosen:
+			s.stand()
+			s.firm = false
+		hud.hint.text = tr("Patrouille beendet.")
+		return
+	aiming = what
+	_set_multi(false)
+	hud.hint.text = tr("Tippe auf das Ziel. Der Trupp rückt dorthin vor und greift unterwegs alle Feinde an.") if what == "strike" else tr("Tippe auf das andere Ende der Strecke. Der Trupp geht zwischen hier und dort hin und her.")
+
+
+## Bild in der Leiste: nur diesen Trupp auswaehlen, ein zweites Mal zeigt ihn auf der Karte.
+func _card(s: Squad) -> void:
+	if multi:
+		_choose(chosen.filter(func(o: Squad) -> bool: return o != s))
+	elif chosen.size() == 1:
+		cam.look_to(s.pos)
+	else:
+		_choose([s])
 
 
 func _set_multi(on: bool) -> void:
@@ -533,6 +580,9 @@ func _toggle_hold() -> void:
 
 
 func _on_tap(at: Vector2) -> void:
+	var mode := aiming if aiming in ORDERS else ""
+	if mode != "":
+		aiming = ""
 	if aiming != "":
 		var to := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
 		if to == Vector3.INF:
@@ -557,8 +607,14 @@ func _on_tap(at: Vector2) -> void:
 	# Trupps in Bildschirmnaehe des Fingers haben Vorrang vor dem Boden
 	var best: Squad = null
 	var reach := 42.0
+	var tag := hud.bars.pick(at)
+	if tag and (tag.kind == "wagon" or (tag.side == Squad.EVIL and chosen.is_empty()) or (tag.side == Squad.GOOD and mode != "")):
+		tag = null
 	for s in battle.squads:
-		if not s.visible or s.kind == "wagon" or (s.side == Squad.EVIL and chosen.is_empty()):
+		if tag:
+			best = tag
+			break
+		if not s.visible or s.kind == "wagon" or (s.side == Squad.EVIL and chosen.is_empty()) or (s.side == Squad.GOOD and mode != ""):
 			continue
 		for m in s._men:
 			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)).distance_to(at)
@@ -566,7 +622,7 @@ func _on_tap(at: Vector2) -> void:
 				reach = d
 				best = s
 	# Tipp in den Zaun meint das Dorf, auch wenn Trupps dicht daneben stehen
-	if best and best.side == Squad.GOOD and not multi:
+	if best and best.side == Squad.GOOD and not multi and tag == null:
 		var on := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
 		for v in mission.villages:
 			if on != Vector3.INF and Vector2(on.x, on.z).distance_to(v.at) < v.yard - 5.0 and not (best.leads() and best.pos.distance_to(v.at) < v.yard):
@@ -598,6 +654,13 @@ func _on_tap(at: Vector2) -> void:
 	if p == Vector3.INF:
 		return
 	var q := Vector2(p.x, p.z)
+	if mode != "":
+		for v in mission.villages:
+			if mode == "strike" and v.side == Squad.EVIL and (q.distance_to(v.at) < v.yard - 4.0 or q.distance_to(v.post) < 5.0):
+				_tap_village(v)
+				return
+		_send(q, NAN, mode)
+		return
 	camp = null
 	if builder.laying == "":
 		builder.close()
@@ -726,7 +789,10 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 	elif turning:
 		chosen[0].turn_to(_arrow.rotation.y)
 	else:
-		_send(spot, _arrow.rotation.y)
+		var mode := aiming if aiming in ORDERS else ""
+		if mode != "":
+			aiming = ""
+		_send(spot, _arrow.rotation.y, mode)
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
@@ -796,7 +862,7 @@ func _free_place(want: Vector2, target: Vector2, taken: Array[Vector2]) -> Vecto
 
 
 ## Mehrere Trupps marschieren als Armee und stellen sich am Ziel in Reihen auf.
-func _send(target: Vector2, facing := NAN) -> void:
+func _send(target: Vector2, facing := NAN, mode := "") -> void:
 	if terrain.castle:
 		target = terrain.castle.clear_way(target)
 	var mid := Vector2.ZERO
@@ -822,7 +888,14 @@ func _send(target: Vector2, facing := NAN) -> void:
 		if chosen.size() > 1 and s != head:
 			spot = _free_place(field + across * spots[s].x + ahead * spots[s].y, field, taken)
 			taken.append(spot)
-		any = s.order(spot) or any
+		var from := s.pos
+		if mode == "":
+			any = s.order(spot) or any
+		else:
+			s.hold = false
+			any = s.charge_on(spot) or any
+			if mode == "patrol" and s.home.distance_to(from) > 6.0:
+				s.beat = PackedVector2Array([from, s.home])
 		if chosen.size() > 1:
 			s.limit = slowest * 1.1
 			s.turn_to(atan2(ahead.x, ahead.y))
@@ -830,7 +903,11 @@ func _send(target: Vector2, facing := NAN) -> void:
 			s.turn_to(facing)
 	if not any:
 		return
-	_mark(target, Color("ffd45c"))
+	_mark(target, Color("ffd45c") if mode == "" else (Color("ff8a4a") if mode == "strike" else Color("8fe07a")))
+	if mode != "":
+		hud.hold_button.set_pressed_no_signal(false)
+		hud.hint.text = tr("Vorrücken! Unterwegs wird alles angegriffen.") if mode == "strike" else tr("Der Trupp geht Patrouille, bis ein neuer Befehl kommt.")
+		return
 	if terrain.in_forest(target) and chosen.any(func(s: Squad) -> bool: return s.kind == "rider"):
 		hud.hint.text = tr("Reiter kommen nicht in den Wald. Sie halten davor.")
 	elif terrain.in_forest(target):
@@ -874,7 +951,7 @@ func _process(delta: float) -> void:
 	# Die Schatten reichen immer bis zum oberen Bildrand, in groben Stufen, damit sie beim Zoomen ruhig bleiben
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
 	pixels.asleep = hud.choice.visible or (hud.title.visible and not hud.title.peek)
-	var running := not intro.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not hud.saves.visible and not paused
+	var running := not intro.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.story.visible and not hud.boons.visible and not hud.saves.visible and not paused
 	if intro.visible:
 		sight.step(delta, battle, mission)
 	weather.follow(cam.target, running)
@@ -892,9 +969,6 @@ func _process(delta: float) -> void:
 	hud.tick(delta, mission.squads_of(Squad.GOOD), men)
 	hud.bars.squads = battle.squads
 	hud.map.squads = battle.squads
-	hud.goal.text = tr(mission.level["title"]) + "\n" + tr("Verteidige Krummbach mit Pikks Goblins" if mission.phase == "defend" else mission.level["goal"])
-	if mission.status() != "":
-		hud.goal.text += "\n" + mission.status()
 	if camp and camp.side != Squad.GOOD:
 		camp = null
 	if camp == null and aiming == "rally":
@@ -905,13 +979,19 @@ func _process(delta: float) -> void:
 		var spot := mission.gather(camp)
 		_flag.position = Vector3(spot.x, terrain.height(spot.x, spot.y), spot.y)
 	hud.show_skills(chosen)
+	ring.show_for(chosen, delta)
 	builder.tick()
-	hud.pause_menu.visible = paused and camp == null and not hud.card.visible and not hud.boons.visible
+	hud.show_goals(mission, camp != null or builder.menu.visible)
+	if aiming in ORDERS and chosen.is_empty():
+		aiming = ""
+	hud.show_orders(chosen, aiming)
+	hud.pause_menu.visible = paused and camp == null and not hud.story.visible and not hud.boons.visible
 	hud.save_button.disabled = not _can_save()
 	hud.show_groups(groups, chosen)
-	if aiming != "" and aiming != "rally" and not chosen.any(func(s: Squad) -> bool: return aiming in s.pets):
+	if aiming != "" and aiming != "rally" and aiming not in ORDERS and not chosen.any(func(s: Squad) -> bool: return aiming in s.pets):
 		aiming = ""
 	hud.show_scouts(chosen, battle, aiming)
+	hud.fit_skills()
 	hud.bars.critters = battle.critters
 	hud.bars.traps = battle.crafts.traps
 	if terrain.castle:

@@ -19,6 +19,7 @@ var queue: Array[Dictionary] = [] # Trupps in Ausbildung: Art, Restzeit, Dauer
 var dwarven := false # Bauweise der Zwerge
 var beastfolk := false # Dorf der Tiermenschen
 var horde := false # von der Horde erbaut
+var style := "" # besondere Bauweise, siehe VillageLook
 var main := false # um dieses Dorf dreht sich die Mission
 var damage := 0.0: set = _set_damage # verlorener Anteil der Lebenspunkte, senkt Nachwuchs und Ausbildung
 var full := 500.0 # Lebenspunkte
@@ -60,6 +61,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	dwarven = data.get("dwarven", false)
 	beastfolk = data.get("beastfolk", false)
 	horde = data.get("horde", data["side"] == Squad.EVIL)
+	style = data.get("style", "")
 	position = Vector3(at.x, t.height(at.x, at.y), at.y)
 	var fort: bool = data.get("fort", false)
 	full = 900.0 if fort else 500.0
@@ -68,10 +70,15 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	_cloth.shader = load("res://scripts/cloth.gdshader")
 	var kit := MeshKit.new()
 	var flags := MeshKit.new()
-	_fence(kit, flags, FENCE_FORT if fort else FENCE, fort)
-	_houses(kit, 14.0 if fort else 9.8, fort)
-	_square(kit)
-	_hall(kit, flags, fort)
+	_choose_hall(fort)
+	var look_of := VillageLook.new(self, kit, flags) if style != "" else null
+	if look_of:
+		look_of.build()
+	else:
+		_fence(kit, flags, FENCE_FORT if fort else FENCE, fort)
+		_houses(kit, 14.0 if fort else 9.8, fort)
+		_square(kit)
+	_hall(kit, flags, fort, look_of)
 	kit.box(Vector3(0, 3.5, 0), Vector3(0.16, 7.0, 0.16), Color("6b4d31"))
 	flags.box(Vector3(1.25, 6.1, 0), Vector3(2.4, 1.5, 0.08), Color.WHITE)
 	var node := MeshInstance3D.new()
@@ -126,7 +133,7 @@ func _find_post() -> void:
 		for i in 72:
 			var p := at + Vector2.from_angle(i * TAU / 72.0) * (yard + far)
 			var way := _t.road_dist(p)
-			if way < 4.6 or absf(p.x) > Terrain.HALF - 14.0 or absf(p.y) > Terrain.HALF - 14.0 or absf(_t.height(p.x, p.y) - position.y) > 1.6:
+			if way < 4.6 or _t.trail_dist(p) < 4.6 or absf(p.x) > Terrain.HALF - 14.0 or absf(p.y) > Terrain.HALF - 14.0 or absf(_t.height(p.x, p.y) - position.y) > 1.6:
 				continue
 			var free := true
 			for k in 16:
@@ -340,7 +347,7 @@ func _fence(kit: MeshKit, flags: MeshKit, r: float, fort: bool) -> void:
 	var tall := 3.2 if fort else 1.9
 	var open: Array[bool] = []
 	for i in n:
-		open.append(_t.road_dist(at + Vector2.from_angle(i * TAU / n) * r) < 4.6)
+		open.append(_t.way_dist(at + Vector2.from_angle(i * TAU / n) * r) < 4.6)
 	for i in n:
 		var p := at + Vector2.from_angle(i * TAU / n) * r
 		var next := (i + 1) % n
@@ -369,62 +376,93 @@ func _fence(kit: MeshKit, flags: MeshKit, r: float, fort: bool) -> void:
 
 
 func _houses(kit: MeshKit, ring: float, fort: bool) -> void:
+	var count := 9 if fort else 7
+	for i in count:
+		var p := at + Vector2.from_angle(i * TAU / count + 0.4) * ring
+		if _t.way_dist(p) < 4.4:
+			continue
+		_hut(kit, _on_ground(p), i)
+		_t.block(p, 2.5)
+
+
+## Ein Haus in der Bauweise des Dorfes, die Tuer zeigt zum Dorfplatz.
+func _hut(kit: MeshKit, c: Vector3, i: int) -> void:
 	var clay := [Color("d8c69a"), Color("c7ab7c"), Color("e2d4b0")]
 	var straw := [Color("b98f43"), Color("a57a3a"), Color("8f6f42")]
 	if dwarven:
 		clay = [Color("a3a9b0"), Color("8f969e"), Color("b3b7bb")]
 		straw = [Color("4f6683"), Color("5b7494"), Color("445a75")]
 	if Levels.now().get("snow", false):
-		straw.assign(straw.map(func(c: Color) -> Color: return c.lerp(Color("dce6f3"), 0.6)))
+		straw.assign(straw.map(func(tone: Color) -> Color: return tone.lerp(Color("dce6f3"), 0.6)))
 	var wood := Color("6b4d31")
-	var count := 9 if fort else 7
-	for i in count:
-		var p := at + Vector2.from_angle(i * TAU / count + 0.4) * ring
-		if _t.road_dist(p) < 4.4:
-			continue
-		var c := _on_ground(p)
-		var turn := Basis(Vector3.UP, atan2(-c.x, -c.z)) # Tuer zum Dorfplatz
-		_roofs.append(c + Vector3(0, 2.9, 0))
-		var wall: Color = clay[i % 3]
-		var roof: Color = straw[(i + 1) % 3]
-		if horde:
-			_tent(kit, c, i)
-			_t.block(p, 2.5)
-			continue
-		if i % 3 == 0:
-			# Langhaus
-			var body := BoxMesh.new()
-			body.size = Vector3(5.2, 1.9, 3.2)
-			kit.add(body, Transform3D(turn, c + Vector3(0, 0.85, 0)), wall)
-			var top := PrismMesh.new()
-			top.size = Vector3(4.4, 2.1, 6.0)
-			kit.add(top, Transform3D(turn * Basis(Vector3.UP, PI / 2.0), c + Vector3(0, 2.8, 0)), roof)
-			var beam := BoxMesh.new()
-			beam.size = Vector3(6.3, 0.22, 0.22)
-			kit.add(beam, Transform3D(turn, c + Vector3(0, 3.85, 0)), wood)
-		else:
-			var s := 0.85 + 0.2 * (i % 2)
-			kit.cone(c + Vector3(0, 0.8, 0), 1.9 * s, 1.8 * s, 1.9, 9, wall)
-			kit.cone(c + Vector3(0, 2.6, 0), 2.7 * s, 0.5, 2.0, 9, roof)
-			kit.cone(c + Vector3(0, 3.8, 0), 0.6, 0.0, 0.7, 6, wood)
-		var door := BoxMesh.new()
-		door.size = Vector3(0.9, 1.4, 0.7)
-		kit.add(door, Transform3D(turn, c + turn * Vector3(0, 0.65, 1.5)), wood)
-		_t.block(p, 2.5)
+	var turn := Basis(Vector3.UP, atan2(-c.x, -c.z)) # Tuer zum Dorfplatz
+	_roofs.append(c + Vector3(0, 2.9, 0))
+	var wall: Color = clay[i % 3]
+	var roof: Color = straw[(i + 1) % 3]
+	if horde:
+		_tent(kit, c, i)
+		return
+	if i % 3 == 0:
+		# Langhaus
+		var body := BoxMesh.new()
+		body.size = Vector3(5.2, 1.9, 3.2)
+		kit.add(body, Transform3D(turn, c + Vector3(0, 0.85, 0)), wall)
+		var top := PrismMesh.new()
+		top.size = Vector3(4.4, 2.1, 6.0)
+		kit.add(top, Transform3D(turn * Basis(Vector3.UP, PI / 2.0), c + Vector3(0, 2.8, 0)), roof)
+		var beam := BoxMesh.new()
+		beam.size = Vector3(6.3, 0.22, 0.22)
+		kit.add(beam, Transform3D(turn, c + Vector3(0, 3.85, 0)), wood)
+	else:
+		var s := 0.85 + 0.2 * (i % 2)
+		kit.cone(c + Vector3(0, 0.8, 0), 1.9 * s, 1.8 * s, 1.9, 9, wall)
+		kit.cone(c + Vector3(0, 2.6, 0), 2.7 * s, 0.5, 2.0, 9, roof)
+		kit.cone(c + Vector3(0, 3.8, 0), 0.6, 0.0, 0.7, 6, wood)
+	var door := BoxMesh.new()
+	door.size = Vector3(0.9, 1.4, 0.7)
+	kit.add(door, Transform3D(turn, c + turn * Vector3(0, 0.65, 1.5)), wood)
 
 
-## Haupthaus am Dorfplatz. Hier wohnt der Anfuehrer, dann weht sein Banner und die Fenster leuchten.
-func _hall(kit: MeshKit, flags: MeshKit, fort: bool) -> void:
+var hall_at := Vector2.INF
+
+
+## Platz fuer das Haupthaus: hinten am Dorfplatz und neben den Wegen.
+func _choose_hall(fort: bool) -> void:
 	var spot := Vector2(0, -4.7)
 	for a: float in [-PI / 2, -PI / 3, -PI * 2 / 3, 0.0, PI, -PI / 6, -PI * 5 / 6]:
 		var q := Vector2.from_angle(a) * (6.6 if fort else 4.7)
-		if _t.road_dist(at + q) > 3.4:
+		if _t.way_dist(at + q) > (4.6 if style == "lake" else 3.4):
 			spot = q
 			break
+	if style == "lake" and _t.way_dist(at + spot) < 4.6:
+		# Am Wasser den freiesten Platz suchen, damit das Haus auf keinem Steg steht
+		var best := 0.0
+		for i in 48:
+			var q := Vector2.from_angle(i * TAU / 24.0) * (6.4 if i < 24 else 7.8)
+			var free := minf(_t.way_dist(at + q), 5.4) - (0.6 if q.y > 1.0 else 0.0)
+			if free > best + 0.05:
+				best = free
+				spot = q
+	hall_at = at + spot
+
+
+## Haupthaus am Dorfplatz. Hier wohnt der Anfuehrer, dann weht sein Banner und die Fenster leuchten.
+func _hall(kit: MeshKit, flags: MeshKit, fort: bool, look_of: VillageLook = null) -> void:
+	var spot := hall_at - at
 	if _t.road_dist(at + spot) > 3.4:
 		_t.block(at + spot, 2.2)
 	var big := 1.35 if fort else 1.0
 	var place := Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * big), _on_ground(at + spot))
+	if style == "terrace":
+		place.origin.y += 2.0
+		kit.cone(place.origin - Vector3(0, 1.0, 0), 4.4, 3.9, 2.2, 7, look_of.stone)
+		for i in 5:
+			kit.box(place.origin + Vector3(0, -0.35 - i * 0.4, 3.2 + i * 0.36), Vector3(2.4, 0.5, 0.6), look_of.stone.lightened(0.2))
+	elif style == "lake":
+		place.origin.y = 0.8
+		look_of._stilts(place.origin, 6.6)
+	elif style == "ruin":
+		kit.box(place.origin + Vector3(0, 0.25, 0.2), Vector3(7.6, 0.7, 5.6), look_of.stone.darkened(0.06))
 	var part := func(to: MeshKit, center: Vector3, size: Vector3, color: Color) -> void:
 		var b := BoxMesh.new()
 		b.size = size
@@ -445,6 +483,14 @@ func _hall(kit: MeshKit, flags: MeshKit, fort: bool) -> void:
 		roof = Color("4d3550")
 	if Levels.now().get("snow", false):
 		roof = roof.lerp(Color("dce6f3"), 0.55)
+	var body := kit
+	if style in ["tree", "mound"]:
+		body = MeshKit.new() # statt des Hauses steht hier ein Baum oder ein Huegel
+		if style == "tree":
+			look_of.tree(place.origin)
+		else:
+			look_of._mound(place.origin - Vector3(0, 0, 1.9), 3.8, 4.4, Color("c8452f"), Vector3.BACK)
+	kit = body
 	part.call(kit, Vector3(0, 0.3, 0), Vector3(5.2, 0.9, 3.8), stone)
 	part.call(kit, Vector3(0, 2.0, 0), Vector3(4.6, 2.7, 3.2), wall)
 	for x: float in [-2.25, -0.95, 0.95, 2.25]:
@@ -471,11 +517,13 @@ func _hall(kit: MeshKit, flags: MeshKit, fort: bool) -> void:
 	part.call(glow, Vector3(0, 1.4, 1.78), Vector3(0.85, 1.5, 0.06), gold)
 	for x: float in [-1.6, 1.6]:
 		part.call(glow, Vector3(x, 1.0, 1.8), Vector3(0.6, 0.5, 0.06), gold)
-	part.call(glow, Vector3(1.75, 5.3, 0.58), Vector3(0.7, 0.9, 0.06), gold)
-	# Das rote Banner des Anfuehrers
-	part.call(glow, Vector3(-1.3, 7.0, 0), Vector3(0.18, 4.6, 0.18), Color("e9c46a"))
-	part.call(glow, Vector3(-2.6, 8.3, 0), Vector3(2.5, 1.9, 0.12), Color("d8262e"))
-	part.call(glow, Vector3(-2.6, 8.3, 0), Vector3(1.0, 0.8, 0.2), gold)
+	if style not in ["tree", "mound"]:
+		part.call(glow, Vector3(1.75, 5.3, 0.58), Vector3(0.7, 0.9, 0.06), gold)
+	# Das rote Banner des Anfuehrers, am Lichtbaum unter der Krone
+	var staff := Vector3(-2.0, -1.9, 2.4) if style == "tree" else Vector3.ZERO
+	part.call(glow, staff + Vector3(-1.3, 6.0, 0), Vector3(0.18, 6.6, 0.18), Color("e9c46a"))
+	part.call(glow, staff + Vector3(-2.6, 8.3, 0), Vector3(2.5, 1.9, 0.12), Color("d8262e"))
+	part.call(glow, staff + Vector3(-2.6, 8.3, 0), Vector3(1.0, 0.8, 0.2), gold)
 	var lit := StandardMaterial3D.new()
 	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lit.vertex_color_use_as_albedo = true

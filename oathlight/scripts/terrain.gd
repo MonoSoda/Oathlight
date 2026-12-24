@@ -14,6 +14,8 @@ const EDGE := 2.6 # Breite der Steilhaenge
 const RAMP := 16.0
 const GROVE := 70 # kleinster Wald in Feldern
 const GLADE := 190 # kleinste Lichtung, rund 25 m im Durchmesser
+const PLAZA := 16.5 # festgetretener Boden rund um ein Dorf, dazu die halbe Wegbreite
+const WILD := 21.0 # so weit abseits der Wege beginnt dichter Wald
 const PARTS := 3 # so fein sind Felder an Steilhaengen unterteilt
 const GREENS := 26000 # Bueschel auf der hoechsten Grafikstufe
 
@@ -28,6 +30,8 @@ var heights := PackedFloat32Array()
 var grid := AStarGrid2D.new()
 var outer := AStarGrid2D.new() # wie grid, aber ohne die Doerfer: dort duerfen nur Anfuehrer hinein
 var meadow := AStarGrid2D.new() # wie outer, aber ohne Wald: fuer Reiter
+var _peaks: Array[Vector4] = [] # Berggipfel: x, z, Radius, Hoehe
+var looks := {} # Dorf -> besondere Bauweise
 var yards: Array[Vector3] = [] # Doerfer mit Zaun: x, z, Radius
 var homes: Array[Vector3] = [] # eigene Doerfer, in denen noch kein Anfuehrer wohnt
 var tree_material := ShaderMaterial.new()
@@ -49,12 +53,15 @@ func _ready() -> void:
 	rain = level.get("rain", false)
 	for place: Dictionary in level["places"].values():
 		places.append(place["at"])
+		if place.has("style"):
+			looks[place["at"]] = place["style"]
 	if level.get("castle", false):
 		castle = Castle.new(self)
 		add_child(castle)
 	_lay_fields()
 	_noise.seed = level["seed"]
 	_noise.frequency = 0.03
+	_plan_rims()
 	heights.resize((N + 1) * (N + 1))
 	_road.resize((N + 1) * (N + 1))
 	for z in N + 1:
@@ -73,6 +80,9 @@ func _ready() -> void:
 			if border or height(p.x, p.y) < DEEP or slope > 2.6:
 				grid.set_point_solid(Vector2i(x, z))
 	_mark_cliffs()
+	_weigh_trails()
+	_plan_peaks()
+	_plan_biomes()
 	_plan_forest()
 	_build_ground()
 	_build_water()
@@ -104,7 +114,7 @@ func _mark_cliffs() -> void:
 				if high - low > 0.2 or (not ramp and high > 0.12 and low < 0.88):
 					_cliff[z * N + x] |= 1
 					grid.set_point_solid(Vector2i(x, z))
-				elif low > 0.88 and d.length() > v.z - 3.4:
+				elif low > 0.88 and d.length() > rim(plateau, d) - 3.4:
 					_cliff[z * N + x] |= 2
 	if castle:
 		castle.mark(_cliff)
@@ -115,6 +125,18 @@ func _mark_cliffs() -> void:
 					for dx in range(-5, 6):
 						if x + dx >= 0 and x + dx < N and z + dz >= 0 and z + dz < N:
 							_cliff[(z + dz) * N + x + dx] |= 4
+
+
+## Von allein nimmt kaum jemand einen Schleichweg: Die versteckte Furt zaehlt bei der Wegsuche als Umweg.
+## Wer sie nutzen will, schickt den Trupp Stueck fuer Stueck dorthin.
+func _weigh_trails() -> void:
+	if not level.has("trails"):
+		return
+	for z in N:
+		for x in N:
+			var p := cell_pos(Vector2i(x, z))
+			if height(p.x, p.y) < -0.2 and road_dist(p) > 5.5 and trail_dist(p) < 9.0:
+				grid.set_point_weight_scale(Vector2i(x, z), 7.0)
 
 
 func _cliff_at(p: Vector2) -> int:
@@ -157,8 +179,20 @@ func river_x(z: float) -> float:
 
 
 func road_dist(p: Vector2) -> float:
+	return _line_dist(p, level["roads"])
+
+
+func trail_dist(p: Vector2) -> float:
+	return _line_dist(p, level.get("trails", []))
+
+
+func way_dist(p: Vector2) -> float:
+	return minf(road_dist(p), trail_dist(p))
+
+
+func _line_dist(p: Vector2, lines: Array) -> float:
 	var best := INF
-	for road: Array in level["roads"]:
+	for road: Array in lines:
 		for i in road.size() - 1:
 			best = minf(best, p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, road[i], road[i + 1])))
 	return sqrt(best)
@@ -172,12 +206,56 @@ func _shape(x: float, z: float, to_road: float) -> float:
 		h += hill.w * exp(-d * d * 1.6)
 	h = lerpf(clampf(h, 0.2, 1.4), h, smoothstep(1.5, 9.0, to_road))
 	for place: Vector2 in places:
-		h = lerpf(1.0, h, smoothstep(17.0, 25.0, p.distance_to(place)))
-	var bed := lerpf(-1.0, -2.8, smoothstep(4.0, 7.0, to_road))
-	h = lerpf(bed, h, smoothstep(2.5, 9.0, absf(x - river_x(z))))
+		# Wasserdoerfer liegen knapp ueber dem Wasserspiegel
+		h = lerpf(0.2 if looks.get(place, "") == "lake" else 1.0, h, smoothstep(17.0, 25.0, p.distance_to(place)))
+	var near := absf(x - river_x(z))
+	# Wo ein Schleichweg den Fluss kreuzt, liegt eine schmale, versteckte Furt
+	var ford := minf(to_road, trail_dist(p) + 0.6) if near < 9.0 else to_road
+	var bed := lerpf(-1.0, -2.8, smoothstep(4.0, 7.0, ford))
+	h = lerpf(bed, h, smoothstep(2.5, 9.0, near))
+	h = _wade(p, h, to_road)
 	for plateau: Array in level["plateaus"]:
 		h = lerpf(h, plateau[0].w, _lift(p, plateau))
 	return castle.height(p, h, to_road) if castle else h
+
+
+## Seichter Bach vom Fluss bis zum Wasserdorf. Am Dorf wird er zu einer flachen Bucht.
+## Er ist ueberall begehbar, bremst aber wie eine Furt. Strassen vor dem Dorf bleiben trocken.
+func _wade(p: Vector2, h: float, to_road: float, to_trail := -1.0) -> float:
+	for stream: Array in level.get("streams", []):
+		var at: Vector2 = stream[0]
+		var d := p - at
+		var far := d.length()
+		var line := _line_dist(p, [stream])
+		if far > 46.0 and line > 12.0:
+			continue
+		var wobble := _noise.get_noise_2d(p.x * 3.0 + 70.0, p.y * 3.0) * 5.0
+		var wet := 0.0
+		if far > 15.0:
+			wet = 1.0 - smoothstep(3.6, 7.6, line + wobble * 0.5)
+		# Bucht: auf der Bachseite rund um das Dorf, auf der anderen Seite bleibt festes Land
+		var facing := d.normalized().dot((stream[1] - at).normalized())
+		var bay := smoothstep(-0.25, 0.25, facing) * smoothstep(17.0, 20.5, far) * (1.0 - smoothstep(27.0, 33.0, far + wobble))
+		wet = maxf(wet, bay)
+		if far < 40.0:
+			wet *= smoothstep(4.5, 8.5, to_road)
+			# Ein Schleichweg fuehrt auf einer Sandbank ans andere Ufer
+			if to_trail < 0.0:
+				to_trail = trail_dist(p)
+			wet *= smoothstep(1.8, 4.6, to_trail + wobble * 0.35)
+		if far < 24.0:
+			# Dorfwasser: dasselbe Wasser wie der Bach, mit offenem Abfluss. Stege und Mitte bleiben trocken
+			var way := minf(to_road, to_trail + 0.8)
+			var pool := smoothstep(4.4, 6.0, far) * (1.0 - smoothstep(VillageLook.POND - 0.8, VillageLook.POND + 1.4, far + wobble * 0.3))
+			var outlet := smoothstep(0.05, 0.4, facing) * smoothstep(8.0, 10.0, far)
+			wet = maxf(wet, maxf(pool, outlet) * smoothstep(2.4, 4.2, way))
+		h = lerpf(h, minf(h, -1.13), wet)
+	return h
+
+
+## Waere hier Wasser, wenn kein Weg hindurchfuehrte?
+func soaked(p: Vector2) -> bool:
+	return _wade(p, 1.0, 99.0, 99.0) < 0.3
 
 
 ## Zu jedem Dorf gehoeren zwei Felder abseits der Wege.
@@ -187,6 +265,8 @@ func _lay_fields() -> void:
 		for i in 12:
 			var mid := at + Vector2.from_angle(i * TAU / 12.0 + 0.3) * 25.0
 			var rect := Rect2(mid - Vector2(7, 5), Vector2(14, 10))
+			if _wade(mid, 1.0, 99.0) < 0.9 or _wade(mid + (mid - at).normalized() * 6.0, 1.0, 99.0) < 0.9:
+				continue
 			if found >= 2 or road_dist(mid) < 11.0 or on_plateau(mid, 9.0) or on_plateau(at) or absf(mid.x - river_x(mid.y)) < 19.0:
 				continue
 			if fields.any(func(f: Rect2) -> bool: return f.grow(1.0).intersects(rect)):
@@ -197,6 +277,54 @@ func _lay_fields() -> void:
 
 func _in_field(p: Vector2) -> bool:
 	return fields.any(func(f: Rect2) -> bool: return f.has_point(p))
+
+
+## Jeder Huegel hat seine eigene Form: laenglich, eingebuchtet oder mit Nase.
+## An den Rampen bleibt er rund, sonst entstehen dort Stufen, und Wege bleiben frei.
+func _plan_rims() -> void:
+	for k in level["plateaus"].size():
+		var plateau: Array = level["plateaus"][k]
+		if plateau.size() > 2:
+			continue
+		var v: Vector4 = plateau[0]
+		var mid := Vector2(v.x, v.y)
+		var keep_room := places.any(func(q: Vector2) -> bool: return q.distance_to(mid) < 6.0)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = level["seed"] * 31 + k
+		var phase := [rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU]
+		var amount := [rng.randf_range(0.12, 0.24), rng.randf_range(0.06, 0.15), rng.randf_range(0.02, 0.07)]
+		var table := PackedFloat32Array()
+		for i in 90:
+			var a := i * TAU / 90.0
+			var dir := Vector2.from_angle(a)
+			var bulge: float = amount[0] * sin(2.0 * a + phase[0]) + amount[1] * sin(3.0 * a + phase[1]) + amount[2] * sin(6.0 * a + phase[2])
+			bulge = clampf(bulge * v.z, 0.0 if keep_room else -4.6, 7.0)
+			for ramp: Vector2 in plateau[1]:
+				if dir.dot(ramp) > 0.0:
+					bulge *= smoothstep(6.5, 12.0, absf(dir.cross(ramp)) * v.z)
+			while bulge > 0.0:
+				var q := mid + dir * (v.z + bulge)
+				if way_dist(q) > 8.0 and absf(q.x - river_x(q.y)) > 9.0 and maxf(absf(q.x), absf(q.y)) < HALF - 8.0 and places.all(func(o: Vector2) -> bool: return keep_room or o.distance_to(q) > 30.0) and level["plateaus"].all(func(o: Array) -> bool: return is_same(o, plateau) or q.distance_to(Vector2(o[0].x, o[0].y)) > o[0].z + 14.0):
+					break
+				bulge -= 0.5
+			table.append(maxf(bulge, 0.0) if bulge > 0.0 else bulge)
+		# Glaetten, damit gekappte Stellen keine Zacken bilden
+		var soft := PackedFloat32Array()
+		for i in 90:
+			var sum := 0.0
+			for d in range(-3, 4):
+				sum += table[posmod(i + d, 90)]
+			soft.append(sum / 7.0)
+		plateau.append(soft)
+
+
+## Abstand der Felskante von der Mitte des Huegels in Richtung d.
+func rim(plateau: Array, d: Vector2) -> float:
+	if plateau.size() < 3:
+		return plateau[0].z
+	var f := fposmod(d.angle(), TAU) / TAU * 90.0
+	var i := int(f) % 90
+	return plateau[0].z + lerpf(plateau[2][i], plateau[2][(i + 1) % 90], f - floorf(f))
 
 
 ## 1 auf dem Plateau, 0 im Tal, auf den Rampen gleichmaessig dazwischen.
@@ -210,7 +338,7 @@ func _lift(p: Vector2, plateau: Array) -> float:
 		# Vor einer Rampe keine Ausbuchtung, sonst entsteht dort eine Stufe
 		if d.dot(dir) > 0.0:
 			wobble = lerpf(wobble, 1.0, 1.0 - smoothstep(4.5, 4.5 + EDGE, absf(d.cross(dir))))
-	var lift := 1.0 - smoothstep(0.0, EDGE, d.length() - v.z + wobble)
+	var lift := 1.0 - smoothstep(0.0, EDGE, d.length() - rim(plateau, d) + wobble)
 	for dir: Vector2 in plateau[1]:
 		var along := d.dot(dir)
 		if along > 0.0:
@@ -223,7 +351,8 @@ func on_plateau(p: Vector2, margin := 0.0) -> bool:
 	if castle and castle.dist(p) < 12.0 + margin:
 		return true
 	for plateau: Array in level["plateaus"]:
-		if p.distance_to(Vector2(plateau[0].x, plateau[0].y)) < plateau[0].z + margin:
+		var d := p - Vector2(plateau[0].x, plateau[0].y)
+		if d.length() < plateau[0].z + 8.0 + margin and d.length() < rim(plateau, d) + margin:
 			return true
 	return false
 
@@ -323,7 +452,7 @@ func in_forest(p: Vector2) -> bool:
 
 func on_road(p: Vector2) -> bool:
 	var c := cell_of(p)
-	return _road[c.y * (N + 1) + c.x] < 2.4
+	return _road[c.y * (N + 1) + c.x] < 3.4
 
 
 ## Steht jemand in einer der Nebelbaenke?
@@ -437,7 +566,8 @@ func _build_ground() -> void:
 					else:
 						kit.tri(a, b, c, col)
 						kit.tri(a, c, d, _tint(a, c, d, road))
-					flat.set_pixel(x, z, col if (c - a).cross(b - a).normalized().y > 0.9 else _tint(a, Vector3(b.x, a.y, b.z), Vector3(c.x, a.y, c.z), road))
+					# Wege malt der Shader glatt darueber
+					flat.set_pixel(x, z, _tint(a, b, c, road and castle != null) if (c - a).cross(b - a).normalized().y > 0.9 else _tint(a, Vector3(b.x, a.y, b.z), Vector3(c.x, a.y, c.z), road and castle != null))
 					var spot := Color("4a8396") if a.y < WATER else col
 					if in_fog(Vector2(a.x, a.z)):
 						spot = spot.lerp(Color("e6f0f3"), 0.6)
@@ -447,9 +577,22 @@ func _build_ground() -> void:
 			# Die Steilhaenge sollen Schatten werfen
 			add_child(m)
 	mat.set_shader_parameter("ground_map", ImageTexture.create_from_image(flat))
+	var ways := Image.create_empty(N + 1, N + 1, false, Image.FORMAT_L8)
+	for z in N + 1:
+		for x in N + 1:
+			var near := _road[z * (N + 1) + x]
+			if castle == null:
+				# Vor den Doerfern weitet sich der Weg zu einem Platz
+				for at in places:
+					var spot := Vector2(x * CELL - HALF, z * CELL - HALF)
+					near = minf(near, spot.distance_to(at) - PLAZA + (_noise.get_noise_2d(spot.x * 3.0, spot.y * 3.0) * 7.0 if looks.has(at) else 0.0))
+			var g := clampf(near / 10.0, 0.0, 1.0)
+			ways.set_pixel(x, z, Color(g, g, g))
+	mat.set_shader_parameter("ways", ImageTexture.create_from_image(ways))
 	mat.set_shader_parameter("size", float(SIZE))
 	mat.set_shader_parameter("cell", float(CELL))
 	mat.set_shader_parameter("snow", snow)
+	mat.set_shader_parameter("paved", castle != null)
 
 
 ## Liegt hier oder gleich daneben ein Steilhang? Dort ist das Gelaende feiner unterteilt.
@@ -498,8 +641,11 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 	var flat := Vector2(p.x, p.z)
 	for at in places:
 		# Festgetretener Boden macht das Dorf auch von weit oben erkennbar
-		if flat.distance_to(at) < 14.0:
+		var far := flat.distance_to(at)
+		if far < 14.0:
 			col = Color("b39a68")
+	if col != Color("b39a68") and not _bio.is_empty():
+		col = _soil(col, flat, 0.0 if snow else 0.78)
 	if _in_field(flat):
 		col = [Color("d6b24a"), Color("a9853f"), Color("c9a545")][posmod(floori(p.z / CELL), 3)]
 	if road:
@@ -508,10 +654,14 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 		# Wege und Dorfplaetze sind freigetreten, auf Steilhaengen haelt der Schnee nicht
 		var trodden := road or col == Color("b39a68")
 		col = col.lerp(Color("b2c3dc"), 0.35 if trodden else (0.72 if _in_field(flat) else 0.92))
+		if not trodden:
+			col = _soil(col, flat, 0.55)
 	var edge := _cliff_at(flat)
 	if edge & 1 and up < 0.9:
 		# Felswand: unten dunkel, zur Kante hin heller, damit man Hoehen sofort erkennt
 		col = Color("5d4f5e").lerp(Color("a08a80"), clampf((p.y - 0.5) / 6.0, 0.0, 1.0))
+	elif up < 0.75 and p.y < 1.6 and looks.values().has("lake") and _wade(flat, 1.0, 99.0, 99.0) < 0.98:
+		col = Color("a89668") # Ufer am Wasserdorf: Sand statt Fels
 	elif up < 0.75:
 		col = Color("837f93")
 	elif edge & 2:
@@ -563,7 +713,7 @@ func _build_greens() -> void:
 			bloom.tri(top, top + Vector3(sin(b), 0.25, cos(b)) * 0.15, top + Vector3(sin(c), 0.25, cos(c)) * 0.15, Color.WHITE)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/grass.gdshader")
-	var meshes: Array[Mesh] = [tuft.build(mat), bloom.build(mat)]
+	var meshes: Array[Mesh] = [tuft.build(mat), bloom.build(mat), _brush(mat, 13, 1.0, 0.5), _brush(mat, 7, 1.9, 0.16), _stone()]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = level["seed"] + 91
 	var chunks := {}
@@ -573,19 +723,27 @@ func _build_greens() -> void:
 		var h := height(p.x, p.y)
 		var patch := _noise.get_noise_2d(p.x * 2.6 + 90.0, p.y * 2.6)
 		var skip := patch < -0.05 and rng.randf() < 0.75
-		if skip or h < -0.2 or near_road(p, 2.6) or _in_field(p) or is_cliff(p) or (castle and castle.inside(p)):
+		if skip or h < -0.2 or near_road(p, 3.9) or _in_field(p) or is_cliff(p) or (castle and castle.inside(p)):
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 16.0):
 			continue
 		var flower := not snow and patch > 0.12 and rng.randf() < 0.3
 		var s := rng.randf_range(0.8, 1.5)
 		var tone := Color("5f9a4f").lerp(Color("a9c25c"), rng.randf())
+		var land := biome(p, rng.randf())
+		if land >= 0:
+			tone = tone.lerp(TUFTS[land], 0.8)
+			if land in [1, 3, 5] and flower and rng.randf() < 0.8:
+				flower = false
+			elif land == 4 and not snow and rng.randf() < 0.3:
+				flower = true
 		if flower:
 			tone = [Color("f4f0ff"), Color("ffd45c"), Color("d58bff"), Color("ff8fa8")][posmod(int(patch * 40.0) + int(p.x / 14.0), 4)]
 		elif snow:
 			tone = Color("a9bccb").lerp(Color("dfe9f5"), rng.randf())
 		var key := Vector3i(int((p.x + HALF) / w), int((p.y + HALF) / w), int(flower))
 		chunks.get_or_add(key, []).append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, h - 0.02, p.y)), tone])
+	_scatter(chunks, rng, w)
 	for key: Vector3i in chunks:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -600,6 +758,63 @@ func _build_greens() -> void:
 		node.multimesh = mm
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+
+
+## Ein Busch aus langen Halmen: breit als trockenes Gestruepp, schmal und hoch als Schilf.
+static func _brush(mat: Material, blades: int, tall: float, wide: float) -> Mesh:
+	var kit := MeshKit.new()
+	for i in blades:
+		var a := i * 2.4
+		var out := Vector3(sin(a), 0, cos(a))
+		var side := Vector3(out.z, 0, -out.x) * 0.09
+		var foot := out * 0.3 * float(i % 4) / 3.0
+		kit.tri(foot - side, foot + out * wide * (0.5 + 0.25 * (i % 3)) + Vector3(0, tall * (0.65 + 0.12 * (i % 4)), 0), foot + side, Color.WHITE)
+	return kit.build(mat)
+
+
+static func _stone() -> Mesh:
+	var kit := MeshKit.new()
+	kit.cone(Vector3(0, 0.16, 0), 0.62, 0.42, 0.5, 6, Color.WHITE)
+	kit.cone(Vector3(0.55, 0.06, 0.3), 0.34, 0.2, 0.32, 5, Color(0.88, 0.88, 0.92))
+	return kit.build(MeshKit.paint_material())
+
+
+## Gestruepp am Wegrand und vor den Waeldern, Schilf und Steine am Ufer. Alles nur Schmuck:
+## niedrig, begehbar und kein Versteck.
+func _scatter(chunks: Dictionary, rng: RandomNumberGenerator, w: float) -> void:
+	for i in 15000:
+		var p := Vector2(rng.randf_range(6.0 - HALF, HALF - 6.0), rng.randf_range(6.0 - HALF, HALF - 6.0))
+		var h := height(p.x, p.y)
+		var c := cell_of(p)
+		var way := _road[c.y * (N + 1) + c.x]
+		if way < 4.8 or h < WATER - 0.45 or _in_field(p) or is_cliff(p) or in_forest(p) or (castle and castle.dist(p) < 6.0) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
+			continue
+		var what := -1
+		var clump := _noise.get_noise_2d(p.x * 5.0 - 200.0, p.y * 5.0)
+		var tone := Color.WHITE
+		if h < 0.1:
+			if clump > 0.0 and h < -0.25:
+				what = 3
+				tone = Color("8fae4a").lerp(Color("c9b858"), rng.randf())
+			elif rng.randf() < 0.55:
+				what = 4
+				tone = Color("8f8a94").lerp(Color("b5ab9d"), rng.randf())
+		elif clump > 0.03 and rng.randf() < (0.75 if way < 9.0 else 0.22):
+			what = 2
+			tone = Color("b9a85a").lerp(Color("7f9a48"), rng.randf())
+		elif clump < -0.32 and rng.randf() < 0.16:
+			what = 4
+			tone = Color("9a94a0").lerp(Color("b8ae9f"), rng.randf())
+		if what < 0:
+			continue
+		var land := biome(p, rng.randf())
+		if land >= 0 and what in [2, 3]:
+			tone = tone.lerp(TUFTS[land], 0.6)
+		if snow:
+			tone = tone.lerp(Color("e8eff8"), 0.55)
+		var s := rng.randf_range(0.75, 1.35)
+		var key := Vector3i(int((p.x + HALF) / w), int((p.y + HALF) / w), what)
+		chunks.get_or_add(key, []).append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.15), s)), Vector3(p.x, h - 0.04, p.y)), tone])
 
 
 func near_road(p: Vector2, far: float) -> bool:
@@ -619,7 +834,7 @@ func _plan_forest() -> void:
 		for x in N:
 			var i := z * N + x
 			var p := cell_pos(Vector2i(x, z))
-			var bare := _road[z * (N + 1) + x] < 5.5 or p.distance_to(start) < 14.0 or _in_field(p) or on_plateau(p, 4.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
+			var bare := _road[z * (N + 1) + x] < 5.5 or p.distance_to(start) < 14.0 or _in_field(p) or _peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + 1.0) or on_plateau(p, 4.0) or (on_plateau(p, RAMP) and trail_dist(p) < 6.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
 			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)):
 				never[i] = 1
 				continue
@@ -627,6 +842,9 @@ func _plan_forest() -> void:
 				continue
 			may[i] = 1
 			var wood := _noise.get_noise_2d(p.x + 300.0, p.y) > 0.2
+			if castle == null and _road[z * (N + 1) + x] > WILD and p.distance_to(start) > 38.0 and absf(p.x - river_x(p.y)) > 13.0 and not places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 40.0):
+				# Abseits rahmen dichte Waelder die Wege ein
+				wood = wood or _noise.get_noise_2d(p.x * 0.7 + 300.0, p.y * 0.7) > 0.10
 			for grove: Vector3 in level["groves"]:
 				wood = wood or p.distance_to(Vector2(grove.x, grove.y)) < grove.z * 1.2
 			_forest[i] = int(wood)
@@ -709,12 +927,20 @@ func _build_trees() -> void:
 			map_image.set_pixel(x, z, Color("3f6b3a").lerp(white, frost * 0.5))
 			grid.set_point_weight_scale(cell, 1.7)
 			# Schachbrett, damit sich die Kronen ueberall beruehren
-			if (x + z) % 2 == 0 and h > -0.2 and not grid.is_point_solid(cell):
+			# Tief im Wald reichen halb so viele, dafuer groessere Baeume: gleich dicht, aber viel schneller gezeichnet
+			var deep := true
+			for d: Vector2i in [Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3), Vector2i(2, 2), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(-2, 2)]:
+				var o := cell + d
+				deep = deep and o.x >= 0 and o.y >= 0 and o.x < N and o.y < N and _forest[o.y * N + o.x] == 1
+			if ((x % 2 == 0 and z % 2 == 0) if deep else (x + z) % 2 == 0) and h > -0.2 and not grid.is_point_solid(cell):
 				var q := p + Vector2(rng.randf_range(-0.45, 0.45), rng.randf_range(-0.45, 0.45))
-				var s := rng.randf_range(0.95, 1.3)
-				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.2), s))
-				var key := Vector3i(x / w, z / w, 0 if rng.randf() < 0.6 else 1)
-				chunks.get_or_add(key, []).append(Transform3D(b, Vector3(q.x, height(q.x, q.y) - 0.1, q.y)))
+				var s := rng.randf_range(0.95, 1.3) * (1.38 if deep else 1.0)
+				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.2) * (0.8 if deep else 1.0), s))
+				# Jede Landschaft hat ihre eigenen Baeume
+				var land := biome(q, rng.randf())
+				var kind := 0 if rng.randf() < [0.6, 0.45, 0.88, 0.3, 0.25, 0.3, 0.75][land + 1] else 1
+				var key := Vector3i(x / w, z / w, kind)
+				chunks.get_or_add(key, []).append([Transform3D(b, Vector3(q.x, height(q.x, q.y) - 0.1, q.y)), land])
 	var meshes: Array[Mesh] = [fir.build(tree_material), oak.build(tree_material)]
 	for key: Vector3i in chunks:
 		var mm := MultiMesh.new()
@@ -723,13 +949,17 @@ func _build_trees() -> void:
 		mm.mesh = meshes[key.z]
 		mm.instance_count = chunks[key].size()
 		for i in mm.instance_count:
-			mm.set_instance_transform(i, chunks[key][i])
+			var spot: Vector3 = chunks[key][i][0].origin
+			var land: int = chunks[key][i][1]
+			mm.set_instance_transform(i, chunks[key][i][0])
 			# Laubbaeume in Gruen, Violett und Gold
 			var shade := Color.WHITE
 			if key.z == 1:
-				var pick := fposmod(sin(chunks[key][i].origin.x * 0.09) * 2.0 + cos(chunks[key][i].origin.z * 0.11) + 0.37 * i, 3.0)
-				shade = Color("6fa04a") if pick < 1.6 else (Color("a87cc4") if pick < 2.4 else Color("d9b04e"))
+				var pick := fposmod(sin(spot.x * 0.09) * 2.0 + cos(spot.z * 0.11) + 0.37 * i, 3.0)
+				shade = CROWNS[land + 1][0 if pick < 1.6 else (1 if pick < 2.4 else 2)]
 				shade = shade.lerp(white, frost)
+			elif not snow:
+				shade = FIRS[land + 1]
 			mm.set_instance_color(i, shade)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
@@ -749,7 +979,7 @@ func _build_wonders() -> void:
 		var p := Vector2(rng.randf_range(12.0 - HALF, HALF - 12.0), rng.randf_range(12.0 - HALF, HALF - 12.0))
 		var edge := maxf(absf(p.x), absf(p.y)) > HALF - 30.0
 		var wood := in_forest(p)
-		if not walkable(p) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0:
+		if not walkable(p) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or trail_dist(p) < 6.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0:
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 24.0):
 			continue
@@ -770,6 +1000,20 @@ func _build_wonders() -> void:
 			ruins += 1
 			_ruin(solid, at, rng, stone)
 			block(p, 2.4)
+	_mood(solid, glow)
+	for q in _peaks:
+		_peak(solid, q)
+	for trail: Array in level.get("trails", []):
+		var walked := 0.0
+		for i in trail.size() - 1:
+			var a: Vector2 = trail[i]
+			var b: Vector2 = trail[i + 1]
+			while walked < a.distance_to(b):
+				var p := a.move_toward(b, walked) + (b - a).normalized().orthogonal() * 3.4
+				walked += 19.0
+				if walkable(p) and height(p.x, p.y) > 0.2 and road_dist(p) > 9.0 and places.all(func(v: Vector2) -> bool: return p.distance_to(v) > 26.0):
+					_cairn(solid, Vector3(p.x, height(p.x, p.y), p.y), stone)
+			walked -= a.distance_to(b)
 	var shine := ShaderMaterial.new()
 	shine.shader = load("res://scripts/glow.gdshader")
 	for part: Array in [[solid, MeshKit.paint_material()], [glow, shine]]:
@@ -800,6 +1044,271 @@ func _build_halos() -> void:
 	node.multimesh = mm
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+## Rund um die Terrassendoerfer stehen Berge. Hinten sind sie hoch, vorn niedrig,
+## damit sie von der Kamera aus nichts verdecken.
+func _plan_peaks() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = level["seed"] + 71
+	for at: Vector2 in looks:
+		if looks[at] != "terrace":
+			continue
+		var near := 30.0
+		if on_plateau(at):
+			near = 42.0
+		var count := 0
+		for i in 700:
+			var p := at + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(near, near + 34.0)
+			var front := p.y > at.y + 8.0
+			var r := rng.randf_range(3.0, 4.6) if front else rng.randf_range(4.4, 8.0)
+			if count >= 20 or maxf(absf(p.x), absf(p.y)) > HALF - 5.0 or way_dist(p) < r + 6.5 or on_plateau(p, r + 4.0) or p.distance_to(start) < r + 20.0 or absf(p.x - river_x(p.y)) < r + 10.0:
+				continue
+			if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 29.0 + r) or fields.any(func(f: Rect2) -> bool: return f.grow(r + 1.0).has_point(p)):
+				continue
+			if level["troops"].any(func(t: Array) -> bool: return t[1].distance_to(p) < r + 7.0) or _peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < (q.z + r) * 0.8):
+				continue
+			count += 1
+			_peaks.append(Vector4(p.x, p.y, r, r * (rng.randf_range(0.9, 1.1) if front else rng.randf_range(1.5, 2.1))))
+	for q in _peaks:
+		var reach := ceili(q.z / CELL)
+		for z in range(-reach, reach + 1):
+			for x in range(-reach, reach + 1):
+				var off := Vector2(x, z) * CELL
+				if off.length() < q.z * 0.92:
+					block(Vector2(q.x, q.y) + off, CELL * 0.75)
+
+
+func _peak(kit: MeshKit, q: Vector4) -> void:
+	var foot := Vector3(q.x, height(q.x, q.y) - 0.6, q.y)
+	var rock := Color("8b7f86")
+	var cap := Color("f4f8ff")
+	var lean := Vector3(sin(q.x) * 0.16, 0, cos(q.y) * 0.16) * q.z
+	var turn := q.x * 0.7
+	var put := func(mid: Vector3, r0: float, r1: float, tall: float, sides: int, color: Color) -> void:
+		var m := CylinderMesh.new()
+		m.bottom_radius = r0
+		m.top_radius = r1
+		m.height = tall
+		m.radial_segments = sides
+		m.rings = 0
+		kit.add(m, Transform3D(Basis(Vector3.UP, turn), mid + Vector3(0, tall / 2.0, 0)), color)
+	put.call(foot, q.z, q.z * 0.62, q.w * 0.42, 7, rock.darkened(0.16))
+	put.call(foot + lean * 0.6 + Vector3(0, q.w * 0.42, 0), q.z * 0.62, q.z * 0.27, q.w * 0.32, 7, rock)
+	put.call(foot + lean + Vector3(0, q.w * 0.74, 0), q.z * 0.3, 0.0, q.w * 0.32, 7, cap if snow or q.w > 9.0 else rock.lightened(0.16))
+	var side := Vector3(cos(turn), 0, sin(turn)) * q.z * 0.62
+	put.call(foot + side, q.z * 0.42, 0.0, q.w * 0.5, 6, rock.darkened(0.06))
+
+
+## Landschaften. Jedes Dorf praegt seine Gegend, an den Raendern mischen sie sich,
+## weil Boden, Baeume und Schmuck dort nach Anteilen gewuerfelt werden.
+const CROWNS: Array = [ # je Landschaft drei Kronenfarben, zuerst die Wiese
+	[Color("6fa04a"), Color("7fb04e"), Color("d9b04e")], [Color("3fb59a"), Color("a87cc4"), Color("6fd0c0")], [Color("6d8a52"), Color("8a9a5a"), Color("b0a060")],
+	[Color("7fa83c"), Color("9cbc48"), Color("5f9a4a")], [Color("e0a63a"), Color("d98436"), Color("c9b850")], [Color("8fd04a"), Color("f08fb0"), Color("ffd0dc")],
+	[Color("8a4a5c"), Color("6f4a70"), Color("a5653f")]]
+const FIRS: Array[Color] = [Color.WHITE, Color(0.8, 1.15, 1.25), Color(0.92, 0.9, 1.0), Color(1.25, 1.1, 0.75), Color(1.9, 1.15, 0.65), Color(1.4, 1.35, 0.75), Color(1.7, 0.72, 1.05)]
+const BIOMES: Array[String] = ["tree", "terrace", "lake", "ruin", "mound", "waste"]
+const SOIL: Array[Color] = [Color("2fa58c"), Color("9b968c"), Color("4f9f52"), Color("d3b45c"), Color("a6d44c"), Color("7a6272")]
+const TUFTS: Array[Color] = [Color("3fc4a4"), Color("a7ab8c"), Color("7fb648"), Color("e0bd55"), Color("bde35a"), Color("8a6a78")]
+const FROST: Array[Color] = [Color("b5e6e2"), Color("b9bdc9"), Color("b4d3ea"), Color("ddd0b8"), Color("e6efd2"), Color("aa9cb5")]
+var _bio := PackedFloat32Array() # je Feld der Anteil jeder Landschaft, zusammen hoechstens 1
+
+
+func _plan_biomes() -> void:
+	var kinds := BIOMES.size()
+	_bio.resize(N * N * kinds)
+	if castle:
+		return
+	var spots: Array = []
+	for at in places:
+		spots.append([at, BIOMES.find(looks.get(at, "waste"))])
+	for z in N:
+		for x in N:
+			var p := cell_pos(Vector2i(x, z))
+			var warp := _noise.get_noise_2d(p.x * 0.9 + 500.0, p.y * 0.9) * 34.0 + _noise.get_noise_2d(p.x * 4.0, p.y * 4.0 + 80.0) * 12.0
+			var base := (z * N + x) * kinds
+			var sum := 0.0
+			for spot: Array in spots:
+				var far := p.distance_to(spot[0]) + warp
+				if far > 84.0:
+					continue
+				var pull := 1.0 - smoothstep(34.0, 84.0, far)
+				pull *= pull
+				_bio[base + spot[1]] += pull
+				sum += pull
+			if sum > 1.0:
+				for k in kinds:
+					_bio[base + k] /= sum
+
+
+## Wuerfelt nach Anteilen eine Landschaft aus, -1 = Wiese.
+func biome(p: Vector2, luck: float) -> int:
+	var c := cell_of(p)
+	var base := (clampi(c.y, 0, N - 1) * N + clampi(c.x, 0, N - 1)) * BIOMES.size()
+	for k in BIOMES.size():
+		luck -= _bio[base + k]
+		if luck < 0.0:
+			return k
+	return -1
+
+
+## Faerbt eine Bodenfarbe nach den Anteilen der Landschaften.
+func _soil(col: Color, p: Vector2, much: float) -> Color:
+	var c := cell_of(p)
+	var base := (clampi(c.y, 0, N - 1) * N + clampi(c.x, 0, N - 1)) * BIOMES.size()
+	var mix := Color(0, 0, 0)
+	var sum := 0.0
+	for k in BIOMES.size():
+		var w := _bio[base + k]
+		if w > 0.0:
+			mix += (FROST[k] if snow else SOIL[k]) * w
+			sum += w
+	if sum <= 0.001:
+		return col
+	return col.lerp(Color(mix.r / sum, mix.g / sum, mix.b / sum), sum * much)
+
+
+## Schmuck jeder Landschaft. Nah am Dorf dicht, nach aussen lichter. Nur grosse Dinge versperren den Weg.
+func _mood(solid: MeshKit, glow: MeshKit) -> void:
+	if castle:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = level["seed"] + 17
+	var stone := Color("a9a5b2") if not snow else Color("c9ccd8")
+	var bark := Color("6b4d31")
+	var white := Color("eef4fc")
+	var used: Array[Vector2] = []
+	for i in 5200:
+		if used.size() >= 420:
+			break
+		var p := Vector2(rng.randf_range(10.0 - HALF, HALF - 10.0), rng.randf_range(10.0 - HALF, HALF - 10.0))
+		var kind := biome(p, rng.randf())
+		if kind < 0 or road_dist(p) < 6.5 or trail_dist(p) < 5.0 or _in_field(p) or in_forest(p) or near_cliff(p) or p.distance_to(start) < 15.0:
+			continue
+		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 25.0) or used.any(func(q: Vector2) -> bool: return p.distance_squared_to(q) < 20.0):
+			continue
+		var h := height(p.x, p.y)
+		var g := Vector3(p.x, h, p.y)
+		var big := rng.randf() < 0.3 and way_dist(p) > 9.0
+		if h < WATER - 0.1:
+			if kind == 2 and h > -1.6:
+				used.append(p)
+				_lilies(solid, Vector3(p.x, WATER + 0.05, p.y), rng)
+			continue
+		if h < 0.15 or not walkable(p):
+			continue
+		used.append(p)
+		match BIOMES[kind]:
+			"tree":
+				if big:
+					_mushroom(glow, solid, g, rng.randf_range(1.6, 2.5))
+					block(p, 0.9)
+				elif rng.randf() < 0.5:
+					_mushroom(glow, solid, g, rng.randf_range(0.7, 1.2))
+					_mushroom(glow, solid, g + Vector3(1.2, 0, 0.6), rng.randf_range(0.4, 0.7))
+				else:
+					_fern(solid, g, Color("37b08e") if not snow else Color("b9dfe0"), rng.randf_range(0.9, 1.5))
+			"terrace":
+				var tall := rng.randf_range(1.6, 3.0) if big else rng.randf_range(0.5, 1.1)
+				solid.cone(g + Vector3(0, tall * 0.4, 0), tall * 0.8, tall * 0.42, tall, 6, stone.darkened(0.12))
+				solid.cone(g + Vector3(tall * 0.8, tall * 0.12, 0.6), tall * 0.4, tall * 0.2, tall * 0.4, 5, stone)
+				if big:
+					block(p, 1.2)
+			"lake":
+				if big:
+					_willow(solid, g, Color("86b84a") if not snow else Color("cfe2e6"), rng.randf_range(0.9, 1.25))
+					block(p, 0.8)
+				else:
+					for k in 6:
+						solid.cone(g + Vector3(cos(k * 1.1) * 1.5, 0.9, sin(k * 1.1) * 1.5), 0.13, 0.03, rng.randf_range(1.5, 2.4), 4, Color("8fae4a") if k % 2 else Color("c9b858"))
+			"ruin":
+				if big and rng.randf() < 0.5:
+					_acacia(solid, g, Color("c99a35") if not snow else white, rng.randf_range(0.9, 1.3))
+					block(p, 0.8)
+				elif big:
+					var tall := rng.randf_range(1.5, 5.0)
+					solid.cone(g + Vector3(0, 0.25, 0), 1.0, 0.9, 0.6, 7, stone.darkened(0.15))
+					solid.cone(g + Vector3(0, tall / 2.0, 0), 0.7, 0.62, tall, 7, stone)
+					block(p, 1.0)
+				elif rng.randf() < 0.4:
+					solid.box(g + Vector3(0, 0.2, 0), Vector3(1.6, 0.6, 0.8), stone.darkened(0.08))
+				else:
+					_fern(solid, g, Color("cfa444") if not snow else Color("d9cfb8"), rng.randf_range(0.7, 1.1))
+			"mound":
+				var grass := Color("9ad04a") if not snow else white
+				if big:
+					var r := rng.randf_range(1.6, 2.8)
+					solid.cone(g + Vector3(0, r * 0.22, 0), r, r * 0.55, r * 0.5, 10, grass)
+					solid.cone(g + Vector3(0, r * 0.55, 0), r * 0.55, r * 0.12, r * 0.2, 10, grass.lightened(0.1))
+				else:
+					var petal: Color = [Color("ff8fb8"), Color("ffd45c"), Color("ffffff"), Color("c58bff")][posmod(int(p.x / 11.0) + int(p.y / 13.0), 4)]
+					for k in 9:
+						var q := g + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * 0.55 * sqrt(k)
+						solid.cone(q + Vector3(0, 0.3, 0), 0.05, 0.04, 0.6, 3, Color("5f9a4f"))
+						solid.cone(q + Vector3(0, 0.66, 0), 0.1, 0.27, 0.2, 5, petal if not snow else petal.lerp(white, 0.5))
+			"waste":
+				if big:
+					var tall := rng.randf_range(2.6, 4.2)
+					var dead := Color("51404a")
+					solid.cone(g + Vector3(0, tall / 2.0, 0), 0.34, 0.12, tall, 5, dead)
+					for k in 4:
+						var a := k * 1.7 + p.x
+						var arm := CylinderMesh.new()
+						arm.bottom_radius = 0.13
+						arm.top_radius = 0.02
+						arm.height = 1.7
+						arm.radial_segments = 4
+						arm.rings = 0
+						var tilt := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.95)
+						solid.add(arm, Transform3D(tilt, g + Vector3(0, tall * (0.5 + 0.13 * k), 0) + tilt * Vector3(0, 0.8, 0)), dead.lightened(0.08))
+					block(p, 0.7)
+				elif rng.randf() < 0.5:
+					for k in 5:
+						solid.cone(g + Vector3(cos(k * 1.3) * 0.5, 0.4, sin(k * 1.3) * 0.5), 0.16, 0.0, rng.randf_range(0.8, 1.6), 4, Color("5a3f5c"))
+				else:
+					solid.cone(g + Vector3(0, 0.25, 0), 0.8, 0.45, 0.7, 6, Color("5d5160"))
+					glow.cone(g + Vector3(0.7, 0.2, 0.2), 0.16, 0.0, 0.7, 4, Color("c85cff"))
+
+
+func _fern(kit: MeshKit, g: Vector3, color: Color, s: float) -> void:
+	for k in 7:
+		var a := k * TAU / 7.0 + g.x
+		var out := Vector3(cos(a), 0, sin(a)) * s
+		var side := Vector3(-out.z, 0, out.x) * 0.2
+		var mid := g + out * 0.55 + Vector3(0, 0.62 * s, 0)
+		var c := color.lightened(0.12) if k % 2 else color
+		for flip: float in [1.0, -1.0]:
+			kit.tri(g - side * 0.4 * flip, mid, g + side * 0.4 * flip, c)
+			kit.tri(mid - side * flip, g + out * 1.15 + Vector3(0, 0.25 * s, 0), mid + side * flip, c)
+
+
+func _lilies(kit: MeshKit, g: Vector3, rng: RandomNumberGenerator) -> void:
+	for k in 4:
+		var q := g + Vector3(rng.randf_range(-1.6, 1.6), 0.02 * k, rng.randf_range(-1.6, 1.6))
+		kit.cone(q, 0.6, 0.6, 0.06, 7, Color("3f9a4c") if not snow else Color("a9cbb8"))
+		if k == 0:
+			kit.cone(q + Vector3(0, 0.18, 0), 0.1, 0.3, 0.3, 6, Color("ffd0ea"))
+
+
+func _willow(kit: MeshKit, g: Vector3, leaf: Color, s: float) -> void:
+	kit.cone(g + Vector3(0, 1.3 * s, 0), 0.34 * s, 0.22 * s, 2.6 * s, 5, Color("7a6248"))
+	kit.cone(g + Vector3(0, 3.3 * s, 0), 1.7 * s, 0.7 * s, 1.1 * s, 8, leaf)
+	for k in 8:
+		var a := k * TAU / 8.0
+		kit.cone(g + Vector3(cos(a) * 1.5 * s, 2.3 * s, sin(a) * 1.5 * s), 0.12 * s, 0.42 * s, 1.7 * s, 5, leaf.darkened(0.12 * (k % 2)))
+
+
+func _acacia(kit: MeshKit, g: Vector3, leaf: Color, s: float) -> void:
+	kit.cone(g + Vector3(0, 1.5 * s, 0), 0.28 * s, 0.18 * s, 3.0 * s, 5, Color("7a5232"))
+	kit.cone(g + Vector3(0, 3.2 * s, 0), 1.9 * s, 1.5 * s, 0.5 * s, 8, leaf)
+	kit.cone(g + Vector3(0.9 * s, 3.7 * s, 0.3 * s), 1.1 * s, 0.7 * s, 0.4 * s, 7, leaf.lightened(0.12))
+
+
+## Aufgeschichtete Steine: das einzige Zeichen fuer einen Schleichweg.
+func _cairn(kit: MeshKit, at: Vector3, stone: Color) -> void:
+	for i in 4:
+		var r := 0.95 - i * 0.2
+		kit.cone(at + Vector3(0.09 * (i % 2), 0.25 + i * 0.5, 0.07 * (i % 3)), r, r * 0.82, 0.52, 6, stone.lightened(0.1 * (i % 2)))
 
 
 func _spike(kit: MeshKit, at: Vector3, r: float, tall: float, lean: Basis, color: Color) -> void:
@@ -845,12 +1354,15 @@ func _floating_rock(solid: MeshKit, glow: MeshKit, at: Vector3, r: float) -> voi
 func _giant_tree(kit: MeshKit, at: Vector3, s: float) -> void:
 	var frost := 0.6 if snow else 0.0
 	kit.cone(at + Vector3(0, 3.6, 0) * s, 1.3 * s, 0.6 * s, 7.6 * s, 7, Color("7b6a78"))
+	# Krone in der Farbe der Landschaft
+	var land := biome(Vector2(at.x, at.z), 0.5)
+	var leaf: Color = Color("5fae9b") if land < 1 else CROWNS[land + 1][0]
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 1.7
 	ball.radial_segments = 8
 	ball.rings = 4
-	for c: Array in [[Vector3(0, 9.0, 0), 4.0, Color("5fae9b").lerp(Color("dfe9f5"), frost)], [Vector3(2.4, 7.6, 1.0), 2.6, Color("4f9a8c").lerp(Color("dfe9f5"), frost)], [Vector3(-2.2, 7.9, -1.0), 2.7, Color("76c0a4").lerp(Color("dfe9f5"), frost)]]:
+	for c: Array in [[Vector3(0, 9.0, 0), 4.0, leaf.lerp(Color("dfe9f5"), frost)], [Vector3(2.4, 7.6, 1.0), 2.6, leaf.darkened(0.12).lerp(Color("dfe9f5"), frost)], [Vector3(-2.2, 7.9, -1.0), 2.7, leaf.lightened(0.14).lerp(Color("dfe9f5"), frost)]]:
 		kit.add(ball, Transform3D(Basis().scaled(Vector3.ONE * c[1] * s), at + c[0] * s), c[2])
 
 

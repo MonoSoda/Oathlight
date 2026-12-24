@@ -18,6 +18,16 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.18
+
+- Banner mit Symbol und Leiste über jedem Trupp (antippbar), Bildleiste der Auswahl, Aufgabenliste, Reichweitenring, Befehle Angreifen, Halten und Patrouille.
+- Fünf Bauweisen für Dörfer (`village_look.gd`): Lichtbaum, Terrassen, Pfahldorf, Ruinen, Hügelhäuser.
+- Landschaften (`_plan_biomes` in `terrain.gd`): Jedes Dorf prägt seine Gegend. Boden, Bäume und Schmuck werden an den Rändern nach Anteilen gemischt, deshalb gibt es keine harten Kanten.
+- Pfahldörfer liegen im selben Wasser wie der Bach (`streams` in `levels.gd`, `_wade`). Das Wasser ist seicht und begehbar.
+- Berge rund um Terrassendörfer (`_plan_peaks`), unregelmäßige Hügel (`_plan_rims`).
+- Schleichwege (`trails` in `levels.gd`), erkennbar an kleinen Steintürmen, mit Wachposten.
+- Kamera beim Heranzoomen flacher.
+
 ## Fertig in 0.17
 
 - Wälder sind geschlossene Flächen mit klarem Rand und dunklem Boden (`_plan_forest` in `terrain.gd`). Lichtungen gibt es nur noch, wenn sie groß genug sind. Der Selbsttest prüft das auf jeder Karte.
