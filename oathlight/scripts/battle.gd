@@ -14,6 +14,7 @@ const ARROWS := 160
 const BODIES := 160
 
 const MEND := 15.0 # Reichweite der Heiler
+var crafts := Crafts.new() # freies Bauen der Pioniere
 var outposts: Array[Outpost] = []
 var terrain: Terrain
 var squads: Array[Squad] = []
@@ -36,6 +37,8 @@ var _body_mm := MultiMesh.new()
 
 func setup(t: Terrain) -> void:
 	terrain = t
+	add_child(crafts)
+	crafts.setup(self)
 	var stick := BoxMesh.new()
 	stick.size = Vector3(0.06, 0.06, 1.0)
 	var pale := StandardMaterial3D.new()
@@ -140,6 +143,7 @@ func boon(id: String) -> int:
 
 
 func clear() -> void:
+	crafts.clear()
 	boons.clear()
 	chief = null
 	for c in critters:
@@ -173,13 +177,13 @@ func step(delta: float) -> void:
 	if _look_t <= 0.0:
 		_look_t = 0.2
 		_look()
-	if terrain.castle:
-		for s in squads:
-			s.within = terrain.castle.inside(s.pos)
-			s.work = ""
+	for s in squads:
+		s.within = terrain.castle != null and terrain.castle.inside(s.pos)
+		s.work = ""
 	for s in squads:
 		if not s.dead:
 			_think(s, delta)
+	crafts.step(delta)
 	_separate(delta)
 	_fly(delta)
 	_bury()
@@ -274,6 +278,8 @@ func _look() -> void:
 func _think(s: Squad, delta: float) -> void:
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < ward else 1.0
+	s.stuck_t -= delta
+	s.drag *= crafts.drag(s)
 	var building := s.kind == "engineer" and s.skill_t > 0.0
 	if building and s.combat_t > 0.0:
 		s.skill_t = 0.0
@@ -308,7 +314,7 @@ func _think(s: Squad, delta: float) -> void:
 	s.repath_t -= delta
 	s.hidden_t = 2.5 if s.hidden else s.hidden_t - delta
 	s.fighting = false
-	if s.kind == "wagon":
+	if s.kind == "wagon" or (s.stats.has("machine") and crafts.drive(s, delta)):
 		return
 	var ranged: float = s.stats["range"]
 	var near: Squad = null
@@ -422,7 +428,7 @@ func _factor(a: Squad, b: Squad) -> float:
 		f *= 2.0
 	if ground(a) > ground(b) + UP:
 		f *= _height_bonus(a)
-	return minf(f * _spirit(a), TOP_FACTOR)
+	return minf(f * _spirit(a), TOP_FACTOR) * Crafts.versus(a, b)
 
 
 func _height_bonus(s: Squad) -> float:
@@ -459,6 +465,8 @@ func _wound(t: Squad, damage: float, arrow := false) -> void:
 			damage *= 0.5
 	if arrow and t.trait_name == "iron":
 		damage *= 0.4
+	if arrow and t.stats.has("machine"):
+		damage *= 0.3
 	for p in t.hurt(damage):
 		if _bodies.size() >= BODIES:
 			_bodies.pop_front()
@@ -546,7 +554,7 @@ func _separate(delta: float) -> void:
 
 
 func _may(s: Squad, to: Vector2) -> bool:
-	return terrain.walkable(to) and not (terrain.castle and terrain.castle.bars(s, to))
+	return terrain.walkable(to) and not terrain.bars(s, to)
 
 
 func _bury() -> void:

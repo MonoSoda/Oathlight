@@ -16,13 +16,18 @@ const KINDS := {
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"rider": {"name": "Menschen-Reiter", "side": GOOD, "men": 14, "cols": 5, "hp": 13.0, "atk": 0.9, "speed": 8.4, "range": 0.0, "shot": 0.0, "gap": 1.9},
 	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 10, "cols": 5, "hp": 8.0, "atk": 0.12, "speed": 4.6, "range": 0.0, "shot": 0.0, "shy": true},
-	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 12, "cols": 6, "hp": 10.0, "atk": 0.42, "speed": 4.4, "range": 0.0, "shot": 0.0, "shy": true},
+	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 16, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.8, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
 	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 190.0, "atk": 8.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
 	"officer": {"name": "Unterhauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 110.0, "atk": 5.0, "speed": 5.2, "range": 0.0, "shot": 0.0, "mesh": "captain"},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
+	"catapult": {"name": "Katapult", "side": GOOD, "men": 1, "cols": 1, "hp": 230.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0, "machine": true},
+	"ram": {"name": "Rammbock", "side": GOOD, "men": 1, "cols": 1, "hp": 380.0, "atk": 6.0, "speed": 3.4, "range": 0.0, "shot": 0.0, "machine": true, "siege": 22.0},
+	"sapper": {"name": "Goblin-Schanzer", "side": EVIL, "men": 18, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.4, "range": 0.0, "shot": 0.0, "shy": true},
+	"hordram": {"name": "Horden-Rammbock", "side": EVIL, "men": 1, "cols": 1, "hp": 320.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0, "machine": true, "siege": 22.0},
+	"hurler": {"name": "Horden-Katapult", "side": EVIL, "men": 1, "cols": 1, "hp": 230.0, "atk": 0.0, "speed": 2.8, "range": 0.0, "shot": 0.0, "machine": true},
 	"goblin": {"name": "Goblins", "side": EVIL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
 	"orc": {"name": "Orks", "side": EVIL, "men": 18, "cols": 6, "hp": 13.0, "atk": 0.72, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"undead": {"name": "Untote", "side": EVIL, "men": 24, "cols": 8, "hp": 11.5, "atk": 0.42, "speed": 3.4, "range": 0.0, "shot": 0.0},
@@ -96,6 +101,12 @@ var repath_t := 0.0
 var misty := false # steht im Nebel
 var within := false # steht in der Burg
 var forced := false # der Spieler hat das Ziel selbst gewaehlt
+var craft := {} # Bauvorhaben: what, left, time, at
+var band := 0 # Trupp, aus dem dieser hervorging
+var stuck_t := 0.0 # sitzt in einer Fallgrube
+var shots := 0 # geworfene Felsen
+var fling_t := 0.0 # Wurfarm schnellt hoch
+static var _bands := 0
 var work := "" # was die Pioniere gerade tun, fuer die Anzeige
 var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
 var skill_wait := 0.0
@@ -139,6 +150,8 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	pos = at
 	home = at
 	yaw = facing
+	_bands += 1
+	band = _bands
 	if _meshes.is_empty():
 		_make_meshes()
 	for i in men:
@@ -166,7 +179,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_disc_node.visible = false
 	add_child(_disc_node)
 	_banner.mesh = _banners[2 if type == "captain" else side]
-	_banner.visible = type != "wagon"
+	_banner.visible = type != "wagon" and not stats.has("machine")
 	add_child(_banner)
 	if type == "captain":
 		add_child(_aura())
@@ -180,6 +193,7 @@ func order(target: Vector2) -> bool:
 	if standing():
 		end_skill()
 	raze = null
+	craft = {}
 	forced = false
 	stand_yaw = NAN
 	limit = INF
@@ -320,6 +334,7 @@ func attack(target: Squad) -> void:
 	if standing():
 		end_skill()
 	raze = null
+	craft = {}
 	forced = true
 	foe = target
 	marching = false
@@ -352,6 +367,21 @@ func hurt(damage: float) -> PackedVector2Array:
 		_settled = false
 	dead = men <= 0
 	return fallen
+
+
+## Gibt Leute ab, die etwas anderes uebernehmen. Sie kommen nicht wieder.
+func detach(n: int) -> void:
+	for i in mini(n, men - 1):
+		_full -= 1
+		men -= 1
+		_men.remove_at(men)
+		_yaws.remove_at(men)
+		_walk.remove_at(men)
+		_phase.remove_at(men)
+	hp = minf(hp, men * float(stats["hp"]))
+	_mm.visible_instance_count = men
+	_discs.visible_instance_count = men
+	_settled = false
 
 
 ## Heilt den Trupp. Verwundete kehren in die Reihen zurueck.
@@ -430,8 +460,8 @@ func step(delta: float) -> void:
 		# In engen Kurven langsamer, damit die Reihen zusammenbleiben
 		go *= clampf(1.15 - absf(angle_difference(yaw, want)) * 0.6, 0.25, 1.0)
 		var next := path[0] if to.length() <= go else pos + to.normalized() * go
-		if terrain.castle and terrain.castle.bars(self, next):
-			pass # wartet vor dem geschlossenen Tor
+		if terrain.bars(self, next):
+			pass # wartet vor Tor oder Barrikade
 		elif to.length() <= go:
 			pos = path[0]
 			path.remove_at(0)
@@ -456,8 +486,9 @@ func step(delta: float) -> void:
 func _place(delta: float) -> void:
 	var ground := terrain.height(pos.x, pos.y)
 	position = Vector3(pos.x, ground, pos.y)
-	var busy := not path.is_empty() or fighting
-	var rage := 1.0 if fighting else 0.0
+	var busy := not path.is_empty() or fighting or fling_t > 0.0
+	var rage := 1.0 if fighting or fling_t > 0.0 else 0.0
+	var wide := 4.2 if stats.has("machine") else 1.0
 	var low := 1.0 if hidden else 0.0
 	_crouch = move_toward(_crouch, low, 2.5 * delta) if delta > 0.0 else low
 	if _crouch != low:
@@ -502,11 +533,11 @@ func _place(delta: float) -> void:
 		_buf[o + 19] = _crouch
 		if selected:
 			o = i * 12
-			_disc_buf[o] = 1.0
+			_disc_buf[o] = wide
 			_disc_buf[o + 3] = p.x - pos.x
 			_disc_buf[o + 5] = 1.0
 			_disc_buf[o + 7] = h + 0.12
-			_disc_buf[o + 10] = 1.0
+			_disc_buf[o + 10] = wide
 			_disc_buf[o + 11] = p.y - pos.y
 	_mm.buffer = _buf
 	if selected:
@@ -621,6 +652,16 @@ static func _make_meshes() -> void:
 		for z: float in [1.75, 2.85]:
 			k.box(Vector3(x * 0.55, 0.38, z), Vector3(0.4, 0.76, 0.2), Color("6b4d31"))
 	_meshes["wagon"] = k.build(mat)
+	_meshes["ram"] = Machines.ram(false).build(mat)
+	_meshes["hordram"] = Machines.ram(true).build(mat)
+	_meshes["sapper"] = Machines.sapper().build(mat)
+	for horde: bool in [false, true]:
+		var rig := MeshKit.new()
+		Machines.catapult(rig, rig, horde, Vector2(2, 1.5))
+		for x: float in [-2.2, 2.2]:
+			Machines.crew(rig, "goblin" if horde else "engineer", Vector3(x, 0, 0))
+			Machines.crew(rig, "goblin" if horde else "engineer", Vector3(x, 0, -2.0))
+		_meshes["hurler" if horde else "catapult"] = rig.build(mat)
 
 	for c: Array in [["hidden", Color(0.95, 0.12, 0.08, 0.72), true], [GOOD, Color(1.0, 0.86, 0.55, 0.45), false], [EVIL, Color(0.65, 0.25, 0.75, 0.5), false]]:
 		var cover := ShaderMaterial.new()

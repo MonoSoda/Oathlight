@@ -7,6 +7,7 @@ var squads: Array[Squad] = []
 var villages: Array[Village] = []
 var critters: Array[Critter] = []
 var gates: Array[Gate] = []
+var traps: Array[Trap] = []
 var paused := false # dann sind die Marschbefehle eingezeichnet
 
 
@@ -21,6 +22,8 @@ func _draw() -> void:
 	_draw_critters(font)
 	for g in gates:
 		_draw_gate(g, font)
+	for t in traps:
+		_draw_trap(t)
 	if paused:
 		_draw_orders()
 	for s in squads:
@@ -30,9 +33,14 @@ func _draw() -> void:
 		if cam.is_position_behind(w):
 			continue
 		var p := cam.unproject_position(w)
-		var full: float = s.stats["men"] * s.stats["hp"]
+		var full: float = s._full * float(s.stats["hp"])
 		if s.kind == "ogre":
 			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
+		if s.side == Squad.EVIL and (s.stats.has("machine") or s.kind == "sapper"):
+			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffb0a0"))
+		if not s.craft.is_empty() and s.work != "":
+			draw_rect(Rect2(p.x - 27, p.y + 8, 54, 6), Color("20281acc"))
+			draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * (1.0 - s.craft["left"] / s.craft["time"]), 4), Color("ffd45c"))
 		if s.kind == "wagon":
 			_text(font, Vector2(p.x, p.y + 20), tr("Kristallwagen"), 13, Color("ffd45c"))
 		if s.ally:
@@ -98,6 +106,15 @@ func _draw_orders() -> void:
 		var b := cam.unproject_position(to)
 		draw_dashed_line(a, b, color, 3.0, 10.0)
 		draw_circle(b, 7.0, color, false, 3.0, true)
+
+
+func _draw_trap(t: Trap) -> void:
+	var w := t.position + Vector3(0, 2.4, 0)
+	if t.life >= 1.0 or t.sprung or cam.is_position_behind(w):
+		return
+	var p := cam.unproject_position(w)
+	draw_rect(Rect2(p.x - 23, p.y, 46, 7), Color("20281acc"))
+	draw_rect(Rect2(p.x - 22, p.y + 1, 44.0 * t.share(), 5), Color("c9a26a"))
 
 
 ## Lebensleiste eines beschaedigten Tores.

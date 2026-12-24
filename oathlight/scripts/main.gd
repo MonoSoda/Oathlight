@@ -20,6 +20,7 @@ var aiming := "" # Spaehtier, das auf sein Ziel wartet
 var camp: Village # angetipptes Dorf
 var sun := DirectionalLight3D.new()
 var squads: Array[Squad] = [] # alle Trupps, auch die des Belastungstests
+var builder := Builder.new() # Bauauswahl der Pioniere
 var chosen: Array[Squad] = []
 var manual := false # im Selbsttest wird von Hand weitergerechnet
 var _marker := MeshInstance3D.new()
@@ -109,6 +110,8 @@ func _ready() -> void:
 				head = tr("Sieg nach zehn Wellen! Du kannst aufhören oder endlos weiterspielen.")
 			hud.boons.open(head, ids, battle.boons, done))
 	hud.reset.connect(start)
+	add_child(builder)
+	builder.setup(self)
 	hud.title.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
 	hud.choice.pixel = pixels.on
 	hud.title.pixels.connect(func(on: bool) -> void:
@@ -213,6 +216,7 @@ func start() -> void:
 	_result_t = 0.0
 	hud.boons.hide()
 	hud.card.hide()
+	builder.close()
 	for s in squads:
 		s.queue_free()
 	squads.clear()
@@ -315,6 +319,9 @@ func _choose(list: Array) -> void:
 
 
 func _use_skill(kind: String) -> void:
+	if kind == "engineer":
+		builder.toggle()
+		return
 	var able := chosen.filter(func(s: Squad) -> bool: return s.kind == kind)
 	# Haltungen gelten bis auf Weiteres, nochmal druecken loest sie bei allen
 	var active := able.filter(func(s: Squad) -> bool: return s.skill_t > 0.0)
@@ -386,6 +393,10 @@ func _on_tap(at: Vector2) -> void:
 		aiming = ""
 		hud.hint.text = ""
 		return
+	if builder.laying != "":
+		var to := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
+		if to != Vector3.INF and builder.tap(Vector2(to.x, to.z)):
+			return
 	# Trupps in Bildschirmnaehe des Fingers haben Vorrang vor dem Boden
 	var best: Squad = null
 	var reach := 42.0
@@ -424,6 +435,8 @@ func _on_tap(at: Vector2) -> void:
 		return
 	var q := Vector2(p.x, p.z)
 	camp = null
+	if builder.laying == "":
+		builder.close()
 	for v in mission.villages:
 		if q.distance_to(v.at) < 14.0:
 			_tap_village(v)
@@ -482,6 +495,10 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 	var b := cam._on_plane(to)
 	if a == Vector3.INF:
 		return
+	if builder.laying != "":
+		if done:
+			_on_tap(to)
+		return
 	var spot := Vector2(a.x, a.z)
 	var way := Vector2(b.x, b.z) - Vector2(cam._on_plane(from).x, cam._on_plane(from).z)
 	var turning := chosen.size() == 1 and chosen[0].pos.distance_to(spot) < 5.0
@@ -504,7 +521,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "engineer": 2}
+const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "engineer": 2, "ram": 1, "catapult": 2}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -668,11 +685,13 @@ func _process(delta: float) -> void:
 		camp = null
 	hud.show_camp(camp, mission, not chosen.is_empty())
 	hud.show_skills(chosen)
+	builder.tick()
 	hud.show_groups(groups, chosen)
 	if aiming != "" and not chosen.any(func(s: Squad) -> bool: return s.kind == "hare"):
 		aiming = ""
 	hud.show_scouts(chosen, battle, aiming)
 	hud.bars.critters = battle.critters
+	hud.bars.traps = battle.crafts.traps
 	if terrain.castle:
 		hud.bars.gates = terrain.castle.gates
 		hud.map.doors = terrain.castle.gates

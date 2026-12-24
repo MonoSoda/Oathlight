@@ -293,6 +293,31 @@ func reset(strength: float) -> void:
 		g.reset(Gate.FULL * strength)
 
 
+## Naechster Platz auf dem Wehrgang neben einem Tor.
+func dais(g: Gate, near: Vector2) -> Vector2:
+	var best := near
+	var d := INF
+	for i in 41:
+		for deep: float in [6.0, 7.5, 9.0]:
+			var p := g.at - g.out * deep + g.across * (i - 20) * 2.0
+			if _t.height(p.x, p.y) > GROUND + 2.2 and _t.walkable(p) and p.distance_to(near) < d:
+				d = p.distance_to(near)
+				best = p
+	return best
+
+
+## Fertige Bauten an diesem Tor.
+func built(_g: Gate) -> int:
+	return 0
+
+
+## Felsen der Horde schlagen ein.
+func shake(p: Vector2) -> void:
+	for g in gates:
+		if g.at.distance_to(p) < 6.0:
+			g.hit(30.0, true)
+
+
 ## Haelt ein geschlossenes Tor diesen Schritt auf?
 func bars(s: Squad, to: Vector2) -> bool:
 	return gates.any(func(g: Gate) -> bool: return g.bars(s, to))
@@ -350,9 +375,18 @@ func step(delta: float, b: Battle) -> Gate:
 
 func _batter(s: Squad, g: Gate, d: float, delta: float) -> bool:
 	s.fighting = true
-	s.face(g.at, delta)
+	s.face(s.pos - g.out * 5.0, delta)
 	if d < Gate.STAND + 0.7:
 		s.path.clear()
+	if s.stats.has("siege"):
+		# Der Rammbock holt aus und trifft alle zwei Sekunden
+		if d > Gate.STAND + 0.7:
+			return false
+		s.volley_t -= delta
+		if s.volley_t > 0.0:
+			return false
+		s.volley_t = 2.0
+		return g.hit(float(s.stats["siege"]) * 2.0, true)
 	return g.hit(s.men * float(s.stats["atk"]) * AXES * delta)
 
 

@@ -482,6 +482,154 @@ func _bot(m: Node) -> void:
 	print("  Rechenzeit %d ms, laengster Schritt %.1f ms" % [Time.get_ticks_msec() - t0, worst / 1000.0])
 
 
+## Freies Bauen beider Seiten: Leute abziehen, neue Trupps, Abbruch, Fallen und die Wahl der Horde.
+func _sappers(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var c: Crafts = b.crafts
+	m.start()
+	ms.timer = 1e9
+	var crew: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer")[0]
+	var had := ms.squads_of(Squad.GOOD)
+	var men := crew.men
+	_check("Katapult beginnen", c.start(crew, "catapult"), c.refusal(crew, "catapult"))
+	_sim(m, 8.0)
+	await _look(m, crew.pos, 24.0, "pioniere_bauen")
+	_sim(m, 9.0)
+	var engines := b.squads.filter(func(s: Squad) -> bool: return s.kind == "catapult")
+	_check("Katapult kostet 6 Leute", crew.men == men - 6 and engines.size() == 1, "%d von %d" % [crew.men, men])
+	_check("Geraet zaehlt nicht zur Obergrenze", ms.squads_of(Squad.GOOD) == had)
+	if engines.is_empty():
+		return
+	var cat: Squad = engines[0]
+	cat.order(Vector2(-14, 40))
+	_sim(m, 14.0)
+	_check("Katapult ist ein eigener Trupp", cat.pos.distance_to(Vector2(-14, 40)) < 2.0, str(cat.pos))
+	_check("Rammbock beginnen", c.start(crew, "ram"))
+	_sim(m, 14.0)
+	crew.order(Vector2(20, 20))
+	_check("Rest bleibt Pioniertrupp", crew.men == men - 11 and not crew.dead, str(crew.men))
+	_check("Falle kostet Leute", c.start(crew, "spikes", Vector2(0, 78)) and c.traps.is_empty(), c.refusal(crew, "spikes", Vector2(0, 78)))
+	_sim(m, 45.0)
+	_check("Stachelfeld liegt draussen", c.traps.size() == 1 and crew.men == men - 12, str(crew.pos))
+	_check("Zu wenige Leute", c.refusal(crew, "catapult") != "")
+	crew.order(Vector2(20, 30))
+	_sim(m, 20.0)
+	crew.hurt(9999.0)
+	_sim(m, 0.2)
+	_check("Aufgeteilter Trupp belegt einen Platz", ms.squads_of(Squad.GOOD) == had, "%d statt %d" % [ms.squads_of(Squad.GOOD), had])
+	await _look(m, Vector2(-8, 38), 34.0, "geraet")
+	# Bauauswahl
+	var idle: Squad = ms.spawn.call("engineer", Vector2(26, 34), 0.0)
+	m._choose([idle])
+	m.hud.skills["engineer"].pressed.emit()
+	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
+		get_window().size = size
+		await _wait(0.4)
+		m._process(0.0)
+		await get_tree().process_frame
+		var panel: BuildMenu = m.builder.menu
+		_check("Bauauswahl passt %d" % size.x, panel.visible and m.get_viewport().get_visible_rect().grow(1.0).encloses(panel.get_global_rect()) and not panel.get_global_rect().intersects(m.hud.menu.get_global_rect()), str(panel.get_global_rect()))
+		await _look(m, idle.pos, 30.0, "bauauswahl_%d" % size.x)
+	m.builder.menu.medals["barricade"].pressed.emit()
+	m._process(0.0)
+	m.builder.menu.go.pressed.emit()
+	var place := Vector2(14, 26)
+	m.cam.look_to(place)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _tap(m.cam.unproject_position(Vector3(place.x, m.terrain.height(place.x, place.y), place.y)))
+	_check("Falle per Tippen", idle.craft.get("what", "") == "barricade", str(idle.craft))
+	idle.hurt(9999.0)
+	# Fallen wirken nur auf Feinde
+	var field: Trap = c.traps[0]
+	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
+	guard.pos = field.at
+	guard.home = guard.pos
+	var full := guard.hp
+	_sim(m, 2.0)
+	_check("Stacheln schonen eigene Trupps", guard.hp >= full - 0.1 and c.drag(guard) == 1.0)
+	guard.pos = Vector2(0, 30)
+	guard.home = guard.pos
+	cat.pos = Vector2(-30, 0)
+	cat.home = cat.pos
+	var orc: Squad = ms.spawn.call("orc", field.at, 0.0)
+	full = orc.hp
+	_sim(m, 2.0)
+	_check("Stacheln verletzen und bremsen Feinde", orc.hp < full - 5.0 and c.drag(orc) < 1.0, "%.0f von %.0f" % [orc.hp, full])
+	orc.hurt(99999.0)
+	for what: Array in [["barricade", Vector2(0, 96)], ["pit", Vector2(-5, 111)]]:
+		c._lay(guard, {"what": what[0], "at": what[1]})
+	_check("Barrikade und Grube stehen", c.traps.size() == 3)
+	await _look(m, Vector2(0, 92), 46.0, "fallen")
+	await _look(m, Vector2(1, 104), 26.0, "fallen_nah")
+	var goblin: Squad = ms.spawn.call("goblin", Vector2(-7, 126), PI)
+	goblin.go(Vector2(0, 70))
+	full = goblin.hp
+	_sim(m, 9.0)
+	_check("Grube schnappt zu", goblin.hp < full - 60.0 and c.traps.any(func(t: Trap) -> bool: return t.sprung), "%.0f" % goblin.hp)
+	_sim(m, 9.0)
+	_check("Barrikade haelt auf", goblin.pos.y > 98.0 and c.traps.any(func(t: Trap) -> bool: return t.kind == "barricade" and t.life < 1.0), str(goblin.pos))
+	goblin.hurt(99999.0)
+	for i in 12:
+		if c._room(Vector2(-110 + i * 14, 130)):
+			c._lay(guard, {"what": "spikes", "at": Vector2(-110 + i * 14, 130)})
+	var many := c.traps.size()
+	var crew2: Squad = ms.spawn.call("engineer", Vector2(0, 30), 0.0)
+	_check("Obergrenze fuer Fallen", many < Trap.MOST or c.refusal(crew2, "pit") != "", str(many))
+	c.start(crew2, "ram")
+	var raider: Squad = ms.spawn.call("goblin", crew2.pos + Vector2(3, 0), 0.0)
+	_sim(m, 1.5)
+	_check("Angriff bricht den Bau ab", crew2.craft.is_empty() and crew2.men >= 10)
+	raider.hurt(99999.0)
+	# Die Horde waehlt nach Lage
+	var g: Gate = m.terrain.castle.gates[1]
+	_check("Horde: geschlossenes Tor, Rammbock", Crafts.choose(c.survey(g)) == "ram", str(c.survey(g)))
+	for spot: Vector2 in [Vector2(-54, -26), Vector2(-54, 12), Vector2(-54, 14)]:
+		var bow: Squad = ms.spawn.call("archer", spot, 0.0)
+		bow.pos = m.terrain.castle.dais(g, spot)
+		bow.home = bow.pos
+	_check("Horde: Schuetzen oben, Katapult", Crafts.choose(c.survey(g)) == "catapult", str(c.survey(g)))
+	g.hit(99999.0)
+	_check("Horde: Tor offen, nichts bauen", Crafts.choose(c.survey(g)) == "")
+	# Von der Ankunft bis zum Einschlag
+	m.start()
+	ms.timer = 1e9
+	g = m.terrain.castle.gates[0]
+	for s: Squad in b.squads:
+		s.pos = Vector2(-30, -30)
+		s.home = s.pos
+	var pack: Squad = ms.spawn.call("sapper", Vector2(0, 140), PI)
+	pack.wave = true
+	pack.pace = 1.0
+	var took := 0.0
+	while took < 90.0 and pack.craft.is_empty():
+		_sim(m, 1.0)
+		took += 1.0
+	_check("Schanzer bauen ausser Reichweite", not pack.craft.is_empty() and pack.pos.distance_to(g.at) > 36.0, "%.0f s, %.0f weit" % [took, pack.pos.distance_to(g.at)])
+	await _look(m, pack.pos, 30.0, "schanzer")
+	_sim(m, 15.0)
+	var rams := b.squads.filter(func(s: Squad) -> bool: return s.kind == "hordram")
+	_check("Daraus wird ein Rammbock", rams.size() == 1 and pack.men == 13, str(pack.men))
+	if rams.is_empty():
+		return
+	var ram: Squad = rams[0]
+	_sim(m, 24.0)
+	_check("Rammbock trifft das Tor", g.hp < g.full - 40.0 and g.depth(ram.pos) < 6.5, "%.0f, %.1f weit" % [g.hp, g.depth(ram.pos)])
+	await _look(m, Vector2(0, 60), 34.0, "rammbock")
+	var rider: Squad = ms.spawn.call("rider", Vector2(0, 40), 0.0)
+	pack.hurt(99999.0)
+	m._choose([rider])
+	rider.attack(ram)
+	for i in 90:
+		m.advance(0.05)
+		if i == 55:
+			await _look(m, Vector2(0, 58), 34.0, "ausfall")
+	_sim(m, 9.0)
+	_check("Reiter zerlegen den Rammbock schnell", ram.dead, "%.0f" % ram.hp)
+	m._choose([])
+
+
 ## Tore: halten Feinde auf, gehen fuer Ausfaelle auf und wieder zu, zerbrechen und werden repariert.
 func _gates(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -553,11 +701,20 @@ func _castle_bot(m: Node) -> void:
 			print("  Welle %d nach %.0f s, eigene %d" % [ms.wave, ms.clock, ms.squads_of(Squad.GOOD)])
 			ms.pick(ms.offered.pick_random())
 		_sim(m, 2.0)
-		ms.recruit(v, ["archer", "guard", "dwarf", "archer", "healer", "wolf"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
+		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead)
+		ms.recruit(v, "engineer" if hands.size() < 2 and ms.squads_of(Squad.GOOD) > 6 and v.queue.is_empty() else ["archer", "guard", "dwarf", "archer", "healer", "rider"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
+		_crews(m, hands)
+		# Zwei schnelle Trupps gegen Belagerungsgeraet und bauende Schanzer
+		var prey := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead and s.seen and (s.stats.has("machine") or not s.craft.is_empty()))
+		if not prey.is_empty():
+			var out: Squad = prey[0]
+			for s: Squad in b.squads.filter(func(s: Squad) -> bool: return s.kind in ["rider", "guard"] and s.hp > 40.0 and (s.foe == null or not s.foe.stats.has("machine"))).slice(0, 2):
+				if b.nearby(out.pos, 14.0, Squad.EVIL) <= 3:
+					s.attack(out)
 		var i := 0
 		for s: Squad in b.squads:
 			if s.side == Squad.EVIL:
-				if s.path.is_empty() and not s.fighting and s.foe == null and s.combat_t <= 0.0 and s.pos.distance_to(v.at) > 30.0:
+				if s.path.is_empty() and not s.fighting and s.foe == null and s.craft.is_empty() and s.kind != "hurler" and s.combat_t <= 0.0 and s.pos.distance_to(v.at) > 30.0:
 					idle[s] = idle.get(s, 0) + 1
 					stuck = maxi(stuck, idle[s])
 					if idle[s] == 8:
@@ -565,7 +722,7 @@ func _castle_bot(m: Node) -> void:
 				else:
 					idle.erase(s)
 				continue
-			if s.leads():
+			if s.leads() or s.kind == "engineer":
 				continue
 			if s.kind == "wolf" and s.fighting:
 				s.use_skill()
@@ -585,6 +742,21 @@ func _castle_bot(m: Node) -> void:
 				await _look(m, busy[0].pos, 60.0, "burgkampf%d" % (ms.wave + 1))
 	_check("Burg mit einfachem Spieler", ms.wave >= 5, "Wellen %d, %.0f s, eigene %d, Feinde %d, Schaden %.2f, Stillstand %d" % [ms.wave, ms.clock, ms.squads_of(Squad.GOOD), ms.squads_of(Squad.EVIL), v.damage, stuck])
 	print("  WELLEN ", ms.wave, " ", b.boons, " Hauptmann lebt: ", ms.captain() != null, ", Rechenzeit ", Time.get_ticks_msec() - t0, " ms")
+
+
+## Pioniere des Testspielers: erst Tore reparieren, dann bauen.
+func _crews(m: Node, hands: Array) -> void:
+	var worst: Gate = null
+	for g: Gate in m.terrain.castle.gates:
+		if g.hp < g.full * 0.85 and (worst == null or g.hp < worst.hp):
+			worst = g
+	for s: Squad in hands:
+		if s.combat_t > 0.0 or not s.craft.is_empty() or s.work != "":
+			continue
+		if worst:
+			if s.home.distance_to(worst.bench()) > 6.0:
+				s.order(m._free_place(worst.bench(), worst.bench(), [] as Array[Vector2]))
+			continue
 
 
 ## Haelt den Trupp am Lager oder am vordersten Wagen zusammen.
@@ -911,6 +1083,7 @@ func _castle(m: Node) -> void:
 	_sim(m, 1.0)
 	_check("Pech trifft am Tor", foe.hp < had - 3.0, "%.0f -> %.0f" % [had, foe.hp])
 	await _gates(m)
+	await _sappers(m)
 	m.start()
 	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
 		await _look(m, shot[1], shot[2], shot[0])

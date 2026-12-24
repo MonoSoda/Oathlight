@@ -30,6 +30,7 @@ var _cliff := PackedByteArray() # 1 = Steilhang, 2 = Rand der Hochflaeche, 4 = S
 var _road := PackedFloat32Array()
 var _noise := FastNoiseLite.new()
 var castle: Castle # nur im Wellenmodus
+var hurdles: Array[Trap] = [] # Fallen der Pioniere
 
 
 func _ready() -> void:
@@ -264,6 +265,11 @@ func in_fog(p: Vector2) -> bool:
 		if p.distance_to(Vector2(bank.x, bank.y)) < bank.z:
 			return true
 	return false
+
+
+## Haelt etwas diesen Trupp auf dem naechsten Schritt auf: ein geschlossenes Tor oder eine Barrikade?
+func bars(s: Squad, to: Vector2) -> bool:
+	return (castle and castle.bars(s, to)) or hurdles.any(func(t: Trap) -> bool: return t.bars(s, to))
 
 
 func walkable(p: Vector2) -> bool:

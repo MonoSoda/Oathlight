@@ -197,7 +197,7 @@ func _ready() -> void:
 	extra[0].pressed.connect(func() -> void: missions.emit())
 	extra[1].pressed.connect(func() -> void: reset.emit())
 	for kind: String in SIGNS:
-		var b := _button(skill_row, SIGNS[kind], Squad.SKILLS[kind]["name"])
+		var b := _button(skill_row, SIGNS[kind], "Bauen" if kind == "engineer" else Squad.SKILLS[kind]["name"])
 		b.custom_minimum_size = Vector2(92, 90)
 		b.picture = _icon(kind)
 		b.who = Squad.KINDS[kind]["name"]
@@ -318,9 +318,11 @@ func show_skills(list: Array[Squad]) -> void:
 		var wait := INF
 		for s: Squad in able:
 			wait = minf(wait, s.skill_wait)
+		if kind == "engineer":
+			wait = 0.0 # die Bauauswahl geht immer auf
 		b.badge = str(ceili(wait)) if wait > 0.0 else ""
 		b.disabled = wait > 0.0
-		b.set_pressed_no_signal(able.any(func(s: Squad) -> bool: return s.skill_t > 0.0))
+		b.set_pressed_no_signal(able.any(func(s: Squad) -> bool: return s.skill_t > 0.0 or not s.craft.is_empty()))
 		b.queue_redraw()
 
 
