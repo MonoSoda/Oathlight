@@ -3,8 +3,8 @@ extends Node3D
 ## Gelaende einer Mission aus Levels: Fluss mit Furten, Wege, Waelder, Felder und Plateaus
 ## mit Steilhaengen und Rampen. Liefert Hoehen und Wege.
 
-const SIZE := 336.0
-const N := 210
+const SIZE := 403.2 # steht auch in sight.gdshaderinc und water.gdshader
+const N := 252
 const CHUNKS := 6
 const CELL := SIZE / N
 const HALF := SIZE / 2.0
@@ -17,7 +17,7 @@ const GLADE := 190 # kleinste Lichtung, rund 25 m im Durchmesser
 const PLAZA := 16.5 # festgetretener Boden rund um ein Dorf, dazu die halbe Wegbreite
 const WILD := 21.0 # so weit abseits der Wege beginnt dichter Wald
 const PARTS := 3 # so fein sind Felder an Steilhaengen unterteilt
-const GREENS := 26000 # Bueschel auf der hoechsten Grafikstufe
+const GREENS := 37000 # Bueschel auf der hoechsten Grafikstufe
 
 
 var level := {}
@@ -209,6 +209,8 @@ func _shape(x: float, z: float, to_road: float) -> float:
 		var d := Vector2(x - hill.x, z - hill.y).length() / hill.z
 		h += hill.w * exp(-d * d * 1.6)
 	h = lerpf(clampf(h, 0.2, 1.4), h, smoothstep(1.5, 9.0, to_road))
+	if h < 0.3:
+		h = 0.3 - 0.4 * (1.0 - exp((h - 0.3) / 0.4)) # flache Mulden statt tiefer Loecher: die Wiese bleibt gruen
 	for place: Vector2 in places:
 		# Wasserdoerfer liegen knapp ueber dem Wasserspiegel
 		h = lerpf(0.2 if looks.get(place, "") == "lake" else 1.0, h, smoothstep(17.0, 25.0, p.distance_to(place)))
@@ -481,6 +483,15 @@ func walkable(p: Vector2) -> bool:
 ## Nur Anfuehrer duerfen durch Doerfer (inner), alle anderen gehen aussen herum.
 func find_path(a: Vector2, b: Vector2, inner := true, horse := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
+	var goal := yard(b)
+	if inner and goal != Vector3.ZERO and a.distance_to(Vector2(goal.x, goal.y)) > goal.z + 7.0:
+		# Anfuehrer duerfen nur ins Zieldorf: bis davor geht es um alle anderen Doerfer herum
+		var door := outside(b, a)
+		out = find_path(a, door, false)
+		if not out.is_empty() and out[-1].distance_to(door) < 1.0:
+			out.append_array(find_path(door, b, true))
+			return out
+		out.clear()
 	if not inner:
 		b = outside(b, a)
 		if yard(a) != Vector3.ZERO:
@@ -620,8 +631,6 @@ func _plan_ways() -> void:
 				for fork in forks:
 					wide += 5.0 * (1.0 - smoothstep(5.0, 17.0, p.distance_to(fork)))
 				var near := road - clampf(wide, -0.4, 7.0)
-				# Kahle Flecken neben dem Weg
-				near = minf(near, 3.4 + (0.34 - _noise.get_noise_2d(p.x * 1.3 + 1500.0, p.y * 1.3)) * 26.0 + maxf(0.0, road - 14.0) * 0.5)
 				# Grasinseln, wo er breit ist
 				if road > 3.0:
 					near = maxf(near, minf(6.0, 3.0 + (_noise.get_noise_2d(p.x * 2.6 - 700.0, p.y * 2.6) - 0.28) * 24.0))
@@ -641,8 +650,8 @@ func _build_loners() -> void:
 	rng.seed = level["seed"] + 404
 	var chunks := {}
 	var spots: Array[Vector2] = []
-	for i in 9000:
-		if spots.size() >= 310:
+	for i in 13000:
+		if spots.size() >= 440:
 			break
 		var p := Vector2(rng.randf_range(8.0 - HALF, HALF - 8.0), rng.randf_range(8.0 - HALF, HALF - 8.0))
 		var h := height(p.x, p.y)
@@ -898,7 +907,7 @@ static func _stone() -> Mesh:
 ## Gestruepp am Wegrand und vor den Waeldern, Schilf und Steine am Ufer. Alles nur Schmuck:
 ## niedrig, begehbar und kein Versteck.
 func _scatter(chunks: Dictionary, rng: RandomNumberGenerator, w: float) -> void:
-	for i in 15000:
+	for i in 21500:
 		var p := Vector2(rng.randf_range(6.0 - HALF, HALF - 6.0), rng.randf_range(6.0 - HALF, HALF - 6.0))
 		var h := height(p.x, p.y)
 		var c := cell_of(p)
@@ -1132,7 +1141,7 @@ func _build_wonders() -> void:
 	var stone := Color("b4b0bf")
 	var crystals := 0
 	var ruins := 0
-	for i in 1550:
+	for i in 2200:
 		var p := Vector2(rng.randf_range(12.0 - HALF, HALF - 12.0), rng.randf_range(12.0 - HALF, HALF - 12.0))
 		var edge := maxf(absf(p.x), absf(p.y)) > HALF - 30.0
 		var wood := in_forest(p)
@@ -1149,11 +1158,11 @@ func _build_wonders() -> void:
 		elif edge and i % 4 == 1:
 			_giant_tree(solid, at, rng.randf_range(1.05, 1.4))
 			block(p, 1.8)
-		elif crystals < 44:
+		elif crystals < 60:
 			crystals += 1
 			_crystals(glow, at, rng)
 			block(p, 1.7)
-		elif ruins < 15:
+		elif ruins < 21:
 			ruins += 1
 			_ruin(solid, at, rng, stone)
 			block(p, 2.4)
@@ -1335,8 +1344,8 @@ func _mood(solid: MeshKit, glow: MeshKit) -> void:
 	var bark := Color("6b4d31")
 	var white := Color("eef4fc")
 	var used: Array[Vector2] = []
-	for i in 5200:
-		if used.size() >= 420:
+	for i in 7500:
+		if used.size() >= 600:
 			break
 		var p := Vector2(rng.randf_range(10.0 - HALF, HALF - 10.0), rng.randf_range(10.0 - HALF, HALF - 10.0))
 		var kind := biome(p, rng.randf())

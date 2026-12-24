@@ -37,7 +37,7 @@ var boons := BoonMenu.new()
 var title := Title.new()
 var story := StoryCard.new()
 var saves := SaveMenu.new()
-var pause_menu := PanelContainer.new() # nur in der Pause, die Karte bleibt daneben bedienbar
+var pause_menu := PauseMenu.new()
 var save_button: Plank
 var horn: Medal
 var pause_button: Medal
@@ -343,24 +343,13 @@ func _tap_goals(e: InputEvent) -> void:
 
 
 func _make_pause_menu() -> void:
-	pause_menu.add_theme_stylebox_override("panel", Slab.panel(0.85))
-	pause_menu.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	pause_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	pause_menu.offset_top = 12
-	pause_menu.visible = false
 	add_child(pause_menu)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	for side: String in ["h", "v"]:
-		grid.add_theme_constant_override(side + "_separation", 6)
-	pause_menu.add_child(grid)
-	for a: Array in [["Speichern", "green", keep], ["Laden", "blue", fetch], ["Neustart", "amber", reset], ["Verlassen", "red", quit_mission]]:
-		var b := Plank.new(a[0], 16, a[1])
-		b.custom_minimum_size = Vector2(134, 42)
-		b.pressed.connect(func() -> void: a[2].emit())
-		grid.add_child(b)
-		if a[0] == "Speichern":
-			save_button = b
+	save_button = pause_menu.save_button
+	pause_menu.go_on.connect(func() -> void: pause.emit())
+	pause_menu.keep.connect(func() -> void: keep.emit())
+	pause_menu.fetch.connect(func() -> void: fetch.emit())
+	pause_menu.reset.connect(func() -> void: reset.emit())
+	pause_menu.quit.connect(func() -> void: quit_mission.emit())
 
 
 func _icon(kind: String) -> Texture2D:
@@ -574,6 +563,7 @@ func show_scouts(list: Array[Squad], battle: Battle, aiming: String) -> void:
 
 
 func show_pause(on: bool) -> void:
+	pause_menu.fresh()
 	bars.paused = on
 	_arrange()
 	pause_button.symbol = "play" if on else "pause"

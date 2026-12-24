@@ -119,7 +119,7 @@ const EN := {
 	"Wähle erst Trupps aus und tippe dann auf eine Ziffer, um sie als Gruppe zu merken.": "Select squads first, then tap a number to store them as a group.",
 	"Pause": "Pause",
 	"im Nebel": "in fog",
-	"Pause. Du kannst weiter Trupps auswählen und Befehle geben.": "Paused. You can still select squads and give orders.",
+	"Wirklich neu?": "Really restart?",
 	"Fuchs": "Fox",
 	"Kauz": "Owl",
 	"unterwegs": "scouting",

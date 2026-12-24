@@ -20,9 +20,19 @@
 
 ## Fertig in 0.21
 
-- Wege sind freier gezeichnet (`_plan_ways` in `terrain.gd`): Sie weiten sich, bilden an Kreuzungen Plätze, haben Grasinseln und Sandflecken daneben. Die Wegsuche richtet sich weiter nach der Wegmitte.
+- Wege sind freier gezeichnet (`_plan_ways` in `terrain.gd`): Sie weiten sich, bilden an Kreuzungen Plätze, haben Grasinseln. Die Wegsuche richtet sich weiter nach der Wegmitte.
 - Einzelne Bäume und lockere Gruppen (`_build_loners`) mit Abstand zum Wald. Sie versperren nichts und sind kein Versteck.
 - Hoch und Ultra: ruhigere Baumkronen und viel mehr Bewuchs in Gruppen (`clutter.gd`): Buschwerk, Blumenfelder, Heide, hohes Gras, Felsgärten, Totholz, Trümmer, Dornen, Schilf.
+- Bäume sind größer (etwa dreimal so hoch wie ein Soldat). Kronen vor einem Trupp werden durchsichtig (`thin_crowns`).
+- Karten sind je Seite 20 % länger (`SIZE` in `terrain.gd`, `GROW` in `levels.gd`), nur die Burg bleibt gleich groß.
+- Keine Erdflecken mehr in Wiesen, tiefe Mulden sind abgeflacht.
+- Anführer gehen um fremde Dörfer herum statt mitten hindurch (`find_path`).
+- Pause als eigene Tafel über den ganzen Bildschirm (`pause_menu.gd`). Dahinter lässt sich nichts bedienen.
+- Spielstände von vor 0.21 werden beim Start gelöscht (`SaveGame.sweep`), der Fortschritt im Feldzug bleibt.
+
+## Vorgemerkt
+
+- Cinematics bei den vier Generälen und dem Endboss.
 
 ## Fertig in 0.20
 

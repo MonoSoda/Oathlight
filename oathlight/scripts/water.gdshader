@@ -22,7 +22,7 @@ void fragment() {
 	float thick = 0.78;
 	if (fancy > 0.5) {
 		// Klares Wasser: am Ufer durchsichtig, in der Tiefe satt, mit Wellen, Himmel und Sonnenglitzern
-		float shore = texture(bed, at / 336.0 + 0.5).r;
+		float shore = texture(bed, at / 403.2 + 0.5).r;
 		float h = swell(at);
 		vec2 lean = vec2(h - swell(at + vec2(0.18, 0.0)), h - swell(at + vec2(0.0, 0.18)));
 		vec3 n = normalize(vec3(lean.x * 1.5, 1.0, lean.y * 1.5));
@@ -48,7 +48,7 @@ void fragment() {
 		c = mix(c, vec3(0.93, 0.99, 0.98), foam * 0.85);
 		thick = clamp(mix(0.94, 0.50, depth) + foam * 0.45 + skin * 0.2, 0.0, 1.0);
 	} else if (rich > 0.1) {
-		float shore = texture(bed, at / 336.0 + 0.5).r;
+		float shore = texture(bed, at / 403.2 + 0.5).r;
 		vec3 deep = mix(vec3(0.03, 0.36, 0.60), vec3(0.16, 0.74, 0.76), smoothstep(0.25, 0.95, shore));
 		// Stroemung: lange, schmale Glanzlichter
 		float run = sin(at.x * 2.1 + sin(at.y * 0.35 + TIME * 0.5) * 1.6) * sin(at.y * 0.55 - TIME * 1.1 + sin(at.x * 0.8));

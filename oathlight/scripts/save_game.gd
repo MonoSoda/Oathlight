@@ -4,7 +4,7 @@ extends RefCounted
 ## Verweise untereinander stehen als Kennung in der Datei, etwa {"@": "s3"} fuer den vierten Trupp.
 ## Neue Felder dieser Klassen kommen von selbst mit. Neue Arten von Objekten gehoeren in _ids und apply.
 
-const FORMAT := 1
+const FORMAT := 2 # 2: groessere Karten, aeltere Staende passen nicht mehr
 const SLOTS: Array[String] = ["1", "2", "3"]
 const AUTO := "auto" # wird beim Verlassen der App geschrieben
 # Was sich aus dem Aufbau ergibt oder nur der Darstellung dient
@@ -43,6 +43,18 @@ static func _head_of(f: FileAccess) -> Dictionary:
 	if h is not Dictionary or h.get("format") != FORMAT or h.get("level", -1) not in range(Levels.LIST.size()):
 		return {}
 	return h
+
+
+## Raeumt Staende aus aelteren Versionen weg, die auf die heutigen Karten nicht mehr passen.
+static func sweep() -> void:
+	for slot: String in SLOTS + [AUTO]:
+		var f := FileAccess.open(_file(slot), FileAccess.READ)
+		if f == null or f.get_length() < 8:
+			continue
+		var h: Variant = f.get_var()
+		f.close()
+		if h is Dictionary and h.get("format") is int and h["format"] < FORMAT:
+			DirAccess.remove_absolute(_file(slot))
 
 
 static func any() -> bool:

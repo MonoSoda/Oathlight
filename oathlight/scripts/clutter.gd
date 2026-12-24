@@ -5,8 +5,8 @@ extends Node3D
 ## Alles bleibt niedriger als ein Soldat, versperrt nichts und ist kein Versteck.
 
 const STEP := 6.6 # Abstand der Gruppen
-const CARPET := 80000
-const PARTS := 7 # Karte in 7 x 7 Stuecke, damit nur Sichtbares gezeichnet wird
+const CARPET := 108000
+const PARTS := 8 # Karte in 8 x 8 Stuecke, damit nur Sichtbares gezeichnet wird
 enum { GRASS, TALL, FERN, BUSH, PEBBLES, ROCK, LOG, STUMP, TOADS, DAISY, HEATHER, REED, SLAB, THORN }
 const SOLID := [PEBBLES, ROCK, LOG, STUMP, TOADS, SLAB]
 const SHADY := [BUSH, ROCK, LOG, STUMP, SLAB]

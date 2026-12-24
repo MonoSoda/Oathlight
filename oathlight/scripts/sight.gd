@@ -3,7 +3,7 @@ extends Node
 ## Was der Spieler gerade sieht: helle Kreise um eigene Trupps, Doerfer und Spaehtiere.
 ## Alles andere bleibt abgedunkelt. Doerfer bleiben dort sichtbar, aber dunkel.
 
-const N := 84
+const N := 100
 const CELL := Terrain.SIZE / N
 const EVERY := 0.25
 const INTRO := 18.0 # so lange zeigt zu Beginn ein Rand, wo die Doerfer liegen

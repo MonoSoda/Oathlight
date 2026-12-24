@@ -34,6 +34,7 @@ var _result_t := 0.0
 
 
 func _ready() -> void:
+	SaveGame.sweep()
 	Lang.setup()
 	var args := OS.get_cmdline_user_args()
 	if "--level" in args and Levels.ask: # nur beim ersten Start
@@ -322,7 +323,9 @@ func _more() -> void:
 func _set_paused(on: bool) -> void:
 	paused = on
 	hud.show_pause(on)
-	hud.hint.text = tr("Pause. Du kannst weiter Trupps auswählen und Befehle geben.") if on else ""
+	hud.hint.text = ""
+	if on:
+		aiming = ""
 
 
 ## Wird die App verlassen, wartet das Spiel in der Pause.
@@ -982,7 +985,9 @@ func _process(delta: float) -> void:
 	if aiming in ORDERS and chosen.is_empty():
 		aiming = ""
 	hud.show_orders(chosen, aiming)
-	hud.pause_menu.visible = paused and camp == null and not hud.story.visible and not hud.boons.visible
+	hud.pause_menu.show_for(paused and not mission.over and not intro.visible and not hud.title.visible and not hud.choice.visible and not hud.story.visible and not hud.boons.visible, mission)
+	hud._box.visible = not hud.pause_menu.visible
+	hud.bars.visible = hud._box.visible
 	hud.save_button.disabled = not _can_save()
 	hud.show_groups(groups, chosen)
 	if aiming != "" and aiming != "rally" and aiming not in ORDERS and not chosen.any(func(s: Squad) -> bool: return aiming in s.pets):

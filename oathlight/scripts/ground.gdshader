@@ -53,17 +53,10 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 	float along = fract(run);
 	float blade = step(0.35, one) * smoothstep(0.0, 0.12, along) * (1.0 - smoothstep(0.75, 1.0, along));
 	g *= 1.0 + green * near * (blade * mix(0.17, -0.13, along) * (0.6 + 0.8 * one) - 0.03);
-	// Grosse Flaechen: satte Mulden, sonnige Kuppen und kahle Erde mit Steinchen
+	// Grosse Flaechen: satte Mulden und sonnige Kuppen. Erde gibt es nur auf Wegen
 	float dale = puff(q * 0.075 + 310.0) * 0.6 + puff(q * 0.19 + 90.0) * 0.4;
 	g = mix(g, g * vec3(0.66, 0.84, 0.72), green * smoothstep(0.52, 0.34, dale) * 0.75);
-	g = mix(g, g * vec3(1.20, 1.08, 0.74), green * smoothstep(0.56, 0.74, dale) * 0.8);
-	float bare = smoothstep(0.76, 0.82, puff(q * 0.21 + 500.0) + (puff(q * 1.7) - 0.5) * 0.22) * green;
-	if (bare > 0.01) {
-		vec2 s = stones(q * 3.8);
-		vec3 earth = mix(vec3(0.46, 0.37, 0.24), vec3(0.58, 0.47, 0.30), wave);
-		earth = mix(earth, vec3(0.62, 0.59, 0.55), step(0.84, s.y) * smoothstep(0.08, 0.2, s.x));
-		g = mix(g, earth, bare * 0.75);
-	}
+	g = mix(g, g * vec3(1.10, 1.08, 0.80), green * smoothstep(0.56, 0.74, dale) * 0.7);
 	float clover = smoothstep(0.62, 0.70, puff(q * 0.42 + 120.0)) * green;
 	g = mix(g, g * vec3(0.72, 0.98, 0.86), clover * 0.6);
 	vec2 bud = floor(q / 0.10);

@@ -225,12 +225,15 @@ func _claims(m: Node) -> void:
 		await _look(m, v.post, 42.0, "flagge_horde")
 	v.folk = 60.0
 	raider.hurt(9999.0)
+	for s: Squad in b.squads: # sonst ist die Obergrenze der Horde schon erreicht
+		if s.side == Squad.EVIL and s.pos.distance_to(v.at) > 60.0:
+			s.hurt(99999.0)
 	_sim(m, 0.2)
 	var had := ms.squads_of(Squad.EVIL)
 	var axe: Squad = ms.spawn.call("dwarf", v.post + Vector2(4, 0), 0.0)
 	axe.raze = v
 	_sim(m, 1.0)
-	_check("Die Besatzung macht einen Ausfall", ms.squads_of(Squad.EVIL) == had + 1)
+	_check("Die Besatzung macht einen Ausfall", ms.squads_of(Squad.EVIL) == had + 1, "%d statt %d, Grenze %d, Leute %.0f, Turm %.2f" % [ms.squads_of(Squad.EVIL), had + 1, ms.level["raid"]["cap"], v.folk, v.damage])
 	for s: Squad in b.squads:
 		if s.side == Squad.EVIL and s.pos.distance_to(v.at) < 60.0:
 			s.hurt(99999.0)
@@ -418,6 +421,24 @@ func _map(m: Node) -> void:
 			for q in 20:
 				off += int(t.road_dist(trail[k].lerp(trail[k + 1], q / 20.0)) > 12.0)
 		_check("Schleichweg %d liegt abseits" % (i + 1), off > trail.size() * 8, "%d von %d" % [off, trail.size() * 20 - 20])
+	if t.castle == null:
+		# Der Weg eines Anfuehrers in ein Dorf fuehrt um alle anderen Doerfer herum
+		var through := 0
+		var lost := 0
+		for a: Vector2 in t.places:
+			for b: Vector2 in t.places:
+				if a == b:
+					continue
+				for start: Vector2 in [t.outside(a), t.outside(a, b), t.outside(a, a - (b - a))]:
+					var walk := t.find_path(start, b, true)
+					lost += int(walk.is_empty() or walk[-1].distance_to(b) > 2.0)
+					var at := start
+					for q in walk:
+						for k in 30:
+							var home := t.yard(at.lerp(q, k / 30.0))
+							through += int(home != Vector3.ZERO and Vector2(home.x, home.y).distance_to(at.lerp(q, k / 30.0)) < home.z - 1.0 and home != t.yard(b))
+						at = q
+		_check("Anfuehrer gehen um fremde Doerfer herum", through == 0 and lost == 0, "%d quer, %d ohne Weg" % [through, lost])
 	for road: Array in t.level["roads"] + t.level.get("trails", []):
 		var bad := PackedVector2Array()
 		for i in road.size() - 1:
@@ -1131,9 +1152,9 @@ func _touching(m: Node) -> void:
 	var s: Squad = m.squads[1]
 	await _tap(at.call(s.pos))
 	_check("Antippen waehlt aus", m.chosen == [s])
-	var goal := s.pos + Vector2(6, -5)
+	var goal := s.pos + Vector2(-1, 8) # rechts oben liegen die Gruppenknoepfe
 	await _tap(at.call(goal))
-	_check("Bodentipp gibt Befehl", not s.path.is_empty() and s.path[-1].distance_to(goal) < 1.5)
+	_check("Bodentipp gibt Befehl", not s.path.is_empty() and s.path[-1].distance_to(goal) < 1.5, "%s nach %s, Weg %s, gewaehlt %s, Tipp %s" % [s.pos, goal, s.path, m.chosen.map(func(q: Squad) -> String: return q.kind), at.call(goal)])
 	var p0 := s.pos
 	var pause: Button = m.hud.pause_button
 	await _tap(pause.global_position + pause.size / 2.0)
@@ -1142,12 +1163,16 @@ func _touching(m: Node) -> void:
 	await _wait(0.6)
 	_check("Pause haelt alles an", m.paused and s.pos == p0 and m.mission.clock == t0)
 	goal = s.pos + Vector2(5, 5)
-	await _tap(at.call(goal))
-	_check("Befehl in der Pause", s.path[-1].distance_to(goal) < 1.5 and s.pos == p0)
+	var way := s.path.duplicate()
+	await _tap(Vector2(60, 400)) # neben den Knoepfen
+	_check("In der Pause keine Befehle", m.paused and s.path == way and s.pos == p0 and m.chosen == [s])
+	_check("Pausenmenue fuellt den Bildschirm", m.hud.pause_menu.visible and m.hud.pause_menu.get_global_rect().size.is_equal_approx(m.hud.pause_menu.get_viewport_rect().size))
 	await _wait(0.2)
 	await _shot("pause")
-	await _tap(pause.global_position + pause.size / 2.0)
+	var on: Button = m.hud.pause_menu.go_button
+	await _tap(on.global_position + on.size / 2.0)
 	_check("Weiter nach der Pause", not m.paused)
+	await _tap(at.call(goal))
 	await _wait(5.0)
 	_check("Trupp kommt an", s.pos.distance_to(goal) < 1.5, str(s.pos))
 	# Halten und ziehen legt die Blickrichtung fest
@@ -1340,6 +1365,12 @@ func _touching(m: Node) -> void:
 		_check("Alles im Bild", m.hud._box.size.y <= m.get_viewport().get_visible_rect().size.y + 0.5 and fold.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y, "%s %s" % [m.hud._box.size, fold.get_global_rect().end])
 		_check("Menue eingeklappt", not m.hud.multi_button.is_visible_in_tree() and fold.get_global_rect().has_point(mid))
 		await _shot("%dx%d_zu" % [size.x, size.y])
+		m.paused = true
+		await _wait(0.1)
+		_check("Pausenmenue passt", m.hud.pause_menu.quit_button.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y - 8.0 and m.hud.pause_menu.go_button.get_global_rect().position.y >= 8.0)
+		await _shot("%dx%d_pause" % [size.x, size.y])
+		m.paused = false
+		await _wait(0.1)
 		await _tap(fold.global_position + fold.size / 2.0)
 		await _wait(0.2)
 		_check("Menue wieder offen", fold.symbol == "close" and m.hud.multi_button.is_visible_in_tree() == (m.camp == null))
@@ -1515,7 +1546,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	for s: Squad in army:
 		mid += s.pos / army.size()
 	for v: Village in own:
-		if b.nearby(v.at, 40.0, Squad.EVIL) > 0 and home.is_empty() and mid.distance_to(next.post) > 45.0 and trial != 0:
+		if b.nearby(v.at, 40.0, Squad.EVIL) > 0 and home.is_empty() and mid.distance_to(next.post) > 45.0 and mid.distance_to(v.at) < mid.distance_to(next.post) and trial != 0:
 			goal = v.post
 	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
 		print("  spur %d s: Ziel %s (%s), Mitte %s, Halt %s, bereit %s, Armee %s" % [ms.clock, goal, next.title, mid, _hop, ready, army.map(func(s: Squad) -> String: return "%s%d %s %s" % [s.kind, s.men, Vector2i(s.pos), "K" if s.combat_t > 0.0 else ("F" if s.foe else str(s.path.size()))])])
@@ -1536,6 +1567,9 @@ func _command(m: Node, trial: int, never: bool) -> void:
 			for v: Village in free:
 				if v.at.distance_to(lead.pos) < go.distance_to(lead.pos):
 					go = v.at
+			# Niemand schickt seinen Hauptmann allein dem Feind entgegen
+			if go != mid and (b.nearby(go, 55.0, Squad.EVIL) > 0 or lead.fighting):
+				go = mid
 		if go == Vector2.INF:
 			continue
 		if lead.inside:
@@ -2707,7 +2741,7 @@ func _news(m: Node) -> void:
 	_sim(m, 7.0)
 	_check("Pioniere reparieren", v.damage < burnt - 0.4, "%.2f auf %.2f" % [burnt, v.damage])
 	# Freies Bauen gilt auch im Feldzug
-	var smiths: Squad = ms.spawn.call("engineer", Vector2(-84, 92), 0.0)
+	var smiths: Squad = ms.spawn.call("engineer", _clearing(m, Vector2(-84, 92) * GROW, 10.0), 0.0)
 	_sim(m, 0.5)
 	_check("Rammbock im Feldzug", b.crafts.start(smiths, "ram"), b.crafts.refusal(smiths, "ram"))
 	_sim(m, 14.0)
@@ -2891,6 +2925,11 @@ func _saving(m: Node) -> bool:
 	else:
 		_sim(m, 75.0)
 	_check("Speichern", SaveGame.write("2", m) and SaveGame.head("2")["level"] == Levels.current and SaveGame.any())
+	var past := FileAccess.open(SaveGame._file("3"), FileAccess.WRITE)
+	past.store_var({"format": SaveGame.FORMAT - 1, "level": 0})
+	past.close()
+	SaveGame.sweep()
+	_check("Alte Spielstaende werden geloescht, neue nicht", not FileAccess.file_exists(SaveGame._file("3")) and not SaveGame.head("2").is_empty())
 	var a: Dictionary = SaveGame.read("2")["body"]
 	_sim(m, 20.0)
 	m._load("2")

@@ -210,7 +210,7 @@ static var ask := true # beim Start zuerst die Missionsauswahl zeigen
 
 static var tell := false # die naechste Mission beginnt mit der Kamerafahrt
 
-const GROW := 1.3125 # so viel groesser als die Zahlen oben ist die Karte
+const GROW := 1.575 # so viel groesser als die Zahlen oben ist die Karte
 const LEDGE := 14.0 # begehbarer Rand zwischen Dorfzaun und Felskante
 
 static var _built := {}
@@ -227,6 +227,9 @@ static func now() -> Dictionary:
 static func _grow(raw: Dictionary) -> Dictionary:
 	var l := raw.duplicate(true)
 	if l.has("castle"):
+		# Die Burg behaelt ihre Masse, nur die Strassen reichen bis zum Kartenrand
+		for road: Array in l["roads"]:
+			road[-1] += (road[-1] - road[-2]).normalized() * 32.0
 		return l
 	l["start"] *= GROW
 	l["river"] = Vector3(raw["river"].x * GROW, raw["river"].y * GROW, raw["river"].z / GROW)
