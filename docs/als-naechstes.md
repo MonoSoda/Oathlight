@@ -18,6 +18,12 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.21
+
+- Wege sind freier gezeichnet (`_plan_ways` in `terrain.gd`): Sie weiten sich, bilden an Kreuzungen Plätze, haben Grasinseln und Sandflecken daneben. Die Wegsuche richtet sich weiter nach der Wegmitte.
+- Einzelne Bäume und lockere Gruppen (`_build_loners`) mit Abstand zum Wald. Sie versperren nichts und sind kein Versteck.
+- Hoch und Ultra: ruhigere Baumkronen und viel mehr Bewuchs in Gruppen (`clutter.gd`): Buschwerk, Blumenfelder, Heide, hohes Gras, Felsgärten, Totholz, Trümmer, Dornen, Schilf.
+
 ## Fertig in 0.20
 
 - Grafikstufen neu: Sparsam, Mittel (wie bisher), Hoch und Ultra. Hoch und Ultra (`fancy` in `gfx.gd`) haben belaubte Bäume (`foliage.gd`), zusätzlichen Schmuck auf der Karte (`clutter.gd`), eigene Muster für Boden, Wasser, Fels und Häuser (`noise.gdshaderinc`) und verzierte Truppen (`trim.gd`).

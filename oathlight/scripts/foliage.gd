@@ -22,11 +22,22 @@ class Leafy:
 			uv.append(kind)
 			uv2.append(Vector2.ZERO)
 
+	## Flaeche der Krone mit weichem Uebergang und dunklen Falten
+	func face(p: Array, mid: Vector3) -> void:
+		var flip: bool = (p[1][0] - p[0][0]).cross(p[2][0] - p[0][0]).dot(p[0][1] + p[1][1] + p[2][1]) > 0.0
+		for i: int in ([0, 2, 1] if flip else [0, 1, 2]):
+			var tone: float = 1.0 - float(p[i][2])
+			v.append(mid + p[i][0])
+			n.append(p[i][1])
+			c.append(Color(tone, tone, tone))
+			uv.append(Vector2.ZERO)
+			uv2.append(Vector2.ZERO)
+
 	## Karte mit Blaettern, von beiden Seiten sichtbar
 	func card(at: Vector3, x: Vector3, y: Vector3, out: Vector3, tone: float, plot: Vector2, glow := 1.0) -> void:
 		var pts := [at - x - y, at + x - y, at + x + y, at - x + y]
 		var spots := [Vector2(0, 0), Vector2(3, 0), Vector2(3, 3), Vector2(0, 3)]
-		for i: int in [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]:
+		for i: int in [0, 1, 2, 0, 2, 3]: # der Shader zeichnet beide Seiten
 			v.append(pts[i])
 			n.append((out + (pts[i] - at) * 0.8).normalized())
 			c.append(Color(tone, tone, tone * 0.95))
@@ -58,63 +69,47 @@ static func _trunk(k: Leafy, r: float, tall: float) -> void:
 		k.tri([next, top + b * r * 0.7, top + a * r * 0.7], [b, b, a], BARK, Vector2(1, 0))
 
 
-## Oberflaeche der Krone in dieser Richtung: mehrere Ballen, die ineinander uebergehen
-static func _crown(dir: Vector3, balls: Array) -> Vector3:
-	var far := 0.0
-	for b: Array in balls:
-		var mid: Vector3 = b[0]
-		var along := mid.dot(dir)
-		var gap := mid.length_squared() - along * along
-		if gap < b[1] * b[1]:
-			far = maxf(far, along + sqrt(b[1] * b[1] - gap))
-	return dir * far
-
-
-static func oak(mat: Material, level: int) -> ArrayMesh:
+## Laubbaum aus vielen kleinen Laubpolstern: oben hell, in den Fugen dunkel, am Umriss einzelne Blaetter.
+## Frei stehende sind schlanker und haben einen langen, freien Stamm.
+static func oak(mat: Material, level: int, lone := false) -> ArrayMesh:
 	var k := Leafy.new()
-	_trunk(k, 0.2, 1.7)
+	_trunk(k, 0.2, 2.3 if lone else 1.7)
+	var wide := Vector3(1.02, 1.12, 0.92) if lone else Vector3.ONE
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var balls: Array = [[Vector3.ZERO, 0.92]]
-	for i in 7:
-		var a := i * TAU / 5.0 + 0.4
-		balls.append([Vector3(cos(a) * 0.62, -0.18 + 0.12 * (i % 2), sin(a) * 0.62) if i < 5 else Vector3(cos(a) * 0.3, 0.5, sin(a) * 0.3), 0.62 if i < 5 else 0.58])
-	var mid := Vector3(0, 2.3, 0)
-	var sides := 16 if level > 1 else 11
-	var rings := 9 if level > 1 else 6
-	var at := func(r: int, s: int) -> Vector3:
-		var t := PI * r / rings
-		var a := TAU * (s % sides) / sides + 0.5 * TAU / sides * (r % 2)
-		return Vector3(sin(t) * cos(a), cos(t), sin(t) * sin(a))
-	var put := func(dirs: Array) -> void:
-		var pts := dirs.map(func(d: Vector3) -> Vector3: return mid + _crown(d, balls))
-		var face: Vector3 = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized()
-		if face.dot(dirs[0]) < 0.0:
-			face = -face
-		k.tri(pts, dirs.map(func(d: Vector3) -> Vector3: return (d * 0.6 + face * 0.6).normalized()), Color(0.93, 0.93, 0.93))
-	for r in rings:
-		for s in sides:
-			var a: Vector3 = at.call(r, s)
-			var b: Vector3 = at.call(r, s + 1)
-			var c: Vector3 = at.call(r + 1, s)
-			var d: Vector3 = at.call(r + 1, s + 1)
-			if r > 0:
-				put.call([a, b, c])
-			if r < rings - 1:
-				put.call([b, d, c])
-	# Blattbueschel: kleine Karten, aus denen der Shader einzelne Blaetter schneidet
-	var many := 120 if level > 1 else 54
-	for i in many:
-		var y := 1.0 - 1.7 * (i + 0.5) / many
+	var mid := Vector3(0, 3.15 if lone else 2.25, 0)
+	var puffs := 19 if level > 1 else 13
+	var sides := 8 if level > 1 else 6
+	for i in puffs:
+		var y := 1.0 - 1.5 * (i + 0.5) / puffs
 		var a := i * 2.39996
 		var dir := Vector3(sqrt(1.0 - y * y) * cos(a), y, sqrt(1.0 - y * y) * sin(a))
-		var side := dir.cross(Vector3.UP).normalized().rotated(dir, rng.randf() * TAU)
-		var lean := (dir + side * rng.randf_range(-0.5, 0.5) + side.cross(dir) * rng.randf_range(-0.7, 0.7)).normalized()
-		side = lean.cross(side).normalized()
-		var up := lean.cross(side)
-		var r := rng.randf_range(0.30, 0.42) * (1.0 if level > 1 else 1.35)
-		var at_mid := mid + _crown(dir, balls) * rng.randf_range(0.97, 1.07)
-		k.card(at_mid, side * r, up * r, dir, rng.randf_range(0.80, 1.0), Vector2(i % 7, i % 5) * 3.0)
+		var r := (0.50 if level > 1 else 0.60) * rng.randf_range(0.88, 1.15)
+		var heart := mid + dir * Vector3(0.80, 0.70, 0.80) * wide
+		var x := dir.cross(Vector3(0.3, 1.0, 0.1)).normalized()
+		var z := dir.cross(x)
+		var shade := lerpf(0.80, 1.0, smoothstep(-0.5, 0.8, y))
+		# Halbkugel nach aussen, zwei Ringe und Spitze
+		var at := func(ring: int, s: int) -> Array:
+			var t: float = [0.0, 0.85, 1.65][ring]
+			var b := TAU * (s % sides) / sides + ring * 0.35
+			var out := dir * cos(t) + (x * cos(b) + z * sin(b)) * sin(t)
+			var bump := 1.0 + 0.10 * sin(b * 3.0 + i)
+			return [out * r * (bump if ring > 0 else 1.0), (out * 0.75 + dir * 0.45).normalized(), [0.0, 0.16, 1.0][ring] * 0.42 + (1.0 - shade)]
+		for s in sides:
+			k.face([at.call(0, 0), at.call(1, s), at.call(1, s + 1)], heart)
+			k.face([at.call(1, s), at.call(2, s), at.call(1, s + 1)], heart)
+			k.face([at.call(1, s + 1), at.call(2, s), at.call(2, s + 1)], heart)
+	var many := 22 if level > 1 else 12
+	for i in many:
+		var y := 0.55 - 0.95 * (i + 0.5) / many
+		var a := i * 2.39996 + 0.5
+		var dir := Vector3(sqrt(1.0 - y * y) * cos(a), y, sqrt(1.0 - y * y) * sin(a))
+		var side := dir.cross(Vector3.UP).normalized()
+		var lean := (dir + side * rng.randf_range(-0.7, 0.7)).normalized()
+		side = lean.cross(Vector3.UP).normalized()
+		var r := rng.randf_range(0.22, 0.30)
+		k.card(mid + dir * Vector3(1.22, 1.12, 1.22) * wide, side * r, lean.cross(side) * r, dir, 0.9, Vector2(i % 7, i % 5) * 3.0)
 	return k.build(mat)
 
 
@@ -152,14 +147,14 @@ static func bush(mat: Material) -> ArrayMesh:
 	var k := Leafy.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
-	for i in 26:
-		var y := 1.0 - (i + 0.5) / 26.0
+	for i in 20:
+		var y := 1.0 - (i + 0.5) / 20.0
 		var a := i * 2.39996
 		var dir := Vector3(sqrt(1.0 - y * y) * cos(a), y, sqrt(1.0 - y * y) * sin(a))
 		var side := dir.cross(Vector3(0.1, 1.0, 0.1)).normalized()
 		var lean := (dir + side * rng.randf_range(-0.4, 0.4)).normalized()
 		side = lean.cross(Vector3(0.1, 1.0, 0.1)).normalized()
-		var r := rng.randf_range(0.20, 0.28)
+		var r := rng.randf_range(0.24, 0.32)
 		k.card(dir * Vector3(0.55, 0.5, 0.5) + Vector3(0, 0.08, 0), side * r, lean.cross(side) * r, dir, rng.randf_range(0.9, 1.0), Vector2(i % 7, i % 5) * 3.0, 2.0)
 	for i in 8: # dunkler Kern, damit man nicht hindurchsieht
 		var p := Vector3(cos(i * TAU / 8.0), 0.0, sin(i * TAU / 8.0)) * 0.42

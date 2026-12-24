@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_disabled, cull_disabled;
 #include "res://scripts/sight.gdshaderinc"
 #include "res://scripts/noise.gdshaderinc"
 global uniform float rich;
@@ -25,6 +25,17 @@ void vertex() {
 }
 
 void fragment() {
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL; // Blaetter und Kronen sind von beiden Seiten gleich beleuchtet
+	}
+	if (COLOR.a < 0.99 && bark < 0.5 && tall > 1.7) {
+		// Steht ein Trupp dahinter, wird die Krone durchscheinend (Punktraster)
+		ivec2 d = ivec2(FRAGCOORD.xy) % 4;
+		int m = (d.x ^ d.y) * 4 + d.y; // versetztes 4x4-Muster
+		if ((float((m % 4) * 4 + m / 4) + 0.5) / 16.0 > COLOR.a) {
+			discard;
+		}
+	}
 	vec3 c = COLOR.rgb;
 	float vein = 1.0;
 	if (loose > 0.5) {
@@ -37,7 +48,7 @@ void fragment() {
 		if (abs(f.x) > wide) {
 			discard;
 		}
-		vein = (0.86 + 0.30 * rnd(i + 4.0)) * mix(0.80, 1.06, smoothstep(0.0, 0.07, abs(f.x))) * (0.92 + 0.22 * f.y);
+		vein = (0.95 + 0.10 * rnd(i + 4.0)) * (0.98 + 0.12 * f.y);
 	}
 	c *= vein;
 	// Unten dunkler, oben von der Sonne aufgehellt
@@ -48,11 +59,11 @@ void fragment() {
 		vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		vec2 p = abs(n.y) > 0.6 ? own.xz : vec2(own.x + own.z, own.y);
 		float near = 1.0 - smoothstep(45.0, 95.0, -VERTEX.z);
-		vec2 leaf = floor(p / vec2(0.09, 0.07));
-		float clump = puff(p * 2.1) * 0.65 + puff(p * 5.0) * 0.35;
+		vec2 leaf = floor(p / 0.13);
+		float clump = puff(p * 1.7);
 		float sun = dot(n, SUN);
-		c *= 0.70 + 0.38 * smoothstep(0.25, 0.75, clump);
-		c *= 1.0 + (rnd(leaf) - 0.5) * 0.30 * near;
+		c *= 0.84 + 0.18 * smoothstep(0.25, 0.75, clump);
+		c *= 1.0 + (rnd(leaf) - 0.5) * 0.10 * near;
 		c *= mix(vec3(0.80, 0.92, 1.06), vec3(1.02, 0.98, 0.84), smoothstep(-0.3, 0.8, sun));
 		// Licht scheint durch den Rand der Krone
 		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);

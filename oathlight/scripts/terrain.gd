@@ -41,6 +41,8 @@ var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
 var glows: Array[Vector4] = [] # Orte, die nachts leuchten: x, z, Radius, Farbton
 var _cliff := PackedByteArray() # 1 = Steilhang, 2 = Rand der Hochflaeche, 4 = Steilhang in der Naehe
 var _road := PackedFloat32Array()
+var _worn := PackedFloat32Array() # wie _road, aber mit Ausbuchtungen und Plaetzen: so weit reicht der festgetretene Boden
+var _loners: Array = [] # frei stehende Baeume: [MultiMesh, Nummer, Ort, Deckkraft]
 var _noise := FastNoiseLite.new()
 var castle: Castle # nur im Wellenmodus
 var hurdles: Array[Trap] = [] # Fallen der Pioniere
@@ -84,11 +86,13 @@ func _ready() -> void:
 	_plan_peaks()
 	_plan_biomes()
 	_plan_forest()
+	_plan_ways()
 	_build_ground()
 	_build_water()
 	_build_trees()
 	_build_greens()
 	_build_wonders()
+	_build_loners()
 	if castle:
 		castle.build()
 	_build_halos()
@@ -359,6 +363,7 @@ func on_plateau(p: Vector2, margin := 0.0) -> bool:
 
 ## Sperrt den Boden unter einem Gebaeude.
 func block(p: Vector2, radius: float) -> void:
+	_fell(p, radius + 2.4)
 	var c := cell_of(p)
 	for z in range(-2, 3):
 		for x in range(-2, 3):
@@ -452,7 +457,7 @@ func in_forest(p: Vector2) -> bool:
 
 func on_road(p: Vector2) -> bool:
 	var c := cell_of(p)
-	return _road[c.y * (N + 1) + c.x] < 3.4
+	return _worn[c.y * (N + 1) + c.x] < 3.4
 
 
 ## Steht jemand in einer der Nebelbaenke?
@@ -581,22 +586,129 @@ func _build_ground() -> void:
 			# Die Steilhaenge sollen Schatten werfen
 			add_child(m)
 	mat.set_shader_parameter("ground_map", ImageTexture.create_from_image(flat))
-	var ways := Image.create_empty(N + 1, N + 1, false, Image.FORMAT_L8)
+	var ways := Image.create_empty(N + 1, N + 1, false, Image.FORMAT_RG8)
 	for z in N + 1:
 		for x in N + 1:
-			var near := _road[z * (N + 1) + x]
-			if castle == null:
-				# Vor den Doerfern weitet sich der Weg zu einem Platz
-				for at in places:
-					var spot := Vector2(x * CELL - HALF, z * CELL - HALF)
-					near = minf(near, spot.distance_to(at) - PLAZA + (_noise.get_noise_2d(spot.x * 3.0, spot.y * 3.0) * 7.0 if looks.has(at) else 0.0))
-			var g := clampf(near / 10.0, 0.0, 1.0)
-			ways.set_pixel(x, z, Color(g, g, g))
+			var i := z * (N + 1) + x
+			ways.set_pixel(x, z, Color(clampf(_worn[i] / 10.0, 0.0, 1.0), clampf(_road[i] / 10.0, 0.0, 1.0), 0.0))
 	mat.set_shader_parameter("ways", ImageTexture.create_from_image(ways))
 	mat.set_shader_parameter("size", float(SIZE))
 	mat.set_shader_parameter("cell", float(CELL))
 	mat.set_shader_parameter("snow", snow)
 	mat.set_shader_parameter("paved", castle != null)
+
+
+## Wege sind keine Baender: Sie weiten sich, laufen aus, bilden an Kreuzungen Plaetze und haben Grasinseln.
+## Nur das Aussehen aendert sich, die Wegsuche und die Waelder richten sich weiter nach der Wegmitte.
+func _plan_ways() -> void:
+	_worn = _road.duplicate()
+	if castle:
+		return
+	var forks: Array[Vector2] = []
+	for a: Array in level["roads"]:
+		for b: Array in level["roads"]:
+			for tip: Vector2 in [a[0], a[-1]]:
+				if a != b and _line_dist(tip, [b]) < 2.0:
+					forks.append(tip)
+	for z in N + 1:
+		for x in N + 1:
+			var i := z * (N + 1) + x
+			var p := Vector2(x * CELL - HALF, z * CELL - HALF)
+			var road := _road[i]
+			if road < 34.0:
+				var wide := 0.8 + _noise.get_noise_2d(p.x * 0.8 + 900.0, p.y * 0.8) * 8.0 + _noise.get_noise_2d(p.x * 3.2, p.y * 3.2 + 900.0) * 3.0
+				for fork in forks:
+					wide += 5.0 * (1.0 - smoothstep(5.0, 17.0, p.distance_to(fork)))
+				var near := road - clampf(wide, -0.4, 7.0)
+				# Kahle Flecken neben dem Weg
+				near = minf(near, 3.4 + (0.34 - _noise.get_noise_2d(p.x * 1.3 + 1500.0, p.y * 1.3)) * 26.0 + maxf(0.0, road - 14.0) * 0.5)
+				# Grasinseln, wo er breit ist
+				if road > 3.0:
+					near = maxf(near, minf(6.0, 3.0 + (_noise.get_noise_2d(p.x * 2.6 - 700.0, p.y * 2.6) - 0.28) * 24.0))
+				_worn[i] = near
+			for at in places:
+				_worn[i] = minf(_worn[i], p.distance_to(at) - PLAZA + (_noise.get_noise_2d(p.x * 3.0, p.y * 3.0) * 7.0 if looks.has(at) else 0.0))
+			if road > 3.6 and (_in_field(p) or in_forest(p) or height(p.x, p.y) < 0.0):
+				_worn[i] = maxf(_worn[i], minf(road, 5.2))
+
+
+## Einzelne Baeume und lockere Gruppen am Wegrand und auf den Wiesen. Sie stehen mit Abstand zum Wald,
+## sind schlank mit freiem Stamm, versperren nichts und sind kein Versteck.
+func _build_loners() -> void:
+	if castle:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = level["seed"] + 404
+	var chunks := {}
+	var spots: Array[Vector2] = []
+	for i in 9000:
+		if spots.size() >= 310:
+			break
+		var p := Vector2(rng.randf_range(8.0 - HALF, HALF - 8.0), rng.randf_range(8.0 - HALF, HALF - 8.0))
+		var h := height(p.x, p.y)
+		if h < 0.25 or not walkable(p) or near_road(p, 4.6) or road_dist(p) < 4.6 or trail_dist(p) < 3.0 or _in_field(p) or near_cliff(p) or p.distance_to(start) < 10.0:
+			continue
+		# Am Wegrand und in Gruppen haeufiger, auf der offenen Wiese selten
+		var patch := _noise.get_noise_2d(p.x * 2.0 - 400.0, p.y * 2.0)
+		if rng.randf() > (0.75 if patch > 0.2 else (0.30 if near_road(p, 9.0) else 0.07)):
+			continue
+		if in_forest(p) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0) or spots.any(func(q: Vector2) -> bool: return p.distance_squared_to(q) < 24.0):
+			continue
+		var apart := true
+		for k in 8:
+			apart = apart and not in_forest(p + Vector2.from_angle(k * TAU / 8.0) * 6.0)
+		if not apart:
+			continue
+		spots.append(p)
+		var land := biome(p, rng.randf())
+		var kind := 0 if rng.randf() < [0.2, 0.15, 0.7, 0.1, 0.1, 0.1, 0.5][land + 1] else 2
+		var s := rng.randf_range(1.25, 1.85) * (1.15 if kind == 0 else 1.0)
+		var tone := Color.WHITE
+		if kind == 2:
+			tone = CROWNS[land + 1][0 if rng.randf() < 0.6 else (1 if rng.randf() < 0.75 else 2)].lerp(Color("f2f7fd"), 0.55 if snow else 0.0)
+		elif not snow:
+			tone = FIRS[land + 1]
+		var key := Vector3i(int((p.x + HALF) / SIZE * CHUNKS), int((p.y + HALF) / SIZE * CHUNKS), kind)
+		chunks.get_or_add(key, []).append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.92, 1.15), s)), Vector3(p.x, h - 0.1, p.y)), tone, p])
+	for key: Vector3i in chunks:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _tree_meshes[0][key.z]
+		mm.instance_count = chunks[key].size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, chunks[key][i][0])
+			mm.set_instance_color(i, chunks[key][i][1])
+			_loners.append([mm, i, chunks[key][i][2], 1.0])
+		_groves.append([mm, key.z])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		add_child(node)
+
+
+## Freie Kronen verdecken keine Trupps: Steht einer dahinter, werden sie durchscheinend.
+## Die Kamera schaut immer nach Norden, eine Krone verdeckt also den Boden noerdlich vom Stamm.
+func thin_crowns(spots: Array[Vector2]) -> void:
+	for l: Array in _loners:
+		var mid: Vector2 = l[2] - Vector2(0, 3.6)
+		var want := 1.0
+		for p in spots:
+			if absf(p.x - mid.x) < 7.0 and absf(p.y - mid.y) < 6.0:
+				want = 0.3
+				break
+		if l[3] != want:
+			l[3] = move_toward(l[3], want, 0.18)
+			var c: Color = l[0].get_instance_color(l[1])
+			c.a = l[3]
+			l[0].set_instance_color(l[1], c)
+
+
+## Wo gebaut wird, muss ein einzelner Baum weichen.
+func _fell(p: Vector2, far: float) -> void:
+	for i in range(_loners.size() - 1, -1, -1):
+		if p.distance_to(_loners[i][2]) < far:
+			_loners[i][0].set_instance_transform(_loners[i][1], Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -50, 0)))
+			_loners.remove_at(i)
 
 
 ## Liegt hier oder gleich daneben ein Steilhang? Dort ist das Gelaende feiner unterteilt.
@@ -790,7 +902,7 @@ func _scatter(chunks: Dictionary, rng: RandomNumberGenerator, w: float) -> void:
 		var p := Vector2(rng.randf_range(6.0 - HALF, HALF - 6.0), rng.randf_range(6.0 - HALF, HALF - 6.0))
 		var h := height(p.x, p.y)
 		var c := cell_of(p)
-		var way := _road[c.y * (N + 1) + c.x]
+		var way := _worn[c.y * (N + 1) + c.x]
 		if way < 4.8 or h < WATER - 0.45 or _in_field(p) or is_cliff(p) or in_forest(p) or (castle and castle.dist(p) < 6.0) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
 			continue
 		var what := -1
@@ -823,7 +935,7 @@ func _scatter(chunks: Dictionary, rng: RandomNumberGenerator, w: float) -> void:
 
 func near_road(p: Vector2, far: float) -> bool:
 	var c := cell_of(p)
-	return _road[c.y * (N + 1) + c.x] < far
+	return _worn[c.y * (N + 1) + c.x] < far
 
 
 ## Waelder sind geschlossene Flaechen mit klarem Rand: keine Loecher, keine einzelnen Baumreste.
@@ -901,7 +1013,7 @@ func _drop_patches(what: int, least: int, never: PackedByteArray) -> void:
 				_forest[i] = 0 if never[i] else 1 - what
 
 
-var _tree_meshes: Array = [] # je Grafikstufe Tanne und Laubbaum
+var _tree_meshes: Array = [] # je Grafikstufe Tanne, Laubbaum und frei stehender Baum
 var _clutter: Clutter # zusaetzlicher Schmuck, erst gebaut, wenn er gebraucht wird
 var _leafage := 0
 var _shown := 0
@@ -937,22 +1049,25 @@ func _build_trees() -> void:
 				continue
 			map_image.set_pixel(x, z, Color("3f6b3a").lerp(white, frost * 0.5))
 			grid.set_point_weight_scale(cell, 1.7)
-			# Schachbrett, damit sich die Kronen ueberall beruehren
-			# Tief im Wald reichen halb so viele, dafuer groessere Baeume: gleich dicht, aber viel schneller gezeichnet
+			# Ein Baum ist rund dreimal so hoch wie ein Soldat, die Kronen beruehren sich
 			var deep := true
 			for d: Vector2i in [Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3), Vector2i(2, 2), Vector2i(-2, -2), Vector2i(2, -2), Vector2i(-2, 2)]:
 				var o := cell + d
 				deep = deep and o.x >= 0 and o.y >= 0 and o.x < N and o.y < N and _forest[o.y * N + o.x] == 1
-			if ((x % 2 == 0 and z % 2 == 0) if deep else (x + z) % 2 == 0) and h > -0.2 and not grid.is_point_solid(cell):
+			if x % 2 == 0 and z % 2 == 0 and h > -0.2 and not grid.is_point_solid(cell):
 				var q := p + Vector2(rng.randf_range(-0.45, 0.45), rng.randf_range(-0.45, 0.45))
-				var s := rng.randf_range(0.95, 1.3) * (1.38 if deep else 1.0)
-				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.2) * (0.8 if deep else 1.0), s))
+				var s := rng.randf_range(1.3, 1.85) * (1.12 if deep else 1.0)
+				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(1.0, 1.3), s))
 				# Jede Landschaft hat ihre eigenen Baeume
 				var land := biome(q, rng.randf())
 				var kind := 0 if rng.randf() < [0.6, 0.45, 0.88, 0.3, 0.25, 0.3, 0.75][land + 1] else 1
 				var key := Vector3i(x / w, z / w, kind)
 				chunks.get_or_add(key, []).append([Transform3D(b, Vector3(q.x, height(q.x, q.y) - 0.1, q.y)), land])
-	_tree_meshes = [[fir.build(tree_material), oak.build(tree_material)]]
+	var lone := MeshKit.new()
+	lone.cone(Vector3(0, 1.0, 0), 0.26, 0.19, 2.2, 5, Color("6b4d31"))
+	lone.add(ball, Transform3D(Basis().scaled(Vector3(1.12, 0.95, 1.02)), Vector3(0, 2.95, 0)), Color(0.9, 0.9, 0.9))
+	lone.add(ball, Transform3D(Basis().scaled(Vector3(0.78, 0.8, 0.78)), Vector3(0.3, 4.0, -0.15)), Color.WHITE)
+	_tree_meshes = [[fir.build(tree_material), oak.build(tree_material), lone.build(tree_material)]]
 	var meshes: Array = _tree_meshes[0]
 	for key: Vector3i in chunks:
 		var mm := MultiMesh.new()
@@ -986,10 +1101,10 @@ func show_trees(level_of: int) -> void:
 		add_child(_clutter)
 		_clutter.setup(self)
 	if _clutter:
-		_clutter.show_part([0.0, 0.5, 1.0][level_of])
+		_clutter.show_part([0.0, 0.55, 1.0][level_of])
 	while _tree_meshes.size() <= level_of:
 		var more := _tree_meshes.size()
-		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more)])
+		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more), Foliage.oak(tree_material, more, true)])
 	_leafage = level_of
 	_shown = level_of
 	for g: Array in _groves:
@@ -1032,7 +1147,7 @@ func _build_wonders() -> void:
 		elif edge and i % 4 == 0:
 			_floating_rock(solid, glow, at + Vector3(0, rng.randf_range(9.0, 14.0), 0), rng.randf_range(1.8, 3.4))
 		elif edge and i % 4 == 1:
-			_giant_tree(solid, at, rng.randf_range(0.8, 1.15))
+			_giant_tree(solid, at, rng.randf_range(1.05, 1.4))
 			block(p, 1.8)
 		elif crystals < 44:
 			crystals += 1
@@ -1258,14 +1373,14 @@ func _mood(solid: MeshKit, glow: MeshKit) -> void:
 					block(p, 1.2)
 			"lake":
 				if big:
-					_willow(solid, g, Color("86b84a") if not snow else Color("cfe2e6"), rng.randf_range(0.9, 1.25))
+					_willow(solid, g, Color("86b84a") if not snow else Color("cfe2e6"), rng.randf_range(1.35, 1.8))
 					block(p, 0.8)
 				else:
 					for k in 6:
 						solid.cone(g + Vector3(cos(k * 1.1) * 1.5, 0.9, sin(k * 1.1) * 1.5), 0.13, 0.03, rng.randf_range(1.5, 2.4), 4, Color("8fae4a") if k % 2 else Color("c9b858"))
 			"ruin":
 				if big and rng.randf() < 0.5:
-					_acacia(solid, g, Color("c99a35") if not snow else white, rng.randf_range(0.9, 1.3))
+					_acacia(solid, g, Color("c99a35") if not snow else white, rng.randf_range(1.35, 1.85))
 					block(p, 0.8)
 				elif big:
 					var tall := rng.randf_range(1.5, 5.0)

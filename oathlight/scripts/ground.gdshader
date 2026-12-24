@@ -53,6 +53,17 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 	float along = fract(run);
 	float blade = step(0.35, one) * smoothstep(0.0, 0.12, along) * (1.0 - smoothstep(0.75, 1.0, along));
 	g *= 1.0 + green * near * (blade * mix(0.17, -0.13, along) * (0.6 + 0.8 * one) - 0.03);
+	// Grosse Flaechen: satte Mulden, sonnige Kuppen und kahle Erde mit Steinchen
+	float dale = puff(q * 0.075 + 310.0) * 0.6 + puff(q * 0.19 + 90.0) * 0.4;
+	g = mix(g, g * vec3(0.66, 0.84, 0.72), green * smoothstep(0.52, 0.34, dale) * 0.75);
+	g = mix(g, g * vec3(1.20, 1.08, 0.74), green * smoothstep(0.56, 0.74, dale) * 0.8);
+	float bare = smoothstep(0.76, 0.82, puff(q * 0.21 + 500.0) + (puff(q * 1.7) - 0.5) * 0.22) * green;
+	if (bare > 0.01) {
+		vec2 s = stones(q * 3.8);
+		vec3 earth = mix(vec3(0.46, 0.37, 0.24), vec3(0.58, 0.47, 0.30), wave);
+		earth = mix(earth, vec3(0.62, 0.59, 0.55), step(0.84, s.y) * smoothstep(0.08, 0.2, s.x));
+		g = mix(g, earth, bare * 0.75);
+	}
 	float clover = smoothstep(0.62, 0.70, puff(q * 0.42 + 120.0)) * green;
 	g = mix(g, g * vec3(0.72, 0.98, 0.86), clover * 0.6);
 	vec2 bud = floor(q / 0.10);
@@ -65,14 +76,21 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 		g += step(0.988, rnd(bud)) * 0.12 * near;
 	}
 	bump = vec3(slope.x, 1.0, slope.y);
+	bump.xz += (vec2(puff(q * 0.16 + 20.0), puff(q * 0.16 + 60.0)) - 0.5) * 0.7;
 	bump.xz += (vec2(tuft - 0.5, wave - 0.5)) * 0.35 * near;
 	// Weg: festgetretene Erde mit Kieseln, Spuren und ausgefranstem Rand
 	float cells = size / cell;
-	float way = texture(ways, ((q / size + 0.5) * cells + 0.5) / (cells + 1.0)).r * 10.0;
-	float rough = way + (puff(q * 0.55 + 3.0) - 0.5) * 1.2 + (puff(q * 2.4) - 0.5) * 0.7 + grit.x * 0.2;
+	vec2 path = texture(ways, ((q / size + 0.5) * cells + 0.5) / (cells + 1.0)).rg * 10.0;
+	float way = path.y;
+	float rough = path.x + (puff(q * 0.55 + 3.0) - 0.5) * 1.2 + (puff(q * 2.4) - 0.5) * 0.7 + grit.x * 0.2;
 	float dry = smoothstep(-0.35, -0.05, tall);
-	float on_way = dry * (1.0 - smoothstep(3.2, 3.7, rough));
-	g *= 1.0 - 0.22 * dry * (1.0 - smoothstep(3.6, 4.7, rough));
+	float on_way = paved ? dry * (1.0 - smoothstep(3.2, 3.7, rough)) : dry * smoothstep(0.22, 0.78, 1.0 - smoothstep(2.4, 4.6, rough) + (puff(q * 3.1 + 11.0) - 0.5) * 0.55);
+	if (paved) {
+		g *= 1.0 - 0.22 * dry * (1.0 - smoothstep(3.6, 4.7, rough));
+	} else if (!snow) {
+		// Trockenes Gras als Saum
+		g = mix(g, g * vec3(1.30, 1.02, 0.72), 0.75 * dry * green * (1.0 - smoothstep(4.0, 7.0, rough + (puff(q * 0.9 + 130.0) - 0.5) * 3.0)));
+	}
 	if (on_way > 0.01) {
 		vec3 sand = snow ? mix(vec3(0.60, 0.55, 0.52), vec3(0.70, 0.67, 0.66), wave) : mix(vec3(0.77, 0.64, 0.43), vec3(0.65, 0.52, 0.34), wave);
 		sand *= 0.90 + 0.18 * puff(q * 4.5);
@@ -139,13 +157,19 @@ void fragment() {
 			g *= 0.93 + 0.14 * cloud(q * 0.33 + 9.0);
 			// Wege: breit und hell mit weichem Rand, Fahrspuren und dunklem Saum. In der Furt enden sie.
 			float cells = size / cell;
-			float way = texture(ways, ((q / size + 0.5) * cells + 0.5) / (cells + 1.0)).r * 10.0;
-			float rough = way + (cloud(q * 0.55 + 3.0) - 0.5) * 1.1 + grit.x * 0.35;
+			vec2 path = texture(ways, ((q / size + 0.5) * cells + 0.5) / (cells + 1.0)).rg * 10.0;
+			float way = path.y;
+			float rough = path.x + (cloud(q * 0.55 + 3.0) - 0.5) * 1.1 + grit.x * 0.35;
 			float dry = smoothstep(-0.35, -0.05, tall);
 			vec3 sand = snow ? mix(vec3(0.60, 0.55, 0.52), vec3(0.68, 0.65, 0.64), cloud(q * 0.9 + 21.0)) : mix(vec3(0.83, 0.71, 0.49), vec3(0.75, 0.62, 0.41), cloud(q * 0.9 + 21.0));
 			sand *= 1.0 - (paved ? 0.0 : 0.12) * smoothstep(0.5, 0.1, abs(way - 1.3 + grit.y * 0.2)) * smoothstep(0.35, 0.6, cloud(q * 0.21 + 60.0));
-			g *= 1.0 - 0.16 * dry * (1.0 - smoothstep(3.7, 4.4, rough));
-			g = mix(g, sand, dry * (1.0 - smoothstep(3.3, 3.6, rough)));
+			if (paved) {
+				g *= 1.0 - 0.16 * dry * (1.0 - smoothstep(3.7, 4.4, rough));
+				g = mix(g, sand, dry * (1.0 - smoothstep(3.3, 3.6, rough)));
+			} else {
+				g = mix(g, g * vec3(1.22, 1.03, 0.76), (snow ? 0.0 : 0.8) * dry * (1.0 - smoothstep(4.0, 6.5, rough)));
+				g = mix(g, sand, dry * smoothstep(0.25, 0.75, 1.0 - smoothstep(2.6, 4.4, rough) + grit.y * 0.7));
+			}
 			// Halme: zwei Punkte hoch, in lockeren Bueschen
 			float green = snow ? 0.25 : smoothstep(0.02, 0.10, g.g - g.r);
 			float bush = smoothstep(0.45, 0.75, cloud(q * 0.5 + 77.0));

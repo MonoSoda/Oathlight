@@ -473,6 +473,22 @@ func _woods(t: Terrain) -> void:
 			holes.append(patch.size())
 	_check("Keine kleinen Loecher im Wald", holes.all(func(s: int) -> bool: return s >= Terrain.GLADE), str(holes))
 	_check("Keine Waldsplitter", sizes.all(func(s: int) -> bool: return s >= Terrain.GROVE), "%d Waelder, zusammen %d Felder, kleinster %d" % [sizes.size(), sizes.reduce(func(a: int, b: int) -> int: return a + b, 0), sizes.min() if not sizes.is_empty() else 0])
+	if t.castle == null:
+		var lost := t._loners.filter(func(l: Array) -> bool: return t.in_forest(l[2]) or t._in_field(l[2]) or not t.walkable(l[2]) or t.places.any(func(v: Vector2) -> bool: return l[2].distance_to(v) < 18.0))
+		_check("Einzelne Baeume stehen frei", t._loners.size() > 100 and lost.is_empty(), "%d Baeume, %d falsch" % [t._loners.size(), lost.size()])
+		var middle := true
+		for road: Array in t.level["roads"]:
+			for k in road.size() - 1:
+				var q: Vector2 = road[k].lerp(road[k + 1], 0.5)
+				middle = middle and t.on_road(q)
+		_check("Wege sind durchgehend", middle)
+		var one: Array = t._loners[0]
+		for k in 6:
+			t.thin_crowns([one[2] - Vector2(0, 3)] as Array[Vector2])
+		_check("Krone vor einem Trupp wird durchsichtig", is_equal_approx(one[3], 0.3), "%.2f" % one[3])
+		for k in 6:
+			t.thin_crowns([] as Array[Vector2])
+		_check("Krone wird wieder dicht", is_equal_approx(one[3], 1.0))
 	for g: Array in t.level["troops"]:
 		_check("Reiter beginnen nicht im Wald", g[0] != "rider" or not t.in_forest(g[1]))
 

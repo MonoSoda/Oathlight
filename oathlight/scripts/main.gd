@@ -932,6 +932,9 @@ func advance(delta: float) -> void:
 		squads = squads.filter(func(s: Squad) -> bool: return not s.dead)
 
 
+var _crown_t := 0.0
+
+
 func _process(delta: float) -> void:
 	# Die Schatten reichen immer bis zum oberen Bildrand, in groben Stufen, damit sie beim Zoomen ruhig bleiben
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
@@ -941,6 +944,14 @@ func _process(delta: float) -> void:
 		sight.step(delta, battle, mission)
 	weather.follow(cam.target, running)
 	terrain.see_from(cam.dist)
+	_crown_t -= delta
+	if _crown_t <= 0.0:
+		_crown_t = 0.08
+		var spots: Array[Vector2] = []
+		for s in squads:
+			if not s.dead and (s.side == Squad.GOOD or s.seen):
+				spots.append(s.pos)
+		terrain.thin_crowns(spots)
 	daylight.follow(cam.target, running)
 	if not manual and running:
 		advance(delta)
