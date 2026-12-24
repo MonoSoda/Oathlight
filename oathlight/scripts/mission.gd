@@ -37,6 +37,10 @@ var _storm_t := INF
 var _help_t := INF
 var _stormed := false
 # Wellenmodus
+var run := 0 # Kennung der Runde, damit Laden keine Funken verdoppelt
+var gained := 0 # Eidfunken der letzten Welle
+var earned := 0 # Eidfunken dieser Runde
+var lit := false # Eidlicht in dieser Welle noch frei
 var wave := 0 # ueberstandene Wellen
 var phase := "" # build, fight oder boon
 var timer := 0.0
@@ -87,11 +91,12 @@ func start() -> void:
 	battle.camp = fort().at
 	battle.ward = 80.0 if terrain.castle else 34.0
 	if terrain.castle:
-		terrain.castle.reset(1.0)
+		terrain.castle.reset(1.0 + 0.25 * Forge.level("gates"))
 	if level["kind"] == "waves":
 		_ways = level["gates"].duplicate()
 		_ways.shuffle()
 		_prepare(40.0)
+		_bless()
 	_stormed = false
 	_storm_t = level["storm"]["at"] if "storm" in level else INF
 	_help_t = INF
@@ -311,6 +316,43 @@ func raise(s: Works.Site, kind: String) -> bool:
 	return true
 
 
+## Was die Eidschmiede zum Start mitgibt.
+func _bless() -> void:
+	run = randi()
+	earned = 0
+	fort().folk += 14.0 * Forge.level("folk")
+	for i in Forge.level("troops"):
+		spawn.call(["rider", "dwarf", "archer"][i], [Vector2(-14, 32), Vector2(-14, 24), Vector2(14, 22)][i], 0.0)
+	if Forge.level("craft") > 1:
+		var g: Gate = terrain.castle.gates[level["gates"].find(gates[0])]
+		for s in terrain.castle.works.sites:
+			if s.gate == g:
+				terrain.castle.works.order(s, "ballista")
+				s.left = 0.0
+				terrain.castle.works._dress(s)
+				break
+	if Forge.level("gift") > 0:
+		phase = "boon"
+		offered = Boons.offer({}, true)
+		_omen.call_deferred(run)
+
+
+## Zeigt die erste Wahl, falls nicht inzwischen ein Spielstand geladen wurde.
+func _omen(of: int) -> void:
+	if run == of and phase == "boon" and wave == 0:
+		reward.emit(offered)
+
+
+## Eidlicht aus der Schmiede, einmal je Welle.
+func shine() -> bool:
+	if not lit or phase != "fight" or Forge.level("light") == 0:
+		return false
+	lit = false
+	terrain.castle.shine(battle, Forge.level("light"))
+	news.emit(tr("Das Eidlicht bricht aus den Toren!"))
+	return true
+
+
 ## Leer, wenn das Ausheben moeglich ist, sonst der Grund.
 func refusal(v: Village, kind: String) -> String:
 	if over or v.side != Squad.GOOD:
@@ -387,9 +429,10 @@ func step(delta: float) -> void:
 			v.flicker(clock)
 			_occupy(v, delta)
 			continue
+		var plenty := Forge.level("folk") if terrain.castle else 0
 		if v.side == Squad.GOOD and battle.boon("folk") > 0:
 			v.folk += Village.GROWTH * 0.45 * battle.boon("folk") * delta
-		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.EVIL else 1.0) * v.vigor() * delta, Village.MAX_FOLK - 16.0 * battle.boon("oath"))
+		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.EVIL else 1.0 + 0.1 * plenty) * v.vigor() * delta, Village.MAX_FOLK + 14.0 * plenty - 16.0 * battle.boon("oath"))
 		_burn(v, delta)
 		_occupy(v, delta)
 		_train(v, delta)
@@ -580,6 +623,9 @@ func _waves(delta: float) -> void:
 		return
 	wave += 1
 	Lang.mark_wave(wave)
+	gained = Forge.earn(wave, run)
+	earned += gained
+	fort().folk += 10.0 * battle.boon("militia")
 	if wave == level["waves"]:
 		won = true
 		Lang.mark_won(Levels.current)
@@ -599,6 +645,7 @@ static func horde_kind(i: int, age: int) -> String:
 
 func _launch() -> void:
 	phase = "fight"
+	lit = true
 	_begun = clock
 	var tough := 1.0 + 0.08 * wave + (0.1 * (wave - 9) if wave > 9 else 0.0)
 	var kinds := horde
@@ -628,8 +675,8 @@ func pick(id: String) -> void:
 		spawn.call("dwarf", _free_spot(fort()), PI)
 	else:
 		battle.boons[id] = battle.boon(id) + 1
-	_prepare(30.0)
-	if ways(wave) > ways(wave - 1):
+	_prepare(30.0 if wave > 0 else 40.0)
+	if wave > 0 and ways(wave) > ways(wave - 1):
 		news.emit(tr("Achtung, ein weiteres Tor wird angegriffen: %s! Teile deine Truppen auf.") % tr(_ways[ways(wave) - 1]["name"]))
 	else:
 		news.emit(tr("Stelle deine Truppen auf. Das Horn ruft die nächste Welle früher."))
@@ -638,7 +685,7 @@ func pick(id: String) -> void:
 ## Ende der Runde: Lager gefallen oder nach Welle zehn freiwillig aufgehoert.
 func finish() -> void:
 	var text := tr("Sieg! %d Wellen überstanden. Bestwert: %d") if won else tr("Das Lager ist gefallen. %d Wellen überstanden. Bestwert: %d")
-	_end(won, text % [wave, maxi(wave, Lang.best_wave())])
+	_end(won, text % [wave, maxi(wave, Lang.best_wave())] + " " + tr("%d Eidfunken verdient.") % earned)
 
 
 ## Die Wagen folgen der Strasse, halten Abstand und warten, solange Feinde nahe sind.

@@ -85,7 +85,10 @@ func _ready() -> void:
 	hud.title.campaign.connect(func() -> void:
 		hud.title.hide()
 		_open_menu())
-	hud.title.waves.connect(func() -> void: _play(Story.WAVES))
+	hud.title.waves.connect(func() -> void: hud.forge.open())
+	hud.forge.begin.connect(func() -> void: _play(Story.WAVES))
+	hud.forge.home.connect(func() -> void: hud.title.open())
+	hud.light.pressed.connect(mission.shine)
 	hud.choice.home.connect(func() -> void:
 		hud.choice.hide()
 		hud.title.open())
@@ -112,7 +115,9 @@ func _ready() -> void:
 	mission.reward.connect(func(ids: Array[String]) -> void:
 		if not manual:
 			var done: bool = mission.wave >= mission.level["waves"]
-			var head := tr("Welle %d überstanden. Wähle eine Belohnung.") % mission.wave
+			var head := tr("Welle %d überstanden, %d Eidfunken verdient. Wähle eine Belohnung.") % [mission.wave, mission.gained]
+			if mission.wave == 0:
+				head = tr("Ein gutes Vorzeichen! Wähle eine Belohnung für den Anfang.")
 			if mission.wave == mission.level["waves"]:
 				head = tr("Sieg nach zehn Wellen! Du kannst aufhören oder endlos weiterspielen.")
 			hud.boons.open(head, ids, battle.boons, done))
@@ -204,13 +209,15 @@ func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
 	var s := Squad.new()
 	add_child(s)
 	s.setup(terrain, kind, at, facing)
+	if terrain.castle:
+		Forge.arm(s)
 	squads.append(s)
 	return s
 
 
 func _open_menu() -> void:
 	if Levels.current == Story.WAVES and mission.over:
-		hud.title.open()
+		hud.forge.open(_result)
 		return
 	hud.choice.open(_result, not mission.over and mission.clock > 0.0 and Levels.current in Story.PATH)
 
@@ -218,6 +225,7 @@ func _open_menu() -> void:
 func _play(index: int) -> void:
 	hud.choice.hide()
 	hud.title.hide()
+	hud.forge.hide()
 	if index == Levels.current:
 		start()
 		return
@@ -287,6 +295,9 @@ func _notification(what: int) -> void:
 func _back() -> void:
 	if hud.saves.visible:
 		hud.saves.hide()
+	elif hud.forge.visible:
+		hud.forge.hide()
+		hud.title.open()
 	elif hud.title.visible:
 		if not hud.title.back():
 			get_tree().quit()
@@ -331,6 +342,7 @@ func _load(slot: String) -> void:
 func _apply(body: Dictionary) -> void:
 	hud.title.hide()
 	hud.choice.hide()
+	hud.forge.hide()
 	SaveGame.apply(self, body)
 	battle._look()
 	sight.reset(battle, mission)
@@ -767,7 +779,7 @@ func _process(delta: float) -> void:
 	# Die Schatten reichen immer bis zum oberen Bildrand, in groben Stufen, damit sie beim Zoomen ruhig bleiben
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
 	pixels.asleep = hud.choice.visible or (hud.title.visible and not hud.title.peek)
-	var running := not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not hud.saves.visible and not paused
+	var running := not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not hud.saves.visible and not paused
 	weather.follow(cam.target, running)
 	daylight.follow(cam.target, running)
 	if not manual and running:
@@ -810,6 +822,8 @@ func _process(delta: float) -> void:
 			hud.hint.text = tr(c.told)
 			c.told = ""
 	hud.horn.visible = mission.phase == "build"
+	hud.light.visible = mission.phase == "fight" and Forge.level("light") > 0
+	hud.light.disabled = not mission.lit
 	hud.map.alarms = mission.gates if mission.phase == "build" else ([] as Array[Dictionary])
 	_marker_t -= delta
 	_marker.visible = _marker_t > 0.0

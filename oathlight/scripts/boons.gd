@@ -17,6 +17,8 @@ const LIST := {
 	"signal": {"symbol": "horn", "title": "Hornsignal", "text": "Trupps nahe beim Hauptmann schlagen härter zu."},
 	"dread": {"symbol": "hold", "title": "Schreckmoment", "text": "Ein Hinterhalt überrumpelt länger und auch Feinde daneben."},
 	"last": {"symbol": "again", "title": "Kein Zurück", "text": "Trupps unter halber Stärke kämpfen viel härter. Dafür kostet jeder neue Trupp 3 Bewohner mehr."},
+	"crew": {"symbol": "anvil", "title": "Eingespielte Mannschaft", "text": "Pioniere bauen schneller, Wallschleuder und Großarmbrust schießen schneller.", "forge": 1},
+	"militia": {"symbol": "camp", "title": "Bürgerwehr", "text": "Nach jeder Welle ziehen sofort 10 neue Bewohner zu.", "forge": 2},
 	"cohort": {"symbol": "guard", "title": "Hilfe der Zwerge", "text": "Ein Trupp Zwerge stößt sofort und kostenlos zu dir."},
 }
 
@@ -25,7 +27,7 @@ const LIST := {
 static func offer(have: Dictionary, room: bool) -> Array[String]:
 	var pool: Array[String] = []
 	for id: String in LIST:
-		if id != "cohort" and have.get(id, 0) < MAX:
+		if id != "cohort" and have.get(id, 0) < MAX and Forge.level("pot") >= LIST[id].get("forge", 0):
 			pool.append(id)
 	pool.shuffle()
 	var out: Array[String] = pool.slice(0, 3)

@@ -41,6 +41,8 @@ const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "rider": 
 var unfolded := true
 var skills := {} # Truppenart -> Knopf ihrer Faehigkeit
 var skill_row := HFlowContainer.new() # ausklappbares Faehigkeitenmenue
+var light: Medal # Eidlicht im Wellenmodus
+var forge := ForgeMenu.new()
 var skill_button: Medal
 var skills_open := true
 var multi_button: Medal
@@ -225,6 +227,10 @@ func _ready() -> void:
 	horn.size_flags_vertical = Control.SIZE_SHRINK_END
 	horn.visible = false
 	horn.pressed.connect(func() -> void: next_wave.emit())
+	light = _button(bottom, "flame", "Eidlicht")
+	light.hue = "amber"
+	light.size_flags_vertical = Control.SIZE_SHRINK_END
+	light.visible = false
 	menu_button = _button(bottom, "close", "Einklappen")
 	menu_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	menu_button.pressed.connect(_fold)
@@ -235,6 +241,8 @@ func _ready() -> void:
 	add_child(choice)
 	add_child(card)
 	add_child(title)
+	forge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(forge)
 	add_child(saves)
 	_arrange()
 	get_window().size_changed.connect(_fit)

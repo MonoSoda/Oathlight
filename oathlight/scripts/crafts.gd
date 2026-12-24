@@ -120,7 +120,7 @@ func step(delta: float) -> void:
 			# Das Haemmern verraet sie
 			s.seen = true
 			s.visible = true
-		c["left"] -= delta * (1.0 + 0.4 * battle.boon("crew")) if s.side == Squad.GOOD else delta
+		c["left"] -= delta * battle.haste() if s.side == Squad.GOOD else delta
 		if c["left"] <= 0.0:
 			s.craft = {}
 			call(LIST[c["what"]]["run"], s, c)
@@ -139,7 +139,8 @@ func _muster(s: Squad, c: Dictionary) -> void:
 	var n: Squad = spawn.call(HORDE[c["what"]] if s.side == Squad.EVIL else c["what"], side if battle.terrain.walkable(side) else s.pos, s.yaw)
 	n.band = s.band
 	n.wave = s.wave
-	n.toughen(float(s.stats["hp"]) / float(Squad.KINDS[s.kind]["hp"]))
+	if s.side == Squad.EVIL:
+		n.toughen(float(s.stats["hp"]) / float(Squad.KINDS[s.kind]["hp"]))
 	if s.has_meta("gate"):
 		n.set_meta("gate", s.get_meta("gate"))
 	if rest < LEAST:
@@ -264,11 +265,7 @@ func smash(p: Vector2, by: int, power := 1.0) -> void:
 
 
 func near_gate(p: Vector2) -> Gate:
-	var best: Gate = null
-	for g in battle.terrain.castle.gates:
-		if best == null or g.at.distance_to(p) < best.at.distance_to(p):
-			best = g
-	return best
+	return battle.terrain.castle.near(p)
 
 
 ## Was die Horde an diesem Tor vor sich hat.

@@ -168,6 +168,11 @@ func add(s: Squad) -> void:
 	squads.append(s)
 
 
+## Wie schnell eigene Pioniere arbeiten.
+func haste() -> float:
+	return 1.0 + 0.4 * boon("crew") + (0.33 if terrain.castle and Forge.level("craft") > 0 else 0.0)
+
+
 func boon(id: String) -> int:
 	return boons.get(id, 0)
 

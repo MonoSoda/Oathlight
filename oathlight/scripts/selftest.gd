@@ -531,6 +531,91 @@ func _differ(a: Variant, b: Variant, at: String) -> int:
 	return n
 
 
+## Eidschmiede: Funken, Kauf, Speichern in einer eigenen Datei und jede Wirkung.
+func _forge(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	m.start()
+	var plain: Array = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard").map(func(s: Squad) -> Array: return [s.hp, s.stats["atk"], ms.fort().folk])[0]
+	Forge.file = _dir.path_join("schmiede.cfg")
+	DirAccess.remove_absolute(Forge.file)
+	var other := ConfigFile.new()
+	other.set_value("spiel", "sprache", "de")
+	other.save(Forge.file)
+	Forge.forget()
+	_check("Schmiede beginnt leer", Forge.sparks() == 0 and not Forge.buy("troops"))
+	Forge.earn(1, 7)
+	Forge.earn(2, 7)
+	_check("Zwei Wellen reichen fuer den ersten Kauf", Forge.sparks() == 8 and Forge.buy("troops") and Forge.sparks() == 3)
+	Forge.forget()
+	other.load(Forge.file)
+	_check("Kauf ist gespeichert", Forge.level("troops") == 1 and Forge.sparks() == 3 and other.get_value("spiel", "sprache", "") == "de")
+	# Laden setzt nichts zurueck und schreibt keine Welle doppelt gut
+	ms.run = 7
+	SaveGame.write("test", m)
+	Forge.earn(3, 7)
+	Forge.buy("folk")
+	m._load("test")
+	_check("Laden laesst die Schmiede in Ruhe", ms.run == 7 and Forge.level("folk") == 1 and Forge.earn(3, ms.run) == 0 and Forge.sparks() == 2, str(Forge.sparks()))
+	DirAccess.remove_absolute(SaveGame._file("test"))
+	m.paused = false
+	for i in 12:
+		Forge.earn(9, i)
+	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
+		get_window().size = size
+		await _wait(0.4)
+		m.hud.title.open()
+		m.hud.title.wave_button.pressed.emit()
+		m.hud.forge.medals["light" if size.x > 900 else "armor"].pressed.emit()
+		await _wait(0.2)
+		var all: Rect2 = m.get_viewport().get_visible_rect()
+		_check("Eidschmiede passt %d" % size.x, m.hud.forge.visible and [m.hud.forge.go, m.hud.forge.head, m.hud.forge.medals["light"], m.hud.forge.medals["troops"]].all(func(c: Control) -> bool: return all.encloses(c.get_global_rect())), str(m.hud.forge.go.get_global_rect()))
+		await _shot("schmiede_%d" % size.x)
+	var had := Forge.sparks()
+	await _tap(m.hud.forge.buy.global_position + m.hud.forge.buy.size / 2.0)
+	_check("Kaufen im Menue", Forge.level("armor") == 1 and Forge.sparks() == had - 8, str(Forge.sparks()))
+	for i in 40:
+		Forge.earn(9, 100 + i)
+	for id: String in Forge.LIST:
+		while Forge.price(id) > 0:
+			Forge.buy(id)
+	await _tap(m.hud.forge.go.global_position + m.hud.forge.go.size / 2.0)
+	_check("Runde beginnt", not m.hud.forge.visible and not m.hud.title.visible)
+	await _wait(0.1)
+	_check("Vorzeichen: Wahl vor Welle 1", ms.phase == "boon" and ms.offered.size() == 3)
+	m.hud.boons.hide()
+	ms.pick("fire" if "fire" in ms.offered else ms.offered[0])
+	ms.timer = 1e9
+	_check("Danach Vorbereitung", ms.phase == "build" and ms.wave == 0 and ms.gates.size() == 1)
+	_check("Gefolge dabei", b.squads.size() + int(ms.fort().leader != null) >= 7, str(b.squads.size()))
+	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
+	_check("Ruestung und Klingen", is_equal_approx(guard.hp, plain[0] * 1.21) and is_equal_approx(guard.stats["atk"], plain[1] * 1.21))
+	_check("Mehr Bewohner, staerkere Tore", ms.fort().folk > plain[2] + 40.0 and is_equal_approx(m.terrain.castle.gates[0].full, Gate.FULL * 1.75))
+	_check("Grossarmbrust steht", m.terrain.castle.works.sites.any(func(s: Works.Site) -> bool: return s.kind == "ballista" and s.ready()))
+	var seen := {}
+	for i in 60:
+		for id in Boons.offer({}, false):
+			seen[id] = true
+	_check("Neue Gaben im Topf", seen.has("crew") and seen.has("militia"))
+	ms.phase = "fight"
+	ms.lit = true
+	var foe: Squad = ms.spawn.call("orc", Vector2(0, 74), PI)
+	var full := foe.hp
+	m._process(0.0)
+	_check("Knopf fuer Eidlicht", m.hud.light.visible and not m.hud.light.disabled)
+	m.hud.light.pressed.emit()
+	for i in 10:
+		m.advance(0.05)
+	await _look(m, Vector2(0, 66), 60.0, "eidlicht")
+	_check("Eidlicht verletzt und blendet, einmal je Welle", foe.hp < full - 80.0 and foe.shaken_t > 3.0 and not ms.shine(), "%.0f von %.0f" % [foe.hp, full])
+	foe.hurt(99999.0)
+	Forge.file = ""
+	Forge.forget()
+	m.start()
+	guard = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
+	_check("Ohne Schmiede wie zuvor", is_equal_approx(guard.hp, plain[0]) and ms.phase == "build")
+
+
 ## Feste Bauplaetze: bezahlen, bauen, jede Wirkung, Zerstoerung und Abriss.
 func _works(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -1243,6 +1328,7 @@ func _castle(m: Node) -> void:
 	await _sappers(m)
 	await _works(m)
 	_stored(m)
+	await _forge(m)
 	m.start()
 	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
 		await _look(m, shot[1], shot[2], shot[0])
@@ -1287,7 +1373,8 @@ func _wave_ui(m: Node) -> void:
 	_check("Sieg nach zehn Wellen gemerkt", ms.won)
 	m._open_menu()
 	await _wait(0.2)
-	_check("Nach dem Wellenmodus ins Hauptmenue", m.hud.title.visible or not m.mission.over)
+	_check("Nach dem Wellenmodus in die Eidschmiede", m.hud.forge.visible or not m.mission.over)
+	m.hud.forge.hide()
 	await _shot("menue_vier")
 	get_window().size = Vector2i(823, 707)
 	await _wait(0.3)

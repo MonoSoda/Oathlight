@@ -231,7 +231,7 @@ func step(delta: float, b: Battle) -> void:
 			elif q.kind == "engineer" and q.path.is_empty() and q.combat_t <= 0.0 and q.craft.is_empty():
 				if s.left > 0.0:
 					q.work = "baut"
-					s.left -= delta * (1.0 + 0.4 * b.boon("crew")) * q.men / float(q.stats["men"])
+					s.left -= delta * b.haste() * q.men / float(q.stats["men"])
 					if s.left <= 0.0:
 						_dress(s)
 						told.emit(tr("%s fertig.") % tr(LIST[s.kind]["name"]))

@@ -36,6 +36,7 @@ var _walls: Array[PackedVector2Array] = [] # Mauerstuecke zwischen Toren und Eck
 var _towers: Array[Vector3] = [] # x, z, Radius
 var gates: Array[Gate] = []
 var works := Works.new() # feste Bauplaetze
+var beacon := Beacon.new()
 var _fires: Array[MeshInstance3D] = [] # Warnfeuer je Tor
 var _ring := PackedVector2Array(RING)
 
@@ -164,6 +165,8 @@ func build() -> void:
 		gates.append(g)
 	add_child(works)
 	works.setup(_t, gates)
+	add_child(beacon)
+	beacon.setup(gates)
 	_hang_banners(flags)
 	_keep(kit, flags)
 	_yard(kit)
@@ -332,6 +335,27 @@ func shake(p: Vector2) -> void:
 	works.strike(p, 0.25)
 
 
+## Eidlicht: verletzt und blendet Feinde rund um alle Tore.
+func shine(b: Battle, power: int) -> void:
+	beacon.flash()
+	for g in gates:
+		if power > 1:
+			g.repair(g.full * 0.2)
+		for s in b.squads:
+			if s.side == Squad.EVIL and not s.dead and s.pos.distance_to(g.at) < Beacon.REACH and near(s.pos) == g:
+				b._wound(s, 55.0 * power)
+				s.shaken_t = maxf(s.shaken_t, 6.0)
+
+
+## Naechstes Tor
+func near(p: Vector2) -> Gate:
+	var best := gates[0]
+	for g in gates:
+		if g.at.distance_to(p) < best.at.distance_to(p):
+			best = g
+	return best
+
+
 ## Haelt ein geschlossenes Tor diesen Schritt auf?
 func bars(s: Squad, to: Vector2) -> bool:
 	return gates.any(func(g: Gate) -> bool: return g.bars(s, to))
@@ -385,6 +409,7 @@ func step(delta: float, b: Battle) -> Gate:
 						fell = g
 		_mend(g, b, delta)
 	works.step(delta, b)
+	beacon.step(delta)
 	return fell
 
 
@@ -412,7 +437,7 @@ func _mend(g: Gate, b: Battle, delta: float) -> void:
 	for s in b.squads:
 		if s.kind == "engineer" and not s.dead and s.path.is_empty() and s.skill_t <= 0.0 and s.combat_t <= 0.0 and s.pos.distance_to(g.bench()) < 9.0:
 			s.work = "repariert"
-			g.repair(MASONS * delta * s.men / float(s.stats["men"]) * (0.3 if g.harried > 0.0 else 1.0))
+			g.repair(MASONS * b.haste() * delta * s.men / float(s.stats["men"]) * (0.3 if g.harried > 0.0 else 1.0))
 
 
 ## Warnfeuer brennen ueber den Toren, die als Naechstes angegriffen werden.
