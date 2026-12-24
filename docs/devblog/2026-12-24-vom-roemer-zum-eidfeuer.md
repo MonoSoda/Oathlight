@@ -6,6 +6,8 @@ Angefangen hat Oathlight mit einer einfachen Frage: Geht ein Taktikspiel wie fr�
 
 ![Titelbild: Hauptmann Tarin blickt auf das Tal](bilder/titel.jpg)
 
+**Als Video:** [Wie Oathlight entstand](Oathlight_Entstehung.mp4), gut eine Minute. Die ersten sieben Szenen sind in den echten alten Versionen aufgenommen, alle weiteren in der heutigen.
+
 ## Römer gegen Germanen
 
 Der erste Prototyp hieß noch Romulus: flach von oben, mit Römern und Germanen. Kurz darauf stand eine kleine 3D-Szene mit Furt, Wald und den ersten Trupps. Sie lief flüssig, aber der Wald war nur Kulisse. Also wurde er zum Versteck. Wer daraus angreift, überrumpelt den Feind. Das ist bis heute eine der wichtigsten Regeln.
@@ -27,13 +29,16 @@ Nach vielen Entwürfen fiel die Wahl auf kräftige 3D-Figuren in einem Pixelrast
 
 Anfangs lief man einfach ins Dorf hinein. Jetzt steht davor ein Flaggenturm. Den der Horde muss man einreißen und mit Pionieren den eigenen bauen. Solange das dauert, kann die Besatzung einen Ausfall machen. Die Dörfer selbst sind verschieden: Lichtbaum, Terrassen am Berg, Pfahldorf am Wasser, Ruinen und Hügelhäuser. Jedes prägt die Landschaft um sich herum.
 
-![Eichenhof mit Lichtbaum und Flaggenturm](bilder/dorf.jpg)
+| | |
+|---|---|
+| ![Eichenhof unter dem Lichtbaum](bilder/dorf.jpg) | ![Pfahldorf Bachweiler](bilder/pfahldorf.jpg) |
+| Eichenhof unter dem Lichtbaum | Das Pfahldorf Bachweiler, von der Horde besetzt |
 
 ## Die Eidwacht
 
 Im Wellenmodus verteidigt man eine Burg mit drei Toren. Tore können brechen, Pioniere flicken sie wieder. Nach jeder Welle wählt man eine Belohnung, und mit gesammelten Eidfunken verbessert man die Burg dauerhaft.
 
-![Ein Rammbock vor dem Burgtor](bilder/burg.jpg)
+![Die Horde rückt mit einem Rammbock auf das Südtor vor](bilder/burg.jpg)
 
 ## Pioniere bauen auf
 
@@ -51,7 +56,7 @@ Der Hauptmann war lange nur eine Figur mit Krone. Jetzt hat er ein Gesicht, eine
 
 Schildträger, Elfen und Zwerge haben das Marschieren gelernt und stehen in Reih und Glied. Ein Wolfsrudel nicht. Deshalb hat jetzt jedes Volk seine eigene Aufstellung: Wölfe folgen ihrem Leitwolf, Katzen jagen im Halbkreis, Goblins laufen im Haufen, Orks drängen als Keil nach vorn, und Untote schlurfen, wie sie wollen.
 
-![Verwandeltes Wolfsrudel vor den Schildträgern](bilder/rudel.jpg)
+![Wolfsrudel, Schildträger und Katzen gegen Orks, Goblins und Untote](bilder/kampf.jpg)
 
 ## Neu in 0.23: der Prolog
 

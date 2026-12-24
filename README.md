@@ -17,10 +17,10 @@ Du baust keine Städte und sammelst kein Holz. Es zählen Gelände, Verstecke un
 
 | | |
 |---|---|
-| ![Dorf Eichenhof mit Lichtbaum und Flaggenturm](docs/bilder/dorf.jpg) | ![Rammbock vor dem Burgtor](docs/bilder/burg.jpg) |
+| ![Dorf Eichenhof unter dem Lichtbaum](docs/bilder/dorf.jpg) | ![Die Horde rückt mit Rammbock auf das Burgtor vor](docs/bilder/burg.jpg) |
 | Dörfer einnehmen und Truppen ausbilden | Die Burg Eidwacht im Wellenmodus halten |
-| ![Goldwald](docs/bilder/wald.jpg) | ![Raureifwacht im Schnee](docs/bilder/schnee.jpg) |
-| Wälder als Versteck nutzen | Winter an der Raureifwacht |
+| ![Pfahldorf Bachweiler am Wasser](docs/bilder/pfahldorf.jpg) | ![Raureifwacht im Schnee](docs/bilder/schnee.jpg) |
+| Bachweiler, von der Horde besetzt | Winter an der Raureifwacht |
 | ![Szene aus dem Prolog](docs/bilder/prolog.png) | ![Karte des Feldzugs](docs/bilder/feldzug.jpg) |
 | Der Prolog in bewegten Pixelbildern | Die drehbare Feldzugskarte |
 
@@ -68,7 +68,7 @@ Die Windows-Fassung ist neu und noch nicht auf einem echten PC geprüft.
 
 ![Tarin zwischen seinen Truppen](docs/bilder/truppen.jpg)
 
-![Verwandeltes Wolfsrudel](docs/bilder/rudel.jpg)
+![Wolfsrudel, Schildträger und Katzen gegen die Horde](docs/bilder/kampf.jpg)
 
 ## So spielt es sich
 
@@ -86,6 +86,10 @@ Die Windows-Fassung ist neu und noch nicht auf einem echten PC geprüft.
 - **Haltungen:** Der Schildwall und ähnliche Fähigkeiten gelten, bis der Trupp einen neuen Befehl bekommt.
 
 ## Entwicklung
+
+[![Video: Wie Oathlight entstand](docs/devblog/bilder/video.jpg)](docs/devblog/Oathlight_Entstehung.mp4)
+
+In gut einer Minute vom ersten Versuch bis heute. Zum Ansehen auf das Bild tippen.
 
 Wie das Spiel entsteht, steht im [Entwicklungstagebuch](docs/devblog/README.md). Was als Nächstes kommt, steht in [docs/als-naechstes.md](docs/als-naechstes.md).
 
