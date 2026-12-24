@@ -482,6 +482,62 @@ func _bot(m: Node) -> void:
 	print("  Rechenzeit %d ms, laengster Schritt %.1f ms" % [Time.get_ticks_msec() - t0, worst / 1000.0])
 
 
+## Tore: halten Feinde auf, gehen fuer Ausfaelle auf und wieder zu, zerbrechen und werden repariert.
+func _gates(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	m.start()
+	ms.timer = 1e9
+	var g: Gate = m.terrain.castle.gates[0]
+	for s: Squad in b.squads:
+		s.pos = Vector2(30, -35)
+		s.home = s.pos
+	var foe: Squad = ms.spawn.call("goblin", Vector2(0, 90), PI)
+	foe.wave = true
+	_sim(m, 25.0)
+	_check("Tor haelt Feinde auf", g.shut() and g.depth(foe.pos) > 4.5 and g.depth(foe.pos) < 9.5 and foe.fighting, "%.1f" % g.depth(foe.pos))
+	_check("Horde beschaedigt das Tor", g.hp < g.full - 5.0 and g.hp > g.full * 0.8, "%.0f" % g.hp)
+	await _look(m, Vector2(0, 58), 38.0, "tor_zu")
+	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
+	guard.pos = Vector2(0, 48)
+	guard.home = guard.pos
+	_sim(m, 6.0)
+	_check("Hofwache laeuft nicht hinaus", g.open == 0.0 and guard.pos.distance_to(Vector2(0, 48)) < 3.0, str(guard.pos))
+	guard.attack(foe)
+	var most := 0.0
+	for i in 160:
+		m.advance(0.05)
+		most = maxf(most, g.open)
+		if i == 45:
+			await _look(m, Vector2(0, 58), 38.0, "tor_auf")
+	_check("Angriffsbefehl oeffnet das Tor", most > 0.9)
+	foe.hurt(99999.0)
+	guard.order(Vector2(0, 85))
+	_sim(m, 14.0)
+	_check("Ausfall kommt hinaus, Tor geht zu", guard.pos.distance_to(Vector2(0, 85)) < 2.0 and g.open == 0.0, str(guard.pos))
+	guard.order(Vector2(0, 35))
+	_sim(m, 16.0)
+	_check("Und wieder herein, Tor geht zu", guard.pos.distance_to(Vector2(0, 35)) < 2.0 and g.open == 0.0, str(guard.pos))
+	# Alle zwoelf Trupps durch jedes Tor hinaus und zurueck
+	for kind: String in ["guard", "archer", "rider", "dwarf", "wolf", "healer", "cat", "hare"]:
+		ms.spawn.call(kind, ms._free_spot(ms.fort()), 0.0)
+	var own: Array = b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD)
+	for door: Gate in m.terrain.castle.gates:
+		for way: float in [30.0, -24.0]:
+			m._choose(own)
+			m._send(door.at + door.out * way)
+			_sim(m, 55.0)
+			var late := own.filter(func(s: Squad) -> bool: return not s.path.is_empty() or (door.depth(s.pos) > 0.0) != (way > 0.0))
+			_check("Keiner haengt am %s" % door.title, late.is_empty() and door.open == 0.0, str(late.map(func(s: Squad) -> String: return s.kind + str(s.pos.round()))))
+	m._choose([])
+	g.hit(99999.0)
+	_check("Tor zerbricht", g.broken and not g.shut())
+	await _look(m, Vector2(0, 58), 38.0, "tor_kaputt")
+	m._tap_gate(g)
+	_sim(m, 40.0)
+	_check("Pioniere richten es wieder auf", not g.broken and g.hp > g.full * 0.3, "%.0f" % g.hp)
+
+
 ## Einfacher Burgherr: bildet reihum aus und verteilt seine Trupps auf die angegriffenen Tore.
 func _castle_bot(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -501,7 +557,7 @@ func _castle_bot(m: Node) -> void:
 		var i := 0
 		for s: Squad in b.squads:
 			if s.side == Squad.EVIL:
-				if s.path.is_empty() and s.foe == null and s.combat_t <= 0.0 and s.pos.distance_to(v.at) > 30.0:
+				if s.path.is_empty() and not s.fighting and s.foe == null and s.combat_t <= 0.0 and s.pos.distance_to(v.at) > 30.0:
 					idle[s] = idle.get(s, 0) + 1
 					stuck = maxi(stuck, idle[s])
 					if idle[s] == 8:
@@ -854,6 +910,8 @@ func _castle(m: Node) -> void:
 	var had := foe.hp
 	_sim(m, 1.0)
 	_check("Pech trifft am Tor", foe.hp < had - 3.0, "%.0f -> %.0f" % [had, foe.hp])
+	await _gates(m)
+	m.start()
 	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
 		await _look(m, shot[1], shot[2], shot[0])
 	m.manual = false

@@ -428,8 +428,30 @@ func _on_tap(at: Vector2) -> void:
 		if q.distance_to(v.at) < 14.0:
 			_tap_village(v)
 			return
+	if terrain.castle and _tap_gate(terrain.castle.gate_at(q)):
+		return
 	if not chosen.is_empty():
 		_send(q)
+
+
+## Ein Tor antippen: Pioniere gehen reparieren, ohne Auswahl der naechste freie Trupp.
+func _tap_gate(g: Gate) -> bool:
+	if g == null:
+		return false
+	var hands := chosen.filter(func(s: Squad) -> bool: return s.kind == "engineer")
+	if not chosen.is_empty() and hands.is_empty():
+		return false
+	var state := tr("%s: %d %%") % [tr(g.title), ceili(100.0 * g.hp / g.full)]
+	var crew: Squad = hands[0] if not hands.is_empty() else terrain.castle.crew(battle, g.at)
+	if crew == null:
+		hud.hint.text = state + " · " + tr("Bilde Pioniere aus, um Tore zu reparieren.")
+	elif g.hp < g.full or not hands.is_empty():
+		crew.order(_free_place(g.bench(), g.bench(), []))
+		_mark(g.bench(), Color("ffd45c"))
+		hud.hint.text = state + " · " + (tr("Pioniere sind unterwegs, um es zu reparieren.") if g.hp < g.full else tr("Pioniere halten sich hier bereit."))
+	else:
+		hud.hint.text = state + " · " + tr("Das Tor öffnet sich von selbst, wenn du Trupps nach draußen schickst.")
+	return true
 
 
 ## Ein eigenes Dorf oeffnet sein Menue. Ist ein Anfuehrer ausgewaehlt und dort noch keiner, geht er hinein.
@@ -542,13 +564,15 @@ func _lineup(list: Array[Squad], mid: Vector2, across: Vector2) -> Dictionary:
 func _free_place(want: Vector2, target: Vector2, taken: Array[Vector2]) -> Vector2:
 	for i in 80:
 		var p := want + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.8
-		if terrain.walkable(p) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
+		if terrain.walkable(p) and (terrain.castle == null or terrain.castle.fits(p, target)) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
 			return p
 	return target
 
 
 ## Mehrere Trupps marschieren als Armee und stellen sich am Ziel in Reihen auf.
 func _send(target: Vector2, facing := NAN) -> void:
+	if terrain.castle:
+		target = terrain.castle.clear_way(target)
 	var mid := Vector2.ZERO
 	for s in chosen:
 		mid += s.pos / chosen.size()
@@ -649,6 +673,9 @@ func _process(delta: float) -> void:
 		aiming = ""
 	hud.show_scouts(chosen, battle, aiming)
 	hud.bars.critters = battle.critters
+	if terrain.castle:
+		hud.bars.gates = terrain.castle.gates
+		hud.map.doors = terrain.castle.gates
 	hud.map.critters = battle.critters
 	for c in battle.critters:
 		if c.told != "":

@@ -6,6 +6,7 @@ var cam: Camera3D
 var squads: Array[Squad] = []
 var villages: Array[Village] = []
 var critters: Array[Critter] = []
+var gates: Array[Gate] = []
 var paused := false # dann sind die Marschbefehle eingezeichnet
 
 
@@ -18,6 +19,8 @@ func _draw() -> void:
 	for v in villages:
 		_draw_village(v, font)
 	_draw_critters(font)
+	for g in gates:
+		_draw_gate(g, font)
 	if paused:
 		_draw_orders()
 	for s in squads:
@@ -50,6 +53,8 @@ func _draw() -> void:
 			note = tr("Hinterhalt!")
 		elif s.skill_t > 0.0:
 			note = tr(Squad.SKILLS[s.kind]["name"])
+		elif s.work != "":
+			note = tr(s.work)
 		elif s.shaken_t > 0.0:
 			note = tr("überrumpelt")
 		elif s.hidden:
@@ -93,6 +98,18 @@ func _draw_orders() -> void:
 		var b := cam.unproject_position(to)
 		draw_dashed_line(a, b, color, 3.0, 10.0)
 		draw_circle(b, 7.0, color, false, 3.0, true)
+
+
+## Lebensleiste eines beschaedigten Tores.
+func _draw_gate(g: Gate, font: Font) -> void:
+	var w := g.position + Vector3(0, 6.0, 0)
+	if g.hp >= g.full or cam.is_position_behind(w):
+		return
+	var p := cam.unproject_position(w)
+	var low := g.hp < g.full * 0.45
+	_text(font, p, tr("zerschlagen") if g.broken else tr(g.title), 14, Color("ff9a4a") if low else Color("fff6dc"))
+	draw_rect(Rect2(p.x - 37, p.y + 5, 74, 9), Color("20281acc"))
+	draw_rect(Rect2(p.x - 36, p.y + 6, 72.0 * g.hp / g.full, 7), Color("ff9a4a") if low else Color("c9a26a"))
 
 
 func _draw_village(v: Village, font: Font) -> void:

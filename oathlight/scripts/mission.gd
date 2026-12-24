@@ -82,6 +82,8 @@ func start() -> void:
 	gates.clear()
 	battle.camp = fort().at
 	battle.ward = 80.0 if terrain.castle else 34.0
+	if terrain.castle:
+		terrain.castle.reset(1.0)
 	if level["kind"] == "waves":
 		_ways = level["gates"].duplicate()
 		_ways.shuffle()
@@ -497,6 +499,9 @@ func _occupy(v: Village, delta: float) -> void:
 func _prepare(seconds: float) -> void:
 	phase = "build"
 	timer = seconds
+	if terrain.castle:
+		for g in terrain.castle.gates:
+			g.told = false
 	gates.assign(_ways.slice(0, ways(wave)))
 	# Wo der Schwerpunkt liegt, wechselt von Welle zu Welle
 	gates.shuffle()
@@ -526,6 +531,13 @@ func call_wave() -> void:
 func _waves(delta: float) -> void:
 	timer -= delta
 	if terrain.castle:
+		var fell := terrain.castle.step(delta, battle)
+		if fell:
+			news.emit(tr("%s ist zerschlagen! Haltet die Bresche, Pioniere können es wieder aufrichten.") % tr(fell.title))
+		for g in terrain.castle.gates:
+			if g.hp < g.full * 0.45 and g.harried > 0.0 and not g.broken and not g.told:
+				g.told = true
+				news.emit(tr("%s hält nicht mehr lange! Schicke Pioniere zum Reparieren oder wage einen Ausfall.") % tr(g.title))
 		terrain.castle.warn(gates if phase == "build" or clock - _begun < 25.0 else ([] as Array[Dictionary]), clock)
 	if phase == "build":
 		if timer <= 0.0:
@@ -537,10 +549,6 @@ func _waves(delta: float) -> void:
 		# Feldscher
 		if s.side == Squad.GOOD and battle.boon("medic") > 0 and s.combat_t <= 0.0 and terrain.castle.inside(s.pos):
 			s.heal(3.0 * battle.boon("medic") * delta)
-		# Siedendes Pech
-		if s.side == Squad.EVIL and battle.boon("pitch") > 0 and Castle.GATES.any(func(g: Array) -> bool: return s.pos.distance_to(g[0]) < 9.0):
-			s.burn_t = 3.0
-			s.burn = 5.0 * battle.boon("pitch")
 	if squads_of(Squad.EVIL) > 0:
 		return
 	wave += 1

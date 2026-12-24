@@ -107,6 +107,11 @@ func _step_outposts(delta: float) -> void:
 	outposts = outposts.filter(func(o: Outpost) -> bool: return o.strength > 0.0)
 
 
+## Trennt die Burgmauer die beiden? Dann laeuft niemand von selbst hinaus.
+func _walled(s: Squad, b: Squad) -> bool:
+	return s.side == Squad.GOOD and not s.forced and s.within != b.within and s.pos.distance_to(b.pos) > CONTACT + 0.4
+
+
 ## Heiler versorgen nach dem Kampf den schwaechsten Trupp, im Lichtkreis alle zugleich.
 func _mend(s: Squad, delta: float) -> void:
 	var weakest: Squad = null
@@ -168,6 +173,10 @@ func step(delta: float) -> void:
 	if _look_t <= 0.0:
 		_look_t = 0.2
 		_look()
+	if terrain.castle:
+		for s in squads:
+			s.within = terrain.castle.inside(s.pos)
+			s.work = ""
 	for s in squads:
 		if not s.dead:
 			_think(s, delta)
@@ -307,10 +316,10 @@ func _think(s: Squad, delta: float) -> void:
 	for b in squads:
 		if b.side != s.side and b.seen and not b.dead:
 			var d := s.pos.distance_to(b.pos)
-			if d < nd:
+			if d < nd and (ranged > 0.0 or not _walled(s, b)):
 				nd = d
 				near = b
-	if s.foe and (s.foe.dead or not s.foe.seen):
+	if s.foe and (s.foe.dead or not s.foe.seen or (ranged <= 0.0 and _walled(s, s.foe))):
 		s.foe = null
 	var t := s.foe
 	if ranged > 0.0 and s.side == Squad.GOOD:
@@ -381,6 +390,8 @@ func _think(s: Squad, delta: float) -> void:
 	elif s.standing():
 		s.chasing = false
 		s.foe = null
+	elif _walled(s, t):
+		s.foe = null # der Schuetze bleibt oben, statt hinterherzulaufen
 	elif s.repath_t <= 0.0:
 		s.repath_t = 0.5
 		s.path = terrain.find_path(s.pos, t.pos)
@@ -526,12 +537,16 @@ func _separate(delta: float) -> void:
 			if d.length() >= gap or a.marching or b.marching:
 				continue
 			var push := (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * (gap - d.length()) * delta * 1.5
-			if terrain.walkable(a.pos - push):
+			if _may(a, a.pos - push):
 				a.pos -= push
 				a.wake()
-			if terrain.walkable(b.pos + push):
+			if _may(b, b.pos + push):
 				b.pos += push
 				b.wake()
+
+
+func _may(s: Squad, to: Vector2) -> bool:
+	return terrain.walkable(to) and not (terrain.castle and terrain.castle.bars(s, to))
 
 
 func _bury() -> void:

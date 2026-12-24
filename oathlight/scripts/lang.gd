@@ -239,7 +239,19 @@ const EN := {
 	"Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen. Sie bewegen sich dabei langsamer.": "The prowlers stay hidden even outside forests until they attack. They move more slowly meanwhile.",
 	"Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Der Hauptmann nimmt es ein und geht hinein. Tippe es dann an, um Truppen auszubilden.": "Tap “All”, then the village of Oakstead to the north-east. The captain takes it and goes inside. Then tap it to train troops.",
 	"Der Hauptmann ist im Lager. Tippe es an, um Truppen auszubilden. Schnee bremst abseits der Wege, und jeder Trupp hinterlässt Spuren. Folge ihnen zu versteckten Feinden.": "The captain is in the camp. Tap it to train troops. Snow slows you down off the roads, and every squad leaves tracks. Follow them to hidden enemies.",
-	"Warnfeuer über dem Tor und rote Punkte auf der Karte zeigen, woher der Angriff kommt. Tippe die Eidwacht an und bilde Truppen aus. Schützen gehören auf die Wehrgänge neben den Toren.": "Signal fires above a gate and red dots on the map show where the attack comes from. Tap the Oathwatch to train troops. Archers belong on the wall walks beside the gates.",
+	"Warnfeuer zeigen, welches Tor angegriffen wird. Bilde in der Eidwacht Truppen aus. Schützen gehören auf die Wehrgänge, Pioniere reparieren Tore: Tippe ein beschädigtes Tor an.": "Signal fires show which gate is under attack. Train troops in the Oathwatch. Archers belong on the wall walks, engineers repair gates: tap a damaged gate.",
+	"Südtor": "South Gate",
+	"Westtor": "West Gate",
+	"Osttor": "East Gate",
+	"repariert": "repairing",
+	"zerschlagen": "smashed",
+	"%s ist zerschlagen! Haltet die Bresche, Pioniere können es wieder aufrichten.": "%s has been smashed! Hold the breach, engineers can raise it again.",
+	"%s hält nicht mehr lange! Schicke Pioniere zum Reparieren oder wage einen Ausfall.": "%s will not hold much longer! Send engineers to repair it or risk a sortie.",
+	"%s: %d %%": "%s: %d %%",
+	"Bilde Pioniere aus, um Tore zu reparieren.": "Train engineers to repair gates.",
+	"Pioniere sind unterwegs, um es zu reparieren.": "Engineers are on their way to repair it.",
+	"Pioniere halten sich hier bereit.": "Engineers are standing by here.",
+	"Das Tor öffnet sich von selbst, wenn du Trupps nach draußen schickst.": "The gate opens by itself when you send squads outside.",
 }
 
 

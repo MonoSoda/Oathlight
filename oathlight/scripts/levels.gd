@@ -111,7 +111,7 @@ const LIST: Array[Dictionary] = [
 		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,
 		"title": "Die Eidwacht", "goal": "Überstehe zehn Angriffswellen",
 		"brief": "Wellenmodus. Verteidige eine Burg mit drei Toren. Die Horde kommt erst durch ein Tor, dann durch zwei, zuletzt durch alle. Nach jeder Welle wählst du eine von drei Belohnungen, jede fünfte führt ein Oger an.",
-		"hint": "Warnfeuer über dem Tor und rote Punkte auf der Karte zeigen, woher der Angriff kommt. Tippe die Eidwacht an und bilde Truppen aus. Schützen gehören auf die Wehrgänge neben den Toren.",
+		"hint": "Warnfeuer zeigen, welches Tor angegriffen wird. Bilde in der Eidwacht Truppen aus. Schützen gehören auf die Wehrgänge, Pioniere reparieren Tore: Tippe ein beschädigtes Tor an.",
 		"castle": true, # steht in echten Massen in castle.gd, daher wird diese Karte nicht vergroessert
 		"start": Vector2(0, 10), "river": Vector3(999, 0, 0),
 		"places": {
@@ -128,7 +128,7 @@ const LIST: Array[Dictionary] = [
 		],
 		"groves": [Vector3(-30, 104, 12), Vector3(24, 112, 12), Vector3(-104, -46, 12), Vector3(-116, -4, 10), Vector3(108, 48, 12), Vector3(122, 8, 10), Vector3(-90, 86, 16), Vector3(92, 88, 16), Vector3(0, -96, 16), Vector3(-50, -92, 14), Vector3(56, -94, 14), Vector3(-130, 70, 16), Vector3(132, -66, 16)],
 		"hills": [Vector4(-140, 140, 30, 8.0), Vector4(140, 140, 30, 8.0), Vector4(0, -140, 44, 12.0), Vector4(-120, -130, 34, 10.0), Vector4(120, -130, 34, 10.0)],
-		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 38)], ["archer", Vector2(0, 28)]],
+		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 38)], ["archer", Vector2(0, 28)], ["engineer", Vector2(14, 32)]],
 		"gates": [{"name": "Süden", "at": Vector2(-10, 134)}, {"name": "Westen", "at": Vector2(-138, -34)}, {"name": "Osten", "at": Vector2(138, 38)}],
 		"raid": {"first": 1e9, "every": 1e9, "squads": 0, "cap": 0},
 	},

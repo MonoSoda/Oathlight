@@ -94,6 +94,9 @@ var volley_t := 0.0
 var repath_t := 0.0
 
 var misty := false # steht im Nebel
+var within := false # steht in der Burg
+var forced := false # der Spieler hat das Ziel selbst gewaehlt
+var work := "" # was die Pioniere gerade tun, fuer die Anzeige
 var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
 var skill_wait := 0.0
 var charge_t := 0.0 # Aufprall der Reiter
@@ -177,6 +180,7 @@ func order(target: Vector2) -> bool:
 	if standing():
 		end_skill()
 	raze = null
+	forced = false
 	stand_yaw = NAN
 	limit = INF
 	path = terrain.find_path(pos, target)
@@ -316,6 +320,7 @@ func attack(target: Squad) -> void:
 	if standing():
 		end_skill()
 	raze = null
+	forced = true
 	foe = target
 	marching = false
 	flee_t = 0.0
@@ -424,13 +429,16 @@ func step(delta: float) -> void:
 			yaw = rotate_toward(yaw, want, 2.6 * delta)
 		# In engen Kurven langsamer, damit die Reihen zusammenbleiben
 		go *= clampf(1.15 - absf(angle_difference(yaw, want)) * 0.6, 0.25, 1.0)
-		if to.length() <= go:
+		var next := path[0] if to.length() <= go else pos + to.normalized() * go
+		if terrain.castle and terrain.castle.bars(self, next):
+			pass # wartet vor dem geschlossenen Tor
+		elif to.length() <= go:
 			pos = path[0]
 			path.remove_at(0)
 			if path.is_empty():
 				marching = false
 		else:
-			pos += to.normalized() * go
+			pos = next
 		_settled = false
 	elif not is_nan(stand_yaw) and not fighting and foe == null:
 		yaw = rotate_toward(yaw, stand_yaw, 2.2 * delta)
