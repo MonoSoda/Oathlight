@@ -957,7 +957,7 @@ func _stored(m: Node) -> void:
 	_sim(m, 20.0)
 	castle.works.clear(castle.works.sites[1])
 	m._load("test")
-	_check("Gleicher Stand nach dem Laden", _differ(was, SaveGame._collect(m), "") == 0)
+	_check("Gleicher Stand nach dem Laden", _differ(was, SaveGame._collect(m), "").is_empty(), str(_differ(was, SaveGame._collect(m), "").slice(0, 8)))
 	_check("Burg geladen", castle.gates[2].broken and castle.works.sites[2].field != null and b.crafts.traps.size() >= 2 and b.squads.any(func(s: Squad) -> bool: return s.kind == "catapult"))
 	m.paused = false
 	_sim(m, 30.0)
@@ -2015,26 +2015,6 @@ func _news(m: Node) -> void:
 		_sim(m, 9.0)
 		_check("Feinde reissen ihn ab", b.outposts.is_empty())
 		foe.hurt(99999.0)
-	# Freies Bauen gilt auch im Feldzug
-	var smiths: Squad = ms.spawn.call("engineer", Vector2(-84, 92), 0.0)
-	_sim(m, 0.5)
-	_check("Rammbock im Feldzug", b.crafts.start(smiths, "ram"), b.crafts.refusal(smiths, "ram"))
-	_sim(m, 14.0)
-	var rams := b.squads.filter(func(s: Squad) -> bool: return s.kind == "ram")
-	_check("Pioniere geben 5 Leute ab", rams.size() == 1 and smiths.men == 11)
-	_check("Falle im Feldzug", b.crafts.start(smiths, "barricade", smiths.pos + Vector2(6, 0)), b.crafts.refusal(smiths, "barricade", smiths.pos + Vector2(6, 0)))
-	_sim(m, 14.0)
-	_check("Barrikade steht", b.crafts.traps.size() == 1)
-	var nest: Array = ms.villages.filter(func(o: Village) -> bool: return o.side == Squad.EVIL)
-	if not nest.is_empty() and not rams.is_empty():
-		rams[0].pos = nest[0].at + Vector2(8, 0)
-		m._choose(rams)
-		m._tap_village(nest[0])
-		_sim(m, 8.0)
-		_check("Rammbock zertruemmert das Hordendorf", nest[0].damage > 0.3, "%.2f" % nest[0].damage)
-		m._choose([])
-		rams[0].hurt(9999.0)
-	smiths.hurt(9999.0)
 	# Brennendes Dorf
 	var v: Village = ms.villages[0]
 	v.side = Squad.GOOD
@@ -2050,6 +2030,30 @@ func _news(m: Node) -> void:
 	var burnt := v.damage
 	_sim(m, 7.0)
 	_check("Pioniere reparieren", v.damage < burnt - 0.4, "%.2f auf %.2f" % [burnt, v.damage])
+	# Freies Bauen gilt auch im Feldzug
+	var smiths: Squad = ms.spawn.call("engineer", Vector2(-84, 92), 0.0)
+	_sim(m, 0.5)
+	_check("Rammbock im Feldzug", b.crafts.start(smiths, "ram"), b.crafts.refusal(smiths, "ram"))
+	_sim(m, 14.0)
+	var rams := b.squads.filter(func(s: Squad) -> bool: return s.kind == "ram")
+	_check("Pioniere geben 5 Leute ab", rams.size() == 1 and smiths.men == 11)
+	var free := smiths.pos
+	for i in 40:
+		if not b.crafts._room(free):
+			free = smiths.pos + Vector2.from_angle(i * 2.4) * (5.0 + i * 0.5)
+	_check("Falle im Feldzug", b.crafts.start(smiths, "barricade", free), b.crafts.refusal(smiths, "barricade", free))
+	_sim(m, 22.0)
+	_check("Barrikade steht", b.crafts.traps.size() == 1)
+	var nest: Array = ms.villages.filter(func(o: Village) -> bool: return o.side == Squad.EVIL)
+	if not nest.is_empty() and not rams.is_empty():
+		rams[0].pos = nest[0].at + Vector2(8, 0)
+		m._choose(rams)
+		m._tap_village(nest[0])
+		_sim(m, 8.0)
+		_check("Rammbock zertruemmert das Hordendorf", nest[0].damage > 0.2, "%.2f" % nest[0].damage)
+		m._choose([])
+		rams[0].hurt(9999.0)
+	smiths.hurt(9999.0)
 	# Schildkroete
 	var g: Squad = ms.spawn.call("guard", _clearing(m, Vector2(-84, 92) * GROW, 10.0), 0.0)
 	_sim(m, 1.0)

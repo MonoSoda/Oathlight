@@ -316,7 +316,7 @@ func _look() -> void:
 	for a in squads:
 		for b in squads:
 			if a.side != b.side and not b.seen:
-				b.seen = a.pos.distance_to(b.pos) < _sight(a, b)
+				b.seen = (b.within and b.side == Squad.EVIL) or a.pos.distance_to(b.pos) < _sight(a, b)
 	for b in squads:
 		if b.side == Squad.EVIL and not b.seen:
 			b.seen = critters.any(func(c: Critter) -> bool: return c.sees(b)) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
@@ -398,7 +398,8 @@ func _think(s: Squad, delta: float) -> void:
 		elif s.ally:
 			reach = 22.0
 		elif s.side == Squad.EVIL:
-			reach = 22.0
+			# In der Burg nicht zwischen Verfolgen und Weiterziehen schwanken
+			reach = 28.0 if s.chasing and terrain.castle else 22.0
 		elif ranged > 0.0:
 			reach = ranged
 		if t == null and nd < reach:
