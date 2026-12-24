@@ -1,19 +1,11 @@
 # Als Nächstes
 
-**In Arbeit, Wellenmodus** (Burg Eidwacht):
-- Tore zu und zerstörbar. Sie öffnen sich von selbst, wenn eigene Trupps hinausgeschickt werden. Pioniere reparieren sie.
-- Pioniere beider Seiten bauen Rammbock und Katapult: Ein Teil ihrer Leute wird abgezogen und bildet einen neuen Trupp. Gebaute Trupps zählen nicht zur Truppgrenze. Die Horde wählt passend zur Lage.
-- Feste Bauplätze an den Toren, dazu frei gebaute Fallen, auch vor der Burg. Freies Bauen gibt es auch im Feldzug.
-- Dauerhafter Fortschritt: Währung je nach erreichter Welle, Verbesserungen vor dem Start. Gilt nur im Wellenmodus.
-- Verloren ist die Runde wie bisher.
-
-**Danach:**
-
 1. **Tutorial**: freiwillig, eigener Punkt im Hauptmenü. Der Knopf kommt zusammen mit dem Tutorial.
 2. **Truppenwahl vor der Mission** mit neuen Starttruppen (Speerträger, Jäger mit Bogen) und angepassten ersten Missionen.
 3. **Musik und Klänge** im 8- oder 16-Bit-Stil, wenn das Spiel so weit spielbar ist oder es zwischendurch passt:
    - ruhige Musik im Frieden, Kampfmusik, sobald Truppen kämpfen, mit weichem Übergang
    - eigene Klänge je Truppe
+4. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Titelbild, Menü und Kampagnenkarte (Entwürfe)
 
@@ -25,6 +17,17 @@
 - Truppen: Schon die erste Mission braucht mehrere Truppenarten. Später freigeschaltete Völker bringen besondere Truppen, die mehr können, andere ersetzen oder aufwerten.
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
+
+## Fertig in 0.15
+
+- Flaggentürme vor jedem Dorf (`village.gd`, `mission.gd`): einreißen, mit Pionieren neu bauen, für beide Seiten gleich. Die Horde baut mit Goblins. Wird ihr Turm angegriffen, macht das Dorf einen Ausfall. Ohne Pioniere und ohne Dorf darf zur Not jeder Trupp bauen.
+- Nur Anführer betreten Dörfer, und nur eigene. Hauptmann und Unterhauptleute in der Nähe ziehen von selbst ein. Haupthaus und Sammelpunkt je Dorf.
+- Ein Trupp Pioniere gehört zu jedem Start. Schützentürme und Fallen gehen nur abseits der Dörfer.
+- Hasen erkunden auf Wunsch allein (`roam.gd`). Bogenschützen knien statt schneller zu schießen.
+- Kamerafahrt mit Erzählung vor jeder Mission (`intro.gd`, Texte in `story.gd`).
+- Weltkarte dreht sich schon nach einem kurzen Wisch.
+- Wellenmodus: zerstörbare Tore, Bauplätze, Fallen, Katapult und Rammbock, Schanzer der Horde, Eidschmiede mit dauerhaften Verbesserungen.
+- Mission 1 etwas leichter, weil Dörfer jetzt mehr Arbeit machen.
 
 ## Fertig in 0.14
 

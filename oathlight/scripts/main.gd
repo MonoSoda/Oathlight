@@ -860,6 +860,8 @@ func _process(delta: float) -> void:
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
 	pixels.asleep = hud.choice.visible or (hud.title.visible and not hud.title.peek)
 	var running := not intro.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not hud.saves.visible and not paused
+	if intro.visible:
+		sight.step(delta, battle, mission)
 	weather.follow(cam.target, running)
 	daylight.follow(cam.target, running)
 	if not manual and running:

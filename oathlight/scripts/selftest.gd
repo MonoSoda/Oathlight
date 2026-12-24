@@ -71,6 +71,8 @@ func _run() -> void:
 	m.start()
 	if "--karte" in OS.get_cmdline_user_args():
 		_map(m)
+	elif "--erzaehlt" in OS.get_cmdline_user_args():
+		await _told(m)
 	elif "--dorf" in OS.get_cmdline_user_args():
 		await _claims(m)
 	elif "--bot" in OS.get_cmdline_user_args():
@@ -108,6 +110,37 @@ func _sim(m: Node, secs: float) -> void:
 		m.advance(0.05)
 	m.hud.bars.squads = m.battle.squads
 	m.hud.map.squads = m.battle.squads
+
+
+## Kamerafahrt vor der Mission: laeuft, haelt das Spiel an, laesst sich weitertippen und ueberspringen.
+func _told(m: Node) -> void:
+	m._tell()
+	var shots: Array = m.intro._shots
+	_check("Kamerafahrt laeuft", m.intro.visible and not m.hud.visible and shots.size() >= 3)
+	var was: float = m.mission.clock
+	for i in shots.size():
+		var s: Dictionary = shots[i]
+		_check("Ort liegt auf der Karte %d" % i, s["at"] is Vector2 and maxf(absf(s["at"].x), absf(s["at"].y)) < Terrain.HALF)
+		if DisplayServer.get_name() != "headless":
+			m.intro._t = Intro.RIDE + 1.6
+			await _wait(1.2)
+			await _shot("fahrt_%d_%d" % [Levels.current, i])
+			var box: Rect2 = m.intro._text.get_global_rect()
+			_check("Text passt", m.intro._text.get_line_count() * m.intro._text.get_line_height() <= 92, str(box))
+		else:
+			await _wait(0.5)
+		if i < shots.size() - 1:
+			await _tap(Vector2(300, 300))
+			_check("Tippen geht weiter", m.intro.step == i + 1, str(m.intro.step))
+	_check("Das Spiel wartet", m.mission.clock == was)
+	if "--ende" in OS.get_cmdline_user_args():
+		m._back()
+	else:
+		await _tap(m.intro.skip.get_global_rect().get_center())
+	await _wait(0.2)
+	_check("Danach beginnt die Mission", not m.intro.visible and m.hud.visible and m.sight.shown.is_empty() and m.cam.swing == 0.0 and m.cam.lean == 0.0)
+	await _wait(0.4)
+	_check("Die Zeit laeuft", m.mission.clock > was)
 
 
 ## Flaggenturm, Einzug des Hauptmanns, Abstand der Schuetzentuerme und streunende Hasen.
@@ -913,7 +946,11 @@ func _touching(m: Node) -> void:
 		var play: Plank = m.hud.choice.play
 		_check("Karte passt ins Bild", play.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y and m.hud.choice.home_button.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y)
 		await _tap(play.global_position + play.size / 2.0)
-		_check("Mission startet aus der Auswahl", not m.hud.choice.visible and m.mission.clock < 1.0)
+		_check("Mission beginnt mit der Kamerafahrt", m.intro.visible and not m.hud.choice.visible and m.mission.clock < 1.0)
+		await _wait(0.8)
+		await _shot("%dx%d_fahrt" % [size.x, size.y])
+		m.intro.finish()
+		await _wait(0.2)
 		_check("Wieder Deutsch", m.hud.goal.text.begins_with("Das Tal"))
 
 
@@ -1168,7 +1205,9 @@ func _stored(m: Node) -> void:
 	_sim(m, 20.0)
 	castle.works.clear(castle.works.sites[1])
 	m._load("test")
-	_check("Gleicher Stand nach dem Laden", _differ(was, SaveGame._collect(m), "").is_empty(), str(_differ(was, SaveGame._collect(m), "").slice(0, 8)))
+	# Wer gerade gesehen wird, rechnet das Spiel nach dem Laden sofort neu aus
+	var off := Array(_differ(was, SaveGame._collect(m), "")).filter(func(x: String) -> bool: return not x.ends_with(".seen"))
+	_check("Gleicher Stand nach dem Laden", off.is_empty(), str(off.slice(0, 8)))
 	# Was in den 20 Sekunden vor dem Sichern verloren ging, darf auch nach dem Laden fehlen
 	_check("Burg geladen", state.call() == before and before[0] and before[1], "%s %s" % [before, state.call()])
 	m.paused = false
@@ -2239,12 +2278,12 @@ func _news(m: Node) -> void:
 	var v: Village = ms.villages[0]
 	v.side = Squad.GOOD
 	ms.captain().pos = m.terrain.start
-	var raider: Squad = ms.spawn.call("goblin", v.at, 0.0)
+	var raider: Squad = ms.spawn.call("goblin", v.post + Vector2(5, 0), 0.0)
 	_sim(m, 22.0)
-	_check("Dorf brennt", v.damage > 0.4 and v.damage < 0.5, "%.2f" % v.damage)
-	await _look(m, v.at, 60.0, "brand")
+	_check("Turm brennt", v.damage > 0.4 and v.damage < 0.5, "%.2f" % v.damage)
+	await _look(m, v.post, 50.0, "brand")
 	raider.hurt(99999.0)
-	crew.pos = v.at + Vector2(4, 4)
+	crew.pos = v.post + Vector2(4, 4)
 	crew.home = crew.pos
 	crew.path.clear()
 	var burnt := v.damage
@@ -2266,7 +2305,7 @@ func _news(m: Node) -> void:
 	_check("Barrikade steht", b.crafts.traps.size() == 1)
 	var nest: Array = ms.villages.filter(func(o: Village) -> bool: return o.side == Squad.EVIL)
 	if not nest.is_empty() and not rams.is_empty():
-		rams[0].pos = nest[0].at + Vector2(8, 0)
+		rams[0].pos = nest[0].post + Vector2(9, 0)
 		m._choose(rams)
 		m._tap_village(nest[0])
 		_sim(m, 8.0)

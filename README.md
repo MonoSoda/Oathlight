@@ -12,24 +12,26 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 
 ## So spielt es sich
 
-- **Dörfer einnehmen:** Der Hauptmann oder ein Unterhauptmann geht hinein. Dann das Dorf antippen und Truppen ausbilden. Eigene Dörfer leuchten, fremde bleiben dunkel. Dörfer haben Lebenspunkte und können zerstört werden.
+- **Dörfer einnehmen:** Vor jedem Dorf steht ein Flaggenturm. Den Turm der Horde einreißen, mit Pionieren einen eigenen bauen, dann zieht der Hauptmann ein und bildet Truppen aus. Die Horde macht es genauso. Ins Dorf selbst dürfen nur Anführer.
 - **Hauptmann schützen:** Fällt er, ist die Mission verloren.
 - **Anhöhen nutzen:** Von oben sieht und schießt man weiter. Von unten ist man oben nur nah an der Kante zu sehen und zu treffen.
 - **Im Wald lauern:** Wer versteckt angreift, überrumpelt den Feind.
 - **Schützentürme bauen:** Pioniere bauen sie, ein Trupp Bogenschützen kann hinauf. Brennt der Turm nieder, müssen sie fliehen.
+- **Knien:** Kniende Bogenschützen schießen ein Drittel weiter.
+- **Erkunden:** Hasen-Späher ziehen auf Wunsch allein über die Karte und weichen Feinden aus.
 - **Haltungen:** Der Schildwall und ähnliche Fähigkeiten gelten, bis der Trupp einen neuen Befehl bekommt.
 
 | | |
 |---|---|
-| ![Eigenes Dorf mit Lichtkreis](docs/bilder/dorf.jpg) | ![Angriff auf einen Schützenturm](docs/bilder/turm.jpg) |
-| Eigenes Dorf mit Lichtkreis | Angriff auf einen Schützenturm |
+| ![Eigener Flaggenturm vor dem Dorf](docs/bilder/dorf.jpg) | ![Angriff auf einen Schützenturm](docs/bilder/turm.jpg) |
+| Eigener Flaggenturm vor dem Dorf | Angriff auf einen Schützenturm |
 | ![Verteidigung der Burg](docs/bilder/burg.jpg) | ![Karte des Feldzugs](docs/bilder/feldzug.jpg) |
 | Wellenmodus in der Burg Eidwacht | Karte des Feldzugs |
 
 ## Inhalt
 
-- **Feldzug** mit bisher vier Missionen, Wetter, Tag und Nacht und Entscheidungen mit Folgen
-- **Wellenmodus** in der Burg Eidwacht: drei Tore, zehn Wellen und Belohnungen nach jeder Welle
+- **Feldzug** mit bisher vier Missionen, Wetter, Tag und Nacht, Entscheidungen mit Folgen und einer erzählten Kamerafahrt zu Beginn
+- **Wellenmodus** in der Burg Eidwacht: zerstörbare Tore, Bauplätze, Fallen und Kriegsgerät, Belohnungen nach jeder Welle und dauerhafte Verbesserungen vor dem Start
 - **Speichern und Laden** auf drei Plätzen über die Pause, dazu eine automatische Sicherung beim Verlassen der App
 - **Pixel-Regler** in den Optionen: sechs Stufen von grob bis sehr fein
 
@@ -49,6 +51,6 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 2. **Importieren** wählen und `oathlight/project.godot` öffnen.
 3. Mit **F5** starten. Maus: Klick = tippen, Ziehen = Karte schieben, Mausrad = Zoom.
 
-Selbsttest: `godot --path oathlight -- --test <vorhandener Ordner für Bilder>`. Mit `--bot` spielt ein einfacher Testspieler, mit `--level 0` bis `4` wählt man die Mission, `--waves --level 3` prüft den Wellenmodus, `--neu` Menüs, Armeeformation, Heiler und Pioniere, `--karte` Wege und Rampen, `--speichern` die Spielstände.
+Selbsttest: `godot --path oathlight -- --test <vorhandener Ordner für Bilder>`. Mit `--bot` spielt ein einfacher Testspieler, mit `--level 0` bis `4` wählt man die Mission, `--waves --level 3` prüft den Wellenmodus, `--neu` Menüs, Armeeformation, Heiler und Pioniere, `--dorf` Flaggentürme und Späher, `--erzaehlt` die Kamerafahrten, `--karte` Wege und Rampen, `--speichern` die Spielstände.
 
 Die Schrift Grenze steht unter der SIL Open Font License (`oathlight/fonts/OFL.txt`). Der Signaturschlüssel liegt absichtlich nicht im Repository.

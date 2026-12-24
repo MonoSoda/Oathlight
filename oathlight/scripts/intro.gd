@@ -88,8 +88,7 @@ func _next() -> void:
 	_text.text = tr(s["text"])
 	_who.text = tr("Aus der Eidchronik")
 	_hold = RIDE + maxf(3.0, _text.text.length() / PACE)
-	if s.get("mark", "") != "":
-		sight.shown.append(Vector3(s["at"].x, s["at"].y, 40.0))
+	sight.shown.append(Vector3(s["at"].x, s["at"].y, 58.0))
 
 
 func _now() -> Vector4:
@@ -122,28 +121,28 @@ func _process(delta: float) -> void:
 	var low := _low()
 	var wide := minf(size.x - 90.0, 860.0)
 	var left := (size.x - wide) / 2.0
-	_who.position = Vector2(left, size.y - low + 10.0)
-	_text.position = Vector2(left, size.y - low + 32.0)
+	_who.position = Vector2(left, size.y - low + 8.0)
+	_text.position = Vector2(left, size.y - low + 29.0)
 	_text.size = Vector2(wide, 60)
 	_text.visible_ratio = clampf((_t - 0.4) * 42.0 / maxf(_text.text.length(), 1.0), 0.0, 1.0)
 	_more.text = tr("Tippen: weiter") + "  %d/%d" % [step + 1, _shots.size()]
 	_more.size = Vector2(220, 20)
-	_more.position = Vector2(size.x - 245.0, size.y - 26.0)
-	skip.position = Vector2(size.x - skip.size.x - 24.0, 8.0 + (_open - 1.0) * 70.0)
+	_more.position = Vector2(size.x - 245.0, size.y - low + 8.0)
+	skip.position = Vector2(size.x - skip.size.x - 24.0, 32.0 + (_open - 1.0) * 70.0)
 	_bars.queue_redraw()
 	_mark.queue_redraw()
 
 
 func _low() -> float:
-	return 122.0 * _open
+	return 98.0 * _open
 
 
 func _draw_bars() -> void:
 	var s := _bars.size
 	var dark := Color("141226")
-	for bar: Rect2 in [Rect2(0, 0, s.x, 60.0 * _open), Rect2(0, s.y - _low(), s.x, _low())]:
+	for bar: Rect2 in [Rect2(0, 0, s.x, 22.0 * _open), Rect2(0, s.y - _low(), s.x, _low())]:
 		_bars.draw_rect(bar, dark)
-	_bars.draw_rect(Rect2(0, 60.0 * _open, s.x, 3), Color("c9973f"))
+	_bars.draw_rect(Rect2(0, 22.0 * _open, s.x, 3), Color("c9973f"))
 	_bars.draw_rect(Rect2(0, s.y - _low() - 3.0, s.x, 3), Color("c9973f"))
 
 
@@ -153,15 +152,20 @@ func _draw_mark() -> void:
 	var on := smoothstep(RIDE * 0.75, RIDE * 1.1, _t)
 	if s.get("mark", "") == "" or on <= 0.0:
 		return
-	var at: Vector2 = s["at"]
+	var at: Vector2 = s.get("name_at", s["at"])
 	var mid := Vector3(at.x, terrain.height(at.x, at.y) + 0.5, at.y)
 	if cam.is_position_behind(mid):
 		return
 	var color := Color("ff7a5a") if s.get("foe", false) else Color("ffd45c")
 	var r := 21.0 + sin(_t * 3.0) * 1.2
+	var ring := mid
+	if s.has("post"):
+		# Bei Doerfern zeigt der Ring auf den Flaggenturm, um den es geht
+		ring = Vector3(s["post"].x, terrain.height(s["post"].x, s["post"].y) + 0.5, s["post"].y)
+		r *= 0.27
 	var line := PackedVector2Array()
 	for i in 49:
-		var q := mid + Vector3(cos(i * TAU / 48.0), 0, sin(i * TAU / 48.0)) * r
+		var q := ring + Vector3(cos(i * TAU / 48.0), 0, sin(i * TAU / 48.0)) * r
 		line.append(cam.unproject_position(q))
 	_mark.draw_polyline(line, Color(Medal.DARK, on * 0.7), 8.0, true)
 	_mark.draw_polyline(line, Color(color, on), 4.0, true)

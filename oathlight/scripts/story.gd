@@ -58,7 +58,11 @@ static func opening(level: int, terrain: Terrain, mission: Mission) -> Array:
 			else:
 				for v in mission.villages:
 					if v.title == name:
-						shot["at"] = v.at
+						shot["at"] = v.at.lerp(v.post, 0.45)
+						shot["name_at"] = v.at
+						if v.towered and not (level == 4 and v.main) and not (level == 2 and v.main):
+							shot["post"] = v.post
+							shot["dist"] += 14.0
 						shot["mark"] = s.get("mark", name)
 		else:
 			shot["at"] = s["at"] * Levels.GROW
@@ -80,7 +84,7 @@ static func _tale(level: int) -> Array:
 			return [
 				{"at": Vector2(-60, 40), "dist": 95.0, "turn": -0.3, "text": "Das Tal ist frei, doch die Feuer bleiben kalt. Die Spur derer, die zuletzt dort waren, führt nach Osten."},
 				{"at": "Schilfgrund", "dist": 60.0, "turn": 0.2, "text": "In Schilfgrund fürchtet man beide Ufer. Mit eurer Flagge vor dem Dorf bekommt ihr Verstärkung."},
-				{"at": Vector2(14, 42), "dist": 60.0, "turn": -0.25, "mark": "Die Südfurt", "foe": true, "text": "Zwei Furten führen hinüber, und an beiden wartet die Horde. Wer im Wasser steht, kämpft schlecht."},
+				{"at": Vector2(23, 42), "dist": 64.0, "turn": -0.25, "mark": "Die Südfurt", "foe": true, "text": "Zwei Furten führen hinüber, und an beiden wartet die Horde. Wer im Wasser steht, kämpft schlecht."},
 				{"at": "Krummbach", "dist": 62.0, "turn": 0.3, "text": "Dahinter liegt Krummbach, ein Goblindorf. Kein Wächter, keine Trommel. Bringt den Hauptmann hin und findet heraus, warum."},
 				{"at": "start", "dist": 50.0, "text": "Tarin gibt das Zeichen zum Aufbruch. Etwas an dieser Stille gefällt niemandem."},
 			]

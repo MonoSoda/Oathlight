@@ -452,7 +452,7 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 	if snow:
 		# Wege und Dorfplaetze sind freigetreten, auf Steilhaengen haelt der Schnee nicht
 		var trodden := road or col == Color("b39a68")
-		col = col.lerp(Color("cbd8ea"), 0.35 if trodden else (0.72 if _in_field(flat) else 0.92))
+		col = col.lerp(Color("b2c3dc"), 0.35 if trodden else (0.72 if _in_field(flat) else 0.92))
 	var edge := _cliff_at(flat)
 	if edge & 1 and up < 0.9:
 		# Felswand: unten dunkel, zur Kante hin heller, damit man Hoehen sofort erkennt
