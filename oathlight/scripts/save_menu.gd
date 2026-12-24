@@ -7,7 +7,7 @@ signal load_from(slot: String)
 signal leave
 
 var rows: Array[Plank] = []
-var back := TitleButton.new("Abbrechen", 18, "grey")
+var back := TitleButton.new("Abbrechen", 18, "grey", "door")
 var _head := Label.new()
 var _col := VBoxContainer.new()
 var _sure := "" # belegter Platz, der beim naechsten Tippen ueberschrieben wird

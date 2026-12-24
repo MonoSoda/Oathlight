@@ -13,15 +13,15 @@ signal richer(level: int)
 
 var start_button := TitleButton.new("Kampagne", 23, "red", "camp")
 var wave_button := TitleButton.new("Wellenmodus", 23, "violet", "swords")
-var load_button := TitleButton.new("Laden", 23, "blue", "save")
+var load_button := TitleButton.new("Laden", 23, "blue", "book")
 var options_button := TitleButton.new("Optionen", 23, "green", "gear")
 var exit_button := TitleButton.new("Beenden", 23, "grey", "door")
-var back_button := TitleButton.new("Zurück", 20, "grey")
+var back_button := TitleButton.new("Zurück", 20, "grey", "door")
 var tongue := TitleButton.new()
 var shade := TitleButton.new()
 var look := TitleButton.new()
 var unlock := TitleButton.new()
-var sound_button := TitleButton.new("Sound", 20, "violet")
+var sound_button := TitleButton.new("Sound", 20, "violet", "horn")
 var sounds := SoundMenu.new()
 var grade := HSlider.new() # wie fein die Pixel sind
 var quality := HSlider.new() # Grafikstufe

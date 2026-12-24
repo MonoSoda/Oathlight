@@ -43,12 +43,13 @@ static func stone(host: Control, name: String) -> ShaderMaterial:
 func _set_star(to: bool) -> void:
 	star = to
 	_mat.set_shader_parameter("main", float(to))
+	_paint()
 
 
 func _paint() -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var s := StyleBoxEmpty.new()
-		s.set_content_margin(SIDE_LEFT, 14.0 if symbol == "" else 58.0)
+		s.set_content_margin(SIDE_LEFT, 14.0 if symbol == "" else maxf(58.0, custom_minimum_size.y + 6.0))
 		s.set_content_margin(SIDE_RIGHT, 12)
 		s.set_content_margin(SIDE_TOP, 3)
 		s.set_content_margin(SIDE_BOTTOM, 4)

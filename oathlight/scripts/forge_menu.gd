@@ -7,9 +7,9 @@ signal home
 
 var medals := {}
 var pick := "troops"
-var buy := TitleButton.new("Kaufen", 18, "green")
+var buy := TitleButton.new("Kaufen", 18, "green", "anvil")
 var go := TitleButton.new("Runde beginnen", 18, "violet", "swords")
-var out := TitleButton.new("Zurück", 18, "grey")
+var out := TitleButton.new("Zurück", 18, "grey", "door")
 var head := Label.new()
 var _pips := {}
 var _result := Label.new()

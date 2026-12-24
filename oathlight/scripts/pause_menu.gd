@@ -9,11 +9,11 @@ signal fetch
 signal reset
 signal quit
 
-var go_button := TitleButton.new("Weiter", 24, "green")
-var save_button := TitleButton.new("Speichern", 19, "blue")
-var load_button := TitleButton.new("Laden", 19, "blue")
-var reset_button := TitleButton.new("Neustart", 19, "amber")
-var quit_button := TitleButton.new("Verlassen", 19, "stop")
+var go_button := TitleButton.new("Weiter", 24, "green", "play")
+var save_button := TitleButton.new("Speichern", 19, "blue", "save")
+var load_button := TitleButton.new("Laden", 19, "blue", "book")
+var reset_button := TitleButton.new("Neustart", 19, "amber", "again")
+var quit_button := TitleButton.new("Verlassen", 19, "stop", "door")
 var _head := Label.new()
 var _name := Label.new()
 var _state := Label.new()
@@ -55,6 +55,7 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 10)
 	_split.add_child(right)
 	go_button.custom_minimum_size = Vector2(430, 66)
+	go_button.star = true
 	right.add_child(go_button)
 	var grid := GridContainer.new()
 	grid.columns = 2

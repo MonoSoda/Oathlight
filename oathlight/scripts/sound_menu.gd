@@ -6,11 +6,11 @@ signal closed
 
 const KINDS := {"musik": ["Musik", "Music"], "effekte": ["Effekte", "Effects"], "stimmen": ["Stimmen", "Voices"]}
 const TUNES := {"a": ["16 Bit", "16 bit"], "b": ["8 Bit", "8 bit"]}
-const NAMES := {"acht": ["8 Bit", "8 bit"], "probe": ["16 Bit", "16 bit"], "warm": ["Warm", "Warm"], "aus": ["aus", "off"]}
+const NAMES := {"acht": ["8 Bit", "8 bit"], "probe": ["16 Bit", "16 bit"], "aus": ["aus", "off"]}
 
 var tune := TitleButton.new()
 var voice := TitleButton.new()
-var back := TitleButton.new("Zurück", 20, "grey")
+var back := TitleButton.new("Zurück", 20, "grey", "door")
 var _bars := {}
 var _notes := {}
 

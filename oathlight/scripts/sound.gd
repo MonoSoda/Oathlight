@@ -17,7 +17,7 @@ const SAME := 3 # so viele gleiche Effekte zugleich
 # Stimmen nach Art alter Abenteuerspiele: ein kurzer Ausruf am Anfang der Zeile, danach laeuft
 # der Text mit einem leisen Ton ein. Die Fassungen unterscheiden sich nur in den Ausrufen,
 # audio/stimmen/<wer>_<Fassung>_<Gefuehl>.ogg. "aus" schaltet beides ab.
-const STYLES := ["acht", "probe", "warm", "aus"]
+const STYLES := ["acht", "probe", "aus"]
 const STYLE := "probe" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
 # Gefuehl -> Laenge des Ausrufs in Sekunden
 const MOODS := {"entschlossen": 0.36, "fragend": 0.42, "ueberrascht": 0.42, "lachend": 0.68, "seufzend": 0.68, "schrei": 0.62}

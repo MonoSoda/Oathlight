@@ -8,9 +8,9 @@ signal close
 
 var pick := ""
 var medals := {}
-var go := TitleButton.new("Bauen", 15, "green")
+var go := TitleButton.new("Bauen", 15, "green", "hammer")
 var raze := TitleButton.new("Abreißen", 15, "amber")
-var shut := TitleButton.new("Schließen", 15, "grey")
+var shut := TitleButton.new("Schließen", 15, "grey", "cross")
 var _title := Label.new()
 var _text := Label.new()
 var _row := HFlowContainer.new()
