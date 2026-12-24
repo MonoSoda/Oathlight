@@ -5,21 +5,32 @@ extends Control
 signal campaign
 signal waves
 signal language
+signal fetch # Spielstand laden
 signal shadows(on: bool)
 signal pixels(on: bool)
+signal finer(level: int)
 
-var start_button := Plank.new("Kampagne", 25, "red", "camp")
-var wave_button := Plank.new("Wellenmodus", 25, "violet", "swords")
-var options_button := Plank.new("Optionen", 25, "green", "gear")
-var exit_button := Plank.new("Beenden", 25, "grey", "door")
+var start_button := Plank.new("Kampagne", 23, "red", "camp")
+var wave_button := Plank.new("Wellenmodus", 23, "violet", "swords")
+var load_button := Plank.new("Laden", 23, "blue", "save")
+var options_button := Plank.new("Optionen", 23, "green", "gear")
+var exit_button := Plank.new("Beenden", 23, "grey", "door")
 var back_button := Plank.new("Zurück", 20, "grey")
 var tongue := Plank.new()
 var shade := Plank.new()
 var look := Plank.new()
 var unlock := Plank.new()
+var grade := HSlider.new() # wie fein die Pixel sind
+var peek := false: set = _set_peek # zeigt beim Verstellen das Spiel im Hintergrund
 var options := GridContainer.new()
+var _grade_box := PanelContainer.new()
+var _grade_note := Label.new()
 var _main := VBoxContainer.new()
+var fine := 2 # Stufe des Reglers
+var scene := TitleScene.new()
 var _art := TextureRect.new()
+var _live := ColorRect.new() # die lebendige Szene, blendet sich ueber das Standbild
+var _want := -1
 var _note := Label.new()
 var _shadow_on := true
 var _pixel_on := true
@@ -35,6 +46,16 @@ func _ready() -> void:
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(art)
+	add_child(scene)
+	var show := ShaderMaterial.new()
+	show.shader = load("res://scripts/title_show.gdshader")
+	show.set_shader_parameter("view", scene.get_texture())
+	_live.material = show
+	_live.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_live.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live.modulate.a = 0.0
+	add_child(_live)
+	visibility_changed.connect(_wake)
 	resized.connect(_paint)
 	var edge := MarginContainer.new()
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -55,22 +76,23 @@ func _ready() -> void:
 	name.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	name.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	name.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	name.custom_minimum_size = Vector2(349, 90)
+	name.custom_minimum_size = Vector2(326, 84)
 	name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(name)
 	options.columns = 2
 	for side: String in ["h", "v"]:
 		options.add_theme_constant_override(side + "_separation", 7)
-	_main.add_theme_constant_override("separation", 7)
+	_main.add_theme_constant_override("separation", 5)
 	for box: Container in [_main, options]:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(box)
-	for b: Plank in [start_button, wave_button, options_button, exit_button]:
-		b.custom_minimum_size = Vector2(310, 52)
+	for b: Plank in [start_button, load_button, wave_button, options_button, exit_button]:
+		b.custom_minimum_size = Vector2(310, 46)
 		_main.add_child(b)
-	for b: Plank in [tongue, look, shade, unlock, back_button]:
+	_make_grade()
+	for b: Control in [tongue, look, shade, _grade_box, unlock, back_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -80,6 +102,7 @@ func _ready() -> void:
 	edge.add_child(_note)
 	start_button.pressed.connect(func() -> void: campaign.emit())
 	wave_button.pressed.connect(func() -> void: waves.emit())
+	load_button.pressed.connect(func() -> void: fetch.emit())
 	options_button.pressed.connect(_show.bind(true))
 	back_button.pressed.connect(_show.bind(false))
 	exit_button.pressed.connect(func() -> void: get_tree().quit())
@@ -101,7 +124,72 @@ func _ready() -> void:
 		_label())
 	_shadow_on = Lang.read("schatten", true)
 	_pixel_on = Lang.read("pixel", true)
+	fine = Lang.read("feinheit", 2)
 	visible = false
+
+
+func _make_grade() -> void:
+	var slab := Slab.panel()
+	slab.set_content_margin(SIDE_TOP, 5)
+	slab.set_content_margin(SIDE_BOTTOM, 8)
+	_grade_box.add_theme_stylebox_override("panel", slab)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_grade_box.add_child(row)
+	Hud.style(_grade_note, 18)
+	row.add_child(_grade_note)
+	grade.max_value = PixelView.FINE.size() - 1
+	grade.step = 1
+	grade.tick_count = PixelView.FINE.size()
+	grade.focus_mode = Control.FOCUS_NONE
+	grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grade.custom_minimum_size.y = 34
+	var groove := StyleBoxFlat.new()
+	groove.bg_color = Color("171022")
+	groove.set_corner_radius_all(6)
+	groove.content_margin_top = 6
+	groove.content_margin_bottom = 6
+	var full := groove.duplicate()
+	full.bg_color = Color("4fb07c")
+	grade.add_theme_stylebox_override("slider", groove)
+	for part: String in ["grabber_area", "grabber_area_highlight"]:
+		grade.add_theme_stylebox_override(part, full)
+	var knob := _knob()
+	for part: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		grade.add_theme_icon_override(part, knob)
+	grade.set_value_no_signal(Lang.read("feinheit", 2))
+	grade.value_changed.connect(func(value: float) -> void:
+		Lang._store("feinheit", int(value))
+		fine = int(value)
+		peek = true
+		finer.emit(int(value))
+		_label())
+	row.add_child(grade)
+
+
+func _knob() -> ImageTexture:
+	var n := 30
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var r := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(n, n) / 2.0)
+			var c := Color("171022") if r > 12.0 else (Color("ffe09a") if r > 9.5 else Color("eaa844"))
+			c.a = clampf(n / 2.0 - r, 0.0, 1.0)
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+
+## Blendet Titelbild und Bedienung aus, damit man die Wirkung am Spiel sieht.
+func _set_peek(on: bool) -> void:
+	if peek == on:
+		return
+	peek = on
+	_art.visible = not on
+	_live.visible = not on
+	_wake()
+	for c in get_parent().get_children():
+		if c is CanvasItem and c != self:
+			c.modulate.a = 0.0 if on else 1.0
 
 
 func open() -> void:
@@ -116,6 +204,31 @@ func _paint() -> void:
 		_art.texture = load("res://art/title_%s%d.png" % ["w" if size.x > size.y * 1.8 else "h", Story.stage()])
 
 
+## Die Szene rechnet nur, solange man sie sieht.
+func _wake() -> void:
+	var on := is_visible_in_tree() and not peek
+	scene.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or peek:
+		return
+	var g := Story.stage()
+	if _want != g:
+		_want = g
+		_live.modulate.a = 0.0
+		scene.show_stage(g)
+	var win := get_window().size
+	var grain := maxf(1.0, mini(win.x, win.y) / (264.0 * PixelView.FINE[fine] * (1.0 if win.x > win.y * 1.8 else 1.55))) if _pixel_on else 1.0
+	var want := Vector2i((Vector2(win) / grain).ceil())
+	if scene.size != want:
+		scene.size = want
+	(_live.material as ShaderMaterial).set_shader_parameter("dots", 1.0 if _pixel_on else 0.0)
+	scene.step(delta)
+	if scene.stage == g:
+		_live.modulate.a = move_toward(_live.modulate.a, 1.0, delta * 1.5)
+
+
 ## Zurueck-Taste. Liefert false, wenn es nichts mehr zu schliessen gibt.
 func back() -> bool:
 	if not options.visible:
@@ -125,8 +238,10 @@ func back() -> bool:
 
 
 func _show(more: bool) -> void:
+	peek = false
 	options.visible = more
 	_main.visible = not more
+	load_button.disabled = not SaveGame.any()
 	_label()
 
 
@@ -134,4 +249,7 @@ func _label() -> void:
 	tongue.text = tr("Sprache: %s") % ("English" if Lang.english() else "Deutsch")
 	shade.text = tr("Schatten: %s") % (tr("an") if _shadow_on else tr("aus"))
 	look.text = tr("Grafik: %s") % (tr("Pixel") if _pixel_on else tr("glatt"))
+	_grade_note.text = tr("Pixel fein: %d") % (int(grade.value) + 1)
+	_grade_box.modulate.a = 1.0 if _pixel_on else 0.45
+	grade.editable = _pixel_on
 	unlock.text = tr("Alle Missionen offen: %s") % (tr("an") if Lang.read("alles_offen", false) else tr("aus"))

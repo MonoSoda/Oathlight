@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
 // Dunkler Rand um alles, was sich vom Hintergrund abhebt: Figuren, Baeume, Haeuser, Felskanten.
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform float thick = 1.0;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -13,7 +14,7 @@ float far_at(vec2 uv, mat4 inv) {
 }
 
 void fragment() {
-	vec2 px = 1.0 / VIEWPORT_SIZE;
+	vec2 px = thick / VIEWPORT_SIZE;
 	float d = far_at(SCREEN_UV, INV_PROJECTION_MATRIX);
 	float l = far_at(SCREEN_UV - vec2(px.x, 0.0), INV_PROJECTION_MATRIX) - d;
 	float r = far_at(SCREEN_UV + vec2(px.x, 0.0), INV_PROJECTION_MATRIX) - d;

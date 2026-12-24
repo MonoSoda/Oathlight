@@ -62,6 +62,10 @@ pixel_style={
 "type": "float",
 "value": 0.0
 }
+pixel_dot={
+"type": "float",
+"value": 0.105
+}
 night={
 "type": "float",
 "value": 0.0

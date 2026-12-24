@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Pixel-Stil: Die Welt wird klein gerendert und mit harten Pixeln gross gezeigt.
 ## Bedienung und Schrift bleiben scharf, weil sie ueber dem Bild liegen.
 
+## Stufen des Reglers in den Optionen: so viel feiner als der groebste Pixel-Stil.
+const FINE: Array[float] = [1.0, 1.4, 1.9, 2.6, 3.6, 5.0]
 ## Kameraabstand und Pixelzeilen: Je weiter weg, desto feiner, sonst erkennt man die Truppen nicht.
 const STEPS: Array[Vector2] = [Vector2(0, 340), Vector2(40, 560), Vector2(60, 800), Vector2(84, 1000)]
 
@@ -13,6 +15,8 @@ var view := SubViewport.new()
 var _eye := Camera3D.new()
 var _show := ColorRect.new()
 var _step := 0
+var fine := 2: set = _set_fine
+var _edge := ShaderMaterial.new()
 
 
 func _ready() -> void:
@@ -26,7 +30,7 @@ func _ready() -> void:
 	_eye.make_current()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2, 2)
-	var edge := ShaderMaterial.new()
+	var edge := _edge
 	edge.shader = load("res://scripts/pixel_edge.gdshader")
 	edge.render_priority = -100 # vor Ringen, Nebel und Wasserglanz
 	quad.material = edge
@@ -45,6 +49,7 @@ func _ready() -> void:
 	_show.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_show)
 	cam.cull_mask &= ~(1 << 19)
+	_set_fine(fine)
 	_set_on(on)
 
 
@@ -59,6 +64,12 @@ func _set_on(value: bool) -> void:
 	_process(0.0)
 
 
+func _set_fine(value: int) -> void:
+	fine = clampi(value, 0, FINE.size() - 1)
+	# Auch die Tupfen am Boden werden feiner
+	RenderingServer.global_shader_parameter_set("pixel_dot", 0.2 / minf(FINE[fine], 3.6))
+
+
 func _set_asleep(value: bool) -> void:
 	if asleep != value:
 		asleep = value
@@ -70,9 +81,9 @@ func _exit_tree() -> void:
 
 
 ## Kantenlaenge eines Pixels in echten Bildschirmpunkten
-func grain() -> int:
+func grain() -> float:
 	var s := get_window().size
-	return maxi(1, roundi(mini(s.x, s.y) / STEPS[_step].y))
+	return maxf(1.0, mini(s.x, s.y) / (STEPS[_step].y * FINE[fine]))
 
 
 func _process(_delta: float) -> void:
@@ -87,6 +98,8 @@ func _process(_delta: float) -> void:
 	var want := Vector2i((Vector2(get_window().size) / grain()).ceil())
 	if view.size != want:
 		view.size = want
+		# Sehr feine Bilder brauchen einen breiteren Rand, sonst verschwindet er
+		_edge.set_shader_parameter("thick", float(maxi(1, roundi(mini(want.x, want.y) / 900.0))))
 	_eye.global_transform = cam.global_transform
 	_eye.fov = cam.fov
 	_eye.keep_aspect = cam.keep_aspect

@@ -10,7 +10,7 @@ const EVIL := 1
 const KINDS := {
 	"guard": {"name": "Menschen-Schildträger", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"dwarf": {"name": "Zwergen-Axtkämpfer", "side": GOOD, "men": 20, "cols": 7, "hp": 14.0, "atk": 0.8, "speed": 3.6, "range": 0.0, "shot": 0.0},
-	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
+	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 2, "cols": 2, "gap": 2.6, "size": 1.3, "hp": 40.0, "atk": 1.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
 	"wolf": {"name": "Wolfs-Berserker", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
 	"cat": {"name": "Katzen-Schleicher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
@@ -105,6 +105,8 @@ var _gap := GAP
 var haste_t := 0.0 # schneller durch den Ruf des Hauptmanns
 var tired_t := 0.0 # erschoepft nach der Raserei
 
+var pets: Array[String] = [] # Spaehtiere, je Hase eines, in der Reihenfolge der Leute
+var _size := 1.0
 var _cols := 8
 var _full := 0 # Sollstaerke
 var _speed := 4.2
@@ -135,6 +137,9 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_cols = stats["cols"]
 	_speed = stats["speed"]
 	_gap = stats.get("gap", GAP)
+	_size = stats.get("size", 1.0)
+	if kind == "hare":
+		pets.assign(Critter.KINDS.keys())
 	pos = at
 	home = at
 	yaw = facing
@@ -351,6 +356,8 @@ func hurt(damage: float) -> PackedVector2Array:
 	while men > left:
 		var i := randi_range(0, men - 1)
 		fallen.append(_men[i])
+		if i < pets.size():
+			pets.remove_at(i)
 		_men.remove_at(i)
 		_yaws.remove_at(i)
 		_walk.remove_at(i)
@@ -371,6 +378,11 @@ func heal(amount: float) -> void:
 	hp = minf(hp + amount, _full * float(stats["hp"]))
 	var before := men
 	while men < _full and men < ceili(hp / float(stats["hp"]) - 0.0001):
+		if kind == "hare":
+			for pet: String in Critter.KINDS:
+				if pet not in pets:
+					pets.append(pet)
+					break
 		_men.append(pos)
 		_yaws.append(yaw)
 		_walk.append(0.0)
@@ -380,6 +392,22 @@ func heal(amount: float) -> void:
 		_mm.visible_instance_count = men
 		_discs.visible_instance_count = men
 		_settled = false
+
+
+## Nach dem Laden: Darstellung an die gesicherten Werte anpassen.
+func restored() -> void:
+	if _mm.instance_count != _full:
+		_buf.resize(_full * FLOATS)
+		_disc_buf.resize(_full * 12)
+		_mm.instance_count = _full
+		_discs.instance_count = _full
+	_mm.visible_instance_count = men
+	_discs.visible_instance_count = men
+	if kind == "wolf":
+		_mm.mesh = _meshes["wolf_beast" if raging() else "wolf"]
+	visible = inside == null
+	_settled = false
+	_place(0.0)
 
 
 ## Staerkere Gegner in spaeten Wellen.
@@ -498,13 +526,13 @@ func _place(delta: float) -> void:
 		var s := sin(_yaws[i])
 		var c := cos(_yaws[i])
 		var o := i * FLOATS
-		_buf[o] = c
-		_buf[o + 2] = s
+		_buf[o] = c * _size
+		_buf[o + 2] = s * _size
 		_buf[o + 3] = p.x - pos.x
-		_buf[o + 5] = 1.0
+		_buf[o + 5] = _size
 		_buf[o + 7] = h
-		_buf[o + 8] = -s
-		_buf[o + 10] = c
+		_buf[o + 8] = -s * _size
+		_buf[o + 10] = c * _size
 		_buf[o + 11] = p.y - pos.y
 		for k in 4:
 			_buf[o + 12 + k] = 1.0
@@ -531,6 +559,12 @@ func _place(delta: float) -> void:
 		_banner.position = Vector3(lead.x - pos.x, 0.0 if post else terrain.height(lead.x, lead.y) - ground, lead.y - pos.y)
 		_banner.rotation.y = yaw
 	_settled = not busy
+
+
+## Wo der Hase steht, dem dieses Tier gehoert.
+func pet_spot(kind_of: String) -> Vector2:
+	var i := pets.find(kind_of)
+	return _men[i] + Vector2(cos(yaw), -sin(yaw)) * (1.5 if i > 0 else -1.5) * (0.36 if kind_of == "owl" else 1.0) if i >= 0 and i < _men.size() else pos
 
 
 ## Nach dem Auswaehlen einmal neu setzen, damit die Ringe an der richtigen Stelle liegen.
