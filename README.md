@@ -13,6 +13,8 @@ Zweihundert Jahre lang hielt ein Eid die Völker zusammen, und neun Feuer schüt
 
 Du baust keine Städte und sammelst kein Holz. Es zählen Gelände, Verstecke und der richtige Trupp am richtigen Ort.
 
+![Tarin mit Schildträgern und Pionieren im Tal am Grauen Fluss](docs/bilder/spiel.jpg)
+
 | | |
 |---|---|
 | ![Dorf Eichenhof mit Lichtbaum und Flaggenturm](docs/bilder/dorf.jpg) | ![Rammbock vor dem Burgtor](docs/bilder/burg.jpg) |
