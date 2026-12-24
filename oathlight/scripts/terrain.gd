@@ -186,6 +186,10 @@ func _lift(p: Vector2, plateau: Array) -> float:
 	if d.length() > v.z + RAMP + 6.0:
 		return 0.0
 	var wobble := _noise.get_noise_2d(p.x * 4.0, p.y * 4.0) * 1.0
+	for dir: Vector2 in plateau[1]:
+		# Vor einer Rampe keine Ausbuchtung, sonst entsteht dort eine Stufe
+		if d.dot(dir) > 0.0:
+			wobble = lerpf(wobble, 1.0, 1.0 - smoothstep(4.5, 4.5 + EDGE, absf(d.cross(dir))))
 	var lift := 1.0 - smoothstep(0.0, EDGE, d.length() - v.z + wobble)
 	for dir: Vector2 in plateau[1]:
 		var along := d.dot(dir)

@@ -158,7 +158,7 @@ const LIST: Array[Dictionary] = [
 		"hills": [Vector4(-104, -96, 26, 7.0), Vector4(-30, 106, 22, 6.0), Vector4(108, 100, 24, 7.0), Vector4(-114, 10, 14, 5.0), Vector4(8, -114, 18, 5.0)],
 		"troops": [
 			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)],
-			["goblin", Vector2(-44, 4)], ["orc", Vector2(36, 42)], ["darkelf", Vector2(50, 8)],
+			["goblin", Vector2(-52, 15)], ["orc", Vector2(36, 42)], ["darkelf", Vector2(50, 8)],
 			["orc", Vector2(28, -52)], ["darkelf", Vector2(40, -46)], ["undead", Vector2(56, -80)],
 		],
 		"raid": {"first": 120.0, "every": 75.0, "squads": 1, "cap": 10},
