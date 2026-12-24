@@ -1,14 +1,47 @@
+<p align="center"><img src="oathlight/art/icon_192.png" width="120" alt="Logo: goldene und violette Flamme hinter einem Schwert"></p>
+
 # Oathlight
 
-Eigenständiges Strategiespiel für Android in einer eigenen Fantasywelt: Der Bund aus Menschen, Elfen, Zwergen und Tiermenschen stellt sich der Horde aus Goblins, Orks, Untoten, Imps, Dunkelelfen und Ogern. Gelände und Taktik statt Basisbau.
+Taktikspiel in Echtzeit für Android, in einer eigenen Fantasywelt. Der Bund aus Menschen, Elfen, Zwergen und Tiervolk stellt sich der Horde. Es zählen Gelände, Verstecke und der richtige Trupp am richtigen Ort. Deutsch und Englisch, im Querformat für Handy und Tablet.
+
+![Titelbild](docs/bilder/titel.jpg)
+
+## Herunterladen
+
+Die fertige APK liegt unter [Releases](../../releases/latest). Auf dem Handy herunterladen, öffnen und die Installation aus dieser Quelle erlauben. Eine neue Version einfach über die alte installieren, der Spielstand bleibt erhalten.
+
+## So spielt es sich
+
+- **Dörfer einnehmen:** Der Hauptmann oder ein Unterhauptmann geht hinein. Dann das Dorf antippen und Truppen ausbilden. Eigene Dörfer leuchten, fremde bleiben dunkel. Dörfer haben Lebenspunkte und können zerstört werden.
+- **Hauptmann schützen:** Fällt er, ist die Mission verloren.
+- **Anhöhen nutzen:** Von oben sieht und schießt man weiter. Von unten ist man oben nur nah an der Kante zu sehen und zu treffen.
+- **Im Wald lauern:** Wer versteckt angreift, überrumpelt den Feind.
+- **Schützentürme bauen:** Pioniere bauen sie, ein Trupp Bogenschützen kann hinauf. Brennt der Turm nieder, müssen sie fliehen.
+- **Haltungen:** Der Schildwall und ähnliche Fähigkeiten gelten, bis der Trupp einen neuen Befehl bekommt.
+
+| | |
+|---|---|
+| ![Eigenes Dorf mit Lichtkreis](docs/bilder/dorf.jpg) | ![Angriff auf einen Schützenturm](docs/bilder/turm.jpg) |
+| Eigenes Dorf mit Lichtkreis | Angriff auf einen Schützenturm |
+| ![Verteidigung der Burg](docs/bilder/burg.jpg) | ![Karte des Feldzugs](docs/bilder/feldzug.jpg) |
+| Wellenmodus in der Burg Eidwacht | Karte des Feldzugs |
+
+## Inhalt
+
+- **Feldzug** mit bisher vier Missionen, Wetter, Tag und Nacht und Entscheidungen mit Folgen
+- **Wellenmodus** in der Burg Eidwacht: drei Tore, zehn Wellen und Belohnungen nach jeder Welle
+
+## Aufbau
 
 | Ordner | Inhalt |
 |---|---|
-| `oathlight/` | Das Spiel, gebaut mit Godot 4.8. Startmenü, ein Feldzug mit bisher vier Missionen und Entscheidungen mit Folgen, dazu ein früher Wellenmodus: Dörfer einnehmen, mit dem Hauptmann Truppen ausheben, Anhöhen und Wald nutzen. Englisch und Deutsch. |
-| `docs/kampagne.md` | Beschlossener Rahmen des Feldzugs und Stand der Missionen. |
-| `docs/voelker.md` | Ideen für weitere Völker auf beiden Seiten und für die Geschichte. |
+| `oathlight/` | Das Spiel, gebaut mit Godot 4.8 |
+| `docs/als-naechstes.md` | Was als Nächstes kommt und was fertig ist |
+| `docs/kampagne.md` | Rahmen des Feldzugs und Stand der Missionen |
+| `docs/voelker.md`, `docs/ideen.md` | Ideen für Völker, Geschichte und Spiel |
+| `entwurf/` | Entwürfe für Logo, Titelbild, Menüs und Figuren |
 
-## Spiel öffnen
+## Selbst öffnen
 
 1. Godot 4.8 (Standard-Version) von https://godotengine.org herunterladen und starten.
 2. **Importieren** wählen und `oathlight/project.godot` öffnen.
@@ -16,6 +49,4 @@ Eigenständiges Strategiespiel für Android in einer eigenen Fantasywelt: Der Bu
 
 Selbsttest: `godot --path oathlight -- --test <vorhandener Ordner für Bilder>`. Mit `--bot` spielt ein einfacher Testspieler, mit `--level 0` bis `4` wählt man die Mission, `--waves --level 3` prüft den Wellenmodus, `--neu` Menüs, Armeeformation, Heiler und Pioniere.
 
-Die Schrift Grenze steht unter der SIL Open Font License (`oathlight/fonts/OFL.txt`).
-
-Signaturschlüssel und fertige APK-Dateien liegen absichtlich nicht im Repository.
+Die Schrift Grenze steht unter der SIL Open Font License (`oathlight/fonts/OFL.txt`). Der Signaturschlüssel liegt absichtlich nicht im Repository.

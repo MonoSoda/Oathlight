@@ -1,5 +1,14 @@
 # Als Nächstes
 
+**In Arbeit, Wellenmodus** (Burg Eidwacht):
+- Tore zu und zerstörbar. Sie öffnen sich von selbst, wenn eigene Trupps hinausgeschickt werden. Pioniere reparieren sie.
+- Pioniere beider Seiten bauen Rammbock und Katapult: Ein Teil ihrer Leute wird abgezogen und bildet einen neuen Trupp. Gebaute Trupps zählen nicht zur Truppgrenze. Die Horde wählt passend zur Lage.
+- Feste Bauplätze an den Toren, dazu frei gebaute Fallen, auch vor der Burg. Freies Bauen gibt es auch im Feldzug.
+- Dauerhafter Fortschritt: Währung je nach erreichter Welle, Verbesserungen vor dem Start. Gilt nur im Wellenmodus.
+- Verloren ist die Runde wie bisher.
+
+**Danach:**
+
 1. **Tutorial**: freiwillig, eigener Punkt im Hauptmenü. Der Knopf kommt zusammen mit dem Tutorial.
 2. **Truppenwahl vor der Mission** mit neuen Starttruppen (Speerträger, Jäger mit Bogen) und angepassten ersten Missionen.
 3. **Musik und Klänge** im 8- oder 16-Bit-Stil, wenn das Spiel so weit spielbar ist oder es zwischendurch passt:
@@ -16,6 +25,16 @@
 - Truppen: Schon die erste Mission braucht mehrere Truppenarten. Später freigeschaltete Völker bringen besondere Truppen, die mehr können, andere ersetzen oder aufwerten.
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
+
+## Fertig in 0.14
+
+- Karten rund ein Drittel breiter und länger, mehr verteilte Wachen, breitere Anhöhen um Dörfer. Kamera weiter weg, Figuren aus der Ferne schärfer, Schatten flackern nicht mehr.
+- Dörfer mit Lebenspunkten und Lichtkreis, Anführer gehen hinein, bis zu drei Unterhauptleute, eigene Figur für den Hauptmann.
+- Haltungen ohne Zeitlimit.
+- Anhöhen: mehr Sicht und Reichweite statt mehr Schaden, von unten nur an der Kante zu sehen und zu treffen. Zum Ausprobieren, noch nicht endgültig.
+- Schützenturm der Pioniere mit Platz für einen Trupp Bogenschützen.
+- Wellenmodus in der Burg Eidwacht mit drei Toren.
+- Logo 7E.
 
 ## Fertig in 0.13
 
