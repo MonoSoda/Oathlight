@@ -265,6 +265,8 @@ func _towers(g: int, run: int) -> bool:
 		for k in 3:
 			grass.cone(p + Vector3(k * 0.13 - 0.13, 0.22, _rng.randf() * 0.1), 0.06, 0.0, _rng.randf_range(0.4, 0.8), 3, Color(LANDS[g][0]).darkened(_rng.randf_range(0.15, 0.4)))
 		bend(grass, from, p.y)
+		for n in range(from, grass._n.size()):
+			grass._n[n] = Vector3.UP # hell wie die Wiese, nicht im eigenen Schatten
 		if i % 9 == 0 and g not in [2, 4]:
 			bright.box(p + Vector3(0.3, 0.45, 0), Vector3(0.14, 0.14, 0.14), [Color("ffe07a"), Color("ff9ac8"), Color("b9a2ff")][i % 3])
 		if not await _pause(run):
