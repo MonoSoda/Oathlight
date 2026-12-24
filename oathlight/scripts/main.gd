@@ -66,6 +66,8 @@ func _ready() -> void:
 	mission.mustered.connect(func(s: Squad) -> void: hud.hint.text = tr("%s: ausgebildet und bereit.") % tr(s.stats["name"]))
 	mission.entered.connect(func(s: Squad, v: Village) -> void:
 		chosen.erase(s)
+		if mission.level["kind"] == "waves" and mission.clock < 1.0:
+			return # sonst verdraengt das den Hinweis zu Beginn
 		hud.hint.text = tr("%s ist jetzt in %s. Tippe das Dorf an, um Truppen auszubilden.") % [tr(s.stats["name"]), tr(v.title)])
 	hud.leave.connect(_leave)
 	hud.send_here.connect(func() -> void:
@@ -391,7 +393,7 @@ func _on_tap(at: Vector2) -> void:
 		if not s.visible or s.kind == "wagon" or (s.side == Squad.EVIL and chosen.is_empty()):
 			continue
 		for m in s._men:
-			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + 0.9, m.y)).distance_to(at)
+			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)).distance_to(at)
 			if d < reach:
 				reach = d
 				best = s
@@ -426,8 +428,24 @@ func _on_tap(at: Vector2) -> void:
 		if q.distance_to(v.at) < 14.0:
 			_tap_village(v)
 			return
+	for o in battle.outposts:
+		if q.distance_to(o.at) < 5.0 and not chosen.is_empty():
+			_man_tower(o)
+			return
 	if not chosen.is_empty():
 		_send(q)
+
+
+## Schickt den ersten Schuetzentrupp auf den Turm, alle anderen daneben.
+func _man_tower(o: Outpost) -> void:
+	var list := chosen.filter(func(s: Squad) -> bool: return o.fits(s))
+	_send(o.at)
+	if list.is_empty():
+		hud.hint.text = tr("Auf den Turm passt ein Trupp Bogenschützen.")
+		return
+	list[0].order(o.at)
+	list[0].goal = o
+	hud.hint.text = tr("Die Bogenschützen steigen auf den Turm. Ein Marschbefehl holt sie wieder herunter.")
 
 
 ## Ein eigenes Dorf oeffnet sein Menue. Ist ein Anfuehrer ausgewaehlt und dort noch keiner, geht er hinein.
@@ -581,7 +599,7 @@ func _send(target: Vector2, facing := NAN) -> void:
 	if terrain.in_forest(target):
 		hud.hint.text = tr("Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.")
 	elif terrain.height(target.x, target.y) > 4.5:
-		hud.hint.text = tr("Von der Anhöhe schießen Elfenschützen weiter, und alle treffen härter.")
+		hud.hint.text = tr("Von oben siehst und schießt du weiter. Von unten kann man dich nur am Rand sehen und treffen.")
 	elif chosen.size() == 1 and chosen[0].home.distance_to(target) > 2.0:
 		hud.hint.text = tr("Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran.")
 	else:
@@ -647,6 +665,7 @@ func _process(delta: float) -> void:
 		aiming = ""
 	hud.show_scouts(chosen, battle, aiming)
 	hud.bars.critters = battle.critters
+	hud.bars.outposts = battle.outposts
 	hud.map.critters = battle.critters
 	for c in battle.critters:
 		if c.told != "":

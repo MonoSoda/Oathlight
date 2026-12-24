@@ -29,6 +29,7 @@ var glows: Array[Vector4] = [] # Orte, die nachts leuchten: x, z, Radius, Farbto
 var _cliff := PackedByteArray() # 1 = Steilhang, 2 = Rand der Hochflaeche, 4 = Steilhang in der Naehe
 var _road := PackedFloat32Array()
 var _noise := FastNoiseLite.new()
+var castle: Castle # nur im Wellenmodus
 
 
 func _ready() -> void:
@@ -38,6 +39,9 @@ func _ready() -> void:
 	rain = level.get("rain", false)
 	for place: Dictionary in level["places"].values():
 		places.append(place["at"])
+	if level.get("castle", false):
+		castle = Castle.new(self)
+		add_child(castle)
 	_lay_fields()
 	_noise.seed = level["seed"]
 	_noise.frequency = 0.03
@@ -63,6 +67,8 @@ func _ready() -> void:
 	_build_water()
 	_build_trees()
 	_build_wonders()
+	if castle:
+		castle.build()
 	_build_halos()
 
 
@@ -88,6 +94,8 @@ func _mark_cliffs() -> void:
 					grid.set_point_solid(Vector2i(x, z))
 				elif low > 0.88 and d.length() > v.z - 3.4:
 					_cliff[z * N + x] |= 2
+	if castle:
+		castle.mark(_cliff)
 	for z in N:
 		for x in N:
 			if _cliff[z * N + x] & 1:
@@ -157,7 +165,7 @@ func _shape(x: float, z: float, to_road: float) -> float:
 	h = lerpf(bed, h, smoothstep(2.5, 9.0, absf(x - river_x(z))))
 	for plateau: Array in level["plateaus"]:
 		h = lerpf(h, plateau[0].w, _lift(p, plateau))
-	return h
+	return castle.height(p, h, to_road) if castle else h
 
 
 ## Zu jedem Dorf gehoeren zwei Felder abseits der Wege.
@@ -200,6 +208,8 @@ func _lift(p: Vector2, plateau: Array) -> float:
 
 
 func on_plateau(p: Vector2, margin := 0.0) -> bool:
+	if castle and castle.dist(p) < 12.0 + margin:
+		return true
 	for plateau: Array in level["plateaus"]:
 		if p.distance_to(Vector2(plateau[0].x, plateau[0].y)) < plateau[0].z + margin:
 			return true
@@ -392,6 +402,8 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 		col = col.lerp(Color("f1e6b0"), 0.5)
 	if p.y < -0.3:
 		col = Color("bda878") if p.y > -1.3 else Color("6d7a5c")
+	if castle:
+		col = castle.tint(p, col, road)
 	return col.darkened(speck * 0.09)
 
 
