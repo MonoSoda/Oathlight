@@ -4,11 +4,13 @@ extends Control
 
 signal chosen(index: int)
 signal home
+signal tale # Vorgeschichte noch einmal ansehen
 
 const SLOP := 14.0
 
 var close_button := TitleButton.new("Weiterspielen", 17, "green", "play")
 var home_button := TitleButton.new("Hauptmenü", 17, "grey", "door")
+var tale_button := TitleButton.new("Prolog", 17, "violet", "book")
 var play := TitleButton.new("Spielen", 22, "red", "swords")
 var back := Medal.new("open")
 var next := Medal.new("close")
@@ -57,9 +59,10 @@ func _ready() -> void:
 	top.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	edge.add_child(top)
-	for b: Plank in [home_button, close_button]:
+	for b: Plank in [home_button, tale_button, close_button]:
 		b.custom_minimum_size = Vector2(150, 44)
 		top.add_child(b)
+	tale_button.pressed.connect(func() -> void: tale.emit())
 	Hud.style(_tip, 15)
 	_tip.text = "Wische, um die Welt zu drehen"
 	var corner := VBoxContainer.new()

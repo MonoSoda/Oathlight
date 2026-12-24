@@ -23,6 +23,7 @@ var camp: Village # angetipptes Dorf
 var sun := DirectionalLight3D.new()
 var squads: Array[Squad] = [] # alle Trupps, auch die des Belastungstests
 var intro := Intro.new() # Kamerafahrt mit Erzaehlung vor der Mission
+var prologue := Prologue.new()
 var builder := Builder.new() # Bauauswahl der Pioniere
 var chosen: Array[Squad] = []
 var manual := false # im Selbsttest wird von Hand weitergerechnet
@@ -50,6 +51,10 @@ func _ready() -> void:
 	pixels.on = Lang.read("pixel", true)
 	pixels.fine = Lang.read("feinheit", 2)
 	add_child(pixels)
+	if not OS.has_feature("mobile"):
+		var desk := Desk.new()
+		desk.main = self
+		add_child(desk)
 	add_child(weather)
 	weather.setup(terrain)
 	add_child(battle)
@@ -91,7 +96,14 @@ func _ready() -> void:
 		hud.hint.text = "")
 	hud.title.campaign.connect(func() -> void:
 		hud.title.hide()
-		_open_menu())
+		if Prologue.due():
+			prologue.play()
+		else:
+			_open_menu())
+	hud.choice.tale.connect(prologue.play)
+	prologue.finished.connect(func() -> void:
+		if not hud.choice.visible:
+			_open_menu())
 	hud.title.waves.connect(func() -> void: hud.forge.open())
 	hud.forge.begin.connect(func() -> void: _play(Story.WAVES))
 	hud.forge.home.connect(func() -> void: hud.title.open())
@@ -138,6 +150,7 @@ func _ready() -> void:
 	intro.terrain = terrain
 	intro.sight = sight
 	add_child(intro)
+	add_child(prologue)
 	intro.says.connect(func(who: String, text: String, mood: String) -> void: Sound.voice(who, text, mood))
 	intro.finished.connect(func() -> void:
 		hud.visible = true
@@ -337,9 +350,9 @@ func _set_paused(on: bool) -> void:
 
 ## Wird die App verlassen, wartet das Spiel in der Pause.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not mission.over:
-		# Android darf die App jetzt jederzeit beenden
-		if _can_save() and not intro.visible and not hud.title.visible and not hud.choice.visible:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready() and not mission.over:
+		# Android darf die App jetzt jederzeit beenden, am PC wurde das Fenster geschlossen
+		if _can_save() and not intro.visible and not prologue.visible and not hud.title.visible and not hud.choice.visible:
 			SaveGame.write(SaveGame.AUTO, self)
 		paused = true
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
@@ -348,7 +361,9 @@ func _notification(what: int) -> void:
 
 ## Zurueck-Taste: immer eine Ebene hoeher, geschlossen wird nur aus dem Hauptmenue.
 func _back() -> void:
-	if intro.visible:
+	if prologue.visible:
+		prologue.finish()
+	elif intro.visible:
 		intro.finish()
 	elif hud.saves.visible:
 		hud.saves.hide()
@@ -964,14 +979,16 @@ func advance(delta: float) -> void:
 
 ## Welche Musik und welches Wetter gerade zu hoeren sind.
 func _listen(running: bool) -> void:
-	var out: bool = hud.title.visible
+	var out: bool = hud.title.visible or prologue.visible
 	var maps: bool = hud.choice.visible or hud.forge.visible
 	Sound.loop("regen", 0.8 if terrain.rain and not out and not maps else 0.0)
 	Sound.loop("wind", (0.8 if terrain.snow else 0.22) if not terrain.rain and not out and not maps else 0.0)
 	if not running:
 		Sound.heat(0.0)
 		Sound.loop("feuer", 0.0)
-	if out:
+	if prologue.visible:
+		Sound.music("prolog")
+	elif out:
 		Sound.music("titel")
 	elif maps:
 		Sound.music("karte")
@@ -985,8 +1002,8 @@ var _crown_t := 0.0
 func _process(delta: float) -> void:
 	# Die Schatten reichen immer bis zum oberen Bildrand, in groben Stufen, damit sie beim Zoomen ruhig bleiben
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
-	pixels.asleep = hud.choice.visible or (hud.title.visible and not hud.title.peek)
-	var running := not intro.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.story.visible and not hud.boons.visible and not hud.saves.visible and not paused
+	pixels.asleep = prologue.visible or hud.choice.visible or (hud.title.visible and not hud.title.peek)
+	var running := not intro.visible and not prologue.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.story.visible and not hud.boons.visible and not hud.saves.visible and not paused
 	_listen(running)
 	if intro.visible:
 		sight.step(delta, battle, mission)
@@ -1033,7 +1050,7 @@ func _process(delta: float) -> void:
 	if aiming in ORDERS and chosen.is_empty():
 		aiming = ""
 	hud.show_orders(chosen, aiming)
-	hud.pause_menu.show_for(paused and not mission.over and not intro.visible and not hud.title.visible and not hud.choice.visible and not hud.story.visible and not hud.boons.visible, mission)
+	hud.pause_menu.show_for(paused and not prologue.visible and not mission.over and not intro.visible and not hud.title.visible and not hud.choice.visible and not hud.story.visible and not hud.boons.visible, mission)
 	hud._box.visible = not hud.pause_menu.visible
 	hud.bars.visible = hud._box.visible
 	hud.save_button.disabled = not _can_save()

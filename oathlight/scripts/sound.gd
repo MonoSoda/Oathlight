@@ -8,7 +8,7 @@ const DIR := "res://audio/"
 const BUSES := {"musik": "Musik", "effekte": "Effekte", "stimmen": "Stimmen"} # auch Schluessel der Lautstaerken
 const USUAL := 8 # Lautstaerke 0 bis 10, solange nichts gewaehlt wurde
 const TRACKS := { # Zwei Fassungen laufen gleichzeitig: ruhig und Kampf, beim Titel 16 und 8 Bit
-	"titel": ["titel_a", "titel_b"], "karte": ["karte_%d"], "mission": ["mission_%s", "mission_%s_kampf"], "burg": ["burg", "burg_kampf"],
+	"titel": ["titel_a", "titel_b"], "prolog": ["prolog_a", "prolog_b"], "karte": ["karte_%d"], "mission": ["mission_%s", "mission_%s_kampf"], "burg": ["burg", "burg_kampf"],
 	"sieg": ["sieg"], "niederlage": ["niederlage"],
 }
 const FADE := 1.4 # Sekunden zwischen zwei Stuecken
@@ -138,6 +138,13 @@ static func troop(what: String, list: Array) -> void:
 	me._caller.stream = _cry(call[0], ORDERS[what])
 	me._caller.pitch_scale = call[1] * randf_range(0.97, 1.03)
 	me._caller.play()
+
+
+## Springt im laufenden Stueck an eine Stelle, im Prolog beim Weitertippen.
+static func seek(name: String, secs: float) -> void:
+	var me := _me()
+	if me and me._song == name and me._deck[me._on].playing:
+		me._deck[me._on].seek(secs)
 
 
 ## Blendet zu einem Stueck aus TRACKS, leer heisst Stille.
@@ -335,7 +342,8 @@ func _start_song() -> void:
 			var s := _stream((file % (stage if _song == "karte" else tune()) if "%" in file else file) + ".ogg")
 			if s == null:
 				continue
-			s.loop = _song not in ["sieg", "niederlage"]
+			s.loop = _song not in ["sieg", "niederlage", "prolog"]
+			s.loop_offset = 20.0 if _song == "titel" else 0.0 # danach ohne den Trommelanfang weiter
 			both.stream_count = n + 1
 			both.set_sync_stream(n, s)
 			n += 1
@@ -351,7 +359,7 @@ func _start_song() -> void:
 
 ## Welche der beiden Fassungen klingen soll
 func _aim() -> float:
-	return float(tune() == "b") if _song == "titel" else _want_heat
+	return float(tune() == "b") if _song in ["titel", "prolog"] else _want_heat
 
 
 func _blend() -> void:
@@ -364,7 +372,7 @@ func _blend() -> void:
 func _mix(delta: float) -> void:
 	var aim := _aim()
 	if _heat != aim:
-		_heat = move_toward(_heat, aim, delta / (0.3 if _song == "titel" else (1.2 if aim > _heat else 3.5)))
+		_heat = move_toward(_heat, aim, delta / (0.3 if _song in ["titel", "prolog"] else (1.2 if aim > _heat else 3.5)))
 		_blend()
 	_duck = move_toward(_duck, 1.0 if speaking() else 0.0, delta * 3.0)
 	for i in 2:

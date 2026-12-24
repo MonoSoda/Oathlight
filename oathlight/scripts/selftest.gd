@@ -40,6 +40,16 @@ func _touch(p: Vector2, down: bool, i := 0) -> void:
 	await get_tree().process_frame
 
 
+func _key(code: Key, secs := 0.05) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _wait(secs)
+
+
 func _drag(p: Vector2, i := 0) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = i
@@ -1197,7 +1207,15 @@ func _touching(m: Node) -> void:
 	_check("Weiter nach der Pause", not m.paused)
 	await _tap(at.call(goal))
 	await _wait(5.0)
-	_check("Trupp kommt an", s.pos.distance_to(goal) < 1.5, str(s.pos))
+	_check("Trupp kommt an", s.pos.distance_to(goal) < 1.5, "%s, Ziel %s, Weg %s" % [s.pos, goal, s.path])
+	await _key(KEY_ESCAPE)
+	_check("Esc haelt an", m.paused)
+	await _key(KEY_ESCAPE)
+	_check("Esc geht weiter", not m.paused)
+	var eye: Vector3 = cam.target
+	await _key(KEY_D, 0.3)
+	_check("Taste D schiebt die Karte", cam.target.x > eye.x + 1.0, "%s nach %s" % [eye, cam.target])
+	cam.look_to(Vector2(eye.x, eye.z))
 	# Halten und ziehen legt die Blickrichtung fest
 	m._choose([s])
 	var spot := s.pos + Vector2(7, 0)
@@ -2664,6 +2682,18 @@ func _news(m: Node) -> void:
 			probe.free()
 		_check("Kampagne oeffnet die Karte", m.hud.choice.visible and not m.hud.title.visible)
 		await _shot("feldzug_%d" % size.x)
+		m.hud.choice.tale.emit()
+		await _wait(0.4)
+		_check("Prolog laeuft", m.prologue.visible and m.prologue.step == 0 and m.prologue._text.get_minimum_size().y <= 60.0)
+		for i in Prologue.SCENES.size():
+			m.prologue._show(i)
+			for part: float in [0.2, 0.8]:
+				m.prologue._t = m.prologue._hold * part
+				Sound._it._t = 99.0
+				await get_tree().process_frame
+				await _shot("prolog_%d_%d_%d" % [size.x, i + 1, int(part * 10.0)])
+		m._back()
+		_check("Prolog endet auf der Karte", not m.prologue.visible and m.hud.choice.visible)
 		_check("Gesperrte Mission", not Story.open(2) and Story.open(0))
 		var map: MissionMenu = m.hud.choice
 		_check("Welt fuellt den Bildschirm", map._picture.size == Vector2(size) and map._card.get_global_rect().end.y <= tall, str(map._card.get_global_rect()))

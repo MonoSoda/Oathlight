@@ -392,6 +392,8 @@ func _fit() -> void:
 		f = clampf(DisplayServer.screen_get_dpi() / 160.0, 1.0, 4.0)
 		var safe := DisplayServer.get_display_safe_area()
 		pad = [maxf(12, safe.position.x / f), maxf(12, safe.position.y / f), maxf(12, (win.size.x - safe.end.x) / f), maxf(12, (win.size.y - safe.end.y) / f)]
+	elif OS.has_feature("windows"): # am PC waechst die Bedienung mit dem Fenster
+		f = clampf(win.size.y / 720.0, 1.0, 3.0)
 	if not is_equal_approx(win.content_scale_factor, f):
 		win.content_scale_factor = f
 	var low := win.size.y / f < 480.0
