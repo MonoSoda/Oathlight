@@ -109,28 +109,27 @@ const LIST: Array[Dictionary] = [
 	},
 	{
 		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,
-		"title": "Die letzte Palisade", "goal": "Überstehe zehn Angriffswellen",
-		"brief": "Wellenmodus. Nach jeder Welle wählst du eine von drei Belohnungen. Jede fünfte Welle führt ein Oger an.",
-		"hint": "Die Übersichtskarte zeigt, woher der nächste Angriff kommt. Tippe das Lager an, bilde Truppen aus und stelle sie auf.",
-		"start": Vector2(0, 8), "river": Vector3(999, 0, 0),
+		"title": "Die Eidwacht", "goal": "Überstehe zehn Angriffswellen",
+		"brief": "Wellenmodus. Verteidige eine Burg mit drei Toren. Die Horde kommt erst durch ein Tor, dann durch zwei, zuletzt durch alle. Nach jeder Welle wählst du eine von drei Belohnungen, jede fünfte führt ein Oger an.",
+		"hint": "Warnfeuer über dem Tor und rote Punkte auf der Karte zeigen, woher der Angriff kommt. Tippe die Eidwacht an und bilde Truppen aus. Schützen gehören auf die Wehrgänge neben den Toren.",
+		"castle": true, # steht in echten Massen in castle.gd, daher wird diese Karte nicht vergroessert
+		"start": Vector2(0, 10), "river": Vector3(999, 0, 0),
 		"places": {
-			"Palisade": {"at": Vector2(0, 0), "side": R, "folk": 62.0, "dwarven": true, "fort": true, "main": true},
+			"Eidwacht": {"at": Vector2(0, 0), "side": R, "folk": 62.0, "dwarven": true, "fort": true, "main": true},
 		},
 		"plateaus": [
-			[Vector4(0, 0, 24, 5.0), [Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]],
-			[Vector4(-52, 30, 10, 6.0), [Vector2(1, 0)]],
-			[Vector4(50, -32, 10, 6.0), [Vector2(-1, 0)]],
-			[Vector4(28, 56, 9, 5.5), [Vector2(1, 0)]],
+			[Vector4(-104, 26, 13, 6.0), [Vector2(1, 0)]],
+			[Vector4(106, -22, 13, 6.0), [Vector2(-1, 0)]],
 		],
 		"roads": [
-			[Vector2(0, 8), Vector2(0, 60), Vector2(-14, 104)],
-			[Vector2(-8, 0), Vector2(-50, 0), Vector2(-104, -34)],
-			[Vector2(8, 0), Vector2(50, 0), Vector2(104, 30)],
+			[Vector2(0, 8), Vector2(0, 80), Vector2(-6, 104), Vector2(-14, 160)],
+			[Vector2(-8, -1), Vector2(-60, -8), Vector2(-86, -8), Vector2(-160, -44)],
+			[Vector2(8, 2), Vector2(60, 14.4), Vector2(86, 14.4), Vector2(160, 46)],
 		],
-		"groves": [Vector3(-14, 56, 8), Vector3(16, 78, 9), Vector3(-56, -16, 9), Vector3(-74, 6, 9), Vector3(58, 17, 9), Vector3(74, 0, 8), Vector3(-34, 52, 10), Vector3(0, -56, 14), Vector3(-60, -74, 15), Vector3(66, -78, 15), Vector3(88, 82, 14), Vector3(-90, 78, 14)],
-		"hills": [Vector4(-112, 112, 24, 8.0), Vector4(112, 112, 24, 8.0), Vector4(0, -108, 30, 9.0), Vector4(-114, -108, 20, 7.0), Vector4(114, -100, 20, 7.0)],
-		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 28)], ["archer", Vector2(6, 12)]],
-		"gates": [{"name": "Süden", "at": Vector2(-13, 100)}, {"name": "Westen", "at": Vector2(-100, -32)}, {"name": "Osten", "at": Vector2(100, 28)}],
+		"groves": [Vector3(-30, 104, 12), Vector3(24, 112, 12), Vector3(-104, -46, 12), Vector3(-116, -4, 10), Vector3(108, 48, 12), Vector3(122, 8, 10), Vector3(-90, 86, 16), Vector3(92, 88, 16), Vector3(0, -96, 16), Vector3(-50, -92, 14), Vector3(56, -94, 14), Vector3(-130, 70, 16), Vector3(132, -66, 16)],
+		"hills": [Vector4(-140, 140, 30, 8.0), Vector4(140, 140, 30, 8.0), Vector4(0, -140, 44, 12.0), Vector4(-120, -130, 34, 10.0), Vector4(120, -130, 34, 10.0)],
+		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 38)], ["archer", Vector2(0, 28)]],
+		"gates": [{"name": "Süden", "at": Vector2(-10, 134)}, {"name": "Westen", "at": Vector2(-138, -34)}, {"name": "Osten", "at": Vector2(138, 38)}],
 		"raid": {"first": 1e9, "every": 1e9, "squads": 0, "cap": 0},
 	},
 	{
@@ -185,6 +184,8 @@ static func now() -> Dictionary:
 ## bekommen rundherum Platz, um dort Trupps aufzustellen.
 static func _grow(raw: Dictionary) -> Dictionary:
 	var l := raw.duplicate(true)
+	if l.has("castle"):
+		return l
 	l["start"] *= GROW
 	l["river"] = Vector3(raw["river"].x * GROW, raw["river"].y * GROW, raw["river"].z / GROW)
 	for place: Dictionary in l["places"].values():

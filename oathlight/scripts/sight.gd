@@ -70,6 +70,10 @@ func _look(battle: Battle, mission: Mission) -> void:
 	for v in mission.villages:
 		if v.side == Squad.GOOD:
 			eyes.append(Vector3(v.at.x, v.at.y, v.light()))
+	if mission.terrain.castle:
+		eyes.append(Vector3(0, 0, 72)) # in der eigenen Burg bleibt nichts verborgen
+		for g: Array in Castle.GATES:
+			eyes.append(Vector3(g[0].x, g[0].y, Castle.EYES))
 	for e in eyes:
 		_shine(Vector2(e.x, e.y), e.z, 1.0)
 	var show := intro(mission.clock)

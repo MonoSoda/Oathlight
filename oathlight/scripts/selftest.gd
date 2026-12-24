@@ -419,6 +419,9 @@ func _bot(m: Node) -> void:
 	var lost := 0
 	var kind: String = ms.level["kind"]
 	await _look(m, Vector2.ZERO, 95.0, "karte%d" % Levels.current)
+	if kind == "waves":
+		await _castle_bot(m)
+		return
 	while not ms.over and ms.clock < 1500.0 and ms.wave < 16:
 		if ms.phase == "parley":
 			ms.decide(answer)
@@ -477,6 +480,55 @@ func _bot(m: Node) -> void:
 	for v in ms.villages:
 		print("  ", v.title, " ", v.side, " ", int(v.folk))
 	print("  Rechenzeit %d ms, laengster Schritt %.1f ms" % [Time.get_ticks_msec() - t0, worst / 1000.0])
+
+
+## Einfacher Burgherr: bildet reihum aus und verteilt seine Trupps auf die angegriffenen Tore.
+func _castle_bot(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var v := ms.fort()
+	var gates: Array = ms.level["gates"]
+	var shots := {}
+	var stuck := 0
+	var idle := {}
+	var t0 := Time.get_ticks_msec()
+	while not ms.over and ms.clock < 2400.0 and ms.wave < 16:
+		if ms.phase == "boon":
+			print("  Welle %d nach %.0f s, eigene %d" % [ms.wave, ms.clock, ms.squads_of(Squad.GOOD)])
+			ms.pick(ms.offered.pick_random())
+		_sim(m, 2.0)
+		ms.recruit(v, ["archer", "guard", "dwarf", "archer", "healer", "wolf"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
+		var i := 0
+		for s: Squad in b.squads:
+			if s.side == Squad.EVIL:
+				if s.path.is_empty() and s.foe == null and s.combat_t <= 0.0 and s.pos.distance_to(v.at) > 30.0:
+					idle[s] = idle.get(s, 0) + 1
+					stuck = maxi(stuck, idle[s])
+					if idle[s] == 8:
+						print("  steht: ", s.kind, s.pos, s.home, s.standing())
+				else:
+					idle.erase(s)
+				continue
+			if s.leads():
+				continue
+			if s.kind == "wolf" and s.fighting:
+				s.use_skill()
+			var n := gates.find(ms.gates[i % ms.gates.size()])
+			var g: Array = Castle.GATES[n]
+			var side: Vector2 = g[1].orthogonal()
+			var spot: Vector2 = g[0] - g[1] * (17.0 + 6.0 * (i / 6)) + side * (float(i / 3 % 3) - 1.0) * 8.0
+			if s.kind == "archer":
+				spot = [Vector2(-25, 53), Vector2(-57.6, 15), Vector2(57.6, -9)][n] + g[1].orthogonal() * (4.0 if i % 2 else -4.0)
+			i += 1
+			if s.foe == null and s.combat_t <= 0.0 and s.home.distance_to(spot) > 9.0:
+				s.order(spot)
+		if ms.wave in [0, 4, 7] and ms.wave not in shots:
+			var busy := b.squads.filter(func(s: Squad) -> bool: return s.fighting and s.side == Squad.EVIL)
+			if not busy.is_empty():
+				shots[ms.wave] = true
+				await _look(m, busy[0].pos, 60.0, "burgkampf%d" % (ms.wave + 1))
+	_check("Burg mit einfachem Spieler", ms.wave >= 5, "Wellen %d, %.0f s, eigene %d, Feinde %d, Schaden %.2f, Stillstand %d" % [ms.wave, ms.clock, ms.squads_of(Squad.GOOD), ms.squads_of(Squad.EVIL), v.damage, stuck])
+	print("  WELLEN ", ms.wave, " ", b.boons, " Hauptmann lebt: ", ms.captain() != null, ", Rechenzeit ", Time.get_ticks_msec() - t0, " ms")
 
 
 ## Haelt den Trupp am Lager oder am vordersten Wagen zusammen.
@@ -757,13 +809,71 @@ func _scouts(m: Node, hare: Squad) -> void:
 	hare.home = old
 
 
+## Die Burg: dichte Mauern, drei offene Tore, erreichbare Wehrgaenge und die Folge der Tore.
+func _castle(m: Node) -> void:
+	var ms: Mission = m.mission
+	var t: Terrain = m.terrain
+	for i in 3:
+		var g: Array = Castle.GATES[i]
+		var from: Vector2 = ms.level["gates"][i]["at"]
+		var path := t.find_path(from, Vector2(0, 6))
+		_check("Tor %d fuehrt in den Hof" % i, not path.is_empty() and path[-1].distance_to(Vector2(0, 6)) < 1.0)
+		var side: Vector2 = g[1].orthogonal()
+		var free := 0
+		for k in range(-14, 15):
+			free += int(t.walkable(g[0] + side * k))
+		_check("Tor %d ist breit genug" % i, free >= 11, str(free))
+		var shut := true
+		for w in t.castle._walls:
+			for k in 21:
+				shut = shut and not t.walkable(w[0].lerp(w[1], k / 20.0))
+		_check("Mauer dicht", shut)
+	for w: Array in Castle.WALKS:
+		var top: Vector2 = (w[0] as Rect2).get_center()
+		var way := t.find_path(Vector2(0, 30), top)
+		_check("Wehrgang erreichbar", not way.is_empty() and way[-1].distance_to(top) < 0.5 and t.height(top.x, top.y) > Battle.HIGH)
+	var first: String = ms.gates[0]["name"]
+	var counts := []
+	for w in 9:
+		ms.wave = w
+		ms._prepare(30.0)
+		counts.append(ms.gates.size())
+		if w < 3:
+			_check("Welle %d kommt durch dasselbe Tor" % (w + 1), ms.gates[0]["name"] == first)
+	_check("Erst ein Tor, dann zwei, dann drei", counts == [1, 1, 1, 2, 2, 2, 3, 3, 3], str(counts))
+	m.manual = true
+	m.start()
+	m.advance(0.05)
+	var lit: Array = t.castle._fires.map(func(f: MeshInstance3D) -> bool: return f.visible)
+	_check("Warnfeuer nur ueber dem bedrohten Tor", lit.count(true) == 1 and ms.level["gates"][lit.find(true)]["name"] == ms.gates[0]["name"])
+	ms.call_wave()
+	m.advance(0.05)
+	var foe: Squad = m.battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL)[0]
+	foe.pos = Castle.GATES[0][0]
+	m.battle.boons["pitch"] = 1
+	var had := foe.hp
+	_sim(m, 1.0)
+	_check("Pech trifft am Tor", foe.hp < had - 3.0, "%.0f -> %.0f" % [had, foe.hp])
+	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
+		await _look(m, shot[1], shot[2], shot[0])
+	m.manual = false
+	m.start()
+	await _wait(0.2)
+
+
 ## Bedienung des Wellenmodus und Wirkung der Boons.
 func _wave_ui(m: Node) -> void:
 	var ms: Mission = m.mission
 	var b: Battle = m.battle
 	await _wait(0.4)
+	await _castle(m)
 	_check("Vorbereitung mit Horn", ms.phase == "build" and m.hud.horn.is_visible_in_tree() and ms.gates.size() == 1)
 	await _shot("wellen_aufbau")
+	get_window().size = Vector2i(930, 378)
+	await _wait(0.3)
+	await _shot("wellen_aufbau_klein")
+	get_window().size = Vector2i(1100, 700)
+	await _wait(0.3)
 	await _tap(m.hud.horn.global_position + m.hud.horn.size / 2.0)
 	await _wait(0.3)
 	_check("Horn ruft Welle", ms.phase == "fight" and ms.squads_of(Squad.EVIL) == 2)

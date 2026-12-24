@@ -42,6 +42,9 @@ var phase := "" # build, fight oder boon
 var timer := 0.0
 var gates: Array[Dictionary] = [] # Angriffsrichtungen der naechsten Welle
 var offered: Array[String] = []
+var horde: Array[String] = [] # Trupps der naechsten Welle, reihum auf die Tore verteilt
+var _begun := 0.0 # Beginn der laufenden Welle
+var _ways: Array = [] # Reihenfolge, in der die Tore dazukommen
 
 
 func setup(t: Terrain, b: Battle, make: Callable) -> void:
@@ -78,7 +81,10 @@ func start() -> void:
 	phase = ""
 	gates.clear()
 	battle.camp = fort().at
+	battle.ward = 80.0 if terrain.castle else 34.0
 	if level["kind"] == "waves":
+		_ways = level["gates"].duplicate()
+		_ways.shuffle()
 		_prepare(40.0)
 	_stormed = false
 	_storm_t = level["storm"]["at"] if "storm" in level else INF
@@ -191,8 +197,8 @@ func status() -> String:
 		if phase == "fight":
 			return tr("Welle %d: noch %d Trupps") % [wave + 1, squads_of(Squad.EVIL)]
 		var names := PackedStringArray()
-		for g in gates:
-			names.append(tr(g["name"]))
+		for i in gates.size():
+			names.append("%s (%d)" % [tr(gates[i]["name"]), _share(i)])
 		return tr("Welle %d in %d s aus: %s") % [wave + 1, ceili(timer), ", ".join(names)]
 	if phase == "defend":
 		return tr("Angreifer: %d Trupps") % _storm_left()
@@ -362,6 +368,9 @@ func step(delta: float) -> void:
 		_occupy(v, delta)
 		_train(v, delta)
 	battle.posts.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).map(func(v: Village) -> Vector2: return v.at))
+	if terrain.castle:
+		for g: Array in Castle.GATES:
+			battle.posts.append(g[0])
 	if level["kind"] == "escort":
 		_convoy(delta)
 	_plan_t -= delta
@@ -488,10 +497,24 @@ func _occupy(v: Village, delta: float) -> void:
 func _prepare(seconds: float) -> void:
 	phase = "build"
 	timer = seconds
-	var all: Array = level["gates"].duplicate()
-	all.shuffle()
-	var ways := 1 if wave < 3 else (2 if wave < 7 else 3)
-	gates.assign(all.slice(0, ways))
+	gates.assign(_ways.slice(0, ways(wave)))
+	# Wo der Schwerpunkt liegt, wechselt von Welle zu Welle
+	gates.shuffle()
+	horde.clear()
+	for i in mini(2 + int(wave * 0.4 + wave * wave * 0.1), 14):
+		horde.append(horde_kind(i, wave))
+	if (wave + 1) % 5 == 0:
+		horde.append("ogre")
+
+
+## Drei Wellen durch ein Tor, drei durch zwei, danach durch alle.
+static func ways(n: int) -> int:
+	return clampi(1 + n / 3, 1, 3)
+
+
+## Wie viele Trupps durch das i-te angegriffene Tor kommen.
+func _share(i: int) -> int:
+	return (horde.size() - i + gates.size() - 1) / gates.size()
 
 
 ## Der Spieler ruft die Welle vorzeitig.
@@ -502,6 +525,8 @@ func call_wave() -> void:
 
 func _waves(delta: float) -> void:
 	timer -= delta
+	if terrain.castle:
+		terrain.castle.warn(gates if phase == "build" or clock - _begun < 25.0 else ([] as Array[Dictionary]), clock)
 	if phase == "build":
 		if timer <= 0.0:
 			_launch()
@@ -510,8 +535,12 @@ func _waves(delta: float) -> void:
 		return
 	for s in battle.squads:
 		# Feldscher
-		if s.side == Squad.GOOD and battle.boon("medic") > 0 and s.combat_t <= 0.0 and s.pos.distance_to(fort().at) < 24.0:
+		if s.side == Squad.GOOD and battle.boon("medic") > 0 and s.combat_t <= 0.0 and terrain.castle.inside(s.pos):
 			s.heal(3.0 * battle.boon("medic") * delta)
+		# Siedendes Pech
+		if s.side == Squad.EVIL and battle.boon("pitch") > 0 and Castle.GATES.any(func(g: Array) -> bool: return s.pos.distance_to(g[0]) < 9.0):
+			s.burn_t = 3.0
+			s.burn = 5.0 * battle.boon("pitch")
 	if squads_of(Squad.EVIL) > 0:
 		return
 	wave += 1
@@ -535,14 +564,10 @@ static func horde_kind(i: int, age: int) -> String:
 
 func _launch() -> void:
 	phase = "fight"
-	var n := mini(2 + wave / 2 + int(wave >= 7), 11)
-	var tough := 1.0 + 0.05 * wave + (0.1 * (wave - 9) if wave > 9 else 0.0)
-	var kinds: Array[String] = []
-	for i in n:
-		kinds.append(horde_kind(i, wave))
-	var boss := (wave + 1) % 5 == 0
-	if boss:
-		kinds.append("ogre")
+	_begun = clock
+	var tough := 1.0 + 0.08 * wave + (0.1 * (wave - 9) if wave > 9 else 0.0)
+	var kinds := horde
+	var boss := "ogre" in kinds
 	for i in kinds.size():
 		var g: Dictionary = gates[i % gates.size()]
 		var to_camp: Vector2 = (fort().at - g["at"]).normalized()
@@ -569,7 +594,10 @@ func pick(id: String) -> void:
 	else:
 		battle.boons[id] = battle.boon(id) + 1
 	_prepare(30.0)
-	news.emit(tr("Stelle deine Truppen auf. Das Horn ruft die nächste Welle früher."))
+	if ways(wave) > ways(wave - 1):
+		news.emit(tr("Achtung, ein weiteres Tor wird angegriffen: %s! Teile deine Truppen auf.") % tr(_ways[ways(wave) - 1]["name"]))
+	else:
+		news.emit(tr("Stelle deine Truppen auf. Das Horn ruft die nächste Welle früher."))
 
 
 ## Ende der Runde: Lager gefallen oder nach Welle zehn freiwillig aufgehoert.
