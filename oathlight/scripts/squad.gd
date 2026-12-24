@@ -603,7 +603,7 @@ func _place(delta: float) -> void:
 ## Wo der Hase steht, dem dieses Tier gehoert.
 func pet_spot(kind_of: String) -> Vector2:
 	var i := pets.find(kind_of)
-	return _men[i] + Vector2(cos(yaw), -sin(yaw)) * (1.5 if i > 0 else -1.5) * (0.36 if kind_of == "owl" else 1.0) if i >= 0 and i < _men.size() else pos
+	return _men[i] + Vector2(cos(yaw), -sin(yaw)) * (-0.55 if kind_of == "owl" else (1.5 if i > 0 else -1.5)) if i >= 0 and i < _men.size() else pos
 
 
 ## Nach dem Auswaehlen einmal neu setzen, damit die Ringe an der richtigen Stelle liegen.

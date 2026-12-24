@@ -36,10 +36,15 @@ const LIST: Array[Dictionary] = [
 		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(20, -112, 18, 5.0), Vector4(112, -20, 14, 5.0)],
 		"troops": [
 			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)],
-			["goblin", Vector2(-58, -40)], ["darkelf", Vector2(44, 14)], ["goblin", Vector2(54, 48)], ["darkelf", Vector2(66, 58)],
+			# Wachen vor der Steinkuppe: Wegposten, Fuss der Rampe und oben
+			["goblin", Vector2(-66, 12)], ["orc", Vector2(-59, -8)], ["goblin", Vector2(-58, -40)], ["darkelf", Vector2(-44, -42)], ["undead", Vector2(-72, -42)],
+			# Furt, Anhoehe und Bachweiler
+			["undead", Vector2(24, 31)], ["darkelf", Vector2(44, 14)], ["goblin", Vector2(54, 48)], ["orc", Vector2(62, 42)], ["darkelf", Vector2(66, 58)],
+			# Nordfurt und Wege zur Schartenburg
+			["goblin", Vector2(-10, -58)], ["orc", Vector2(28, -52)], ["undead", Vector2(72, 2)],
 			["goblin", Vector2(74, -50)], ["undead", Vector2(58, -66)], ["orc", Vector2(84, -72)], ["darkelf", Vector2(76, -62)],
 		],
-		"raid": {"first": 130.0, "every": 65.0, "squads": 1, "cap": 13},
+		"raid": {"first": 130.0, "every": 65.0, "squads": 1, "cap": 19},
 	},
 	{
 		"sky": "Schnee: Abseits der Wege langsamer, jeder Trupp hinterlässt Spuren.", "kind": "hold", "symbol": "fort", "seed": 41, "snow": true, "time": 420.0,
@@ -71,9 +76,12 @@ const LIST: Array[Dictionary] = [
 		"hills": [Vector4(-112, 104, 24, 8.0), Vector4(110, 110, 22, 7.0), Vector4(0, -114, 24, 6.0), Vector4(-116, -30, 16, 6.0), Vector4(116, -20, 16, 6.0)],
 		"troops": [
 			["captain", Vector2(0, 10)], ["guard", Vector2(0, -8)], ["dwarf", Vector2(0, 28)], ["archer", Vector2(8, 6)],
+			# Vorposten an den beiden freien Doerfern, sie bleiben dort
+			["goblin", Vector2(46, 69)], ["orc", Vector2(44, 77)], ["orc", Vector2(48, 85)], ["orc", Vector2(38, 73)], ["orc", Vector2(62, 73)], ["darkelf", Vector2(63, 79)],
+			["goblin", Vector2(-66, 61)], ["orc", Vector2(-67, 53)], ["goblin", Vector2(-70, 68)], ["goblin", Vector2(-57, 58)], ["orc", Vector2(-84, 49)], ["darkelf", Vector2(-85, 55)],
 			["goblin", Vector2(-80, -74)], ["orc", Vector2(84, -68)],
 		],
-		"raid": {"first": 40.0, "every": 38.0, "squads": 2, "cap": 14, "growth": 1.5},
+		"raid": {"first": 50.0, "every": 44.0, "squads": 2, "cap": 23, "growth": 1.5},
 		"storm": {"at": 215.0, "kinds": ["orc", "goblin", "darkelf", "orc"], "from": [Vector2(-78, -64), Vector2(82, -58)]},
 	},
 	{
@@ -103,9 +111,11 @@ const LIST: Array[Dictionary] = [
 		"troops": [
 			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)],
 			["goblin", Vector2(-48, 58)], ["goblin", Vector2(10, 2)], ["darkelf", Vector2(14, 41)], ["goblin", Vector2(45, 32)],
-			["darkelf", Vector2(56, -16)], ["goblin", Vector2(72, -50)],
+			["orc", Vector2(62, 14)], ["darkelf", Vector2(56, -16)], ["undead", Vector2(86, -18)], ["goblin", Vector2(72, -50)], ["orc", Vector2(92, -48)],
+			# Weg nach Kraehenhorst
+			["goblin", Vector2(-25, -14)], ["orc", Vector2(-19, -44)], ["goblin", Vector2(-10, -68)], ["darkelf", Vector2(-8, -84)],
 		],
-		"raid": {"first": 120.0, "every": 95.0, "squads": 1, "cap": 10},
+		"raid": {"first": 120.0, "every": 95.0, "squads": 1, "cap": 15},
 	},
 	{
 		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,
@@ -118,8 +128,8 @@ const LIST: Array[Dictionary] = [
 			"Eidwacht": {"at": Vector2(0, 0), "side": R, "folk": 62.0, "dwarven": true, "fort": true, "main": true},
 		},
 		"plateaus": [
-			[Vector4(-104, 26, 13, 6.0), [Vector2(1, 0)]],
-			[Vector4(106, -22, 13, 6.0), [Vector2(-1, 0)]],
+			[Vector4(-104, 26, 13, 6.0), [Vector2(0, -1)]],
+			[Vector4(106, -22, 13, 6.0), [Vector2(0, 1)]],
 		],
 		"roads": [
 			[Vector2(0, 8), Vector2(0, 80), Vector2(-6, 104), Vector2(-14, 160)],
@@ -157,10 +167,13 @@ const LIST: Array[Dictionary] = [
 		"hills": [Vector4(-104, -96, 26, 7.0), Vector4(-30, 106, 22, 6.0), Vector4(108, 100, 24, 7.0), Vector4(-114, 10, 14, 5.0), Vector4(8, -114, 18, 5.0)],
 		"troops": [
 			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)],
-			["goblin", Vector2(-44, 4)], ["orc", Vector2(36, 42)], ["darkelf", Vector2(50, 8)],
-			["orc", Vector2(28, -52)], ["darkelf", Vector2(40, -46)], ["undead", Vector2(56, -80)],
+			["goblin", Vector2(-52, 15)],
+			# Suedfurt: Wegposten, Wache am Ufer, Schuetzen auf der Anhoehe
+			["goblin", Vector2(-14, 44)], ["orc", Vector2(36, 42)], ["undead", Vector2(30, 48)], ["darkelf", Vector2(50, 8)], ["orc", Vector2(72, 20)],
+			# Nordfurt und der Weg zum Zaehlposten
+			["goblin", Vector2(-28, -43)], ["orc", Vector2(28, -52)], ["undead", Vector2(34, -57)], ["goblin", Vector2(24, -58)], ["darkelf", Vector2(40, -46)], ["orc", Vector2(68, -32)], ["undead", Vector2(56, -80)],
 		],
-		"raid": {"first": 120.0, "every": 75.0, "squads": 1, "cap": 10},
+		"raid": {"first": 120.0, "every": 75.0, "squads": 1, "cap": 18},
 	},
 ]
 
