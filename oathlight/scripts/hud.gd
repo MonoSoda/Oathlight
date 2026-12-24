@@ -5,6 +5,7 @@ extends CanvasLayer
 signal find_captain
 signal leave
 signal rally
+signal roam
 signal close_camp
 signal keep # Spielstand sichern
 signal fetch # Spielstand laden
@@ -41,6 +42,8 @@ const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "rider": 
 var unfolded := true
 var skills := {} # Truppenart -> Knopf ihrer Faehigkeit
 var skill_row := HFlowContainer.new() # ausklappbares Faehigkeitenmenue
+var light: Medal # Eidlicht im Wellenmodus
+var forge := ForgeMenu.new()
 var skill_button: Medal
 var skills_open := true
 var multi_button: Medal
@@ -51,6 +54,7 @@ var camp := PanelContainer.new()
 var camp_title := Label.new()
 var leave_button: Plank
 var rally_button: Plank
+var roam_button: Medal
 var close_button: Plank
 var camp_buttons := {}
 var _beside := Control.new() # haelt rechts neben der Dorfleiste Platz
@@ -198,7 +202,7 @@ func _ready() -> void:
 	hold_button.pressed.connect(func() -> void: hold_toggled.emit())
 	_button(row, "captain", "Hauptmann").pressed.connect(func() -> void: find_captain.emit())
 	for kind: String in SIGNS:
-		var b := _button(skill_row, SIGNS[kind], Squad.SKILLS[kind]["name"])
+		var b := _button(skill_row, SIGNS[kind], "Bauen" if kind == "engineer" else Squad.SKILLS[kind]["name"])
 		b.custom_minimum_size = Vector2(92, 90)
 		b.picture = _icon(kind)
 		b.who = Squad.KINDS[kind]["name"]
@@ -206,6 +210,12 @@ func _ready() -> void:
 		b.visible = false
 		b.pressed.connect(func() -> void: use_skill.emit(kind))
 		skills[kind] = b
+	roam_button = _button(skill_row, "map", "Erkunden")
+	roam_button.custom_minimum_size = Vector2(80, 90)
+	roam_button.who = Squad.KINDS["hare"]["name"]
+	roam_button.toggle_mode = true
+	roam_button.visible = false
+	roam_button.pressed.connect(func() -> void: roam.emit())
 	for kind: String in Critter.KINDS:
 		var b := _button(skill_row, kind, Critter.KINDS[kind]["name"])
 		b.custom_minimum_size = Vector2(80, 90)
@@ -225,6 +235,10 @@ func _ready() -> void:
 	horn.size_flags_vertical = Control.SIZE_SHRINK_END
 	horn.visible = false
 	horn.pressed.connect(func() -> void: next_wave.emit())
+	light = _button(bottom, "flame", "Eidlicht")
+	light.hue = "amber"
+	light.size_flags_vertical = Control.SIZE_SHRINK_END
+	light.visible = false
 	menu_button = _button(bottom, "close", "Einklappen")
 	menu_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	menu_button.pressed.connect(_fold)
@@ -235,6 +249,8 @@ func _ready() -> void:
 	add_child(choice)
 	add_child(card)
 	add_child(title)
+	forge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(forge)
 	add_child(saves)
 	_arrange()
 	get_window().size_changed.connect(_fit)
@@ -341,9 +357,11 @@ func show_skills(list: Array[Squad]) -> void:
 		var wait := INF
 		for s: Squad in able:
 			wait = minf(wait, s.skill_wait)
+		if kind == "engineer":
+			wait = 0.0 # die Bauauswahl geht immer auf
 		b.badge = str(ceili(wait)) if wait > 0.0 else ""
 		b.disabled = wait > 0.0
-		b.set_pressed_no_signal(able.any(func(s: Squad) -> bool: return s.skill_t > 0.0))
+		b.set_pressed_no_signal(able.any(func(s: Squad) -> bool: return s.skill_t > 0.0 or not s.craft.is_empty()))
 		b.queue_redraw()
 
 
@@ -358,6 +376,9 @@ func show_groups(sets: Array, chosen: Array[Squad]) -> void:
 ## Knoepfe fuer Fuchs und Kauz, sobald Hasenvolk ausgewaehlt ist.
 func show_scouts(list: Array[Squad], battle: Battle, aiming: String) -> void:
 	var hares := list.filter(func(s: Squad) -> bool: return s.kind == "hare" and not s.dead)
+	roam_button.visible = skills_open and not hares.is_empty()
+	roam_button.set_pressed_no_signal(not hares.is_empty() and hares.all(func(s: Squad) -> bool: return s.scouting))
+	roam_button.queue_redraw()
 	for kind: String in scouts:
 		var b: Medal = scouts[kind]
 		var owners := hares.filter(func(s: Squad) -> bool: return kind in s.pets)

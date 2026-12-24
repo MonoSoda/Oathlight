@@ -13,6 +13,9 @@ const EYES := 40.0 # so weit sehen die Wachen auf den Tortuermen
 const RING: Array[Vector2] = [Vector2(-46.4, -57.6), Vector2(46.4, -57.6), Vector2(65.6, -38.4), Vector2(65.6, 43.2), Vector2(48, 60.8), Vector2(-48, 60.8), Vector2(-65.6, 43.2), Vector2(-65.6, -38.4)]
 # Tor: Mitte und Richtung nach aussen, in der Reihenfolge von "gates" in Levels
 const GATES: Array[Array] = [[Vector2(0, 60.8), Vector2(0, 1)], [Vector2(-65.6, -8), Vector2(-1, 0)], [Vector2(65.6, 14.4), Vector2(1, 0)]]
+const NAMES: Array[String] = ["Südtor", "Westtor", "Osttor"]
+const AXES := 0.35 # so viel richten Trupps ohne Belagerungsgeraet am Tor aus
+const MASONS := 14.0 # Lebenspunkte je Sekunde, die ein voller Pioniertrupp repariert
 # Wehrgang: Flaeche, Richtung der Rampe, Seite der Mauer
 const WALKS: Array[Array] = [
 	[Rect2(-35.2, 48, 20.8, 9.6), Vector2(-1, 0), Vector2(0, 1)],
@@ -31,6 +34,9 @@ const WOOD := Color("7a5836")
 var _t: Terrain
 var _walls: Array[PackedVector2Array] = [] # Mauerstuecke zwischen Toren und Ecken
 var _towers: Array[Vector3] = [] # x, z, Radius
+var gates: Array[Gate] = []
+var works := Works.new() # feste Bauplaetze
+var beacon := Beacon.new()
 var _fires: Array[MeshInstance3D] = [] # Warnfeuer je Tor
 var _ring := PackedVector2Array(RING)
 
@@ -151,8 +157,16 @@ func build() -> void:
 		_tower(kit, flags, _towers[i])
 	for w: Array in WALKS:
 		_walk(kit, w)
-	for g: Array in GATES:
-		_gate(kit, flags, g[0], g[1])
+	for i in GATES.size():
+		_gate(kit, flags, GATES[i][0], GATES[i][1])
+		var g := Gate.new()
+		add_child(g)
+		g.setup(GATES[i][0], GATES[i][1], NAMES[i])
+		gates.append(g)
+	add_child(works)
+	works.setup(_t, gates)
+	add_child(beacon)
+	beacon.setup(gates)
 	_hang_banners(flags)
 	_keep(kit, flags)
 	_yard(kit)
@@ -243,23 +257,18 @@ func _walk(kit: MeshKit, w: Array) -> void:
 		_slab(kit, mid + dir * (long / 2.0 + RUN * (i + 0.5) / 8.0), top - 0.65, Vector3(0.25, 0.32, deep), yaw, DARK)
 
 
-## Tor mit schmalem Sturz, hochgezogenem Gitter und offenen Fluegeln.
+## Tortuerme mit Bannern. Nur das Suedtor hat einen Sturz, bei den anderen wuerde er Kaempfende verdecken.
 func _gate(kit: MeshKit, flags: MeshKit, at: Vector2, out: Vector2) -> void:
 	var across := out.orthogonal()
 	var yaw := atan2(-across.y, across.x)
-	_slab(kit, at, TOP + 0.9, Vector3(HOLE * 2.0 - 5.0, 1.1, 1.5), yaw, STONE)
-	for i in 5:
-		_slab(kit, at + across * (i - 2) * 3.0, TOP + 2.0, Vector3(1.3, 0.7, 1.3), yaw, PALE)
-	for i in 9:
-		var p := at + across * (i - 4) * 1.5
-		kit.cone(Vector3(p.x, TOP + 0.45, p.y), 0.0, 0.14, 1.1, 4, Color("4b4f5e"))
+	if absf(out.y) > 0.5:
+		_slab(kit, at, TOP + 0.9, Vector3(HOLE * 2.0 - 5.0, 1.1, 1.5), yaw, STONE)
+		for i in 5:
+			_slab(kit, at + across * (i - 2) * 3.0, TOP + 2.0, Vector3(1.3, 0.7, 1.3), yaw, PALE)
 	for side: float in [-1.0, 1.0]:
 		var hinge := at + across * side * (HOLE - 3.9)
-		_slab(kit, hinge - out * 5.0, GROUND, Vector3(0.45, 3.6, 5.2), yaw, WOOD)
 		for n in 3:
 			_t.block(hinge - out * (3.4 + n * 1.6), 0.9)
-		for y: float in [0.8, 2.6]:
-			_slab(kit, hinge - out * 5.0 - across * side * 0.1, GROUND + y, Vector3(0.5, 0.3, 5.3), yaw, Color("4b4f5e"))
 		# Lange Banner an den Tortuermen, dem Hof und dem Feld zugewandt
 		for face: float in [-1.0, 1.0]:
 			var p := at + across * side * HOLE + out * face * 3.65
@@ -283,6 +292,166 @@ func _gate(kit: MeshKit, flags: MeshKit, at: Vector2, out: Vector2) -> void:
 	fire.visible = false
 	add_child(fire)
 	_fires.append(fire)
+
+
+func reset(strength: float) -> void:
+	for g in gates:
+		g.reset(Gate.FULL * strength)
+	works.reset()
+
+
+## Naechster Platz auf dem Wehrgang neben einem Tor.
+func dais(g: Gate, near: Vector2) -> Vector2:
+	var best := near
+	var d := INF
+	for i in 41:
+		for deep: float in [6.0, 7.5, 9.0]:
+			var p := g.at - g.out * deep + g.across * (i - 20) * 2.0
+			if _t.height(p.x, p.y) > GROUND + 2.2 and _t.walkable(p) and p.distance_to(near) < d:
+				d = p.distance_to(near)
+				best = p
+	return best
+
+
+## Nach dem Laden
+func restored(b: Battle) -> void:
+	for g in gates:
+		g.show_pitch(b.boon("pitch") > 0)
+		g._look()
+	for s in works.sites:
+		works._dress(s)
+
+
+## Fertige Bauten an diesem Tor.
+func built(g: Gate) -> int:
+	return works.built(g)
+
+
+## Felsen der Horde schlagen ein.
+func shake(p: Vector2) -> void:
+	for g in gates:
+		if g.at.distance_to(p) < 6.0:
+			g.hit(30.0, true)
+	works.strike(p, 0.25)
+
+
+## Eidlicht: verletzt und blendet Feinde rund um alle Tore.
+func shine(b: Battle, power: int) -> void:
+	beacon.flash()
+	for g in gates:
+		if power > 1:
+			g.repair(g.full * 0.2)
+		for s in b.squads:
+			if s.side == Squad.EVIL and not s.dead and s.pos.distance_to(g.at) < Beacon.REACH and near(s.pos) == g:
+				b._wound(s, 55.0 * power)
+				s.shaken_t = maxf(s.shaken_t, 6.0)
+
+
+## Naechstes Tor
+func near(p: Vector2) -> Gate:
+	var best := gates[0]
+	for g in gates:
+		if g.at.distance_to(p) < best.at.distance_to(p):
+			best = g
+	return best
+
+
+## Haelt ein geschlossenes Tor diesen Schritt auf?
+func bars(s: Squad, to: Vector2) -> bool:
+	return gates.any(func(g: Gate) -> bool: return g.bars(s, to))
+
+
+## Das Tor, zu dem ein Ort gehoert, oder null.
+func gate_at(p: Vector2, deep := 4.5) -> Gate:
+	for g in gates:
+		if absf(g.depth(p)) < deep and g.aside(p) < HOLE:
+			return g
+	return null
+
+
+## Niemand soll im Tor stehen bleiben: Ziele dort rutschen in den Hof.
+func clear_way(p: Vector2) -> Vector2:
+	var g := gate_at(p)
+	return p - g.out * (g.depth(p) + 8.0) if g else p
+
+
+## Darf ein Trupp einer Armee mit diesem Ziel hier stehen? Nicht jenseits der Mauer und nicht im Tor.
+func fits(p: Vector2, target: Vector2) -> bool:
+	return inside(p) == inside(target) and gate_at(p) == null
+
+
+## Naechster freier Pioniertrupp.
+func crew(b: Battle, to: Vector2) -> Squad:
+	var best: Squad = null
+	for s in b.squads:
+		if s.kind == "engineer" and not s.dead and s.combat_t <= 0.0 and s.skill_t <= 0.0 and (best == null or s.pos.distance_to(to) < best.pos.distance_to(to)):
+			best = s
+	return best
+
+
+## Tore, Belagerer und Pioniere. Liefert das Tor, das gerade zerbrochen ist.
+func step(delta: float, b: Battle) -> Gate:
+	var fell: Gate = null
+	for g in gates:
+		g.step(delta, b.squads)
+		g.show_pitch(b.boon("pitch") > 0)
+		for s in b.squads:
+			if s.dead or g.aside(s.pos) > HOLE:
+				continue
+			var d := g.depth(s.pos)
+			if s.side == Squad.EVIL:
+				if b.boon("pitch") > 0 and absf(d) < 10.0:
+					g.pitch = 0.5
+					s.burn_t = 3.0
+					s.burn = 5.0 * b.boon("pitch")
+				if d > 0.0 and d < 9.5 and g.shut() and not s.fighting:
+					if _batter(s, g, d, delta):
+						fell = g
+		_mend(g, b, delta)
+	works.step(delta, b)
+	for s in b.squads:
+		if not s.dead and s.path.is_empty() and s.post == null and s.inside == null and not _t.walkable(s.pos):
+			_free(s, delta)
+	beacon.step(delta)
+	return fell
+
+
+func _batter(s: Squad, g: Gate, d: float, delta: float) -> bool:
+	s.fighting = true
+	s.face(s.pos - g.out * 5.0, delta)
+	if d < Gate.STAND + 0.7:
+		s.path.clear()
+	if s.stats.has("siege"):
+		# Der Rammbock holt aus und trifft alle zwei Sekunden
+		if d > Gate.STAND + 0.7:
+			return false
+		s.volley_t -= delta
+		if s.volley_t > 0.0:
+			return false
+		s.volley_t = 2.0
+		return g.hit(float(s.stats["siege"]) * 2.0, true)
+	return g.hit(s.men * float(s.stats["atk"]) * AXES * delta)
+
+
+## Im Gedraenge an Turm oder Graben hineingeschoben: Von dort findet niemand einen Weg.
+func _free(s: Squad, delta: float) -> void:
+	for far: float in [1.6, 2.4, 3.2, 4.8]:
+		for i in 8:
+			var p := s.pos + Vector2.from_angle(i * TAU / 8.0) * far
+			if _t.walkable(p) and gate_at(p) == gate_at(s.pos):
+				s.pos = s.pos.move_toward(p, 3.0 * delta)
+				s.wake()
+				return
+
+
+## Pioniere vor einem beschaedigten Tor reparieren von selbst, unter Beschuss langsamer.
+func _mend(g: Gate, b: Battle, delta: float) -> void:
+	if g.hp >= g.full:
+		return
+	for s in b.squads:
+		if s.kind == "engineer" and not s.dead and s.path.is_empty() and s.skill_t <= 0.0 and s.combat_t <= 0.0 and s.pos.distance_to(g.bench()) < 9.0:
+			s.work = "repariert"
+			g.repair(MASONS * b.haste() * delta * s.men / float(s.stats["men"]) * (0.3 if g.harried > 0.0 else 1.0))
 
 
 ## Warnfeuer brennen ueber den Toren, die als Naechstes angegriffen werden.

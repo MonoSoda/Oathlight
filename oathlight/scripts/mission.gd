@@ -13,11 +13,17 @@ signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
 const GUARD := 8.0 # Feinde so nah am Zaun verhindern die Einnahme, Angreifer beschaedigen das Dorf
 # Jeder Soldat ist ein Bewohner weniger. Der Hauptmann bringt sein Gefolge mit.
-const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "engineer": 12, "officer": 12}
+const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "engineer": 16, "officer": 12}
 const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 15.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 12.0, "engineer": 10.0, "officer": 14.0} # Sekunden
 const QUEUE := 3
 const MAX_OWN := 12
 const OFFICERS := 3 # so viele Unterhauptleute zugleich
+const NEAR := 28.0 # so nah am Zaun zieht ein Anfuehrer von selbst ein
+const FAST := 1.0 / 8.0 # Pioniere bauen den Turm in 8 Sekunden
+const SLOW := 1.0 / 30.0 # Goblins und, wenn es keine Pioniere mehr gibt, alle anderen in 30
+const SMASH := 10.0 # so nah am Turm reisst man ihn ein oder baut
+const CALL := 34.0 # aus dieser Naehe kommen Pioniere von selbst zum Turmplatz
+const SALLY := 70.0 # Pause zwischen zwei Ausfaellen eines Hordendorfs
 const SIEGE := 0.8 # Schaden an Gebaeuden im Vergleich zum Nahkampf
 
 var level := {}
@@ -37,6 +43,10 @@ var _storm_t := INF
 var _help_t := INF
 var _stormed := false
 # Wellenmodus
+var run := 0 # Kennung der Runde, damit Laden keine Funken verdoppelt
+var gained := 0 # Eidfunken der letzten Welle
+var earned := 0 # Eidfunken dieser Runde
+var lit := false # Eidlicht in dieser Welle noch frei
 var wave := 0 # ueberstandene Wellen
 var phase := "" # build, fight oder boon
 var timer := 0.0
@@ -51,6 +61,10 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 	terrain = t
 	battle = b
 	spawn = make
+	battle.crafts.spawn = make
+	if terrain.castle:
+		terrain.castle.works.told.connect(func(text: String) -> void: news.emit(text))
+	battle.crafts.told.connect(func(text: String) -> void: news.emit(text))
 	level = Levels.now()
 	for title: String in level["places"]:
 		var v := Village.new()
@@ -73,8 +87,12 @@ func start() -> void:
 		v.queue.clear()
 		v.leader = null
 		v.damage = 0.0
+		v.lost = false
+		v.sally_t = 0.0
+		v.taker = Village.NONE
 		v.look()
 		v.flicker(0.0)
+	_open_doors()
 	for g: Array in level["troops"]:
 		var at: Vector2 = g[1]
 		if not Squad.KINDS[g[0]].get("mesh", "") in ["hero", "captain"]:
@@ -86,10 +104,13 @@ func start() -> void:
 	gates.clear()
 	battle.camp = fort().at
 	battle.ward = 80.0 if terrain.castle else 34.0
+	if terrain.castle:
+		terrain.castle.reset(1.0 + 0.25 * Forge.level("gates"))
 	if level["kind"] == "waves":
 		_ways = level["gates"].duplicate()
 		_ways.shuffle()
 		_prepare(40.0)
+		_bless()
 	_stormed = false
 	_storm_t = level["storm"]["at"] if "storm" in level else INF
 	_help_t = INF
@@ -186,6 +207,14 @@ func _lead_allies() -> void:
 			s.order(spot if terrain.walkable(spot) else goal)
 
 
+## In diese Doerfer duerfen Anfuehrer hinein.
+func _open_doors() -> void:
+	terrain.homes.clear()
+	for v in villages:
+		if v.side == Squad.GOOD and v.leader == null and not v.ruined():
+			terrain.homes.append(Vector3(v.at.x, v.at.y, v.yard))
+
+
 func fort() -> Village:
 	for v in villages:
 		if v.main:
@@ -235,15 +264,36 @@ func leaders() -> Array[Squad]:
 func visitor(v: Village) -> Squad:
 	for s in battle.squads:
 		if s.leads() and not s.dead and s.pos.distance_to(v.at) < REACH:
-			if s.kind == "captain" or not (v == fort() and level["kind"] == "parley"):
-				return s
+			return s
 	return null
+
+
+## Anfuehrer in der Naehe ziehen von selbst in ein freies eigenes Dorf ein. Wer lauern soll
+## oder gerade erst herausgeholt wurde, bleibt draussen.
+func _move_in(v: Village) -> void:
+	if battle.nearby(v.at, v.yard + GUARD, Squad.EVIL) > 0:
+		return
+	var best: Squad = null
+	for s in battle.squads:
+		if not s.leads() or s.dead:
+			continue
+		if not s.path.is_empty():
+			if s.path[-1].distance_to(v.at) < REACH:
+				return # schon jemand unterwegs
+			continue
+		if s.hold or s.left == v or s.foe or s.combat_t > 0.0 or s.pos.distance_to(v.at) > v.yard + NEAR:
+			continue
+		if best == null or s.pos.distance_to(v.at) < best.pos.distance_to(v.at):
+			best = s
+	if best:
+		best.order(v.at)
 
 
 ## Der Anfuehrer geht ins Dorf und ist nicht mehr auf der Karte. Dort bildet er aus und erholt sich.
 func enter(s: Squad, v: Village) -> void:
 	v.leader = s
 	s.inside = v
+	s.left = null
 	s.pos = v.at
 	s.home = v.at
 	s.path.clear()
@@ -263,6 +313,7 @@ func leave(v: Village) -> Squad:
 		return null
 	v.leader = null
 	s.inside = null
+	s.left = v
 	s.pos = _gate(v)
 	s.home = s.pos
 	s._men[0] = s.pos
@@ -287,7 +338,64 @@ func _gate(v: Village) -> Vector2:
 
 
 func squads_of(side: int) -> int:
-	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally).size() + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
+	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
+
+
+## Gebautes Geraet zaehlt nicht mit. Haben sich die Pioniere ganz aufgeteilt, belegt es zusammen
+## weiter den einen Platz ihres Trupps.
+func _bands() -> int:
+	var seen := {}
+	for s in battle.squads:
+		if s.side == Squad.GOOD and s.stats.has("machine") and not battle.squads.any(func(o: Squad) -> bool: return o.band == s.band and o.kind == "engineer" and not o.dead):
+			seen[s.band] = true
+	return seen.size()
+
+
+## Baut auf einem festen Bauplatz, bezahlt mit Dorfbewohnern.
+func raise(s: Works.Site, kind: String) -> bool:
+	var v := fort()
+	if s.kind != "" or v == null or terrain.castle.works.refusal(s, kind, v.folk) != "":
+		return false
+	v.folk -= Works.LIST[kind]["cost"]
+	terrain.castle.works.order(s, kind)
+	return true
+
+
+## Was die Eidschmiede zum Start mitgibt.
+func _bless() -> void:
+	run = randi()
+	earned = 0
+	fort().folk += 14.0 * Forge.level("folk")
+	for i in Forge.level("troops"):
+		spawn.call(["rider", "dwarf", "archer"][i], [Vector2(-14, 32), Vector2(-14, 24), Vector2(14, 22)][i], 0.0)
+	if Forge.level("craft") > 1:
+		var g: Gate = terrain.castle.gates[level["gates"].find(gates[0])]
+		for s in terrain.castle.works.sites:
+			if s.gate == g:
+				terrain.castle.works.order(s, "ballista")
+				s.left = 0.0
+				terrain.castle.works._dress(s)
+				break
+	if Forge.level("gift") > 0:
+		phase = "boon"
+		offered = Boons.offer({}, true)
+		_omen.call_deferred(run)
+
+
+## Zeigt die erste Wahl, falls nicht inzwischen ein Spielstand geladen wurde.
+func _omen(of: int) -> void:
+	if run == of and phase == "boon" and wave == 0:
+		reward.emit(offered)
+
+
+## Eidlicht aus der Schmiede, einmal je Welle.
+func shine() -> bool:
+	if not lit or phase != "fight" or Forge.level("light") == 0:
+		return false
+	lit = false
+	terrain.castle.shine(battle, Forge.level("light"))
+	news.emit(tr("Das Eidlicht bricht aus den Toren!"))
+	return true
 
 
 ## Leer, wenn das Ausheben moeglich ist, sonst der Grund.
@@ -371,7 +479,7 @@ func _beside(p: Vector2, near := Vector2.INF) -> Vector2:
 func _free_near(p: Vector2) -> Vector2:
 	for i in 60:
 		var q := p + Vector2.from_angle(i * 2.4) * sqrt(i) * 2.6
-		if terrain.open(q) and not battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and (s.pos if s.path.is_empty() else s.path[-1]).distance_to(q) < 7.0):
+		if terrain.open(q) and (terrain.castle == null or terrain.castle.fits(q, p)) and not battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and (s.pos if s.path.is_empty() else s.path[-1]).distance_to(q) < 7.0):
 			return q
 	return p
 
@@ -401,18 +509,23 @@ func step(delta: float) -> void:
 		if over or phase == "boon":
 			return
 	battle.chief = captain()
+	_open_doors()
+	for s in battle.squads:
+		if s.left and s.pos.distance_to(s.left.at) > s.left.yard + 45.0:
+			s.left = null
 	for v in villages:
 		if v.ruined():
 			v.flicker(clock)
 			_occupy(v, delta)
 			continue
+		var plenty := Forge.level("folk") if terrain.castle else 0
 		if v.side == Squad.GOOD and battle.boon("folk") > 0:
 			v.folk += Village.GROWTH * 0.45 * battle.boon("folk") * delta
-		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.EVIL else 1.0) * v.vigor() * delta, Village.MAX_FOLK - 16.0 * battle.boon("oath"))
+		v.folk = minf(v.folk + Village.GROWTH * (level["raid"].get("growth", 1.0) if v.side == Squad.EVIL else 1.0 + 0.1 * plenty) * v.vigor() * delta, Village.MAX_FOLK + 14.0 * plenty - 16.0 * battle.boon("oath"))
 		_burn(v, delta)
 		_occupy(v, delta)
 		_train(v, delta)
-	battle.posts.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).map(func(v: Village) -> Vector2: return v.at))
+	battle.posts.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).map(func(v: Village) -> Vector2: return v.post))
 	if terrain.castle:
 		for g: Array in Castle.GATES:
 			battle.posts.append(g[0])
@@ -434,6 +547,8 @@ func step(delta: float) -> void:
 			var s := visitor(v)
 			if s and s.path.is_empty() and s.foe == null and s.combat_t <= 0.0:
 				enter(s, v)
+			elif s == null:
+				_move_in(v)
 	if not over:
 		_judge(captain())
 
@@ -441,54 +556,93 @@ func step(delta: float) -> void:
 ## Ungestoerte Angreifer zerstoeren das Dorf nach und nach. Die Horde tut das von selbst,
 ## eigene Trupps nur auf Befehl. Pioniere reparieren, von allein dauert es lange.
 func _burn(v: Village, delta: float) -> void:
-	var reach := v.yard + GUARD
+	var goal := v.post if v.towered else v.at
+	var reach := SMASH if v.towered else v.yard + GUARD
 	var force := 0.0
 	for s in battle.squads:
-		if s.dead or s.fighting or s.ally or s.pos.distance_to(v.at) > reach:
+		if s.dead or s.fighting or s.ally or s.pos.distance_to(goal) > reach:
 			continue
-		if (v.side == Squad.GOOD and s.side == Squad.EVIL) or (s.raze == v and v.side == Squad.EVIL):
-			force += s.men * float(s.stats["atk"]) * SIEGE
+		if (v.side == Squad.GOOD and s.side == Squad.EVIL) or (v.side == Squad.EVIL and _smashes(s, v)):
+			force += float(s.stats.get("siege", s.men * float(s.stats["atk"]))) * SIEGE
+			if v.towered:
+				s.face(goal, delta)
+	v.sally_t = maxf(v.sally_t - delta, 0.0)
 	if force > 0.0:
 		if v.damage == 0.0 and v.side == Squad.GOOD:
-			news.emit(tr("%s brennt! Vertreibe die Horde. Pioniere können die Häuser reparieren.") % tr(v.title))
+			news.emit(tr("Der Flaggenturm von %s wird angegriffen! Fällt er, verlierst du das Dorf.") % tr(v.title) if v.towered else tr("%s brennt! Vertreibe die Horde. Pioniere können die Häuser reparieren.") % tr(v.title))
 		v.damage += force * delta / v.full
+		if v.towered and v.side == Squad.EVIL:
+			_sally(v)
 		if v.ruined():
 			_destroy(v)
 	elif v.damage > 0.0:
-		var crew := battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead and not s.fighting and s.pos.distance_to(v.at) < reach).size()
+		var crew := battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead and not s.fighting and s.pos.distance_to(goal) < reach).size()
 		v.damage = maxf(v.damage - delta * (1.0 / 150.0 + crew / 14.0), 0.0)
 	v.flicker(clock)
 
 
-## Alle Lebenspunkte sind weg: Von dem Dorf bleiben nur Truemmer. Ein Anfuehrer kann es wieder aufbauen.
+## Wer zum Angriff geschickt wurde oder untaetig daneben steht, reisst den Turm ein.
+func _smashes(s: Squad, v: Village) -> bool:
+	if s.side != Squad.GOOD or s.stats.has("shy") or s.kind == "hare":
+		return s.raze == v and s.stats.has("siege")
+	return s.raze == v or (v.towered and not s.hold and s.path.is_empty() and s.foe == null)
+
+
+## Greift jemand den Turm an, kommt die Besatzung aus dem Dorf.
+func _sally(v: Village) -> void:
+	if v.sally_t > 0.0 or v.folk < 24.0 or squads_of(Squad.EVIL) >= level["raid"]["cap"]:
+		return
+	v.sally_t = SALLY
+	v.folk -= 24.0
+	var s: Squad = spawn.call(horde_kind(_raids, _raids), _free_spot(v), 0.0)
+	s.home = v.post
+	s.go(v.post)
+	news.emit(tr("Die Besatzung von %s macht einen Ausfall, um ihren Turm zu retten!") % tr(v.title))
+
+
+## Der Turm ist gefallen: Das Dorf gehoert niemandem, bis jemand einen neuen baut.
+## Im Wellenmodus bleiben von der Eidwacht nur Truemmer.
 func _destroy(v: Village) -> void:
 	var was := v.side
 	var lead := leave(v)
 	if lead:
-		lead.hurt(lead.hp * 0.4)
+		lead.hurt(lead.hp * 0.2)
 	v.side = Village.NONE
-	v.folk = 0.0
+	if lead:
+		# Er schlaegt sich zum naechsten eigenen Dorf durch, sonst zurueck zum Start
+		var to := terrain.start
+		var free := villages.filter(func(w: Village) -> bool: return w.side == Squad.GOOD and w.leader == null)
+		for w: Village in free:
+			if to == terrain.start or w.at.distance_to(v.at) < to.distance_to(v.at):
+				to = w.at
+		lead.order(to)
+		lead.flee_t = 8.0
+	v.queue.clear()
 	v.progress = 0.0
+	v.lost = was == Squad.GOOD
+	if v.towered:
+		v.damage = 0.0
+		v.look()
+	else:
+		v.folk = 0.0
 	v.flicker(clock)
 	for s in battle.squads:
 		if s.raze == v:
 			s.raze = null
 	if was == Squad.EVIL:
-		if v == fort() and level["kind"] == "capture":
-			_end(true, tr("Sieg! Die Schartenburg liegt in Trümmern, das Tal ist wieder frei."))
-		elif level["kind"] == "hold" and not villages.any(func(w: Village) -> bool: return w.side == Squad.EVIL):
+		if level["kind"] == "hold" and not villages.any(func(w: Village) -> bool: return w.side == Squad.EVIL):
 			_end(true, tr("Sieg! Kein Hordenlager bedroht die Wacht mehr."))
 		else:
-			news.emit(tr("%s ist zerstört. Von dort kommt kein Nachschub mehr.") % tr(v.title))
+			news.emit(tr("Der Turm von %s ist gefallen! Baut jetzt mit Pionieren euren eigenen, dann gehört das Dorf euch.") % tr(v.title))
 		return
 	if v == fort() and level["kind"] == "waves":
 		finish()
 	elif v == fort() and level["kind"] == "hold":
 		_end(false, tr("Niederlage. Das Lager ist gefallen."))
 	elif v == fort() and phase == "defend":
-		_end(false, tr("Niederlage. Krummbach ist verbrannt."))
+		_end(false, tr("Niederlage. Krummbach ist gefallen."))
 	else:
-		news.emit(tr("%s ist zerstört! Ein Hauptmann oder Unterhauptmann kann es wieder aufbauen.") % tr(v.title))
+		news.emit(tr("%s ist verloren! Vertreibe die Horde und baue mit Pionieren einen neuen Turm.") % tr(v.title))
 
 
 func _judge(c: Squad) -> void:
@@ -507,49 +661,110 @@ func _judge(c: Squad) -> void:
 		return
 
 
+## So schnell waechst ein Flaggenturm. Null, solange Gegner nahe sind oder niemand Ruhe zum Bauen
+## hat. In Krummbach wird nicht gebaut, dort redet der Hauptmann am Tor.
+func _hoist(v: Village, side: int) -> float:
+	var talk: bool = v == fort() and level["kind"] == "parley" and phase == ""
+	var foe := Squad.EVIL if side == Squad.GOOD else Squad.GOOD
+	if side == Squad.EVIL and (talk or not v.lost):
+		return 0.0
+	if battle.nearby(v.at if talk else v.post, v.yard + GUARD if talk else 18.0, foe) > 0:
+		return 0.0
+	var best := 0.0
+	for s in battle.squads:
+		if s.side != side or s.dead or s.ally or not s.path.is_empty() or s.foe or s.combat_t > 0.0 or s.post or not s.craft.is_empty():
+			continue
+		if talk:
+			if s.kind == "captain" and s.pos.distance_to(v.at) < v.yard + GUARD:
+				return 1.0 / 5.0
+		elif s.pos.distance_to(v.post) < SMASH:
+			if s.kind in ["engineer", "sapper"] and s.skill_t <= 0.0:
+				best = FAST
+			elif s.kind == "goblin" or (side == Squad.GOOD and s.men > 2 and not s.stats.has("machine") and s.kind != "wagon" and _stranded()):
+				best = maxf(best, SLOW)
+	return best
+
+
+## Ohne Pioniere und ohne eigenes Dorf, das welche ausbilden koennte, baut zur Not jeder Trupp.
+func _stranded() -> bool:
+	return not battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind == "engineer" and not s.dead) and not villages.any(func(v: Village) -> bool: return v.side == Squad.GOOD)
+
+
+## Pioniere in der Naehe eines freien Turmplatzes gehen von selbst hin.
+func _call_crew(v: Village) -> void:
+	if battle.nearby(v.post, 20.0, Squad.EVIL) > 0:
+		return
+	var best: Squad = null
+	for s in battle.squads:
+		if s.kind != "engineer" or s.dead:
+			continue
+		var d := s.pos.distance_to(v.post)
+		if d < SMASH - 1.0 or (not s.path.is_empty() and s.path[-1].distance_to(v.post) < SMASH):
+			return # schon da oder unterwegs
+		if d < CALL and s.path.is_empty() and not s.hold and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and s.skill_t <= 0.0 and (best == null or d < best.pos.distance_to(v.post)):
+			best = s
+	if best:
+		best.order(v.post + (best.pos - v.post).normalized() * 5.0)
+
+
 func _occupy(v: Village, delta: float) -> void:
-	var by := Village.NONE
-	if v.side != Squad.GOOD and visitor(v) and battle.nearby(v.at, v.yard + GUARD, Squad.EVIL) == 0:
-		by = Squad.GOOD
-	if by == Village.NONE:
-		v.progress = maxf(v.progress - delta * 0.3, 0.0)
+	if v.side != Village.NONE:
+		v.progress = 0.0
+		return
+	if not (v == fort() and level["kind"] == "parley"):
+		_call_crew(v)
+	var talk: bool = v == fort() and level["kind"] == "parley" and phase == ""
+	var by := Squad.GOOD
+	var work := _hoist(v, Squad.GOOD)
+	if work <= 0.0:
+		by = Squad.EVIL
+		work = _hoist(v, Squad.EVIL)
+	if work <= 0.0:
+		v.progress = maxf(v.progress - delta * 0.1, 0.0)
 		return
 	if by != v.taker:
 		v.progress = 0.0
+	if v.progress == 0.0 and by == Squad.GOOD and not talk:
+		news.emit(tr("Die Pioniere bauen euren Turm vor %s.") % tr(v.title) if work > SLOW else tr("Deine Trupps bauen euren Turm vor %s. Ohne Pioniere dauert das lange.") % tr(v.title))
 	v.taker = by
-	v.progress += delta / (12.0 if v.ruined() else 6.0)
+	v.progress += delta * work
 	if v.progress < 1.0:
 		return
 	v.progress = 0.0
-	if v == fort() and level["kind"] == "parley" and by == Squad.GOOD and phase == "":
+	if talk:
 		phase = "parley"
 		parley.emit("pikk")
 		return
+	v.lost = false
+	v.damage = 0.0
 	v.side = by
 	v.look()
-	if v.ruined():
-		v.damage = 0.7
-		v.folk = 14.0
 	if level["kind"] == "hold" and not villages.any(func(w: Village) -> bool: return w.side == Squad.EVIL):
 		_end(true, tr("Sieg! Kein Hordenlager bedroht die Wacht mehr."))
 	elif v == fort() and level["kind"] == "capture" and by == Squad.GOOD:
 		_end(true, tr("Sieg! Die Schartenburg ist gefallen, das Tal ist wieder frei."))
 	else:
-		news.emit(tr("%s gehört jetzt dir. Tippe das Dorf an, um Truppen auszubilden.") % tr(v.title))
+		news.emit(tr("Eure Flagge weht über %s! Ein Anführer in der Nähe zieht jetzt ein.") % tr(v.title))
 
 
 ## Legt fest, woher die naechste Welle kommt, und gibt Zeit zum Aufstellen.
 func _prepare(seconds: float) -> void:
 	phase = "build"
 	timer = seconds
+	if terrain.castle:
+		for g in terrain.castle.gates:
+			g.told = false
 	gates.assign(_ways.slice(0, ways(wave)))
 	# Wo der Schwerpunkt liegt, wechselt von Welle zu Welle
 	gates.shuffle()
 	horde.clear()
-	for i in mini(2 + int(wave * 0.4 + wave * wave * 0.1), 14):
+	for i in mini(2 + int(wave * 0.6 + wave * wave * 0.13), 18):
 		horde.append(horde_kind(i, wave))
 	if (wave + 1) % 5 == 0:
 		horde.append("ogre")
+	# Schanzgoblins stehen am Ende und verteilen sich so auf verschiedene Tore
+	for i in (0 if wave < 2 else (1 if wave < 5 else (2 if wave < 8 else 3))):
+		horde.append("sapper")
 
 
 ## Drei Wellen durch ein Tor, drei durch zwei, danach durch alle.
@@ -571,6 +786,13 @@ func call_wave() -> void:
 func _waves(delta: float) -> void:
 	timer -= delta
 	if terrain.castle:
+		var fell := terrain.castle.step(delta, battle)
+		if fell:
+			news.emit(tr("%s ist zerschlagen! Haltet die Bresche, Pioniere können es wieder aufrichten.") % tr(fell.title))
+		for g in terrain.castle.gates:
+			if g.hp < g.full * 0.45 and g.harried > 0.0 and not g.broken and not g.told:
+				g.told = true
+				news.emit(tr("%s hält nicht mehr lange! Schicke Pioniere zum Reparieren oder wage einen Ausfall.") % tr(g.title))
 		terrain.castle.warn(gates if phase == "build" or clock - _begun < 25.0 else ([] as Array[Dictionary]), clock)
 	if phase == "build":
 		if timer <= 0.0:
@@ -582,14 +804,13 @@ func _waves(delta: float) -> void:
 		# Feldscher
 		if s.side == Squad.GOOD and battle.boon("medic") > 0 and s.combat_t <= 0.0 and terrain.castle.inside(s.pos):
 			s.heal(3.0 * battle.boon("medic") * delta)
-		# Siedendes Pech
-		if s.side == Squad.EVIL and battle.boon("pitch") > 0 and Castle.GATES.any(func(g: Array) -> bool: return s.pos.distance_to(g[0]) < 9.0):
-			s.burn_t = 3.0
-			s.burn = 5.0 * battle.boon("pitch")
 	if squads_of(Squad.EVIL) > 0:
 		return
 	wave += 1
 	Lang.mark_wave(wave)
+	gained = Forge.earn(wave, run)
+	earned += gained
+	fort().folk += 10.0 * battle.boon("militia")
 	if wave == level["waves"]:
 		won = true
 		Lang.mark_won(Levels.current)
@@ -609,8 +830,9 @@ static func horde_kind(i: int, age: int) -> String:
 
 func _launch() -> void:
 	phase = "fight"
+	lit = true
 	_begun = clock
-	var tough := 1.0 + 0.08 * wave + (0.1 * (wave - 9) if wave > 9 else 0.0)
+	var tough := 1.0 + 0.08 * wave + 0.053 * wave * wave
 	var kinds := horde
 	var boss := "ogre" in kinds
 	for i in kinds.size():
@@ -638,8 +860,8 @@ func pick(id: String) -> void:
 		spawn.call("dwarf", _free_spot(fort()), PI)
 	else:
 		battle.boons[id] = battle.boon(id) + 1
-	_prepare(30.0)
-	if ways(wave) > ways(wave - 1):
+	_prepare(30.0 if wave > 0 else 40.0)
+	if wave > 0 and ways(wave) > ways(wave - 1):
 		news.emit(tr("Achtung, ein weiteres Tor wird angegriffen: %s! Teile deine Truppen auf.") % tr(_ways[ways(wave) - 1]["name"]))
 	else:
 		news.emit(tr("Stelle deine Truppen auf. Das Horn ruft die nächste Welle früher."))
@@ -648,7 +870,7 @@ func pick(id: String) -> void:
 ## Ende der Runde: Lager gefallen oder nach Welle zehn freiwillig aufgehoert.
 func finish() -> void:
 	var text := tr("Sieg! %d Wellen überstanden. Bestwert: %d") if won else tr("Das Lager ist gefallen. %d Wellen überstanden. Bestwert: %d")
-	_end(won, text % [wave, maxi(wave, Lang.best_wave())])
+	_end(won, text % [wave, maxi(wave, Lang.best_wave())] + " " + tr("%d Eidfunken verdient.") % earned)
 
 
 ## Die Wagen folgen der Strasse, halten Abstand und warten, solange Feinde nahe sind.
@@ -706,12 +928,15 @@ func _raise_wave() -> void:
 
 func _lead_waves() -> void:
 	for s in battle.squads:
-		if not s.wave or s.dead or s.foe or s.chasing or s.combat_t > 0.0:
+		if not s.wave or s.dead or s.foe or s.chasing or s.combat_t > 0.0 or battle.crafts.lead(s):
 			continue
 		var best := Vector2.INF
 		for v in villages:
-			if v.side == Squad.GOOD and (best == Vector2.INF or s.pos.distance_to(v.at) < s.pos.distance_to(best)):
-				best = v.at
+			if v.side == Squad.GOOD and (best == Vector2.INF or s.pos.distance_to(v.post) < s.pos.distance_to(best)):
+				best = v.post
+			if v.lost and s.kind == "goblin" and s.pos.distance_to(v.post) < 30.0:
+				best = v.post # erst den eigenen Turm bauen
+				break
 		# Der Tross ist die lohnendere Beute
 		for w in wagons:
 			if s.pos.distance_to(w.pos) < 90.0 or best == Vector2.INF:

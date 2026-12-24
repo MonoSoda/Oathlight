@@ -11,12 +11,14 @@ const SPOT_HIDDEN := 7.5 # so nah muss man an einen versteckten Trupp heran
 const MIST := 14.0 # Sicht, sobald einer von beiden im Nebel steht
 const PACE := 0.8
 const UP := 2.0 # ab diesem Unterschied schiesst man von oben weiter
+const KNEEL := 1.33 # so viel weiter schiessen kniende Schuetzen
 const RISE := 3.0 # so viel hoeher ist von unten nicht mehr zu sehen und zu treffen
 const EDGE := 5.0 # so nah an der Kante sieht man jemanden doch
 const ARROWS := 160
 const BODIES := 160
 
 const MEND := 15.0 # Reichweite der Heiler
+var crafts := Crafts.new() # freies Bauen der Pioniere
 var outposts: Array[Outpost] = []
 var terrain: Terrain
 var squads: Array[Squad] = []
@@ -26,6 +28,7 @@ var boons := {} # nur im Wellenmodus gefuellt
 var posts: Array[Vector2] = [] # eigene Doerfer halten Ausschau
 var eye := Vector3.INF # Kamera, um verdeckte Trupps anzudeuten
 var chief: Squad # der Hauptmann, auch wenn er in einem Dorf ist
+var roam := Roam.new() # Hasen auf eigene Faust
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
 var ward := 34.0 # so weit reicht der Dornenverhau
 const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
@@ -39,6 +42,8 @@ var _body_mm := MultiMesh.new()
 
 func setup(t: Terrain) -> void:
 	terrain = t
+	add_child(crafts)
+	crafts.setup(self)
 	var stick := BoxMesh.new()
 	stick.size = Vector3(0.06, 0.06, 1.0)
 	var pale := StandardMaterial3D.new()
@@ -75,16 +80,23 @@ func refusal(s: Squad) -> String:
 		return tr("Mehr als drei Schützentürme könnt ihr nicht halten.")
 	if s.combat_t > 0.0 or not s.path.is_empty():
 		return tr("Zum Bauen müssen die Pioniere stehen und Ruhe haben.")
+	if _crowds(s.pos):
+		return tr("Zu nah am Dorf. Geht mit den Pionieren ein Stück weiter weg.")
 	if _site(s) == Vector2.INF:
 		return tr("Hier ist kein Platz für einen Schützenturm.")
 	return ""
+
+
+## Schuetzentuerme stehen abseits der Doerfer.
+func _crowds(p: Vector2) -> bool:
+	return terrain.yards.any(func(y: Vector3) -> bool: return p.distance_to(Vector2(y.x, y.y)) < y.z + 9.0)
 
 
 ## Freier Bauplatz vor dem Trupp.
 func _site(s: Squad) -> Vector2:
 	for i in 8:
 		var p := s.pos + Vector2(sin(s.yaw + i * PI / 4.0), cos(s.yaw + i * PI / 4.0)) * 5.0
-		if terrain.walkable(p) and not terrain.in_forest(p) and not terrain.near_cliff(p) and terrain.road_dist(p) > 3.5 and terrain.height(p.x, p.y) > Terrain.WATER and not outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 14.0):
+		if terrain.walkable(p) and not _crowds(p) and not terrain.in_forest(p) and not terrain.near_cliff(p) and terrain.road_dist(p) > 3.5 and terrain.height(p.x, p.y) > Terrain.WATER and not outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 14.0):
 			return p
 	return Vector2.INF
 
@@ -124,6 +136,11 @@ func _step_outposts(delta: float) -> void:
 	outposts = outposts.filter(func(o: Outpost) -> bool: return o.strength > 0.0)
 
 
+## Trennt die Burgmauer die beiden? Dann laeuft niemand von selbst hinaus.
+func _walled(s: Squad, b: Squad) -> bool:
+	return s.side == Squad.GOOD and not s.forced and s.within != b.within and s.pos.distance_to(b.pos) > CONTACT + 0.4
+
+
 ## Der Turm brennt nieder: Die Schuetzen springen hinunter, sind ueberrumpelt und laufen davon.
 func _bail_out(o: Outpost) -> void:
 	var s := o.crew
@@ -160,11 +177,17 @@ func add(s: Squad) -> void:
 	squads.append(s)
 
 
+## Wie schnell eigene Pioniere arbeiten.
+func haste() -> float:
+	return 1.0 + 0.4 * boon("crew") + (0.33 if terrain.castle and Forge.level("craft") > 0 else 0.0)
+
+
 func boon(id: String) -> int:
 	return boons.get(id, 0)
 
 
 func clear() -> void:
+	crafts.clear()
 	boons.clear()
 	chief = null
 	for c in critters:
@@ -180,6 +203,7 @@ func clear() -> void:
 	_body_mm.visible_instance_count = 0
 	ambushes = 0
 	_look_t = 0.0
+	roam.setup(self)
 
 
 func count(side: int) -> int:
@@ -199,8 +223,13 @@ func step(delta: float) -> void:
 		_look_t = 0.2
 		_look()
 	for s in squads:
+		s.within = terrain.castle != null and terrain.castle.inside(s.pos)
+		s.work = ""
+	for s in squads:
 		if not s.dead:
 			_think(s, delta)
+	crafts.step(delta)
+	roam.step(delta)
 	_separate(delta)
 	_fly(delta)
 	_bury()
@@ -298,7 +327,7 @@ func _look() -> void:
 	for a in squads:
 		for b in squads:
 			if a.side != b.side and not b.seen:
-				b.seen = a.pos.distance_to(b.pos) < _sight(a, b)
+				b.seen = (b.within and b.side == Squad.EVIL) or a.pos.distance_to(b.pos) < _sight(a, b)
 	for b in squads:
 		if b.side == Squad.EVIL and not b.seen:
 			b.seen = critters.any(func(c: Critter) -> bool: return c.sees(b)) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
@@ -309,6 +338,8 @@ func _look() -> void:
 func _think(s: Squad, delta: float) -> void:
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < ward else 1.0
+	s.stuck_t -= delta
+	s.drag *= crafts.drag(s)
 	var building := s.kind == "engineer" and s.skill_t > 0.0
 	if building and s.combat_t > 0.0:
 		s.skill_t = 0.0
@@ -343,7 +374,7 @@ func _think(s: Squad, delta: float) -> void:
 	s.repath_t -= delta
 	s.hidden_t = 2.5 if s.hidden else s.hidden_t - delta
 	s.fighting = false
-	if s.kind == "wagon":
+	if s.kind == "wagon" or (s.stats.has("machine") and crafts.drive(s, delta)):
 		return
 	var ranged: float = s.stats["range"]
 	var near: Squad = null
@@ -353,14 +384,16 @@ func _think(s: Squad, delta: float) -> void:
 			var d := s.pos.distance_to(b.pos)
 			if ranged > 0.0 and d > CONTACT and not reaches(s, b):
 				continue
-			if d < nd:
+			if d < nd and (ranged > 0.0 or not _walled(s, b)):
 				nd = d
 				near = b
-	if s.foe and (s.foe.dead or not s.foe.seen):
+	if s.foe and (s.foe.dead or not s.foe.seen or (ranged <= 0.0 and _walled(s, s.foe))):
 		s.foe = null
 	var t := s.foe
 	if ranged > 0.0 and s.side == Squad.GOOD:
 		ranged += 4.0 * boon("reach")
+	if s.kneeling():
+		ranged *= KNEEL
 	if near and ranged > 0.0 and ground(s) > ground(near) + UP:
 		ranged *= 1.3 + (0.1 * boon("height") if s.side == Squad.GOOD else 0.0)
 	if near and s.flee_t <= 0.0:
@@ -378,7 +411,8 @@ func _think(s: Squad, delta: float) -> void:
 		elif s.ally:
 			reach = 22.0
 		elif s.side == Squad.EVIL:
-			reach = 22.0
+			# In der Burg nicht zwischen Verfolgen und Weiterziehen schwanken
+			reach = 28.0 if s.chasing and terrain.castle else 22.0
 		elif ranged > 0.0:
 			reach = ranged
 		if t == null and nd < reach:
@@ -428,16 +462,18 @@ func _think(s: Squad, delta: float) -> void:
 		s.face(t.pos, delta)
 		s.volley_t -= delta
 		if s.volley_t <= 0.0:
-			s.volley_t = 1.6 if s.kind == "archer" and s.skill_t > 0.0 else 2.2
+			s.volley_t = 2.2
 			_surprise(s, t)
 			_shoot(s, t)
 			s.combat_t = 2.5
 	elif s.standing():
 		s.chasing = false
 		s.foe = null
+	elif _walled(s, t):
+		s.foe = null # der Schuetze bleibt oben, statt hinterherzulaufen
 	elif s.repath_t <= 0.0:
 		s.repath_t = 0.5
-		s.path = terrain.find_path(s.pos, t.pos, s.leads())
+		s.path = terrain.find_path(s.pos, t.pos, false)
 
 
 ## Wer aus dem Versteck zuschlaegt, trifft sechs Sekunden lang viel haerter,
@@ -463,7 +499,7 @@ func _factor(a: Squad, b: Squad) -> float:
 		f *= 0.35
 	if a.charge_t > 0.0:
 		f *= 2.0
-	return minf(f * _spirit(a), TOP_FACTOR)
+	return minf(f * _spirit(a), TOP_FACTOR) * Crafts.versus(a, b)
 
 
 ## Boons und Oger, die einen Trupp haerter zuschlagen lassen.
@@ -496,6 +532,8 @@ func _wound(t: Squad, damage: float, arrow := false) -> void:
 			damage *= 0.5
 	if arrow and t.trait_name == "iron":
 		damage *= 0.4
+	if arrow and t.stats.has("machine"):
+		damage *= 0.3
 	for p in t.hurt(damage):
 		if _bodies.size() >= BODIES:
 			_bodies.pop_front()
@@ -575,12 +613,16 @@ func _separate(delta: float) -> void:
 			if d.length() >= gap or a.marching or b.marching or a.post or b.post:
 				continue
 			var push := (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * (gap - d.length()) * delta * 1.5
-			if terrain.open(a.pos - push, a.leads()):
+			if _may(a, a.pos - push):
 				a.pos -= push
 				a.wake()
-			if terrain.open(b.pos + push, b.leads()):
+			if _may(b, b.pos + push):
 				b.pos += push
 				b.wake()
+
+
+func _may(s: Squad, to: Vector2) -> bool:
+	return terrain.open(to, s.enters(to)) and not terrain.bars(s, to)
 
 
 func _bury() -> void:

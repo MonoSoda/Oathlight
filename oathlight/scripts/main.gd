@@ -20,6 +20,8 @@ var aiming := "" # Spaehtier, das auf sein Ziel wartet
 var camp: Village # angetipptes Dorf
 var sun := DirectionalLight3D.new()
 var squads: Array[Squad] = [] # alle Trupps, auch die des Belastungstests
+var intro := Intro.new() # Kamerafahrt mit Erzaehlung vor der Mission
+var builder := Builder.new() # Bauauswahl der Pioniere
 var chosen: Array[Squad] = []
 var manual := false # im Selbsttest wird von Hand weitergerechnet
 var _marker := MeshInstance3D.new()
@@ -85,7 +87,10 @@ func _ready() -> void:
 	hud.title.campaign.connect(func() -> void:
 		hud.title.hide()
 		_open_menu())
-	hud.title.waves.connect(func() -> void: _play(Story.WAVES))
+	hud.title.waves.connect(func() -> void: hud.forge.open())
+	hud.forge.begin.connect(func() -> void: _play(Story.WAVES))
+	hud.forge.home.connect(func() -> void: hud.title.open())
+	hud.light.pressed.connect(mission.shine)
 	hud.choice.home.connect(func() -> void:
 		hud.choice.hide()
 		hud.title.open())
@@ -102,6 +107,7 @@ func _ready() -> void:
 	hud.saves.leave.connect(_to_title)
 	hud.title.fetch.connect(hud.saves.open_load)
 	hud.use_skill.connect(_use_skill)
+	hud.roam.connect(_roam)
 	hud.scout.connect(_aim)
 	hud.multi_toggled.connect(func() -> void: _set_multi(not multi))
 	hud.group.connect(_group)
@@ -112,11 +118,22 @@ func _ready() -> void:
 	mission.reward.connect(func(ids: Array[String]) -> void:
 		if not manual:
 			var done: bool = mission.wave >= mission.level["waves"]
-			var head := tr("Welle %d überstanden. Wähle eine Belohnung.") % mission.wave
+			var head := tr("Welle %d überstanden, %d Eidfunken verdient. Wähle eine Belohnung.") % [mission.wave, mission.gained]
+			if mission.wave == 0:
+				head = tr("Ein gutes Vorzeichen! Wähle eine Belohnung für den Anfang.")
 			if mission.wave == mission.level["waves"]:
 				head = tr("Sieg nach zehn Wellen! Du kannst aufhören oder endlos weiterspielen.")
 			hud.boons.open(head, ids, battle.boons, done))
 	hud.reset.connect(start)
+	add_child(builder)
+	builder.setup(self)
+	intro.cam = cam
+	intro.terrain = terrain
+	intro.sight = sight
+	add_child(intro)
+	intro.finished.connect(func() -> void:
+		hud.visible = true
+		sight.reset(battle, mission))
 	hud.title.shadows.connect(func(on: bool) -> void: sun.shadow_enabled = on)
 	hud.choice.pixel = pixels.on
 	hud.choice.fine = pixels.fine
@@ -143,6 +160,8 @@ func _ready() -> void:
 		SaveGame.pending = {}
 	elif "--test" not in args and Levels.ask:
 		hud.title.open()
+	elif Levels.tell:
+		_tell()
 	Levels.ask = false
 	if "--test" in args:
 		add_child(load("res://scripts/selftest.gd").new())
@@ -215,13 +234,15 @@ func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
 	var s := Squad.new()
 	add_child(s)
 	s.setup(terrain, kind, at, facing)
+	if terrain.castle:
+		Forge.arm(s)
 	squads.append(s)
 	return s
 
 
 func _open_menu() -> void:
 	if Levels.current == Story.WAVES and mission.over:
-		hud.title.open()
+		hud.forge.open(_result)
 		return
 	hud.choice.open(_result, not mission.over and mission.clock > 0.0 and Levels.current in Story.PATH)
 
@@ -229,18 +250,34 @@ func _open_menu() -> void:
 func _play(index: int) -> void:
 	hud.choice.hide()
 	hud.title.hide()
+	hud.forge.hide()
+	Levels.tell = true
 	if index == Levels.current:
 		start()
+		_tell()
 		return
 	Levels.current = index
 	get_tree().reload_current_scene()
 
 
+## Kamerafahrt vor der Mission. Im Wellenmodus nur beim ersten Mal, dort spielt man viele Runden.
+func _tell() -> void:
+	Levels.tell = false
+	if mission.level["kind"] == "waves":
+		if Lang.read("burg_erzaehlt", false):
+			return
+		Lang._store("burg_erzaehlt", true)
+	hud.visible = false
+	intro.play(Story.opening(Levels.current, terrain, mission))
+
+
 func start() -> void:
+	intro.finish()
 	_result = ""
 	_result_t = 0.0
 	hud.boons.hide()
 	hud.card.hide()
+	builder.close()
 	for s in squads:
 		s.queue_free()
 	squads.clear()
@@ -286,7 +323,7 @@ func _set_paused(on: bool) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not mission.over:
 		# Android darf die App jetzt jederzeit beenden
-		if _can_save() and not hud.title.visible and not hud.choice.visible:
+		if _can_save() and not intro.visible and not hud.title.visible and not hud.choice.visible:
 			SaveGame.write(SaveGame.AUTO, self)
 		paused = true
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
@@ -295,8 +332,13 @@ func _notification(what: int) -> void:
 
 ## Zurueck-Taste: immer eine Ebene hoeher, geschlossen wird nur aus dem Hauptmenue.
 func _back() -> void:
-	if hud.saves.visible:
+	if intro.visible:
+		intro.finish()
+	elif hud.saves.visible:
 		hud.saves.hide()
+	elif hud.forge.visible:
+		hud.forge.hide()
+		hud.title.open()
 	elif hud.title.visible:
 		if not hud.title.back():
 			get_tree().quit()
@@ -341,6 +383,7 @@ func _load(slot: String) -> void:
 func _apply(body: Dictionary) -> void:
 	hud.title.hide()
 	hud.choice.hide()
+	hud.forge.hide()
 	SaveGame.apply(self, body)
 	battle._look()
 	sight.reset(battle, mission)
@@ -408,6 +451,9 @@ func _choose(list: Array) -> void:
 
 
 func _use_skill(kind: String) -> void:
+	if kind == "engineer":
+		builder.toggle()
+		return
 	var able := chosen.filter(func(s: Squad) -> bool: return s.kind == kind)
 	# Haltungen gelten bis auf Weiteres, nochmal druecken loest sie bei allen
 	var active := able.filter(func(s: Squad) -> bool: return s.skill_t > 0.0)
@@ -457,6 +503,21 @@ func _aim(kind: String) -> void:
 		hud.hint.text = ""
 
 
+## Hasen erkunden auf eigene Faust, bis ein Befehl kommt.
+func _roam() -> void:
+	var hares := chosen.filter(func(s: Squad) -> bool: return s.kind == "hare")
+	var on := not hares.all(func(s: Squad) -> bool: return s.scouting)
+	for s: Squad in hares:
+		if on:
+			s.order(s.pos)
+		else:
+			s.path.clear()
+			s.marching = false
+			s.home = s.pos
+		s.scouting = on
+	hud.hint.text = tr("Die Hasen erkunden die Karte allein und machen einen Bogen um Feinde. Jeder Befehl beendet das.") if on else tr("Die Hasen warten wieder auf Befehle.")
+
+
 func _toggle_hold() -> void:
 	if chosen.is_empty():
 		hud.hold_button.set_pressed_no_signal(false)
@@ -485,6 +546,10 @@ func _on_tap(at: Vector2) -> void:
 		aiming = ""
 		hud.hint.text = ""
 		return
+	if builder.laying != "":
+		var to := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
+		if to != Vector3.INF and builder.tap(Vector2(to.x, to.z)):
+			return
 	# Trupps in Bildschirmnaehe des Fingers haben Vorrang vor dem Boden
 	var best: Squad = null
 	var reach := 42.0
@@ -530,16 +595,50 @@ func _on_tap(at: Vector2) -> void:
 		return
 	var q := Vector2(p.x, p.z)
 	camp = null
+	if builder.laying == "":
+		builder.close()
 	for v in mission.villages:
-		if q.distance_to(v.at) < v.yard - 4.0:
+		if q.distance_to(v.at) < v.yard - 4.0 or (v.towered and v.side != Squad.GOOD and q.distance_to(v.post) < 5.0):
 			_tap_village(v)
 			return
+	if terrain.castle:
+		var site := terrain.castle.works.site_at(q)
+		var hands := chosen.filter(func(s: Squad) -> bool: return s.kind == "engineer")
+		if site and (chosen.is_empty() or not hands.is_empty()):
+			# Ausgewaehlte Pioniere gehen gleich hin
+			for s: Squad in hands.slice(0, 1):
+				s.order(_free_place(q.move_toward(Vector2.ZERO, 5.5), q.move_toward(Vector2.ZERO, 5.5), []))
+			builder.visit(site)
+			hud.hint.text = ""
+			return
+	if terrain.castle and _tap_gate(terrain.castle.gate_at(q)):
+		return
 	for o in battle.outposts:
 		if q.distance_to(o.at) < 5.0 and not chosen.is_empty():
 			_man_tower(o)
 			return
 	if not chosen.is_empty():
 		_send(q)
+
+
+## Ein Tor antippen: Pioniere gehen reparieren, ohne Auswahl der naechste freie Trupp.
+func _tap_gate(g: Gate) -> bool:
+	if g == null:
+		return false
+	var hands := chosen.filter(func(s: Squad) -> bool: return s.kind == "engineer")
+	if not chosen.is_empty() and hands.is_empty():
+		return false
+	var state := tr("%s: %d %%") % [tr(g.title), ceili(100.0 * g.hp / g.full)]
+	var crew: Squad = hands[0] if not hands.is_empty() else terrain.castle.crew(battle, g.at)
+	if crew == null:
+		hud.hint.text = state + " · " + tr("Bilde Pioniere aus, um Tore zu reparieren.")
+	elif g.hp < g.full or not hands.is_empty():
+		crew.order(_free_place(g.bench(), g.bench(), []))
+		_mark(g.bench(), Color("ffd45c"))
+		hud.hint.text = state + " · " + (tr("Pioniere sind unterwegs, um es zu reparieren.") if g.hp < g.full else tr("Pioniere halten sich hier bereit."))
+	else:
+		hud.hint.text = state + " · " + tr("Das Tor öffnet sich von selbst, wenn du Trupps nach draußen schickst.")
+	return true
 
 
 ## Schickt den ersten Schuetzentrupp auf den Turm, alle anderen daneben.
@@ -558,21 +657,31 @@ func _man_tower(o: Outpost) -> void:
 ## Hordendoerfer: Mit Anfuehrer wird eingenommen, ohne ihn zerstoert.
 func _tap_village(v: Village) -> void:
 	var led := chosen.any(func(s: Squad) -> bool: return s.leads())
+	var crew := chosen.any(func(s: Squad) -> bool: return s.kind == "engineer")
 	if v.side == Squad.GOOD and (v.leader or not led):
 		camp = v
 		hud.hint.text = ""
 		return
+	var foreign := v.known == Squad.EVIL
 	if chosen.is_empty():
-		hud.hint.text = tr("%s: Schicke den Hauptmann oder einen Unterhauptmann auf den Dorfplatz. Vorher müssen alle Feinde dort weg sein.") % tr(v.title)
+		hud.hint.text = (tr("%s: Reiße zuerst den Turm der Horde vor dem Dorf ein, dann bauen Pioniere euren eigenen.") if foreign else tr("%s: Schicke Pioniere hin. Sie bauen vor dem Dorf euren Flaggenturm.")) % tr(v.title)
 		return
-	_send(v.at)
-	if v.known == Squad.EVIL and not led:
-		for s in chosen:
-			if s.kind != "wagon":
-				s.raze = v
-		hud.hint.text = tr("Angriff auf %s! Ohne Anführer wird das Dorf zerstört, mit Anführer eingenommen.") % tr(v.title)
-	elif led:
-		hud.hint.text = tr("Der Anführer nimmt das Dorf ein, sobald dort keine Feinde mehr sind.")
+	if v.side == Squad.GOOD:
+		_send(v.at)
+		return
+	if v == mission.fort() and mission.level["kind"] == "parley":
+		_send(v.at)
+		return
+	_send(v.post)
+	for s in chosen:
+		if s.kind != "wagon" and not s.stats.has("shy"):
+			s.raze = v
+	if foreign:
+		hud.hint.text = tr("Angriff auf den Turm von %s! Rechne mit einem Ausfall aus dem Dorf.") % tr(v.title)
+	elif crew:
+		hud.hint.text = tr("Die Pioniere bauen dort euren Turm, sobald keine Feinde mehr in der Nähe sind.")
+	else:
+		hud.hint.text = tr("Ein neuer Flaggenturm braucht Pioniere. Schicke sie hin, sobald die Feinde weg sind.")
 
 
 ## Ziel halten und ziehen: Der Trupp marschiert dorthin und schaut in die gezogene Richtung.
@@ -581,6 +690,10 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 	var a := terrain.hit(cam.project_ray_origin(from), cam.project_ray_normal(from))
 	var b := cam._on_plane(to)
 	if a == Vector3.INF:
+		return
+	if builder.laying != "":
+		if done:
+			_on_tap(to)
 		return
 	var spot := Vector2(a.x, a.z)
 	var way := Vector2(b.x, b.z) - Vector2(cam._on_plane(from).x, cam._on_plane(from).z)
@@ -604,7 +717,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "engineer": 2}
+const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "engineer": 2, "ram": 1, "catapult": 2}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -664,13 +777,15 @@ func _lineup(list: Array[Squad], mid: Vector2, across: Vector2) -> Dictionary:
 func _free_place(want: Vector2, target: Vector2, taken: Array[Vector2]) -> Vector2:
 	for i in 80:
 		var p := want + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.8
-		if terrain.open(p) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
+		if terrain.open(p) and (terrain.castle == null or terrain.castle.fits(p, target)) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
 			return p
 	return target
 
 
 ## Mehrere Trupps marschieren als Armee und stellen sich am Ziel in Reihen auf.
 func _send(target: Vector2, facing := NAN) -> void:
+	if terrain.castle:
+		target = terrain.castle.clear_way(target)
 	var mid := Vector2.ZERO
 	for s in chosen:
 		mid += s.pos / chosen.size()
@@ -744,7 +859,7 @@ func _process(delta: float) -> void:
 	# Die Schatten reichen immer bis zum oberen Bildrand, in groben Stufen, damit sie beim Zoomen ruhig bleiben
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
 	pixels.asleep = hud.choice.visible or (hud.title.visible and not hud.title.peek)
-	var running := not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not hud.saves.visible and not paused
+	var running := not intro.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not hud.saves.visible and not paused
 	weather.follow(cam.target, running)
 	daylight.follow(cam.target, running)
 	if not manual and running:
@@ -773,6 +888,7 @@ func _process(delta: float) -> void:
 		var spot := mission.gather(camp)
 		_flag.position = Vector3(spot.x, terrain.height(spot.x, spot.y), spot.y)
 	hud.show_skills(chosen)
+	builder.tick()
 	hud.pause_menu.visible = paused and camp == null and not hud.card.visible and not hud.boons.visible
 	hud.save_button.disabled = not _can_save()
 	hud.show_groups(groups, chosen)
@@ -780,13 +896,21 @@ func _process(delta: float) -> void:
 		aiming = ""
 	hud.show_scouts(chosen, battle, aiming)
 	hud.bars.critters = battle.critters
+	hud.bars.traps = battle.crafts.traps
+	if terrain.castle:
+		hud.bars.gates = terrain.castle.gates
+		hud.bars.sites = terrain.castle.works.sites
+		hud.map.doors = terrain.castle.gates
 	hud.bars.outposts = battle.outposts
+	hud.bars.mission_fort = mission.fort() if mission.level["kind"] == "parley" else null
 	hud.map.critters = battle.critters
 	for c in battle.critters:
 		if c.told != "":
 			hud.hint.text = tr(c.told)
 			c.told = ""
 	hud.horn.visible = mission.phase == "build"
+	hud.light.visible = mission.phase == "fight" and Forge.level("light") > 0
+	hud.light.disabled = not mission.lit
 	hud.map.alarms = mission.gates if mission.phase == "build" else ([] as Array[Dictionary])
 	_marker_t -= delta
 	_marker.visible = _marker_t > 0.0

@@ -11,6 +11,8 @@ const TAP_SLOP := 14.0
 const HOLD := 0.32 # so lange halten, dann bestimmt der Finger die Blickrichtung
 
 var terrain: Terrain
+var swing := 0.0 # Schwenk um das Ziel, nur in Kamerafahrten
+var lean := 0.0 # Grad flacher als im Spiel, nur in Kamerafahrten
 var target := Vector3(-14, 0, 4)
 var dist := 34.0
 
@@ -45,8 +47,9 @@ func apply() -> void:
 	target.x = clampf(target.x, -lim, lim)
 	target.z = clampf(target.z, -lim, lim)
 	var pitch := deg_to_rad(lerpf(46.0, 64.0, minf(inverse_lerp(NEAR_DIST, 100.0, dist), 1.0)))
-	position = target + Vector3(0, sin(pitch), cos(pitch)) * dist
-	rotation = Vector3(-pitch, 0, 0)
+	pitch -= deg_to_rad(lean)
+	position = target + Vector3(0, sin(pitch), cos(pitch)).rotated(Vector3.UP, swing) * dist
+	rotation = Vector3(-pitch, swing, 0)
 
 
 func look_to(p: Vector2) -> void:

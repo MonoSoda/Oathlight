@@ -12,7 +12,7 @@ const LIST: Array[Dictionary] = [
 		"kind": "capture", "symbol": "guard", "seed": 15,
 		"title": "Das Tal am Grauen Fluss", "goal": "Erobere die Schartenburg im Nordosten",
 		"brief": "Goblins haben das Tal überrannt. Führe den Bund der freien Völker, nimm Dörfer ein, hebe Truppen aus und stürme die Schartenburg.",
-		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Der Hauptmann nimmt es ein und geht hinein. Tippe es dann an, um Truppen auszubilden.",
+		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Deine Pioniere bauen davor euren Flaggenturm, dann zieht der Hauptmann ein. Tippe es dann an, um Truppen auszubilden.",
 		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045),
 		"places": {
 			"Eichenhof": {"at": Vector2(-64, 58), "side": N, "folk": 44.0, "beastfolk": true},
@@ -35,7 +35,7 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-34, 54, 10), Vector3(-38, 20, 10), Vector3(38, 62, 9), Vector3(28, -50, 11), Vector3(-26, -56, 12), Vector3(94, 6, 13), Vector3(54, -14, 9), Vector3(-88, 30, 11)],
 		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(20, -112, 18, 5.0), Vector4(112, -20, 14, 5.0)],
 		"troops": [
-			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)],
+			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)], ["engineer", Vector2(-106, 96)],
 			# Wachen vor der Steinkuppe: Wegposten, Fuss der Rampe und oben
 			["goblin", Vector2(-66, 12)], ["orc", Vector2(-59, -8)], ["goblin", Vector2(-58, -40)], ["darkelf", Vector2(-44, -42)], ["undead", Vector2(-72, -42)],
 			# Furt, Anhoehe und Bachweiler
@@ -44,7 +44,7 @@ const LIST: Array[Dictionary] = [
 			["goblin", Vector2(-10, -58)], ["orc", Vector2(28, -52)], ["undead", Vector2(72, 2)],
 			["goblin", Vector2(74, -50)], ["undead", Vector2(58, -66)], ["orc", Vector2(84, -72)], ["darkelf", Vector2(76, -62)],
 		],
-		"raid": {"first": 130.0, "every": 65.0, "squads": 1, "cap": 19},
+		"raid": {"first": 130.0, "every": 85.0, "squads": 1, "cap": 16},
 	},
 	{
 		"sky": "Schnee: Abseits der Wege langsamer, jeder Trupp hinterlässt Spuren.", "kind": "hold", "symbol": "fort", "seed": 41, "snow": true, "time": 420.0,
@@ -53,7 +53,7 @@ const LIST: Array[Dictionary] = [
 		"hint": "Der Hauptmann ist im Lager. Tippe es an, um Truppen auszubilden. Schnee bremst abseits der Wege, und jeder Trupp hinterlässt Spuren. Folge ihnen zu versteckten Feinden.",
 		"start": Vector2(0, 14), "river": Vector3(999, 0, 0),
 		"places": {
-			"Raureifwacht": {"at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
+			"Raureifwacht": {"ledge": 27.0, "at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
 			"Erlenau": {"at": Vector2(62, 76), "side": N, "folk": 40.0, "beastfolk": true},
 			"Erzgrund": {"at": Vector2(-84, 52), "side": N, "folk": 40.0, "dwarven": true},
 			"Rabenstein": {"at": Vector2(-80, -80), "side": G, "folk": 50.0},
@@ -75,7 +75,7 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(18, -40, 9), Vector3(-18, -34, 7), Vector3(-22, 50, 10), Vector3(22, 54, 9), Vector3(-60, -20, 13), Vector3(62, -20, 14), Vector3(-50, 96, 12), Vector3(20, -96, 13)],
 		"hills": [Vector4(-112, 104, 24, 8.0), Vector4(110, 110, 22, 7.0), Vector4(0, -114, 24, 6.0), Vector4(-116, -30, 16, 6.0), Vector4(116, -20, 16, 6.0)],
 		"troops": [
-			["captain", Vector2(0, 10)], ["guard", Vector2(0, -8)], ["dwarf", Vector2(0, 28)], ["archer", Vector2(8, 6)],
+			["captain", Vector2(0, 10)], ["guard", Vector2(0, -8)], ["dwarf", Vector2(0, 28)], ["archer", Vector2(8, 6)], ["engineer", Vector2(-8, 26)],
 			# Vorposten an den beiden freien Doerfern, sie bleiben dort
 			["goblin", Vector2(46, 69)], ["orc", Vector2(44, 77)], ["orc", Vector2(48, 85)], ["orc", Vector2(38, 73)], ["orc", Vector2(62, 73)], ["darkelf", Vector2(63, 79)],
 			["goblin", Vector2(-66, 61)], ["orc", Vector2(-67, 53)], ["goblin", Vector2(-70, 68)], ["goblin", Vector2(-57, 58)], ["orc", Vector2(-84, 49)], ["darkelf", Vector2(-85, 55)],
@@ -109,7 +109,7 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-48, 58, 10), Vector3(-44, 24, 8), Vector3(14, 40, 9), Vector3(10, 2, 9), Vector3(44, 32, 9), Vector3(72, -14, 7), Vector3(104, -28, 9), Vector3(72, -50, 11), Vector3(-70, -50, 15)],
 		"hills": [Vector4(-100, -100, 26, 8.0), Vector4(50, -106, 20, 6.0), Vector4(-60, 104, 22, 7.0), Vector4(40, 100, 24, 6.0), Vector4(-108, 0, 16, 6.0)],
 		"troops": [
-			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)],
+			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)], ["engineer", Vector2(-96, 56)],
 			["goblin", Vector2(-48, 58)], ["goblin", Vector2(10, 2)], ["darkelf", Vector2(14, 41)], ["goblin", Vector2(45, 32)],
 			["orc", Vector2(62, 14)], ["darkelf", Vector2(56, -16)], ["undead", Vector2(86, -18)], ["goblin", Vector2(72, -50)], ["orc", Vector2(92, -48)],
 			# Weg nach Kraehenhorst
@@ -121,7 +121,7 @@ const LIST: Array[Dictionary] = [
 		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,
 		"title": "Die Eidwacht", "goal": "Überstehe zehn Angriffswellen",
 		"brief": "Wellenmodus. Verteidige eine Burg mit drei Toren. Die Horde kommt erst durch ein Tor, dann durch zwei, zuletzt durch alle. Nach jeder Welle wählst du eine von drei Belohnungen, jede fünfte führt ein Oger an.",
-		"hint": "Warnfeuer über dem Tor und rote Punkte auf der Karte zeigen, woher der Angriff kommt. Tippe die Eidwacht an und bilde Truppen aus. Schützen gehören auf die Wehrgänge neben den Toren.",
+		"hint": "Warnfeuer zeigen, welches Tor angegriffen wird. Bilde in der Eidwacht Truppen aus. Pioniere reparieren Tore und bauen: Tippe ein Tor oder ein Schild „Bauplatz“ an oder wähle sie aus und drücke „Bauen“.",
 		"castle": true, # steht in echten Massen in castle.gd, daher wird diese Karte nicht vergroessert
 		"start": Vector2(0, 10), "river": Vector3(999, 0, 0),
 		"places": {
@@ -138,7 +138,7 @@ const LIST: Array[Dictionary] = [
 		],
 		"groves": [Vector3(-30, 104, 12), Vector3(24, 112, 12), Vector3(-104, -46, 12), Vector3(-116, -4, 10), Vector3(108, 48, 12), Vector3(122, 8, 10), Vector3(-90, 86, 16), Vector3(92, 88, 16), Vector3(0, -96, 16), Vector3(-50, -92, 14), Vector3(56, -94, 14), Vector3(-130, 70, 16), Vector3(132, -66, 16)],
 		"hills": [Vector4(-140, 140, 30, 8.0), Vector4(140, 140, 30, 8.0), Vector4(0, -140, 44, 12.0), Vector4(-120, -130, 34, 10.0), Vector4(120, -130, 34, 10.0)],
-		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 38)], ["archer", Vector2(0, 28)]],
+		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 38)], ["archer", Vector2(0, 28)], ["engineer", Vector2(14, 32)]],
 		"gates": [{"name": "Süden", "at": Vector2(-10, 134)}, {"name": "Westen", "at": Vector2(-138, -34)}, {"name": "Osten", "at": Vector2(138, 38)}],
 		"raid": {"first": 1e9, "every": 1e9, "squads": 0, "cap": 0},
 	},
@@ -166,7 +166,7 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-34, 60, 9), Vector3(-20, -20, 9), Vector3(-8, -72, 11), Vector3(36, 60, 9), Vector3(30, -34, 7), Vector3(-78, -40, 14), Vector3(92, 48, 12), Vector3(-84, 14, 9), Vector3(84, -62, 9)],
 		"hills": [Vector4(-104, -96, 26, 7.0), Vector4(-30, 106, 22, 6.0), Vector4(108, 100, 24, 7.0), Vector4(-114, 10, 14, 5.0), Vector4(8, -114, 18, 5.0)],
 		"troops": [
-			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)],
+			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)], ["engineer", Vector2(-106, 64)],
 			["goblin", Vector2(-52, 15)],
 			# Suedfurt: Wegposten, Wache am Ufer, Schuetzen auf der Anhoehe
 			["goblin", Vector2(-14, 44)], ["orc", Vector2(36, 42)], ["undead", Vector2(30, 48)], ["darkelf", Vector2(50, 8)], ["orc", Vector2(72, 20)],
@@ -180,6 +180,8 @@ const LIST: Array[Dictionary] = [
 static var current := 0
 static var ask := true # beim Start zuerst die Missionsauswahl zeigen
 
+
+static var tell := false # die naechste Mission beginnt mit der Kamerafahrt
 
 const GROW := 1.3125 # so viel groesser als die Zahlen oben ist die Karte
 const LEDGE := 14.0 # begehbarer Rand zwischen Dorfzaun und Felskante
@@ -208,7 +210,7 @@ static func _grow(raw: Dictionary) -> Dictionary:
 		var r := v.z * 1.3
 		for place: Dictionary in l["places"].values():
 			if (place["at"] as Vector2).distance_to(Vector2(v.x, v.y) * GROW) < 4.0:
-				r = (Village.FENCE_FORT if place.get("fort", false) else Village.FENCE) + LEDGE
+				r = (Village.FENCE_FORT if place.get("fort", false) else Village.FENCE) + place.get("ledge", LEDGE)
 		p[0] = Vector4(v.x * GROW, v.y * GROW, r, v.w)
 	for road: Array in l["roads"]:
 		for i in road.size():

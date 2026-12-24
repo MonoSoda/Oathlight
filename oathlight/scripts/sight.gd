@@ -9,6 +9,7 @@ const EVERY := 0.25
 const INTRO := 18.0 # so lange zeigt zu Beginn ein Rand, wo die Doerfer liegen
 const POST := 34.0 # Sicht eines eigenen Dorfes
 
+var shown: Array[Vector3] = [] # Orte, die eine Kamerafahrt zeigt: x, z, Reichweite
 var tex := ImageTexture.new() # aktueller Stand, auch fuer die Uebersichtskarte
 var _old := ImageTexture.new()
 var _bytes := PackedByteArray()
@@ -98,6 +99,8 @@ func _look(battle: Battle, mission: Mission) -> void:
 	for e in eyes:
 		_shine(Vector2(e.x, e.y), e.z, e.w + Battle.RISE)
 	var show := intro(mission.clock)
+	for s in shown:
+		_shine(Vector2(s.x, s.y), s.z, INF)
 	for v in mission.villages:
 		var near := v.side == Squad.GOOD or eyes.any(func(e: Vector4) -> bool: return v.at.distance_to(Vector2(e.x, e.y)) < e.z + 4.0)
 		v.show_ring(show if v.side != Squad.GOOD else 0.0)

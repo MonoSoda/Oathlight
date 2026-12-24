@@ -10,10 +10,13 @@ const AUTO := "auto" # wird beim Verlassen der App geschrieben
 # Was sich aus dem Aufbau ergibt oder nur der Darstellung dient
 const SKIP := {
 	"Squad": ["_buf", "_disc_buf", "selected", "kind", "_settled"],
-	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position"],
+	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants"],
 	"Outpost": ["at", "_t"],
 	"Critter": ["kind", "_wings"],
 	"Mission": ["level", "villages"],
+	"Gate": ["at", "out", "across", "title", "_leaves", "_cracks", "_wreck", "_pool", "_flames", "_shake"],
+	"Site": ["at", "gate", "node", "arm", "field"],
+	"Trap": ["kind", "at", "ahead", "_node"],
 	"Battle": ["_arrows", "critters", "eye"],
 }
 
@@ -76,7 +79,11 @@ static func _collect(m: Node) -> Dictionary:
 	var battle: Battle = m.battle
 	var squads: Array = m.squads.filter(func(s: Squad) -> bool: return not s.dead)
 	_ids = {}
-	for set: Array in [["s", squads], ["v", m.mission.villages], ["o", battle.outposts], ["c", battle.critters]]:
+	var castle: Castle = m.terrain.castle
+	var gates: Array = castle.gates if castle else []
+	var sites: Array = castle.works.sites if castle else []
+	var traps: Array = battle.crafts.traps
+	for set: Array in [["s", squads], ["v", m.mission.villages], ["o", battle.outposts], ["c", battle.critters], ["g", gates], ["w", sites], ["t", traps]]:
 		for i in set[1].size():
 			_ids[set[1][i]] = set[0] + str(i)
 	var out := {
@@ -84,6 +91,9 @@ static func _collect(m: Node) -> Dictionary:
 		"villages": m.mission.villages.map(func(v: Village) -> Dictionary: return {"title": v.title, "f": _fields(v, "Village")}),
 		"outposts": battle.outposts.map(func(o: Outpost) -> Dictionary: return {"at": o.at, "f": _fields(o, "Outpost")}),
 		"critters": battle.critters.map(func(c: Critter) -> Dictionary: return {"kind": c.kind, "keeper": _pack(c.keeper), "f": _fields(c, "Critter")}),
+		"gates": gates.map(func(g: Gate) -> Dictionary: return {"f": _fields(g, "Gate")}),
+		"sites": sites.map(func(s: Works.Site) -> Dictionary: return {"f": _fields(s, "Site")}),
+		"traps": traps.map(func(t: Trap) -> Dictionary: return {"kind": t.kind, "at": t.at, "ahead": t.ahead, "f": _fields(t, "Trap")}),
 		"mission": _fields(m.mission, "Mission"),
 		"battle": _fields(battle, "Battle"),
 		"groups": _pack(m.groups),
@@ -183,14 +193,29 @@ static func apply(m: Node, body: Dictionary) -> void:
 		var keeper: Variant = _open(d["keeper"])
 		if keeper:
 			_ids["c%d" % i] = battle.critter(keeper, d["kind"])
-	for set: Array in [["s", "squads"], ["v", "villages"], ["o", "outposts"], ["c", "critters"]]:
-		for i in body[set[1]].size():
+	var castle: Castle = m.terrain.castle
+	if castle:
+		for i in castle.gates.size():
+			_ids["g%d" % i] = castle.gates[i]
+		for i in castle.works.sites.size():
+			_ids["w%d" % i] = castle.works.sites[i]
+		castle.works.reset()
+	for i in body.get("traps", []).size():
+		var d: Dictionary = body["traps"][i]
+		_ids["t%d" % i] = battle.crafts.place(d["kind"], d["at"], d["ahead"])
+	for set: Array in [["s", "squads"], ["v", "villages"], ["o", "outposts"], ["c", "critters"], ["g", "gates"], ["w", "sites"], ["t", "traps"]]:
+		for i in body.get(set[1], []).size():
 			if _ids.has(set[0] + str(i)):
 				_restore(_ids[set[0] + str(i)], body[set[1]][i]["f"])
 	_restore(mission, body["mission"])
 	_restore(battle, body["battle"])
 	for s: Squad in m.squads:
 		s.restored()
+		Squad._bands = maxi(Squad._bands, s.band)
+	if castle:
+		castle.restored(battle)
+	for t in battle.crafts.traps:
+		t.restored()
 	for v in mission.villages:
 		v._cloth.set_shader_parameter("tint", Village.COLORS[v.known])
 		v.flicker(mission.clock)

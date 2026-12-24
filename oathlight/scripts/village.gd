@@ -26,6 +26,14 @@ var leader: Squad # Hauptmann oder Unterhauptmann im Dorf
 var yard := 0.0 # bis hierhin kommen nur Anfuehrer
 var rally := Vector2.INF # Sammelpunkt fuer neue Trupps, sonst vor dem Tor
 var _seat: MeshInstance3D # Banner und Licht am Haupthaus, solange ein Anfuehrer darin wohnt
+var _mast := Node3D.new() # Flaggenturm, der das Dorf fuer den Bund beansprucht
+var _tower: MeshInstance3D
+var _pennants := {} # Seite -> Fahne am Turm
+var post := Vector2.INF # hier steht der Flaggenturm
+var towered := true # im Wellenmodus gibt es keinen, dort zaehlt der Hof selbst
+var lost := false # die Horde hat den Turm eingerissen und will ihren eigenen bauen
+var sally_t := 0.0 # bis die Besatzung wieder einen Ausfall macht
+var _grown := 0.0
 var known := NONE # Besitzer, den der Spieler zuletzt gesehen hat
 var near := true # gerade in Sichtweite
 var _whole: MeshInstance3D
@@ -75,6 +83,14 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	add_child(cloth)
 	_flags = cloth
 	_make_rubble()
+	towered = t.castle == null
+	post = at
+	if towered:
+		_find_post()
+		_make_mast()
+		_roofs.clear()
+		for q: Vector3 in [Vector3(-1.2, 1.0, 1.5), Vector3(1.4, 2.6, 1.2), Vector3(0.2, 5.0, 1.7), Vector3(-1.3, 6.6, 0.4)]:
+			_roofs.append(_mast.position + q)
 	_make_fire()
 	var loop := TorusMesh.new()
 	loop.inner_radius = (FENCE_FORT if fort else FENCE) + 1.4
@@ -101,6 +117,78 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
+
+
+## Platz des Flaggenturms: am Weg vor dem Dorf, mit freiem Boden ringsum.
+func _find_post() -> void:
+	var best := INF
+	for far: float in [15.0, 13.0, 11.0, 9.0, 7.0, 20.0, 24.0, 28.0]: # auf Anhoehen notfalls am Fuss des Hangs
+		for i in 48:
+			var p := at + Vector2.from_angle(i * TAU / 48.0) * (yard + far)
+			var way := _t.road_dist(p)
+			for road: Array in _t.level["roads"]:
+				for n in road.size() - 1:
+					way = minf(way, Geometry2D.get_closest_point_to_segment(p, road[n], road[n + 1]).distance_to(p))
+			if way < 5.0 or absf(p.x) > Terrain.HALF - 14.0 or absf(p.y) > Terrain.HALF - 14.0:
+				continue
+			var free := true
+			for k in 16:
+				var q := p + Vector2.from_angle(k * TAU / 8.0) * (3.0 if k < 8 else 6.0)
+				free = free and _t.walkable(q) and _t.height(q.x, q.y) > 0.4
+			if not free or _t.near_cliff(p):
+				continue
+			var cost := way + (25.0 if _t.in_forest(p) else 0.0)
+			if cost < best:
+				best = cost
+				post = p
+		if best < INF:
+			break
+	if best == INF:
+		post = at + Vector2.from_angle(PI / 2.0) * (yard + 15.0)
+
+
+## Flaggenturm vor dem Dorf. Wem er gehoert, dem gehoert das Dorf. Er waechst beim Bauen,
+## zuletzt steigt die Fahne auf. Ohne Turm liegt dort nur ein Steinkranz.
+func _make_mast() -> void:
+	_mast.position = _on_ground(post)
+	add_child(_mast)
+	var stones := MeshKit.new()
+	for i in 10:
+		var q := Vector2.from_angle(i * TAU / 10.0) * 2.7
+		stones.box(Vector3(q.x, 0.25, q.y), Vector3(0.9, 0.7 + 0.2 * (i % 3), 0.9), Color("9c9aa6") if i % 2 else Color("848292"))
+	var base := MeshInstance3D.new()
+	base.mesh = stones.build(MeshKit.paint_material())
+	_mast.add_child(base)
+	var wood := Color("a87842")
+	var dark := Color("5b4028")
+	var kit := MeshKit.new()
+	for x: float in [-1.4, 1.4]:
+		for z: float in [-1.4, 1.4]:
+			kit.box(Vector3(x, 2.9, z), Vector3(0.4, 6.4, 0.4), dark)
+	for y: float in [1.4, 3.4]:
+		for d: float in [-1.4, 1.4]:
+			kit.box(Vector3(0, y, d), Vector3(3.0, 0.28, 0.2), wood)
+			kit.box(Vector3(d, y, 0), Vector3(0.2, 0.28, 3.0), wood)
+	kit.box(Vector3(0, 6.1, 0), Vector3(3.9, 0.3, 3.9), wood)
+	for d: float in [-1.85, 1.85]:
+		kit.box(Vector3(0, 6.75, d), Vector3(3.9, 0.9, 0.2), Color("b98850"))
+		kit.box(Vector3(d, 6.75, 0), Vector3(0.2, 0.9, 3.9), Color("b98850"))
+	kit.box(Vector3(0, 9.4, 0), Vector3(0.28, 7.0, 0.28), dark)
+	kit.cone(Vector3(0, 13.1, 0), 0.36, 0.0, 0.8, 5, Color("ffd45c"))
+	_tower = MeshInstance3D.new()
+	_tower.mesh = kit.build(MeshKit.paint_material())
+	_mast.add_child(_tower)
+	for who: int in [Squad.GOOD, Squad.EVIL]:
+		var good := who == Squad.GOOD
+		var cloth := MeshKit.new()
+		cloth.box(Vector3(1.9, 0, 0), Vector3(3.6, 2.3, 0.12), Color("2f69b3") if good else Color("8c1f2c"))
+		cloth.box(Vector3(1.9, 0.9, 0), Vector3(3.6, 0.35, 0.16), Color("ffd45c") if good else Color("2a1a26"))
+		cloth.box(Vector3(1.9, -0.1, 0), Vector3(1.0, 1.0, 0.2), Color("fff3c4") if good else Color("ff7a24"))
+		var node := MeshInstance3D.new()
+		node.mesh = cloth.build(MeshKit.paint_material())
+		_mast.add_child(node)
+		_pennants[who] = node
+	_t.block(post, 2.2)
 
 
 ## Verkohlte Reste, die ein zerstoertes Dorf zeigt.
@@ -200,6 +288,17 @@ func vigor() -> float:
 ## Eigene Doerfer leuchten sanft auf, sobald sie eingenommen sind.
 func _process(delta: float) -> void:
 	_seat.visible = leader != null and not ruined()
+	if towered:
+		# Fremde Tuerme zeigen im Dunkeln den zuletzt gesehenen Stand
+		var who := (side if side != NONE else taker) if near else known
+		var goal := progress if near and side == NONE else float(who != NONE and (near or known != NONE))
+		if _grown != goal:
+			_grown = goal if goal == 0.0 else move_toward(_grown, goal, delta * 0.8)
+			_tower.scale.y = clampf(_grown / 0.75, 0.04, 1.0)
+		_tower.visible = _grown > 0.01
+		for w: int in _pennants:
+			_pennants[w].visible = _grown > 0.7 and w == who
+			_pennants[w].position.y = lerpf(8.0, 11.4, clampf((_grown - 0.7) / 0.3, 0.0, 1.0))
 	var want := 1.0 if side == Squad.GOOD and not ruined() else 0.0
 	if _shine != want:
 		_shine = move_toward(_shine, want, delta * 0.8)

@@ -4,8 +4,12 @@ extends Control
 
 var cam: Camera3D
 var squads: Array[Squad] = []
+var mission_fort: Village # Krummbach vor dem Gespraech: dort wird nicht gebaut
 var villages: Array[Village] = []
 var critters: Array[Critter] = []
+var gates: Array[Gate] = []
+var traps: Array[Trap] = []
+var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
 var paused := false # dann sind die Marschbefehle eingezeichnet
 
@@ -19,6 +23,12 @@ func _draw() -> void:
 	for v in villages:
 		_draw_village(v, font)
 	_draw_critters(font)
+	for g in gates:
+		_draw_gate(g, font)
+	for t in traps:
+		_draw_trap(t)
+	for s in sites:
+		_draw_site(s, font)
 	_draw_towers(font)
 	if paused:
 		_draw_orders()
@@ -29,9 +39,14 @@ func _draw() -> void:
 		if cam.is_position_behind(w):
 			continue
 		var p := cam.unproject_position(w)
-		var full: float = s.stats["men"] * s.stats["hp"]
+		var full: float = s._full * float(s.stats["hp"])
 		if s.kind == "ogre":
 			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
+		if s.side == Squad.EVIL and (s.stats.has("machine") or s.kind == "sapper"):
+			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffb0a0"))
+		if not s.craft.is_empty() and s.work != "":
+			draw_rect(Rect2(p.x - 27, p.y + 8, 54, 6), Color("20281acc"))
+			draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * (1.0 - s.craft["left"] / s.craft["time"]), 4), Color("ffd45c"))
 		if s.kind == "wagon":
 			_text(font, Vector2(p.x, p.y + 20), tr("Kristallwagen"), 13, Color("ffd45c"))
 		if s.ally:
@@ -52,6 +67,8 @@ func _draw() -> void:
 			note = tr("Hinterhalt!")
 		elif s.skill_t > 0.0:
 			note = tr(Squad.SKILLS[s.kind]["name"])
+		elif s.work != "":
+			note = tr(s.work)
 		elif s.shaken_t > 0.0:
 			note = tr("überrumpelt")
 		elif s.hidden:
@@ -111,6 +128,42 @@ func _draw_orders() -> void:
 		draw_circle(b, 7.0, color, false, 3.0, true)
 
 
+func _draw_site(s: Works.Site, font: Font) -> void:
+	var w := s.node.position + Vector3(0, 5.4 if s.kind != "" else 4.6, 0)
+	if cam.is_position_behind(w) or (s.ready() and s.life >= 1.0):
+		return
+	var p := cam.unproject_position(w)
+	if s.kind == "":
+		_text(font, p, tr("Bauplatz"), 13, Color("ffe08a"))
+		return
+	var share := s.life if s.ready() else 1.0 - s.left / float(Works.LIST[s.kind]["time"])
+	if not s.ready():
+		_text(font, p - Vector2(0, 4), tr(Works.LIST[s.kind]["name"]), 13, Color("fff6dc"))
+	draw_rect(Rect2(p.x - 27, p.y, 54, 7), Color("20281acc"))
+	draw_rect(Rect2(p.x - 26, p.y + 1, 52.0 * share, 5), Color("c9a26a") if s.ready() else Color("ffd45c"))
+
+
+func _draw_trap(t: Trap) -> void:
+	var w := t.position + Vector3(0, 2.4, 0)
+	if t.life >= 1.0 or t.sprung or cam.is_position_behind(w):
+		return
+	var p := cam.unproject_position(w)
+	draw_rect(Rect2(p.x - 23, p.y, 46, 7), Color("20281acc"))
+	draw_rect(Rect2(p.x - 22, p.y + 1, 44.0 * t.share(), 5), Color("c9a26a"))
+
+
+## Lebensleiste eines beschaedigten Tores.
+func _draw_gate(g: Gate, font: Font) -> void:
+	var w := g.position + Vector3(0, 6.0, 0)
+	if g.hp >= g.full or cam.is_position_behind(w):
+		return
+	var p := cam.unproject_position(w)
+	var low := g.hp < g.full * 0.45
+	_text(font, p, tr("zerschlagen") if g.broken else tr(g.title), 14, Color("ff9a4a") if low else Color("fff6dc"))
+	draw_rect(Rect2(p.x - 37, p.y + 5, 74, 9), Color("20281acc"))
+	draw_rect(Rect2(p.x - 36, p.y + 6, 72.0 * g.hp / g.full, 7), Color("ff9a4a") if low else Color("c9a26a"))
+
+
 func _draw_village(v: Village, font: Font) -> void:
 	var w := v.position + Vector3(0, 8.6, 0)
 	if cam.is_position_behind(w):
@@ -122,9 +175,9 @@ func _draw_village(v: Village, font: Font) -> void:
 	if v.ruined():
 		_text(font, p + Vector2(0, 17), tr("zerstört"), 14, Color("ff9a4a"))
 	elif v.side != Village.NONE:
-		# Lebensleiste des Dorfes
-		draw_rect(Rect2(p.x - 45, p.y + 5, 90, 9), Color("20281acc"))
-		draw_rect(Rect2(p.x - 44, p.y + 6, 88.0 * (1.0 - v.damage), 7), Color("5fb4f0") if v.side == Squad.GOOD else Color("e4533f"))
+		if not v.towered:
+			draw_rect(Rect2(p.x - 45, p.y + 5, 90, 9), Color("20281acc"))
+			draw_rect(Rect2(p.x - 44, p.y + 6, 88.0 * (1.0 - v.damage), 7), Color("5fb4f0"))
 	if v.side == Squad.GOOD:
 		_text(font, p + Vector2(0, 29), tr("%d Bewohner") % int(v.folk), 13, Color("ffe08a"))
 		if v.leader:
@@ -133,11 +186,32 @@ func _draw_village(v: Village, font: Font) -> void:
 			var q := v.queue[0]
 			draw_rect(Rect2(p.x - 31, p.y + 49, 62, 7), Color("20281acc"))
 			draw_rect(Rect2(p.x - 30, p.y + 50, 60.0 * (1.0 - q["left"] / q["time"]), 5), Color("8fe07a"))
-		if v.damage > 0.04:
+		if v.damage > 0.04 and not v.towered:
 			_text(font, p + Vector2(0, -18), tr("brennt: %d %%") % int(v.damage * 100.0), 14, Color("ff9a4a"))
-	if v.progress > 0.0:
-		draw_rect(Rect2(p.x - 45, p.y + 20, 90, 10), Color("20281acc"))
-		draw_rect(Rect2(p.x - 44, p.y + 21, 88.0 * v.progress, 8), Color("ffd45c"))
+	if v.towered:
+		_draw_post(v, font)
+
+
+## Lebensleiste und Baufortschritt am Flaggenturm.
+func _draw_post(v: Village, font: Font) -> void:
+	var w := v._mast.position + Vector3(0, 14.6 if v.side != Village.NONE else 4.0, 0)
+	if cam.is_position_behind(w):
+		return
+	var p := cam.unproject_position(w)
+	var full := 1.0 - v.damage
+	var color := Color("5fb4f0") if v.side == Squad.GOOD else Color("e4533f")
+	if v.side == Village.NONE:
+		if v == mission_fort:
+			return
+		if v.progress <= 0.0:
+			_text(font, p, tr("Turmplatz"), 13, Color("ffe08a"))
+			return
+		full = v.progress
+		color = Color("ffd45c") if v.taker == Squad.GOOD else Color("ff8a4a")
+	elif v.damage <= 0.0:
+		return
+	draw_rect(Rect2(p.x - 35, p.y, 70, 9), Color("20281acc"))
+	draw_rect(Rect2(p.x - 34, p.y + 1, 68.0 * full, 7), color)
 
 
 func _text(font: Font, mid: Vector2, text: String, px: int, color: Color) -> void:

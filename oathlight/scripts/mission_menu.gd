@@ -27,6 +27,7 @@ var _tip := Label.new()
 var _from := Vector2.INF # Beginn einer Wischgeste
 var _turn_from := 0.0
 var _dragged := false
+const PULL := 0.3 # dieser Anteil der Breite dreht die Welt um einen Turm
 var _tour := -1.0 # Feuer entzuenden und zum naechsten Turm ziehen
 var _tour_at := 0
 var _ready_at: Array[bool] = [] # spielbare Tuerme, sonst laese jedes Bild die Datei
@@ -189,16 +190,23 @@ func _gui_input(e: InputEvent) -> void:
 				_end_tour()
 				_turn_from = world.turn
 		elif _from != Vector2.INF:
-			_from = Vector2.INF
 			if _dragged:
-				pick(clampi(roundi(world.turn / WorldMap.STEP), 0, Story.BEACONS - 1))
+				# Schon ein kurzer Wisch dreht einen Turm weiter
+				var was := roundi(_turn_from / WorldMap.STEP)
+				var now := roundi(world.turn / WorldMap.STEP)
+				var way: float = e.position.x - _from.x
+				if now == was and absf(way) > size.x * 0.05:
+					now -= int(signf(way))
+				_from = Vector2.INF
+				pick(clampi(now, 0, Story.BEACONS - 1))
 			else:
+				_from = Vector2.INF
 				_tap(e.position)
 	elif e is InputEventMouseMotion and _from != Vector2.INF:
 		var way: float = e.position.x - _from.x
 		_dragged = _dragged or absf(way) > SLOP
 		if _dragged:
-			world.turn = clampf(_turn_from - way / (size.y * 1.07), -0.4, (Story.BEACONS - 1) * WorldMap.STEP + 0.4)
+			world.turn = clampf(_turn_from - way / (size.x * PULL) * WorldMap.STEP, -0.4, (Story.BEACONS - 1) * WorldMap.STEP + 0.4)
 
 
 func _tap(at: Vector2) -> void:

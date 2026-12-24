@@ -9,6 +9,7 @@ var villages: Array[Village] = []
 var cam: CameraRig
 var alarms: Array[Dictionary] = [] # Angriffsrichtungen im Wellenmodus
 var critters: Array[Critter] = []
+var doors: Array[Gate] = []
 var _held := false
 
 
@@ -57,6 +58,10 @@ func _draw() -> void:
 	for v in villages:
 		draw_rect(Rect2(_spot(v.at) - Vector2(5, 5), Vector2(10, 10)), Color("20281a"))
 		draw_rect(Rect2(_spot(v.at) - Vector2(4, 4), Vector2(8, 8)), Village.COLORS[v.known])
+	for g in doors:
+		var wide := Vector2(absf(g.across.x), absf(g.across.y)) * 8.0 + Vector2(4, 4)
+		var tone := Color("20281a") if g.broken else Color("8a5a30").lerp(Color("ff6a2a"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012) if g.harried > 0.0 else 0.0)
+		draw_rect(Rect2(_spot(g.at) - wide / 2.0, wide), tone)
 	for v in villages:
 		if v.leader:
 			draw_circle(_spot(v.at), 3.0, Color("ffd45c"))
