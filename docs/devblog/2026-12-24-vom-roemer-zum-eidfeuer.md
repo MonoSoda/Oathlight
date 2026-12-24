@@ -6,8 +6,6 @@ Angefangen hat Oathlight mit einer einfachen Frage: Geht ein Taktikspiel wie fr�
 
 ![Titelbild: Hauptmann Tarin blickt auf das Tal](bilder/titel.jpg)
 
-**Als Video:** [Wie Oathlight entstand](Oathlight_Entstehung.mp4), gut eine Minute. Die ersten sieben Szenen sind in den echten alten Versionen aufgenommen, alle weiteren in der heutigen.
-
 ## Römer gegen Germanen
 
 Der erste Prototyp hieß noch Romulus: flach von oben, mit Römern und Germanen. Kurz darauf stand eine kleine 3D-Szene mit Furt, Wald und den ersten Trupps. Sie lief flüssig, aber der Wald war nur Kulisse. Also wurde er zum Versteck. Wer daraus angreift, überrumpelt den Feind. Das ist bis heute eine der wichtigsten Regeln.

@@ -87,10 +87,6 @@ Die Windows-Fassung ist neu und noch nicht auf einem echten PC geprüft.
 
 ## Entwicklung
 
-[![Video: Wie Oathlight entstand](docs/devblog/bilder/video.jpg)](docs/devblog/Oathlight_Entstehung.mp4)
-
-In gut einer Minute vom ersten Versuch bis heute. Zum Ansehen auf das Bild tippen.
-
 Wie das Spiel entsteht, steht im [Entwicklungstagebuch](docs/devblog/README.md). Was als Nächstes kommt, steht in [docs/als-naechstes.md](docs/als-naechstes.md).
 
 <details>
