@@ -84,7 +84,7 @@ func _draw_towers(font: Font) -> void:
 func _draw_critters(font: Font) -> void:
 	for c in critters:
 		var w := c.position + Vector3(0, 2.6, 0)
-		if not c.visible or cam.is_position_behind(w):
+		if not c.visible or c.state == Critter.HOME or cam.is_position_behind(w):
 			continue
 		var p := cam.unproject_position(w)
 		draw_rect(Rect2(p.x - 21, p.y - 1, 42, 7), Color("20281acc"))

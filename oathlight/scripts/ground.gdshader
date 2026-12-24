@@ -3,6 +3,7 @@ render_mode diffuse_lambert, specular_disabled;
 #include "res://scripts/sight.gdshaderinc"
 // Im Pixel-Stil kommt die Bodenfarbe aus einer Karte: weiche, unregelmaessige Raender statt Dreiecke, dazu Halme.
 global uniform float pixel_style;
+global uniform float pixel_dot;
 uniform sampler2D ground_map : filter_linear, repeat_disable;
 uniform float size;
 uniform float cell;
@@ -35,8 +36,8 @@ void fragment() {
 	vec3 c = vivid(COLOR.rgb);
 	if (pixel_style > 0.5) {
 		float near = 1.0 - smoothstep(38.0, 80.0, -VERTEX.z);
-		vec2 dot_at = floor(at / 0.2);
-		vec2 q = (dot_at + 0.5) * 0.2;
+		vec2 dot_at = floor(at / pixel_dot);
+		vec2 q = (dot_at + 0.5) * pixel_dot;
 		if (up > 0.9) {
 			vec2 warp = vec2(cloud(q * 0.7), cloud(q * 0.7 + 41.0)) - 0.5;
 			vec2 grit = vec2(hash(dot_at), hash(dot_at + 17.0)) - 0.5;

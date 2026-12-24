@@ -255,8 +255,11 @@ func critter(s: Squad, kind: String) -> Critter:
 
 
 func _step_critters(delta: float) -> void:
+	for s in squads:
+		for pet in s.pets:
+			critter(s, pet)
 	for c in critters:
-		if not is_instance_valid(c.keeper) or c.keeper.dead:
+		if not is_instance_valid(c.keeper) or c.keeper.dead or c.kind not in c.keeper.pets:
 			c.queue_free()
 		else:
 			c.step(delta, self)
