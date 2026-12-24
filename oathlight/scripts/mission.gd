@@ -257,7 +257,7 @@ func goals() -> Array:
 		out.append([tr("Das Lager darf nicht fallen"), false])
 	elif level["kind"] == "waves":
 		out.append([tr("Die Eidwacht darf nicht fallen"), false])
-	out.append([tr("Der Hauptmann muss überleben"), false])
+	out.append([tr("Tarin (Hauptmann) muss überleben"), false])
 	return out
 
 
@@ -424,7 +424,7 @@ func refusal(v: Village, kind: String) -> String:
 	if over or v.side != Squad.GOOD:
 		return tr("Das Dorf gehört dir nicht.")
 	if v.leader == null:
-		return tr("Schicke den Hauptmann oder einen Unterhauptmann in dieses Dorf.")
+		return tr("Schicke Tarin oder einen Unterhauptmann in dieses Dorf.")
 	if kind == "officer":
 		var n := leaders().filter(func(s: Squad) -> bool: return s.kind == "officer").size()
 		for w in villages:
@@ -540,7 +540,7 @@ func step(delta: float) -> void:
 	if battle.chief:
 		if battle.chief.health() < 0.35 and not _hurt:
 			_hurt = true
-			news.emit(tr("Dein Hauptmann ist schwer verletzt. Zieh ihn zurück!"))
+			news.emit(tr("Tarin ist schwer verletzt. Zieh ihn zurück!"))
 		elif battle.chief.health() > 0.6:
 			_hurt = false
 	_open_doors()
@@ -690,7 +690,7 @@ func _judge(c: Squad) -> void:
 		if level["kind"] == "waves":
 			finish()
 		else:
-			_end(false, tr("Niederlage. Dein Hauptmann ist gefallen."))
+			_end(false, tr("Niederlage. Tarin Wehrfeld ist gefallen."))
 		return
 	if level["kind"] == "hold":
 		if clock >= level["time"]:

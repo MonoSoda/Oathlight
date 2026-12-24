@@ -115,7 +115,7 @@ static func _tale(level: int) -> Array:
 				{"follow": true, "from": [Vector2(-1, 0), 20.0, 2.5], "to": [Vector2(-3, 0), 27.0, 2.9],
 					"cast": [{"kind": "rider", "men": 1, "at": Vector2(-75, 69), "way": [Vector2(-80, 74), Vector2(-94, 88)], "pace": 0.75, "stay": true}],
 					"text": "Doch ein Dorf hat noch keine Seite gewählt. Von dort kommt an diesem Morgen ein Bote geritten."},
-				{"from": ["start", 40.0, -0.2], "to": ["start", 34.0, 0.0], "who": "soldat", "mood": "entschlossen", "text": "Hauptmann! Eichenhof wartet auf ein Zeichen. Baut euren Flaggenturm vor dem Dorf, dann stehen sie zu uns!"},
+				{"from": ["start", 40.0, -0.2], "to": ["start", 34.0, 0.0], "who": "soldat", "mood": "entschlossen", "text": "Hauptmann Tarin! Eichenhof wartet auf ein Zeichen. Baut euren Flaggenturm vor dem Dorf, dann stehen sie zu uns!"},
 				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Dann lassen wir sie nicht warten. Für den Eid!"},
 			]
 		4:

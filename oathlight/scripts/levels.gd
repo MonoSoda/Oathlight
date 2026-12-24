@@ -12,7 +12,7 @@ const LIST: Array[Dictionary] = [
 		"kind": "capture", "symbol": "guard", "seed": 15,
 		"first": ["Eichenhof"], "title": "Das Tal am Grauen Fluss", "goal": "Erobere die Schartenburg im Nordosten",
 		"brief": "Goblins haben das Tal überrannt. Führe den Bund der freien Völker, nimm Dörfer ein, hebe Truppen aus und stürme die Schartenburg.",
-		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Deine Pioniere bauen davor euren Flaggenturm, dann zieht der Hauptmann ein. Tippe es dann an, um Truppen auszubilden. Kleine Steintürme abseits der Straßen verraten Schleichwege.",
+		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Deine Pioniere bauen davor euren Flaggenturm, dann zieht euer Hauptmann Tarin ein. Tippe es dann an, um Truppen auszubilden. Kleine Steintürme abseits der Straßen verraten Schleichwege.",
 		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045), "bridges": [-31],
 		"places": {
 			"Eichenhof": {"style": "tree", "at": Vector2(-64, 58), "side": N, "folk": 44.0, "beastfolk": true},
@@ -58,7 +58,7 @@ const LIST: Array[Dictionary] = [
 		"sky": "Schnee: Abseits der Wege langsamer, jeder Trupp hinterlässt Spuren.", "kind": "hold", "symbol": "fort", "seed": 41, "snow": true, "time": 420.0,
 		"title": "Die Wacht am Raureifhügel", "goal": "Halte die Wacht, bis Verstärkung kommt",
 		"brief": "Im ersten Frost kommt die Horde aus den Bergen. Deine Wacht ist umstellt. Halte sie sieben Minuten, bis der Bund eintrifft.",
-		"hint": "Der Hauptmann ist im Lager. Tippe es an, um Truppen auszubilden. Schnee bremst abseits der Wege, und jeder Trupp hinterlässt Spuren. Folge ihnen zu versteckten Feinden.",
+		"hint": "Hauptmann Tarin ist im Lager. Tippe es an, um Truppen auszubilden. Schnee bremst abseits der Wege, und jeder Trupp hinterlässt Spuren. Folge ihnen zu versteckten Feinden.",
 		"start": Vector2(0, 14), "river": Vector3(999, 0, 0),
 		"places": {
 			"Raureifwacht": {"ledge": 27.0, "at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
@@ -165,7 +165,7 @@ const LIST: Array[Dictionary] = [
 	{
 		"kind": "parley", "symbol": "guard", "seed": 28, "rain": true,
 		"sky": "Regen: Furten sind tief, dort kommt jeder nur langsam voran.",
-		"first": ["Schilfgrund"], "title": "Krummbach", "goal": "Bringe den Hauptmann in das Goblindorf Krummbach",
+		"first": ["Schilfgrund"], "title": "Krummbach", "goal": "Bringe Tarin in das Goblindorf Krummbach",
 		"brief": "Die Spur der gelöschten Feuer führt über den Fluss zu einem Goblindorf. Die Horde bewacht beide Furten, im Dorf selbst ist es merkwürdig still.",
 		"hint": "Zwei Furten führen über den Fluss. Nimm zuerst Schilfgrund ein. In den Furten ist jeder Trupp langsam und ein leichtes Ziel.",
 		"start": Vector2(-100, 62), "river": Vector3(10, 14, 0.04), "bridges": [7],

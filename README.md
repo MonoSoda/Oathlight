@@ -1,14 +1,72 @@
-<p align="center"><img src="oathlight/art/icon_192.png" width="120" alt="Logo: goldene und violette Flamme hinter einem Schwert"></p>
+<p align="center"><img src="oathlight/art/icon_192.png" width="110" alt="Logo: goldene und violette Flamme hinter einem Schwert"></p>
+<h1 align="center">Oathlight</h1>
+<p align="center"><b>Neun Feuer. Ein gebrochener Eid. Dein Heer.</b><br>Taktik in Echtzeit für Android und Windows, auf Deutsch und Englisch</p>
+<p align="center">
+<a href="download/Oathlight_0.23.apk"><img src="https://img.shields.io/badge/Android-APK_laden-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Für Android laden"></a>
+<a href="download/Oathlight_0.23_Windows.zip"><img src="https://img.shields.io/badge/Windows-ZIP_laden-2b6cb0?style=for-the-badge" alt="Für Windows laden"></a>
+<a href="docs/devblog/2026-12-24-vom-roemer-zum-eidfeuer.md"><img src="https://img.shields.io/badge/Tagebuch-lesen-c9973f?style=for-the-badge" alt="Entwicklungstagebuch lesen"></a>
+</p>
 
-# Oathlight
+![Titelbild: Hauptmann Tarin blickt auf das Tal](docs/bilder/titel.jpg)
 
-Taktikspiel in Echtzeit für Android, in einer eigenen Fantasywelt. Der Bund aus Menschen, Elfen, Zwergen und Tiervolk stellt sich der Horde. Es zählen Gelände, Verstecke und der richtige Trupp am richtigen Ort. Deutsch und Englisch, im Querformat für Handy und Tablet.
+Zweihundert Jahre lang hielt ein Eid die Völker zusammen, und neun Feuer schützten das Land. Dann erloschen sie in einer einzigen Nacht, und aus der Dunkelheit kam die Horde. Als **Hauptmann Tarin Wehrfeld** führst du Menschen, Elfen, Zwerge und Tiervolk von Wachturm zu Wachturm und zündest die Feuer wieder an.
 
-![Titelbild](docs/bilder/titel.jpg)
+Du baust keine Städte und sammelst kein Holz. Es zählen Gelände, Verstecke und der richtige Trupp am richtigen Ort.
+
+| | |
+|---|---|
+| ![Dorf Eichenhof mit Lichtbaum und Flaggenturm](docs/bilder/dorf.jpg) | ![Rammbock vor dem Burgtor](docs/bilder/burg.jpg) |
+| Dörfer einnehmen und Truppen ausbilden | Die Burg Eidwacht im Wellenmodus halten |
+| ![Goldwald](docs/bilder/wald.jpg) | ![Raureifwacht im Schnee](docs/bilder/schnee.jpg) |
+| Wälder als Versteck nutzen | Winter an der Raureifwacht |
+| ![Szene aus dem Prolog](docs/bilder/prolog.png) | ![Karte des Feldzugs](docs/bilder/feldzug.jpg) |
+| Der Prolog in bewegten Pixelbildern | Die drehbare Feldzugskarte |
 
 ## Herunterladen
 
-Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunterladen, öffnen und die Installation aus dieser Quelle erlauben. Eine neue Version einfach über die alte installieren, der Spielstand bleibt erhalten.
+Aktuelle Version: **0.23**
+
+### Android
+
+1. [**Oathlight_0.23.apk**](download/Oathlight_0.23.apk) auf dem Handy oder Tablet laden (auf der Seite dann auf „Download raw file“ tippen).
+2. Datei öffnen und die Installation aus dieser Quelle erlauben.
+3. Eine neue Version einfach über die alte installieren, der Spielstand bleibt.
+
+Gemacht für Querformat, auch für Klapphandys auf- und zugeklappt.
+
+### Windows
+
+1. [**Oathlight_0.23_Windows.zip**](download/Oathlight_0.23_Windows.zip) laden und entpacken.
+2. `Oathlight.exe` starten. Eine Installation ist nicht nötig.
+3. Warnt Windows vor einer unbekannten App: „Weitere Informationen“, dann „Trotzdem ausführen“. Das Programm ist nicht signiert.
+
+Die Windows-Fassung ist neu und noch nicht auf einem echten PC geprüft.
+
+### Steuerung
+
+| | Handy und Tablet | PC |
+|---|---|---|
+| Trupp wählen, Ziel geben | tippen | Linksklick |
+| Karte schieben | wischen | ziehen, WASD oder Pfeiltasten |
+| Zoomen | zwei Finger | Mausrad |
+| Pause, zurück | Pausenknopf, Zurück-Geste | Esc |
+| Vollbild | | F11 |
+
+## Das steckt drin
+
+- **Feldzug:** Prolog und bisher vier von neun Kapiteln mit Wetter, Tag und Nacht, erzählten Kamerafahrten und Entscheidungen mit Folgen
+- **Wellenmodus:** zehn Angriffe auf die Burg Eidwacht mit zerstörbaren Toren, Kriegsgerät, Belohnungen und dauerhaften Verbesserungen
+- **Völker mit eigenen Stärken:** Schildträger, Elfen-Bogenschützen, Zwergen-Axtkämpfer, Reiter, Wolfs-Berserker, Katzen-Schleicher, Hasen-Späher mit Fuchs und Kauz, Heiler, Erwecker und Pioniere
+- **Eigene Aufstellungen:** Ausgebildete Heere stehen in Reihen, Wölfe laufen als Rudel, Katzen jagen im Halbkreis, Goblins kommen als Haufen
+- **Lebendige Landschaften:** Zauberwald, Bergland, Feuchtland, Goldwald, Blütenwiese und Ödland, dazu Dörfer in fünf Bauweisen
+- **Pioniere,** die Schützentürme, Katapulte und Rammböcke bauen und eingestürzte Brücken aufrichten, sichtbar Stück für Stück
+- **Musik in 8 oder 16 Bit,** im Kampf wird sie bedrohlicher, auf der Feldzugskarte mit jedem Kapitel größer
+- **Grafik nach Wunsch:** vier Stufen von „Sparsam“ bis „Ultra“ und ein eigener Regler für die Pixelgröße
+- **Speichern** auf drei Plätzen, dazu automatisch beim Verlassen
+
+![Tarin zwischen seinen Truppen](docs/bilder/truppen.jpg)
+
+![Verwandeltes Wolfsrudel](docs/bilder/rudel.jpg)
 
 ## So spielt es sich
 
@@ -25,39 +83,26 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 - **Erkunden:** Hasen-Späher ziehen auf Wunsch allein über die Karte und weichen Feinden aus.
 - **Haltungen:** Der Schildwall und ähnliche Fähigkeiten gelten, bis der Trupp einen neuen Befehl bekommt.
 
-| | |
-|---|---|
-| ![Pfahldorf am Bach](docs/bilder/dorf.jpg) | ![Angriff auf einen Schützenturm](docs/bilder/turm.jpg) |
-| Pfahldorf am Bach | Angriff auf einen Schützenturm |
-| ![Verteidigung der Burg](docs/bilder/burg.jpg) | ![Karte des Feldzugs](docs/bilder/feldzug.jpg) |
-| Wellenmodus in der Burg Eidwacht | Karte des Feldzugs |
+## Entwicklung
 
-## Inhalt
+Wie das Spiel entsteht, steht im [Entwicklungstagebuch](docs/devblog/README.md). Was als Nächstes kommt, steht in [docs/als-naechstes.md](docs/als-naechstes.md).
 
-- **Feldzug** mit bisher vier von neun Kapiteln, Wetter, Tag und Nacht, Entscheidungen mit Folgen und einer erzählten Kamerafahrt zu Beginn
-- **Landschaften**, die ineinander übergehen: Zauberwald, Bergland, Feuchtland, Goldwald, Blütenwiese und Ödland, dazu Dörfer in fünf Bauweisen
-- **Wellenmodus** in der Burg Eidwacht: zerstörbare Tore, feste Bauplätze und Kriegsgerät, Belohnungen nach jeder Welle und dauerhafte Verbesserungen vor dem Start
-- **Pioniere** bauen Schützentürme, Katapulte und Rammböcke und richten eingestürzte Brücken wieder auf. Jeder Bau wächst sichtbar Stück für Stück
-- **Speichern und Laden** auf drei Plätzen über die Pause, dazu eine automatische Sicherung beim Verlassen der App
-- **Grafik-Regler** in den Optionen: fünf Stufen von „Sparsam“ bis „Ultra“ für Gras, Schatten, Wasser und Kantenglättung
-- **Pixel-Regler** in den Optionen: sechs Stufen von grob bis sehr fein
-
-## Aufbau
+<details>
+<summary><b>Für Entwickler: Projekt selbst öffnen</b></summary>
 
 | Ordner | Inhalt |
 |---|---|
 | `oathlight/` | Das Spiel, gebaut mit Godot 4.8 |
-| `docs/als-naechstes.md` | Was als Nächstes kommt und was fertig ist |
-| `docs/kampagne.md` | Rahmen des Feldzugs und Stand der Missionen |
-| `docs/voelker.md`, `docs/ideen.md` | Ideen für Völker, Geschichte und Spiel |
-| `entwurf/` | Entwürfe für Logo, Titelbild, Menüs und Figuren |
-
-## Selbst öffnen
+| `download/` | Fertige Fassungen für Android und Windows |
+| `docs/` | Entwicklungstagebuch, Feldzug, Völker, Ideen |
+| `entwurf/` | Entwürfe für Logo, Titelbild, Menüs, Prolog und Figuren |
 
 1. Godot 4.8 (Standard-Version) von https://godotengine.org herunterladen und starten.
 2. **Importieren** wählen und `oathlight/project.godot` öffnen.
-3. Mit **F5** starten. Maus: Klick = tippen, Ziehen = Karte schieben, Mausrad = Zoom.
+3. Mit **F5** starten.
 
 Selbsttest: `godot --path oathlight -- --test <vorhandener Ordner für Bilder>`. Mit `--bot` spielt ein einfacher Testspieler, mit `--level 0` bis `4` wählt man die Mission, `--waves --level 3` prüft den Wellenmodus, `--neu` Menüs, Armeeformation, Heiler und Pioniere, `--dorf` Flaggentürme und Späher, `--erzaehlt` die Kamerafahrten, `--karte` Wege und Rampen, `--speichern` die Spielstände.
+
+</details>
 
 Die Schrift Grenze steht unter der SIL Open Font License (`oathlight/fonts/OFL.txt`). Der Signaturschlüssel liegt absichtlich nicht im Repository.

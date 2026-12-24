@@ -237,7 +237,7 @@ func _ready() -> void:
 	multi_button = _button(row, "multi", "Mehrere")
 	multi_button.toggle_mode = true
 	multi_button.pressed.connect(func() -> void: multi_toggled.emit())
-	captain_button = _button(row, "captain", "Hauptmann")
+	captain_button = _button(row, "captain", "Tarin")
 	captain_button.pressed.connect(func() -> void: find_captain.emit())
 	for kind: String in SIGNS:
 		var b := _button(skill_row, SIGNS[kind], "Bauen" if kind == "engineer" else Squad.SKILLS[kind]["name"])

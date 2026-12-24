@@ -2,10 +2,7 @@
 
 1. **Tutorial**: freiwillig, eigener Punkt im Hauptmenü. Der Knopf kommt zusammen mit dem Tutorial.
 2. **Truppenwahl vor der Mission** mit neuen Starttruppen (Speerträger, Jäger mit Bogen) und angepassten ersten Missionen.
-3. **Musik und Klänge** im 8- oder 16-Bit-Stil, wenn das Spiel so weit spielbar ist oder es zwischendurch passt:
-   - ruhige Musik im Frieden, Kampfmusik, sobald Truppen kämpfen, mit weichem Übergang
-   - eigene Klänge je Truppe
-4. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
+3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Titelbild, Menü und Kampagnenkarte (Entwürfe)
 
@@ -18,13 +15,23 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.23
+
+- Prolog (`prologue.gd`, Bilder aus `entwurf/prolog/film.py`): acht bewegte Pixelbilder mit eigenem Musikstück, das genau auf die Schnitte passt. Läuft beim ersten Start der Kampagne, danach über den Knopf „Prolog“ auf der Karte.
+- Neuer Hauptmann mit Flammenschwert, Eidfeuer (Trupps in seiner Nähe schlagen härter zu) und der Fähigkeit Eidflamme. Truppen etwas größer.
+- Wichtige Figuren stehen mit Namen da, die Rolle in Klammern: Tarin (Hauptmann), Fennik Langspur (Späher), Dagna (Grubenmeisterin), Pikk (Häuptling von Krummbach).
+- Titelbild „Aufbruch im Morgenlicht“, gleiche Knöpfe mit Symbolen in allen Menüs, die Missionen heißen Kapitel.
+- Aufstellungen nach Volk (`formation.gd`): Heere in Reihen, Rudel, Halbkreis, Haufen, Keil, Schwarm und Schützenkette.
+- Neue Titelmusik mit nahtloser Schleife und kurzem Trommelteil am Übergang. Figuren sprechen mit einem Textton, 8-Bit- und 16-Bit-Rufe gibt es in den Optionen.
+- Fassung für Windows mit Tastatur (`desk.gd`).
+
 ## Fertig in 0.22
 
 - Einführung jeder Mission neu (`intro.gd`, `story.gd`): Kapiteltafel, Kamerafahrten mit eigenen Darstellern, Erzähler und sprechende Figuren, sanfter Übergang ins Spiel.
 - Freie Fallen und Barrikaden gibt es nicht mehr. Der Pfahlgraben bleibt als fester Ausbau vor den Burgtoren.
 - Eingestürzte Brücken (`bridge.gd`, Feld `bridges` in `levels.gd`) in den Missionen 1, 2 und 3: Pioniere richten sie auf, danach können beide Seiten hinüber.
 - Türme beider Seiten (`tower_look.gd`): Zelttürme mit blauem Dach beim Licht, Palisadentürme bei der Horde. Ist ein Schützenturm besetzt, ist das Dach vorn offen.
-- Ton (`sound.gd`, `sound_menu.gd`): Musik, Effekte und Stimmen zum Text. Kampfmusik als Orchester oder 8 Bit, sechs Stimmarten zur Auswahl. Welche Stimmart bleibt, ist noch offen, danach fliegen die übrigen aus `audio/stimmen`.
+- Ton (`sound.gd`, `sound_menu.gd`): Musik, Effekte und Stimmen zum Text. Kampfmusik als Orchester oder 8 Bit.
 - Baufortschritt Teil für Teil mit Gerüst und Holzstapel (`rise.gd`) bei Türmen, Katapult, Rammbock und den Bauplätzen der Burg.
 
 ## Fertig in 0.21

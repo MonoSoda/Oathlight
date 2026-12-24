@@ -113,7 +113,7 @@ func _ready() -> void:
 		hud.title.open())
 	mission.parley.connect(func(_id: String) -> void:
 		if not manual:
-			hud.story.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+			hud.story.open("res://art/pikk.jpg", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 			Sound.voice("pikk", hud.story._text.text, "fragend"))
 	hud.story.picked.connect(mission.decide)
 	hud.story.picked.connect(func(_answer: String) -> void: Sound.hush())
@@ -646,7 +646,7 @@ func _on_tap(at: Vector2) -> void:
 		hud.hint.text = tr("Angriff!")
 		return
 	if best and best.ally:
-		hud.hint.text = tr("%s kämpfen für sich. Sie folgen deinem Hauptmann und helfen, wo Feinde sind.") % tr(best.stats["name"])
+		hud.hint.text = tr("%s kämpfen für sich. Sie folgen Tarin und helfen, wo Feinde sind.") % tr(best.stats["name"])
 		return
 	if best and multi:
 		var list := chosen.duplicate()

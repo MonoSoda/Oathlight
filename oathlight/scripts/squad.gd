@@ -19,7 +19,7 @@ const KINDS := {
 	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 1},
 	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 16, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.8, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
-	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
+	"captain": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
 	"officer": {"name": "Unterhauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 110.0, "atk": 5.0, "size": 0.78, "speed": 5.2, "range": 0.0, "shot": 0.0, "mesh": "captain"},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
@@ -49,7 +49,7 @@ const SKILLS := {
 	"guard": {"name": "Schildwall", "stay": true, "wait": 3.0, "text": "Schildwall: Der Trupp steht fest und nimmt viel weniger Schaden, vor allem durch Pfeile. Ein Marschbefehl löst ihn auf."},
 	"dwarf": {"name": "Ambossstand", "stay": true, "wait": 3.0, "text": "Ambossstand: Der Trupp steht fest und nimmt nur halben Schaden. Ein Marschbefehl löst ihn auf."},
 	"archer": {"name": "Hinknien", "stay": true, "wait": 3.0, "text": "Hinknien: Die Schützen bleiben an ihrem Platz und schießen ein Drittel weiter. Ein Marschbefehl löst es auf."},
-	"captain": {"name": "Eidflamme", "time": 8.0, "wait": 45.0, "text": "Eidflamme: Feinde rund um den Hauptmann fangen Feuer. 8 Sekunden lang schlägt er doppelt so hart zu, und Trupps in der Nähe laufen schneller."},
+	"captain": {"name": "Eidflamme", "time": 8.0, "wait": 45.0, "text": "Eidflamme: Feinde rund um Tarin fangen Feuer. 8 Sekunden lang schlägt er doppelt so hart zu, und Trupps in der Nähe laufen schneller."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
 	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Der Heiler bleibt stehen und heilt alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
 	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
@@ -154,6 +154,7 @@ var _men := PackedVector2Array()
 var _yaws := PackedFloat32Array()
 var _walk := PackedFloat32Array()
 var _phase := PackedFloat32Array()
+var _spot := PackedInt32Array() # Platz in der Aufstellung, siehe Formation
 var _buf := PackedFloat32Array()
 var _disc_buf := PackedFloat32Array()
 var _mm := MultiMesh.new()
@@ -188,6 +189,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	if _meshes.is_empty():
 		_make_meshes()
 	for i in men:
+		_spot.append(i)
 		_men.append(_slot(i))
 		_yaws.append(yaw)
 		_walk.append(0.0)
@@ -504,6 +506,7 @@ func hurt(damage: float) -> PackedVector2Array:
 		_yaws.remove_at(i)
 		_walk.remove_at(i)
 		_phase.remove_at(i)
+		_spot.remove_at(i)
 		men -= 1
 	if not fallen.is_empty():
 		_mm.visible_instance_count = men
@@ -523,6 +526,7 @@ func detach(n: int) -> void:
 		_yaws.remove_at(men)
 		_walk.remove_at(men)
 		_phase.remove_at(men)
+		_spot.remove_at(men)
 	hp = part * cap()
 	_mm.visible_instance_count = men
 	_discs.visible_instance_count = men
@@ -551,6 +555,10 @@ func revive(n: int) -> void:
 		_yaws.append(yaw)
 		_walk.append(0.0)
 		_phase.append(randf() * 0.9 + (men % 2) * 0.3)
+		var free := 0
+		while free in _spot:
+			free += 1
+		_spot.append(free)
 		men += 1
 		hp += float(stats["hp"]) * YELLOW
 	if men != before:
@@ -609,6 +617,11 @@ func _slot(i: int) -> Vector2:
 	var in_row := _cols if row < rows - 1 else men - row * _cols
 	var across := (i % _cols - (in_row - 1) / 2.0) * _gap
 	var back := (row - (rows - 1) / 2.0) * _gap * 1.15
+	if Formation.loose(kind):
+		# Nach Verlusten ruecken alle etwas zusammen. Verwandelte Woelfe brauchen mehr Platz
+		var at := Formation.place(kind, _spot[i], KINDS[kind]["men"]) * _gap * sqrt(maxf(float(men) / KINDS[kind]["men"], 0.35)) * (1.3 if raging() else 1.0)
+		across = at.x
+		back = at.y
 	if kind == "guard" and skill_t > 0.0:
 		# Schild an Schild
 		across *= 0.66
@@ -701,10 +714,11 @@ func _place(delta: float) -> void:
 			p = q
 			_men[i] = p
 			speed = clampf(move / maxf(delta, 0.0001) / _speed, 0.0, 1.0)
-		var want := atan2(to.x, to.y) if d > 0.9 else yaw
+		var rest := yaw if fighting or post else yaw + Formation.glance(kind, _spot[i])
+		var want := atan2(to.x, to.y) if d > 0.9 else rest
 		_yaws[i] = rotate_toward(_yaws[i], want, 6.0 * delta)
 		_walk[i] = move_toward(_walk[i], speed, 5.0 * delta)
-		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], yaw)) > 0.01:
+		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], rest)) > 0.01:
 			busy = true
 		var h := 0.0 if post else terrain.height(p.x, p.y) - ground
 		var s := sin(_yaws[i])
@@ -737,6 +751,8 @@ func _place(delta: float) -> void:
 		_discs.buffer = _disc_buf
 	if men > 0:
 		var lead := _men[mini(_cols / 2, men - 1)] + Vector2(sin(yaw), cos(yaw)) * 1.1
+		if Formation.loose(kind):
+			lead = _men[maxi(_spot.find(0), 0)] + Vector2(sin(yaw), cos(yaw)) * 0.4 + Vector2(cos(yaw), -sin(yaw)) * 0.8
 		if kind == "captain":
 			# Banner schraeg hinter der Hauptfigur, damit es sie nie verdeckt
 			lead = _men[0] - Vector2(sin(yaw), cos(yaw)) * 0.9 + Vector2(cos(yaw), -sin(yaw)) * 1.5

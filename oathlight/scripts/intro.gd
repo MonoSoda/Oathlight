@@ -13,10 +13,10 @@ const FADE := 0.28 # Abblende vor und Aufblende nach einem Schnitt
 const LEAVE := 1.5 # so lange gleitet die Kamera am Ende ins Spiel
 const WHO := {
 	"chronik": ["Aus der Eidchronik", ""],
-	"tarin": ["Hauptmann Tarin Wehrfeld", "captain"],
+	"tarin": ["Tarin Wehrfeld (Hauptmann)", "captain"],
 	"soldat": ["Bote des Bundes", "guard"],
-	"tier": ["Späherin Lauffein", "hare"],
-	"zwerg": ["Grubenmeisterin Dagna", "dwarf"],
+	"tier": ["Fennik Langspur (Späher)", "hare"],
+	"zwerg": ["Dagna (Grubenmeisterin)", "dwarf"],
 }
 
 var cam: CameraRig

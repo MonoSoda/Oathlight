@@ -18,7 +18,7 @@ const SCENES := [
 	{"secs": 7.5, "text": "Dann erlosch sein Feuer. Und in einer einzigen Nacht auch alle anderen.", "from": Vector2(0.0, 0.6), "to": Vector2(1.0, 0.45), "frames": 32},
 	{"secs": 7.5, "text": "Aus der Dunkelheit kam die Horde. Und mit ihr einer, den sie Vharoth nennen.", "from": Vector2(0.5, 1.0), "to": Vector2(0.5, 0.0), "sparks": 0.5},
 	{"secs": 7.0, "text": "Nachbarn wurden zu Feinden. Dorf um Dorf ging in Flammen auf.", "from": Vector2(0.0, 1.0), "to": Vector2(1.0, 0.75), "sparks": 1.0},
-	{"secs": 9.0, "text": "Doch ein Hauptmann hob eine Fackel auf. Und mit ihr den alten Eid.", "from": Vector2(1.0, 1.0), "to": Vector2(0.0, 0.5), "sparks": 0.15},
+	{"secs": 9.0, "text": "Doch Hauptmann Tarin stellte sich ihnen entgegen. Er hob die Fackel auf, und mit ihr den alten Eid.", "from": Vector2(1.0, 1.0), "to": Vector2(0.0, 0.5), "sparks": 0.15},
 ]
 
 var step := 0

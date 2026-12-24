@@ -2258,6 +2258,11 @@ func _skills(m: Node) -> void:
 	_check("Wolfsvolk verwandelt sich", wolf.raging() and wolf._mm.mesh == Squad._meshes["wolf_beast"] and not wolf.order(Vector2.ZERO))
 	_check("Raserei schlaegt haerter zu", is_equal_approx(b._spirit(wolf), 1.6), str(b._spirit(wolf)))
 	await _look(m, wolf.pos, 16.0, "raserei")
+	var crowd := 99.0
+	for k in 18:
+		for j in k:
+			crowd = minf(crowd, Formation.place("wolf", k, 18).distance_to(Formation.place("wolf", j, 18)))
+	_check("Rudel steht locker, aber niemand ineinander", Formation.loose("wolf") and not Formation.loose("guard") and crowd > 0.55, str(crowd))
 	_check("Abklingzeit sperrt den Knopf", not wolf.use_skill() and m.hud.skills["wolf"].disabled)
 	wolf.tick_skill(10.0)
 	_check("Danach erschoepft und wieder normal", not wolf.raging() and wolf._mm.mesh == Squad._meshes["wolf"] and b._spirit(wolf) < 0.8)
@@ -2727,7 +2732,7 @@ func _news(m: Node) -> void:
 		m._back()
 		_check("Zurueck ins Hauptmenue", m.hud.title.visible)
 		m.hud.title.hide()
-		m.hud.story.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+		m.hud.story.open("res://art/pikk.jpg", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 		await _wait(0.2)
 		_check("Gespraech passt", m.hud.story.answers[1].get_global_rect().end.y <= tall)
 		await _shot("gespraech_%d" % size.x)
