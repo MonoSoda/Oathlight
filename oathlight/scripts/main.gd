@@ -66,6 +66,8 @@ func _ready() -> void:
 	mission.mustered.connect(func(s: Squad) -> void: hud.hint.text = tr("%s: ausgebildet und bereit.") % tr(s.stats["name"]))
 	mission.entered.connect(func(s: Squad, v: Village) -> void:
 		chosen.erase(s)
+		if mission.level["kind"] == "waves" and mission.clock < 1.0:
+			return # sonst verdraengt das den Hinweis zu Beginn
 		hud.hint.text = tr("%s ist jetzt in %s. Tippe das Dorf an, um Truppen auszubilden.") % [tr(s.stats["name"]), tr(v.title)])
 	hud.leave.connect(_leave)
 	hud.send_here.connect(func() -> void:

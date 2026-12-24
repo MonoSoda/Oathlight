@@ -24,6 +24,7 @@ var posts: Array[Vector2] = [] # eigene Doerfer halten Ausschau
 var eye := Vector3.INF # Kamera, um verdeckte Trupps anzudeuten
 var chief: Squad # der Hauptmann, auch wenn er in einem Dorf ist
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
+var ward := 34.0 # so weit reicht der Dornenverhau
 const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
 
 var _look_t := 0.0
@@ -263,7 +264,7 @@ func _look() -> void:
 
 func _think(s: Squad, delta: float) -> void:
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
-	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < 34.0 else 1.0
+	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < ward else 1.0
 	var building := s.kind == "engineer" and s.skill_t > 0.0
 	if building and s.combat_t > 0.0:
 		s.skill_t = 0.0
