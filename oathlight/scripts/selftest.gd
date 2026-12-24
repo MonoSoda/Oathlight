@@ -135,7 +135,7 @@ func _told(m: Node) -> void:
 			_check("Darsteller steht gut %d" % i, a.visible and a not in m.squads and m.terrain.walkable(a.pos) and not m.terrain.in_forest(a.pos), "%s %s" % [a.kind, a.pos])
 		if DisplayServer.get_name() != "headless":
 			await _wait(1.6)
-			m.intro._said = 9.0
+			Sound.hush() # Text ganz zeigen
 			await _wait(0.1)
 			await _shot("fahrt_%d_%d" % [Levels.current, i])
 			var box: Rect2 = m.intro._text.get_global_rect()
@@ -2292,7 +2292,23 @@ func _skills(m: Node) -> void:
 	guard.shaken_t = 5.0
 	b.use_skill(chief)
 	b._think(guard, 0.0)
-	_check("Banner macht Mut und schneller", guard.shaken_t <= 0.0 and is_equal_approx(guard.drag, 1.2), str(guard.drag))
+	_check("Eidflamme macht Mut und schneller", guard.shaken_t <= 0.0 and is_equal_approx(guard.drag, 1.2), str(guard.drag))
+	b.chief = chief
+	var singed: Squad = ms.spawn.call("orc", chief.pos + Vector2(0, 6), 0.0)
+	var strong: float = b._spirit(chief)
+	chief.skill_wait = 0.0
+	b.use_skill(chief)
+	b._think(guard, 0.0)
+	chief.skill_t = 0.0
+	_check("Eidflamme zuendet Feinde an und verdoppelt die Kraft", singed.burn_t > 4.0 and strong > 1.9 and is_equal_approx(b._spirit(chief), 1.0), "%.1f %.1f" % [singed.burn_t, strong])
+	_check("Trupps beim Hauptmann schlagen haerter zu", guard.led and b._spirit(guard) > 1.1)
+	guard.pos += Vector2(40, 0)
+	b._think(guard, 0.0)
+	_check("Weit weg nicht mehr", not guard.led)
+	guard.pos -= Vector2(40, 0)
+	singed.hp = 0.0
+	singed.dead = true
+	_check("Hauptmann haelt viel mehr aus als ein Unterhauptmann", Squad.KINDS["captain"]["hp"] > 3.0 * Squad.KINDS["officer"]["hp"])
 	var shots := func(kneel: bool, far: float) -> bool:
 		var bow: Squad = ms.spawn.call("archer", field, 0.0)
 		var mark: Squad = ms.spawn.call("goblin", field + Vector2(0, far), 0.0)

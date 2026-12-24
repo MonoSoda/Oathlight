@@ -7,9 +7,9 @@ signal home
 
 const SLOP := 14.0
 
-var close_button := Plank.new("Weiterspielen", 17, "green")
-var home_button := Plank.new("Hauptmenü", 17, "grey")
-var play := Plank.new("Spielen", 22, "red", "swords")
+var close_button := TitleButton.new("Weiterspielen", 17, "green")
+var home_button := TitleButton.new("Hauptmenü", 17, "grey")
+var play := TitleButton.new("Spielen", 22, "red", "swords")
 var back := Medal.new("open")
 var next := Medal.new("close")
 var step := 0

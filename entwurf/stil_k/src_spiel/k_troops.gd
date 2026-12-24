@@ -3,10 +3,10 @@ extends RefCounted
 ## Spielfiguren im Stil K fuer den Handybildschirm: je Truppe eine Leitfarbe und ein uebergrosses Merkmal.
 ## Direkt mit wenigen Dreiecken geformt, keine Nachreduktion. Blick +z, rechte Hand bei -x, Fuesse y = 0.
 
-const SIZE := {guard = 1.0, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
+const SIZE := {guard = 1.0, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
 	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15}
 ## Leitfarben, auch fuer die Knoepfe
-const LEAD := {guard = "2456e0", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
+const LEAD := {guard = "2456e0", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
 	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98"}
 
 const WHITE := Color("fbf7ea")
@@ -38,7 +38,7 @@ func build(kind: String) -> void:
 	call("_" + kind)
 	for i in k.uv.size():
 		var x := k.uv[i].x
-		k.uv[i].y = 0.0 if x == 0.0 else (sho if x == 2.0 else hip)
+		k.uv[i].y = 0.0 if x == 0.0 else (sho if x >= 2.0 else hip)
 		# Leichter Verlauf: unten dunkler, oben heller, Unterseiten satt
 		var f := lerpf(0.74, 1.04, smoothstep(0.0, 1.25, k.v[i].y)) * (1.0 + 0.1 * minf(k.n[i].y, 0.0))
 		var c := k.c[i]
@@ -494,6 +494,77 @@ func _captain() -> void:
 		var b := c + V(0, cos(t) * 0.5, -sin(t) * 0.52)
 		var mid := (t + u) / 2
 		m.loft([[a, 0.05, 0.09, blue], [b.lerp(a, 0.35), 0.085, 0.13, blue], [b + V(0, 0, 0), 0.03, 0.06, WHITE]], 4, false, V(0, cos(t + PI / 2), -sin(t + PI / 2)), 0, TAU, 0, true)
+
+
+## Tarin, die Hauptfigur: Klingenmeister mit Pferdeschwanz, schwerer Schulter an der Schwerthand,
+## halbem rotem Umhang und Eidfeuer am Schwert. Flammen haben UV.x = 9, damit der Shader sie flackern laesst.
+func _hero(wild := 1.0) -> void:
+	var red := Color("e2303c")
+	var wine := Color("96182c")
+	var navy := Color("2b4796")
+	var hair := Color("574378")
+	var dark := Color("3a2b56")
+	hip = 0.86
+	sho = 1.42
+	leg(-1, 0.12, 0.1, navy, WHITE, 0.07, 0.21)
+	leg(1, 0.12, 0.1, navy, WHITE, -0.06, 0.21)
+	k.limb = Vector2.ZERO
+	# Rock mit Goldsaum, Guertel, weisser Brustpanzer ueber blauem Wams
+	up([[0.55, 0.31, 0.27, GOLD], [0.61, 0.3, 0.26, GOLD], [0.611, 0.3, 0.26, red], [0.94, 0.195, 0.165, red], [0.95, 0.215, 0.185, GOLD], [1.02, 0.215, 0.185, GOLD], [1.021, 0.2, 0.17, navy], [1.09, 0.215, 0.18, navy], [1.1, 0.24, 0.2, WHITE], [1.27, 0.275, 0.21, WHITE], [1.36, 0.25, 0.19, GOLD], [1.4, 0.225, 0.17, GOLD], [1.401, 0.21, 0.16, navy], [1.46, 0.14, 0.13, navy], [1.54, 0.1, 0.1, red]], 8)
+	m.disc(V(0, 0.985, 0.2), V(0, 0, 1), 0.05, 0.05, WHITE, 4)
+	# Eidflamme auf der Brust
+	m._flat([V(0, 1.12, 0.215), V(0.075, 1.2, 0.228), V(0, 1.36, 0.225), V(-0.075, 1.2, 0.228)], V(0, 0.05, 1), Color("ff8a1e"))
+	m._flat([V(0, 1.135, 0.226), V(0.04, 1.195, 0.236), V(0, 1.28, 0.236), V(-0.04, 1.195, 0.236)], V(0, 0.05, 1), glow(Color("fff0a0")))
+	# halber Umhang ueber der linken Seite
+	var fall := [[V(0, 1.53, 0), 0.17, 0.16, red], [V(0, 1.44, -0.01), 0.31, 0.25, red], [V(0.03, 0.62, -0.05), 0.47, 0.42, red, 0, 0.06], [V(0.03, 0.62, -0.05), 0.47, 0.42, GOLD, 0, 0.06], [V(0.03, 0.54, -0.05), 0.48, 0.44, GOLD, 0, 0.06]]
+	m.panel(fall, 1.15, 3.75, 8, 0.02)
+	# Schwertarm mit dreifacher Schulterplatte
+	arm(-1, V(-0.29, 1.38, 0), V(-0.43, 1.14, 0), V(-0.4, 1.1, 0.29), 0.092, navy, WHITE, LEATHER, true)
+	var g := V(-0.4, 1.1, 0.31)
+	var d := V(-0.3, 0.9, 0.3).normalized()
+	var side := d.cross(V(0, 0, 1)).normalized()
+	var long := 1.18
+	sword(g, d, side, long, 0.085, Color("fff2c0"), GOLD, LEATHER, 0.17)
+	k.limb = Vector2(9, sho)
+	var out := side.cross(d)
+	var cols := [Color("ff7a14"), Color("ffb020"), Color("f0441c")]
+	for i in 13:
+		var t := 0.22 + i * long * 0.074
+		var a := i * 2.4
+		var q := (side * sin(a) + out * cos(a) * 0.6) * 0.06
+		var w := (0.075 - 0.0022 * i) * lerpf(1.0, wild, 0.5)
+		m.loft([[g + d * t + q * 0.5, w, w * 0.6, glow(cols[(i + 1) % 3])], [g + d * (t + 0.14 * wild) + q * 1.7 * wild, w * 0.62, w * 0.4, glow(cols[i % 3])], [g + d * (t + 0.3 * wild) + q * 1.3 * wild + V(0, 0.05, 0), 0, 0, glow(Color("ffd84a"))]], 4, false, out, 0, TAU, 0, false)
+	off()
+	for i in 3:
+		var b := Basis(Vector3.BACK, 0.45)
+		var at := V(-0.32 - 0.045 * i, 1.5 - 0.085 * i, 0)
+		m.loft([[at + b * V(0, -0.05, 0), 0.2, 0.2, GOLD], [at + b * V(0, -0.015, 0), 0.198, 0.198, GOLD], [at + b * V(0, -0.01, 0), 0.188, 0.188, WHITE], [at + b * V(0, 0.09, 0), 0.13, 0.13, WHITE], [at + b * V(0, 0.14, 0), 0, 0, WHITE]], 7, false, Vector3.BACK, 0, TAU, 0, false)
+	arm(1, V(0.28, 1.38, 0), V(0.43, 1.16, 0), V(0.33, 1.03, 0.22), 0.088, navy, WHITE, LEATHER)
+	# Kopf: gleiche Groesse wie bei den Trupps, wildes Haar, rotes Stirnband
+	var h := V(0, 1.7, 0.03)
+	head(h, 0.158, SKIN, SKIN)
+	for q: Array in [[0.034, 0.04, 0.0, Color("fdfdff")], [0.022, 0.036, 0.004, Color("5a2fd0")], [0.011, 0.02, 0.008, Color("1c1030")]]:
+		for s: float in [-1.0, 1.0]:
+			m.disc(h + V(s * 0.056, 0.012, 0.155 + q[2]), V(s * 0.3, 0.05, 1), q[0], q[1], q[3], 6)
+	for s: float in [-1.0, 1.0]: # Brauen
+		m._flat([h + V(s * 0.02, 0.05, 0.166), h + V(s * 0.095, 0.068, 0.146), h + V(s * 0.095, 0.052, 0.147), h + V(s * 0.02, 0.036, 0.168)], V(0, 0, 1), dark)
+	m._flat([h + V(-0.026, -0.082, 0.152), h + V(0.026, -0.082, 0.152), h + V(0.02, -0.093, 0.15), h + V(-0.02, -0.093, 0.15)], V(0, 0, 1), Color("a04a3a"))
+	hood(h, 0.158, hair, [[h + V(0, -0.02, -0.02), 0.178, 0.18, hair], [h + V(0, -0.2, -0.04), 0.14, 0.15, dark]], 0.95)
+	m.panel([[h + V(0, 0.07, 0), 0.177, 0.18, red], [h + V(0, 0.115, 0), 0.174, 0.177, red]], -PI, PI, 8, 0.008, false)
+	for q: Array in [[-0.12, 0.13, 0.12, -0.18, 0.0, 0.14], [-0.05, 0.17, 0.13, -0.05, 0.075, 0.205], [0.05, 0.17, 0.13, 0.11, 0.08, 0.185], [0.12, 0.13, 0.12, 0.185, -0.02, 0.13], [-0.16, 0.05, 0.06, -0.2, -0.15, 0.07], [0.16, 0.05, 0.06, 0.2, -0.15, 0.07]]:
+		lock(h + V(q[0], q[1], q[2]), h + V(q[3], q[4], q[5]), 0.055, hair, dark)
+	for q: Array in [[-0.1, 0.03, -0.25, 0.21, -0.02], [-0.03, 0.07, -0.08, 0.27, 0.05], [0.07, 0.05, 0.16, 0.25, 0.0], [0.12, -0.02, 0.27, 0.16, -0.08], [-0.05, -0.06, -0.15, 0.24, -0.2], [0.05, -0.05, 0.08, 0.27, -0.17], [-0.12, -0.06, -0.26, 0.09, -0.16]]:
+		lock(h + V(q[0], 0.12, q[1]), h + V(q[2], q[3], q[4]), 0.085, hair, hair.lightened(0.12))
+	# Pferdeschwanz mit roter Schleife
+	m.tube([h + V(0, 0.1, -0.16), h + V(0, 0.13, -0.23)], [0.055, 0.055], red, 5)
+	m.tube([h + V(0, 0.13, -0.22), h + V(-0.03, 0.02, -0.36), h + V(-0.05, -0.3, -0.42), h + V(-0.02, -0.56, -0.36)], [0.05, 0.085, 0.065, 0.0], [hair, hair, hair, dark], 5, false)
+	for s: float in [-1.0, 1.0]:
+		lock(h + V(s * 0.03, 0.12, -0.2), h + V(s * 0.19, 0.0, -0.33), 0.04, red, wine)
+
+
+## Waehrend der Eidflamme schlaegt das Feuer hoch
+func _hero_blaze() -> void:
+	_hero(1.7)
 
 
 ## Weiss mit Rosa, Stab mit leuchtendem Ring

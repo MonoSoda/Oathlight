@@ -7,7 +7,7 @@ signal load_from(slot: String)
 signal leave
 
 var rows: Array[Plank] = []
-var back := Plank.new("Abbrechen", 18, "grey")
+var back := TitleButton.new("Abbrechen", 18, "grey")
 var _head := Label.new()
 var _col := VBoxContainer.new()
 var _sure := "" # belegter Platz, der beim naechsten Tippen ueberschrieben wird
@@ -49,7 +49,7 @@ func _clear(title: String) -> void:
 
 
 func _row(text: String, hue: String, what: Callable) -> Plank:
-	var b := Plank.new(text, 17, hue)
+	var b := TitleButton.new(text, 17, hue)
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	b.custom_minimum_size = Vector2(500, 48)
 	if what.is_valid():

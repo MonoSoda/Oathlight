@@ -32,6 +32,7 @@ var terrain: Terrain
 var battle: Battle
 var spawn: Callable # (Art, Ort, Blickrichtung) -> Squad
 var villages: Array[Village] = []
+var _hurt := false # die Warnung vor dem Tod des Hauptmanns kam schon
 var over := false
 var won := false
 var clock := 0.0
@@ -536,6 +537,12 @@ func step(delta: float) -> void:
 		if over or phase == "boon":
 			return
 	battle.chief = captain()
+	if battle.chief:
+		if battle.chief.health() < 0.35 and not _hurt:
+			_hurt = true
+			news.emit(tr("Dein Hauptmann ist schwer verletzt. Zieh ihn zurück!"))
+		elif battle.chief.health() > 0.6:
+			_hurt = false
 	_open_doors()
 	for s in battle.squads:
 		if s.left and s.pos.distance_to(s.left.at) > s.left.yard + 45.0:

@@ -75,6 +75,12 @@ func _draw() -> void:
 				draw_rect(r.grow(1.5), Color("20281a"))
 			for r: Rect2 in [Rect2(p.x + 32, p.y - 5, 5, 15), Rect2(p.x + 27, p.y, 15, 5)]:
 				draw_rect(r, Color("8fe07a"))
+		if s.led and not s.ally and Rect2(Vector2.ZERO, size).grow(50.0).has_point(p):
+			# Kleine Flamme: Der Hauptmann ist nah, der Trupp schlaegt haerter zu
+			for f: Array in [[1.0, Color("2a1420")], [0.78, Color("ff8a2a")], [0.42, Color("fff0a8")]]:
+				var q: float = f[0]
+				var c := Vector2(p.x - 33, p.y + 5)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -13) * q, c + Vector2(5.5, -3) * q, c + Vector2(6, 2) * q, c + Vector2(0, 7) * q, c + Vector2(-6, 2) * q, c + Vector2(-4.5, -4) * q]), f[1])
 		if s.kind == "captain":
 			_text(font, Vector2(p.x, p.y + 24), tr(s.stats["name"]), 17, Color("ffd45c"))
 		elif (s.selected and alone) or s.leads():
@@ -90,6 +96,8 @@ func _draw() -> void:
 			note = tr(Squad.SKILLS[s.kind]["name"])
 		elif s.work != "":
 			note = tr(s.work)
+		elif s.burn_t > 0.0:
+			note = tr("brennt")
 		elif s.shaken_t > 0.0:
 			note = tr("überrumpelt")
 		elif s.hidden:

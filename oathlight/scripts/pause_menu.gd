@@ -9,11 +9,11 @@ signal fetch
 signal reset
 signal quit
 
-var go_button := Plank.new("Weiter", 24, "green")
-var save_button := Plank.new("Speichern", 19, "blue")
-var load_button := Plank.new("Laden", 19, "blue")
-var reset_button := Plank.new("Neustart", 19, "amber")
-var quit_button := Plank.new("Verlassen", 19, "red")
+var go_button := TitleButton.new("Weiter", 24, "green")
+var save_button := TitleButton.new("Speichern", 19, "blue")
+var load_button := TitleButton.new("Laden", 19, "blue")
+var reset_button := TitleButton.new("Neustart", 19, "amber")
+var quit_button := TitleButton.new("Verlassen", 19, "stop")
 var _head := Label.new()
 var _name := Label.new()
 var _state := Label.new()

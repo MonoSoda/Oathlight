@@ -63,8 +63,8 @@ func build() -> void:
 	add_child(_node(falls, _flow(Vector3.DOWN, 9.0, 0.7, 0.3)))
 	add_child(_node(trees, TitleScene.leaves(0.05)))
 	_sky_life()
-	_hero.mesh = Squad._hero(KGame.build("captain"), _paint)
-	_hero.scale = Vector3.ONE * 1.8
+	_hero.mesh = Squad.figure("hero")
+	_hero.scale = Vector3.ONE * 3.0
 	var torus := TorusMesh.new()
 	torus.inner_radius = 3.0
 	torus.outer_radius = 3.5

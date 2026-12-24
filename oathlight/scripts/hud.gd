@@ -369,7 +369,7 @@ static func style(l: Label, size: int) -> void:
 
 
 func _plank(row: Control, text: String, hue: String) -> Plank:
-	var b := Plank.new(text, 15)
+	var b := TitleButton.new(text, 15)
 	b.hue = hue
 	b.custom_minimum_size = Vector2(0, 32)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

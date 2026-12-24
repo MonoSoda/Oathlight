@@ -2,7 +2,7 @@ class_name KGame
 extends RefCounted
 ## Spielfassung der K-Figuren fuer MultiMesh und soldier.gdshader. Netze sind fertig gebacken, nur dieser Ordner wird gebraucht.
 
-const LIGHT := ["guard", "dwarf", "archer", "hare", "wolf", "cat", "rider", "captain", "healer", "engineer", "frost", "wolf_beast"]
+const LIGHT := ["guard", "dwarf", "archer", "hare", "wolf", "cat", "rider", "captain", "hero", "hero_blaze", "healer", "engineer", "frost", "wolf_beast"]
 const DARK := ["goblin", "darkelf", "orc", "undead", "imp", "ogre"]
 const KINDS := LIGHT + DARK
 

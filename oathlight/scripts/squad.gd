@@ -19,8 +19,8 @@ const KINDS := {
 	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 1},
 	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 16, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.8, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
-	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 190.0, "atk": 8.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
-	"officer": {"name": "Unterhauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 110.0, "atk": 5.0, "speed": 5.2, "range": 0.0, "shot": 0.0, "mesh": "captain"},
+	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
+	"officer": {"name": "Unterhauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 110.0, "atk": 5.0, "size": 0.78, "speed": 5.2, "range": 0.0, "shot": 0.0, "mesh": "captain"},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
@@ -39,7 +39,8 @@ const RED := 0.4 # erst unter diesem Anteil der Lebenspunkte fallen Leute
 const YELLOW := 0.7
 const GLOW := 20.0 # so viele Gefallene holt ein Erwecker zurueck, bevor er Kraft sammeln muss
 
-const CROWN := 0.01 # Mitte des Helms
+const BULK := 1.18 # Truppen etwas groesser als ihre Modelle, damit man sie gut sieht
+const LEAD := 18.0 # so weit reicht das Eidfeuer des Hauptmanns
 const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und bilden dort aus
 
 # Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden.
@@ -48,7 +49,7 @@ const SKILLS := {
 	"guard": {"name": "Schildwall", "stay": true, "wait": 3.0, "text": "Schildwall: Der Trupp steht fest und nimmt viel weniger Schaden, vor allem durch Pfeile. Ein Marschbefehl löst ihn auf."},
 	"dwarf": {"name": "Ambossstand", "stay": true, "wait": 3.0, "text": "Ambossstand: Der Trupp steht fest und nimmt nur halben Schaden. Ein Marschbefehl löst ihn auf."},
 	"archer": {"name": "Hinknien", "stay": true, "wait": 3.0, "text": "Hinknien: Die Schützen bleiben an ihrem Platz und schießen ein Drittel weiter. Ein Marschbefehl löst es auf."},
-	"captain": {"name": "Zum Banner!", "time": 8.0, "wait": 45.0, "text": "Zum Banner! Trupps in der Nähe fassen Mut und laufen 8 Sekunden lang schneller."},
+	"captain": {"name": "Eidflamme", "time": 8.0, "wait": 45.0, "text": "Eidflamme: Feinde rund um den Hauptmann fangen Feuer. 8 Sekunden lang schlägt er doppelt so hart zu, und Trupps in der Nähe laufen schneller."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
 	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Der Heiler bleibt stehen und heilt alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
 	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
@@ -135,6 +136,8 @@ var toil_t := 0.0 # hantiert gerade mit Hammer und Saege
 var work := "" # was die Pioniere gerade tun, fuer die Anzeige
 var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
 var skill_wait := 0.0
+var led := false # steht im Eidfeuer des Hauptmanns
+var _wave: MeshInstance3D # Ring, der sich bei der Eidflamme ausbreitet
 var charge_t := 0.0 # Aufprall der Reiter
 var stand_yaw := NAN # Blickrichtung, die der Spieler vorgegeben hat
 var behind := false # hinter einem Berg, scheint durch
@@ -174,7 +177,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_cols = stats["cols"]
 	_speed = stats["speed"]
 	_gap = stats.get("gap", GAP)
-	_size = stats.get("size", 1.0)
+	_size = stats.get("size", 1.0) * (1.0 if stats.has("machine") or type == "wagon" else BULK)
 	if kind == "hare":
 		pets.assign(Critter.KINDS.keys())
 	pos = at
@@ -214,6 +217,9 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	add_child(_banner)
 	if type == "captain":
 		add_child(_aura())
+		_wave = _aura(true)
+		_wave.visible = false
+		add_child(_wave)
 	_place(0.0)
 
 
@@ -339,19 +345,20 @@ func set_cover(in_wood: bool) -> void:
 
 
 ## Goldener Ring am Boden, damit man den Hauptmann sofort findet.
-static func _aura() -> MeshInstance3D:
+static func _aura(blaze := false) -> MeshInstance3D:
 	var kit := MeshKit.new()
 	for i in 24:
 		var a := Vector3(sin(i * TAU / 24.0), 0, cos(i * TAU / 24.0))
 		var b := Vector3(sin((i + 1) * TAU / 24.0), 0, cos((i + 1) * TAU / 24.0))
-		kit.tri(a * 1.5, a * 1.85, b * 1.85, Color.WHITE)
-		kit.tri(a * 1.5, b * 1.85, b * 1.5, Color.WHITE)
-		if i % 6 == 0:
+		var inner := 1.72 if blaze else 1.5
+		kit.tri(a * inner, a * 1.85, b * 1.85, Color.WHITE)
+		kit.tri(a * inner, b * 1.85, b * inner, Color.WHITE)
+		if i % 6 == 0 and not blaze:
 			var side := Vector3(a.z, 0, -a.x) * 0.3
 			kit.tri(a * 1.85 - side, a * 2.5, a * 1.85 + side, Color.WHITE)
 	var gold := StandardMaterial3D.new()
 	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gold.albedo_color = Color("ffd45c")
+	gold.albedo_color = Color("ff8a2a") if blaze else Color("ffd45c")
 	gold.cull_mode = BaseMaterial3D.CULL_DISABLED
 	gold.no_depth_test = true
 	var node := MeshInstance3D.new()
@@ -419,6 +426,9 @@ func use_skill() -> bool:
 	if kind == "guard":
 		shaken_t = 0.0
 		_settled = false
+	elif kind == "captain":
+		_mm.mesh = _meshes["hero_blaze"]
+		_settled = false
 	elif kind == "archer":
 		volley_t = 1.5 # erst einrichten, dann schiessen
 	elif kind == "wolf":
@@ -436,11 +446,17 @@ func tick_skill(delta: float) -> void:
 	haste_t = maxf(haste_t - delta, 0.0)
 	charge_t = maxf(charge_t - delta, 0.0)
 	mend_t = maxf(mend_t - delta, 0.0)
+	if _wave:
+		var since: float = SKILLS[kind]["time"] - skill_t
+		_wave.visible = skill_t > 0.0 and since < 0.6
+		_wave.scale = Vector3.ONE * lerpf(1.0, 5.0, clampf(since / 0.6, 0.0, 1.0))
 	if skill_t <= 0.0:
 		return
 	skill_t -= delta
 	if skill_t <= 0.0:
 		_settled = false
+	if skill_t <= 0.0 and kind == "captain":
+		_mm.mesh = _meshes["hero"]
 	if skill_t <= 0.0 and kind == "wolf":
 		_mm.mesh = _meshes["wolf"]
 		tired_t = 8.0
@@ -552,6 +568,8 @@ func restored() -> void:
 		_discs.instance_count = _full
 	_mm.visible_instance_count = men
 	_discs.visible_instance_count = men
+	if kind == "captain":
+		_mm.mesh = _meshes["hero_blaze" if skill_t > 0.0 else "hero"]
 	if kind == "wolf":
 		_mm.mesh = _meshes["wolf_beast" if raging() else "wolf"]
 	visible = inside == null
@@ -738,60 +756,6 @@ func wake() -> void:
 	_settled = false
 
 
-## Die Hauptfigur: groesser als alle anderen, weisser Panzer, roter Umhang und Krone.
-static func _hero(base: ArrayMesh, mat: Material) -> ArrayMesh:
-	var arr := base.surface_get_arrays(0)
-	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-	var top := 0.0
-	for p in pts:
-		top = maxf(top, p.y)
-	for i in cols.size():
-		var c := cols[i]
-		if c.b > c.r + 0.06:
-			# Blaues Tuch und Helmbusch werden rot
-			cols[i] = Color("8c1a26").lerp(Color("f2604e"), clampf(c.get_luminance() * 1.6, 0.0, 1.0))
-		elif c.r > c.b + 0.3 and c.g > 0.5 and pts[i].y > top * 0.3:
-			# Goldener Panzer wird zu weissem Stahl
-			cols[i] = Color("b9c4dc").lerp(Color("ffffff"), clampf(c.get_luminance(), 0.0, 1.0))
-		elif pts[i].z < -0.035 * top and pts[i].y < top * 0.68 and c.get_luminance() > 0.35 and c.r < c.b + 0.3:
-			# Umhang
-			cols[i] = Color("c02a36")
-	var k := MeshKit.new()
-	# Krone um den Helm
-	for i in 8:
-		var d := Vector3(sin(i * TAU / 8.0), 0, cos(i * TAU / 8.0)) * top * 0.088
-		k.cone(Vector3(0, top * 0.845, top * CROWN) + d, top * 0.034, 0.0, top * 0.1, 4, Color("ffd45c"))
-	k.cone(Vector3(0, top * 0.79, top * CROWN), top * 0.1, top * 0.1, top * 0.035, 10, Color("e8a92e"))
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var c := PackedColorArray()
-	var uv := PackedVector2Array()
-	var order: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] else PackedInt32Array(range(pts.size()))
-	for i in order:
-		v.append(pts[i])
-		n.append(arr[Mesh.ARRAY_NORMAL][i])
-		c.append(cols[i])
-		uv.append(arr[Mesh.ARRAY_TEX_UV][i])
-	v.append_array(k._v)
-	n.append_array(k._n)
-	c.append_array(k._c)
-	uv.append_array(k._uv)
-	for i in v.size():
-		v[i] *= 1.35
-		uv[i].y *= 1.35
-	var sum := []
-	sum.resize(Mesh.ARRAY_MAX)
-	sum[Mesh.ARRAY_VERTEX] = v
-	sum[Mesh.ARRAY_NORMAL] = n
-	sum[Mesh.ARRAY_COLOR] = c
-	sum[Mesh.ARRAY_TEX_UV] = uv
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sum)
-	out.surface_set_material(0, mat)
-	return out
-
-
 ## Der Erwecker: Gestalt wie ein Heiler, aber in Gruen und Gold und mit leuchtendem Kranz.
 static func _reviver(base: ArrayMesh, mat: Material) -> ArrayMesh:
 	var arr := base.surface_get_arrays(0)
@@ -825,6 +789,13 @@ static func _reviver(base: ArrayMesh, mat: Material) -> ArrayMesh:
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sum)
 	out.surface_set_material(0, mat)
 	return out
+
+
+## Netz einer Figur, wie es die Trupps gerade tragen ("hero" = Hauptmann)
+static func figure(kind: String) -> ArrayMesh:
+	if _meshes.is_empty():
+		_make_meshes()
+	return _meshes[kind]
 
 
 ## Verzierte Figuren fuer die Grafikstufen Hoch und Ultra. Vorhandene Trupps wechseln sofort.
@@ -861,7 +832,6 @@ static func _make_meshes() -> void:
 		if _ornate:
 			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat)
 
-	_meshes["hero"] = _hero(_meshes["captain"], mat)
 	_meshes["reviver"] = _reviver(_meshes["healer"], mat)
 
 	# Ochsenkarren voller Leuchtkristalle

@@ -5,7 +5,7 @@ extends CanvasLayer
 ## Ein Tipp geht weiter, "Ueberspringen" beendet alles. Zuletzt gleitet die Kamera ins Spiel.
 
 signal finished
-signal says(who: String, text: String) # leerer Text: still sein
+signal says(who: String, text: String, mood: String) # leerer Text: still sein
 
 const CARD := 5.0 # Sekunden fuer die Kapitelkarte
 const PACE := 15.0 # gelesene Zeichen je Sekunde
@@ -22,7 +22,7 @@ const WHO := {
 var cam: CameraRig
 var terrain: Terrain
 var sight: Sight
-var skip := Plank.new("Überspringen", 16, "grey")
+var skip := TitleButton.new("Überspringen", 16, "grey")
 var step := -2 # -1 ist die Kapitelkarte
 var actors: Array[Squad] = [] # nur fuer die Szenen, gehoeren nicht zum Spiel
 var _cast := {} # Szene -> Darsteller
@@ -30,7 +30,6 @@ var _card: Dictionary = {}
 var _shots: Array = []
 var _t := 0.0
 var _hold := 0.0
-var _said := 0.0 # Zeit seit Beginn des Satzes, laeuft ueber Schnitte weiter
 var _clock := 0.0
 var _leaving := false
 var _from := Vector4.ZERO # Ort, Abstand, Schwenk
@@ -61,6 +60,7 @@ func _ready() -> void:
 	Hud.style(_who, 15)
 	_who.add_theme_color_override("font_color", Medal.SHINE)
 	Hud.style(_text, 20)
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING # Zeilen springen beim Einlaufen nicht
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Hud.style(_more, 14)
 	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -133,7 +133,7 @@ func finish() -> void:
 	if not visible:
 		return
 	visible = false
-	says.emit("", "")
+	says.emit("", "", "")
 	_clear()
 	sight.shown.clear()
 	cam.swing = 0.0
@@ -154,7 +154,6 @@ func _next() -> void:
 		for a: Squad in _cast[i]:
 			a.visible = i == step or (i < step and a.get_meta("stay"))
 	if s.has("text"):
-		_said = 0.0
 		_text.text = tr(s["text"])
 		var who: Array = WHO[s.get("who", "chronik")]
 		_who.text = tr(who[0])
@@ -165,7 +164,8 @@ func _next() -> void:
 		while step + parts < _shots.size() and not _shots[step + parts].has("text"):
 			parts += 1
 		_hold = maxf(_hold / parts, 3.2)
-		says.emit(s.get("who", "chronik"), _text.text)
+		says.emit(s.get("who", "chronik"), _text.text, s.get("mood", ""))
+		_hold = maxf(_hold, (Sound.left() + 1.6) / parts) # erst ausreden lassen, dann noch Zeit zum Lesen
 	_hold = maxf(_hold, s.get("secs", 0.0))
 	_aim(step, 0.0)
 
@@ -177,7 +177,7 @@ func _leave() -> void:
 	_from = Vector4(cam.target.x, cam.target.z, cam.dist, cam.swing)
 	_to = Vector4(terrain.start.x, terrain.start.y, 50.0, 0.0)
 	_t = 0.0
-	says.emit("", "")
+	says.emit("", "", "")
 
 
 func _tapped(e: InputEvent) -> void:
@@ -211,7 +211,6 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_t += delta
-	_said += delta
 	_clock += delta
 	Squad.tell_time(_clock)
 	for i: int in _cast:
@@ -250,7 +249,7 @@ func _arrange() -> void:
 	_who.position = Vector2(left, size.y - low + 8.0)
 	_text.position = Vector2(left, size.y - low + 29.0)
 	_text.size = Vector2(wide, 60)
-	_text.visible_ratio = clampf((_said - 0.4) * 34.0 / maxf(_text.text.length(), 1.0), 0.0, 1.0)
+	_text.visible_ratio = Sound.shown()
 	_more.visible = not _leaving
 	_more.text = tr("Tippen: weiter")
 	_more.size = Vector2(220, 20)

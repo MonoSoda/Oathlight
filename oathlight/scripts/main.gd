@@ -102,7 +102,7 @@ func _ready() -> void:
 	mission.parley.connect(func(_id: String) -> void:
 		if not manual:
 			hud.story.open("res://art/pikk.jpg", "Pikk, Häuptling vom Krummbach", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
-			Sound.voice("pikk", hud.story._text.text))
+			Sound.voice("pikk", hud.story._text.text, "fragend"))
 	hud.story.picked.connect(mission.decide)
 	hud.story.picked.connect(func(_answer: String) -> void: Sound.hush())
 	hud.choice.chosen.connect(_play)
@@ -138,7 +138,7 @@ func _ready() -> void:
 	intro.terrain = terrain
 	intro.sight = sight
 	add_child(intro)
-	intro.says.connect(func(who: String, text: String) -> void: Sound.voice(who, text))
+	intro.says.connect(func(who: String, text: String, mood: String) -> void: Sound.voice(who, text, mood))
 	intro.finished.connect(func() -> void:
 		hud.visible = true
 		sight.reset(battle, mission))
@@ -289,6 +289,7 @@ func start() -> void:
 	_result_t = 0.0
 	hud.boons.hide()
 	hud.story.hide()
+	Sound.hush()
 	builder.close()
 	for s in squads:
 		s.queue_free()
@@ -625,7 +626,7 @@ func _on_tap(at: Vector2) -> void:
 	if best and best.side == Squad.EVIL:
 		for s in chosen:
 			s.attack(best)
-		Sound.troop("befehl", chosen)
+		Sound.troop("angriff", chosen)
 		_mark(best.pos, Color("ff6a4a"))
 		hud.hint.text = tr("Angriff!")
 		return
@@ -916,7 +917,7 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 			s.turn_to(facing)
 	if not any:
 		return
-	Sound.troop("befehl", chosen)
+	Sound.troop("angriff" if mode == "strike" else "befehl", chosen)
 	_mark(target, Color("ffd45c") if mode == "" else (Color("ff8a4a") if mode == "strike" else Color("8fe07a")))
 	if mode != "":
 		hud.hint.text = tr("Vorrücken! Unterwegs wird alles angegriffen.") if mode == "strike" else tr("Der Trupp geht Patrouille, bis ein neuer Befehl kommt.")

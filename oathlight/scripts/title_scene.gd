@@ -1,38 +1,62 @@
 class_name TitleScene
 extends SubViewport
-## Lebendiges Titelbild: das Lager auf dem Huegel, je nach Stand des Feldzugs.
+## Lebendiges Titelbild "Aufbruch im Morgenlicht": Der Hauptmann steht auf dem Felsen, unter ihm zieht das Heer ins Tal
+## zur Burg am Fluss, am Horizont die dunkle Feste. Je nach Stand des Feldzugs anders.
 ## Wird in kleinen Stuecken aufgebaut, damit das Menue dabei bedienbar bleibt.
 
 signal built
 
-const LANDS := [["6fae52", "93c052"], ["a3a84a", "c9a244"], ["e4ecfa", "c6d4ee"], ["4f7a6c", "5c6f86"], ["5a4a5c", "6e4a50"], ["6fb656", "a2d05a"]]
-const WOODS := [["2f8a5c", "44a066", "6fb04a"], ["e08a34", "d2602c", "e6b53c"], ["7fb0b4", "a9cdd6", "dfeaf8"], ["2c5f6e", "3b5290", "6a4aa0"], ["4a3450", "6a3444", "33263e"], ["3a9a60", "5cb45c", "f0a0c8"]]
-const SKIES := [
-	{"c0": Vector3(1.0, 0.84, 0.56), "c1": Vector3(0.74, 0.82, 0.84), "c2": Vector3(0.36, 0.62, 0.86), "c3": Vector3(0.16, 0.38, 0.74), "hi": Vector3(1.0, 0.95, 0.86), "lo": Vector3(0.86, 0.90, 1.0), "orb": Vector3(1.0, 0.94, 0.62), "stars": 0.0, "at": Vector3(-0.34, 0.25, -1.0)},
-	{},
-	{"c0": Vector3(0.92, 0.78, 0.84), "c1": Vector3(0.62, 0.66, 0.88), "c2": Vector3(0.32, 0.42, 0.74), "c3": Vector3(0.14, 0.20, 0.50), "hi": Vector3(0.95, 0.92, 1.0), "lo": Vector3(0.52, 0.58, 0.82), "orb": Vector3(0.96, 0.97, 1.0), "stars": 0.5},
-	{"c0": Vector3(0.40, 0.30, 0.66), "c1": Vector3(0.24, 0.20, 0.54), "c2": Vector3(0.10, 0.11, 0.38), "c3": Vector3(0.04, 0.05, 0.20), "hi": Vector3(0.44, 0.36, 0.70), "lo": Vector3(0.16, 0.14, 0.40), "orb": Vector3(0.80, 0.90, 1.0), "aurora": 0.9, "at": Vector3(0.66, 0.25, -1.0)},
-	{"c0": Vector3(1.0, 0.34, 0.16), "c1": Vector3(0.66, 0.10, 0.16), "c2": Vector3(0.26, 0.04, 0.14), "c3": Vector3(0.07, 0.02, 0.08), "hi": Vector3(0.95, 0.30, 0.16), "lo": Vector3(0.16, 0.04, 0.10), "orb": Vector3(0.05, 0.01, 0.04), "at": Vector3(-0.30, 0.25, -1.0), "rim": 1.0},
-	{"c0": Vector3(1.0, 0.90, 0.62), "c1": Vector3(1.0, 0.76, 0.66), "c2": Vector3(0.50, 0.74, 0.94), "c3": Vector3(0.26, 0.54, 0.90), "hi": Vector3(1.0, 0.97, 0.88), "lo": Vector3(1.0, 0.84, 0.80), "orb": Vector3(1.0, 0.96, 0.70), "stars": 0.0, "at": Vector3(0.06, 0.20, -1.0)}]
-const TONES := [["ffe2ae", 0.9, "9ab4e6", 0.45, "b8c4dc"], ["ffbd85", 1.1, "a99be0", 0.6, "7a4c86"], ["d8dcff", 0.62, "98a6e6", 0.52, "98a4d0"], ["8fa4ff", 0.55, "6a72d0", 0.55, "30307a"], ["ff6a48", 0.85, "80509a", 0.5, "5c1830"], ["ffe6b0", 0.8, "a4bcf0", 0.38, "e8d4c4"]]
 const SLICE := 14000 # so viele Mikrosekunden je Bild wird gebaut
+const LUSH := [0.22, 0.42, 0.85, 1.0] # Bewuchs je Grafikstufe
+const WOODS := [420, 800, 1500, 1500] # so viele Versuche, im Tal einen Baum zu setzen
+const STONE := Color("a9a5b2")
+const ROOF := Color("2f69b3")
+const GOLD := Color("e0b85a")
+const TROPHIES := [Color("8e2b2b"), Color("a35a1c"), Color("28658f"), Color("5d2489")] # erbeutete Banner der Generaele
 
 var stage := -1 # fertig aufgebauter Stand
 var eye := Camera3D.new()
-var _run := 0 # ein neuer Aufbau bricht den alten ab
+var wide := true # zugeklappt: breites Bild
+var level := 3 # Grafikstufe 0 bis 3
+var crisp := false: set = _set_crisp # volle Aufloesung mit Kantenglaettung statt Pixel-Stil
+var sun_to := Vector3(0, 0.3, -1).normalized() # Richtung zum Licht am Himmel
+var show := {"rays": 0.0, "ray_tint": Color.WHITE, "bloom": 0.4, "quiet": 0.16, "vivid": 1.1}
+var _g := 0
+var _ink: ShaderMaterial
+var _ground: ShaderMaterial
+var _run := 0
 var _until := 0
 var _clock := 0.0
 var _root: Node3D
-var _flames: Array[Node3D] = []
-var _halos: Array[MeshInstance3D] = []
-var _folk: Array[Node3D] = []
+var _halos: Array[Node3D] = []
 var _birds: Array[Node3D] = []
-var _lamp: OmniLight3D
-var _sky := ShaderMaterial.new()
-var _paint := StandardMaterial3D.new()
-var _glow: StandardMaterial3D
+var _shapes := {}
+var _woods := {}
+var _plants := {}
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
+var _sky := ShaderMaterial.new()
+var _body := _shader("title_body")
+var _built := _shader("title_built")
+var _raw := _shader("title_built") # Felsen, ohne Fugen
+var _leaf := _shader("title_leaf")
+var _blade := _shader("title_blade")
+var _bright := StandardMaterial3D.new() # leuchtet von selbst
+const FIRES := {
+	"oath": [Color("fff8cf"), Color("ffc93f"), Color("ff8a1e"), Color(1.0, 0.70, 0.25)],
+	"camp": [Color("fff2b0"), Color("ffb033"), Color("f7571a"), Color(1.0, 0.52, 0.16)],
+	"horde": [Color("ffe0ff"), Color("e46bff"), Color("8a22d8"), Color(0.62, 0.20, 0.95)],
+	"crystal": [Color("eaffff"), Color("6ff0ff"), Color("2a9ae0"), Color(0.25, 0.75, 1.0)]}
+const ROCK_AT := Vector2(5.2, -0.6)
+const KEEP_AT := Vector2(20.0, -118.0)
+const GRASS := [["4a9446", "78b04a"], ["8fa83e", "cfae48"], ["9ab8a4", "c4d2dc"], ["4f9a72", "7fb06c"], ["8a8a4a", "a8844e"], ["74b545", "bcd95a"]]
+const CROWN := [["6fa04a", "8fb84e", "d9b04e"], ["e0a63a", "d9742e", "b8b048"], ["9fc4b8", "c4dcdc", "7fae9a"], ["3fa58c", "6f8ac4", "5fb59a"], ["a5653f", "8a4a5c", "b0793c"], ["8fd04a", "f3a6bf", "ffd0dc"]]
+
+
+static func _shader(file: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/%s.gdshader" % file)
+	return m
 
 
 func _init() -> void:
@@ -41,23 +65,22 @@ func _init() -> void:
 	positional_shadow_atlas_size = 0
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(eye)
+	eye.near = 0.2
 	eye.far = 900.0
 	eye.make_current()
+	_raw.set_shader_parameter("raw", 1.0)
 	_noise.seed = 9
 	_noise.frequency = 0.022
-	_paint.vertex_color_use_as_albedo = true
-	_paint.vertex_color_is_srgb = true
-	_paint.roughness = 1.0
-	_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_glow = _paint.duplicate()
-	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_glow.disable_fog = true
-	_sky.shader = load("res://scripts/title_sky.gdshader")
+	_sky.shader = load("res://scripts/title_dome.gdshader")
+	_bright.vertex_color_use_as_albedo = true
+	_bright.vertex_color_is_srgb = true
+	_bright.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_bright.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2, 2)
-	var edge := ShaderMaterial.new()
-	edge.shader = load("res://scripts/title_edge.gdshader")
+	var edge := _shader("title_edge")
 	edge.render_priority = -100
+	_ink = edge
 	quad.material = edge
 	var node := MeshInstance3D.new()
 	node.mesh = quad
@@ -67,25 +90,88 @@ func _init() -> void:
 	eye.add_child(node)
 
 
+func _set_crisp(on: bool) -> void:
+	crisp = on
+	msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_4X][int(level > 0)] if on else Viewport.MSAA_DISABLED
+	_ink.set_shader_parameter("power", 0.0 if on else 0.75) # keine schwarzen Raender
+	for m: ShaderMaterial in [_body, _built, _raw, _leaf, _blade, _ground]:
+		if m:
+			m.set_shader_parameter("crisp", float(on))
+
+
+## Mitte der Strasse
+func _way(z: float) -> float:
+	var d := -z
+	return -3.2 + 9.0 * sin(d * 0.055 + 0.3) * smoothstep(4.0, 26.0, d) + smoothstep(60.0, 112.0, d) * 22.0
+
+
 func _river(z: float) -> float:
-	return 6.0 + 16.0 * sin(z * 0.035 + 0.6) * smoothstep(-20.0, -60.0, z)
+	return -2.0 + 26.0 * sin(z * 0.021 + 1.9) + smoothstep(-150.0, -300.0, z) * 34.0
 
 
 func _h(x: float, z: float) -> float:
-	var far := smoothstep(-14.0, -46.0, z)
-	var y := lerpf(0.0, -17.0, far) + _noise.get_noise_2d(x, z) * lerpf(0.8, 9.0, far)
-	# Der Huegel im Vordergrund faellt links ab
-	y -= smoothstep(0.0, 34.0, -x) * 7.0 * (1.0 - far)
-	y += smoothstep(48.0, 130.0, absf(x - 6.0)) * 30.0 * far * (0.75 + absf(_noise.get_noise_2d(x * 2.0 + 90.0, z * 2.0)) * 1.1)
-	y += smoothstep(-190.0, -260.0, z) * 22.0 * (0.4 + absf(_noise.get_noise_2d(x * 1.6, z)) * 2.4)
-	return lerpf(y, -21.0, far * smoothstep(12.0, 4.0, absf(x - _river(z))) * smoothstep(-215.0, -190.0, z))
+	var d := -z
+	# Kuppe vorn, danach ein langer, von oben gut sichtbarer Hang
+	var y := -0.27 * maxf(d - 2.0, 0.0) + _noise.get_noise_2d(x * 1.5, z * 1.5) * lerpf(0.5, 2.6, smoothstep(2.0, 30.0, d))
+	var low := -17.0 + _noise.get_noise_2d(x * 0.8 + 50.0, z * 0.8) * 5.0
+	y = maxf(y, low) if d < 45.0 else lerpf(maxf(y, low), low, smoothstep(45.0, 60.0, d))
+	# Fels unter dem Hauptmann
+	var r := Vector2(x, z).distance_to(ROCK_AT)
+	y = lerpf(y, 1.25, smoothstep(2.6, 1.7, r + _noise.get_noise_2d(x * 14.0, z * 14.0) * 0.9))
+	# Haenge am Rand und Berge
+	y += smoothstep(0.42, 1.25, absf(x - 12.0) / (d + 24.0)) * smoothstep(20.0, 120.0, d) * (26.0 + 46.0 * absf(_noise.get_noise_2d(x * 1.3 + 90.0, z * 1.3)))
+	var back := smoothstep(230.0, 330.0, d)
+	y += back * (10.0 + 66.0 * absf(_noise.get_noise_2d(x * 0.9, z * 0.9 + 33.0)))
+	# Burghuegel
+	var k := Vector2(x, z).distance_to(KEEP_AT)
+	y = lerpf(y, -7.0, smoothstep(27.0, 14.0, k))
+	# Fluss
+	if d > 62.0 and d < 300.0:
+		y = lerpf(y, -20.0, smoothstep(10.0, 5.0, absf(x - _river(z))) * smoothstep(62.0, 72.0, d))
+	return y
 
 
-func _ground(x: float, z: float) -> Vector3:
-	return Vector3(x, _h(x, z), z)
+func _soil(p: Vector3, flat: float) -> Array:
+	var d := -p.z
+	var tone := Color(GRASS[_g][0]).lerp(Color(GRASS[_g][1]), 0.5 + 0.9 * _noise.get_noise_2d(p.x * 3.0, p.z * 3.0))
+	var way := absf(p.x - _way(p.z)) - lerpf(1.25, 2.4, smoothstep(0.0, 60.0, d)) if d < 112.0 else 9.0
+	var rock := smoothstep(0.88, 0.62, flat)
+	return [tone, way, rock]
 
 
-## Wartet ein Bild ab, sobald das Zeitstueck verbraucht ist. Liefert false, wenn ein neuer Aufbau laeuft.
+func _free(x: float, z: float) -> bool:
+	return absf(x - _way(z)) > 1.9 and Vector2(x, z).distance_to(ROCK_AT) > 1.2 and (z > -62.0 or absf(x - _river(z)) > 13.0)
+
+
+func show_stage(g: int) -> void:
+	if g == stage and level == Gfx.stored():
+		built.emit()
+		return
+	if level != Gfx.stored():
+		_shapes.clear()
+	level = Gfx.stored()
+	_run += 1
+	var run := _run
+	stage = -1
+	if _root:
+		_root.queue_free()
+	_root = Node3D.new()
+	add_child(_root)
+	for list: Array in [_halos, _birds]:
+		list.clear()
+	_woods.clear()
+	_plants.clear()
+	_rng.seed = 5
+	crisp = crisp # Kantenglaettung haengt an der Grafikstufe
+	_until = Time.get_ticks_usec() + SLICE
+	if not await _compose(g, run):
+		return
+	_clock = 0.0
+	stage = g
+	step(0.0)
+	built.emit()
+
+
 func _pause(run: int) -> bool:
 	if not is_inside_tree():
 		return false
@@ -95,31 +181,758 @@ func _pause(run: int) -> bool:
 	return run == _run and is_inside_tree()
 
 
-## Baut den Stand auf und meldet sich mit "built".
-func show_stage(g: int) -> void:
-	if g == stage:
-		built.emit()
+func step(delta: float) -> void:
+	if stage < 0:
 		return
-	_run += 1
-	var run := _run
-	stage = -1
-	if _root:
-		_root.queue_free()
-	_root = Node3D.new()
-	add_child(_root)
-	for list: Array in [_flames, _halos, _folk, _birds]:
-		list.clear()
-	_rng.seed = 5
-	_until = Time.get_ticks_usec() + SLICE
-	_light(g)
-	if not (await _land(g, run) and await _woods(g, run) and await _towers(g, run) and await _camp(g, run)):
+	_clock += delta
+	var t := _clock
+	wide = float(size.x) / size.y > 1.8
+	_sky.set_shader_parameter("clock", t)
+	_drive(t)
+	for i in _halos.size():
+		_halos[i].scale = Vector3.ONE * (1.0 + 0.05 * sin(t * 6.0 + i * 2.1) + 0.03 * sin(t * 17.0 + i))
+	for i in _birds.size():
+		var b := _birds[i]
+		var at: Vector3 = b.get_meta("at")
+		b.position = at + Vector3(fposmod(t * b.get_meta("speed") + 30.0, 170.0) - 70.0, sin(t * 0.7 + i) * 0.8, 0)
+		b.rotation.y = PI / 2.0
+		flap(b, t * 7.0 + i * 1.9)
+
+
+func _compose(g: int, run: int) -> bool:
+	_g = g
+	show = {"rays": 0.36, "ray_tint": Vector3(1.0, 0.82, 0.58), "bloom": 0.45, "quiet": 0.10, "vivid": 1.12}
+	var storm := g == 4
+	_air({"c0": Color("ffdc9c"), "c1": Color("f6c3a4") if not storm else Color("e08a86"), "c2": Color("74b2e4") if not storm else Color("7a78b0"), "c3": Color("3a86d8") if not storm else Color("35407e"),
+		"hi": Color("fff0d0"), "lo": Color("b99ac0") if not storm else Color("7d5a86"), "orb": Color("fff3c0"), "lift": 1.7, "at": Vector3(0.30, 0.175, -1.0), "disc": 0.05, "glare": 0.72, "stars": 0.0, "moon": 0.0, "cover": 0.40 if not storm else 0.75, "bank": 0.26,
+		"omen_at": Vector3(0.67, 0.08, -1.0), "omen": Color(0.36, 0.18, 0.52, [0.35, 0.42, 0.5, 0.6, 0.85, 0.0][g])},
+		[Color("ffdfb4"), 1.22, 0.85], [Color("8fa6e0"), 0.62], [Color("ffc9a0") if not storm else Color("c08a98"), 0.0024], Vector3(0.55, 0.42, -0.55))
+	_body.set_shader_parameter("rim_tint", Vector3(1.0, 0.78, 0.42))
+	_body.set_shader_parameter("rim_power", 0.75)
+	_body.set_shader_parameter("own_light", Vector3.ONE * 0.10)
+	_leaf.set_shader_parameter("back", Vector3(0.62, 0.50, 0.14))
+	var land := _shader("title_land")
+	land.set_shader_parameter("road", Vector3(0.90, 0.76, 0.52))
+	land.set_shader_parameter("stone", Vector3(0.62, 0.55, 0.62))
+	land.set_shader_parameter("snow", 24.0)
+	if not await _land(run, land, 2.0, 12.0, 4.0, 420.0, [64, 84, 120, 120][level], [70, 90, 130, 130][level]):
+		return false
+	var wet := _shader("title_wet")
+	wet.set_shader_parameter("deep", Vector3(0.10, 0.34, 0.55))
+	wet.set_shader_parameter("sky", Vector3(0.62, 0.80, 0.95))
+	wet.set_shader_parameter("far_sky", Vector3(1.0, 0.80, 0.58))
+	wet.set_shader_parameter("sun", sun_to)
+	var line := PackedVector3Array()
+	var half := PackedFloat32Array()
+	for i in 50:
+		var z := -64.0 - i * 4.6
+		line.append(Vector3(_river(z), -18.2, z))
+		half.append(8.6)
+	_stream(line, half, wet)
+	# Wald im Tal
+	for i: int in WOODS[level]:
+		if i % 40 == 0 and not await _pause(run):
+			return false
+		var d := 24.0 + 250.0 * pow(_rng.randf(), 0.8)
+		var x := 8.0 + _rng.randf_range(-1.15, 1.15) * (d + 12.0)
+		var z := -d
+		if _noise.get_noise_2d(x * 1.5 + 40.0, z * 1.5) < lerpf(0.10, -0.06, smoothstep(40.0, 120.0, d)) or absf(x - _river(z)) < 12.0 or Vector2(x, z).distance_to(KEEP_AT) < 24.0:
+			continue
+		if d < 66.0 and x > _way(z) - 16.0 and x < _way(z) + 21.0:
+			continue
+		if _h(x, z) > 14.0:
+			continue
+		var fir := _noise.get_noise_2d(x * 0.7 - 200.0, z * 0.7) > 0.05
+		var tone := Color.WHITE.lerp(Color("e8c890"), _rng.randf() * 0.5) if fir else Color(CROWN[g][_rng.randi() % 3])
+		var near: bool = d < [30.0, 42.0, 60.0, 60.0][level]
+		_tree(("fir1" if near else "far_fir") if fir else ("oak1" if near else "far_oak"), Vector3(x, _h(x, z), z), _rng.randf_range(1.35, 1.9), tone)
+	# Rahmen: alte Eiche rechts, Buesche links
+	_tree("grand", Vector3(15.8, _h(15.8, -3.4), -3.4), 1.9, Color(CROWN[g][0]))
+	_tree("grand", Vector3(21.0, _h(21.0, -11.0), -11.0), 1.7, Color(CROWN[g][1]))
+	_tree("grand", Vector3(-15.5, _h(-15.5, -7.0), -7.0), 1.8, Color(CROWN[g][1]))
+	_tree("oak", Vector3(-20.0, _h(-20.0, -13.0), -13.0), 1.9, Color(CROWN[g][2]))
+	for b: Array in [[8.9, 0.4, 1.0], [10.4, -1.6, 1.3], [2.3, 0.9, 0.8], [-7.6, 0.6, 1.2], [-9.4, -1.4, 1.4]]:
+		_tree("bush", Vector3(b[0], _h(b[0], b[1]), b[1]), b[2], Color(CROWN[g][0]).lerp(Color("4f8f45"), 0.4))
+	for b: Array in [[7.6, 0.9, 0.9], [3.0, 0.3, 0.7], [6.6, 1.3, 0.6], [-5.6, -2.0, 0.8], [11.6, 2.0, 1.0]]:
+		_plant(Clutter.ROCK, Vector3(b[0], _h(b[0], b[1]), b[1]), b[2], Color("e6dccf"))
+	var bloom: Array = [Color("fff3dc"), Color("ffcf4a"), Color("c78bff"), Color("ff86a8"), Color("7fb0ff")]
+	if not await _carpet(run, 5200, 3.0, 12.0, 4.5, 44.0, [Color(GRASS[g][0]), Color(GRASS[g][1])], _free, bloom if g not in [2, 4] else []):
+		return false
+	if not await _grow(run):
+		return false
+	_castle(Vector3(KEEP_AT.x, -7.2, KEEP_AT.y), g)
+	_doom(Vector3(150.0, 6.0, -225.0), [0.8, 0.95, 1.1, 1.3, 1.7, 1.1][g], g)
+	if not await _army(g, run):
+		return false
+	# Feuerkette den Fluss hinauf
+	for i in 5:
+		var s: Vector2 = [Vector2(-24, -58), Vector2(44, -84), Vector2(-20, -140), Vector2(62, -170), Vector2(104, -215)][i]
+		_beacon(Vector3(s.x, _h(s.x, s.y), s.y), 1.25 + i * 0.14, i < mini(g + 1, 5))
+	for i in 5:
+		_mist(Vector3([-20.0, 30.0, -10.0, 60.0, 10.0][i], -13.0 + i * 1.6, -76.0 - i * 36.0), Vector2(150.0 + i * 40.0, 11.0 + i * 3.0), Color(1.0, 0.86, 0.74, 0.55), i, 0.04)
+	var p := _dust(Vector3(3, 3, -3), Vector3(14, 4, 8), [46, 46, 130, 40, 70, 90][g], 8.0, Color(["fff0b0", "e6923c", "ffffff", "d8ffb0", "ff8a4a", "ffc0dc"][g]), [0.045, 0.10, 0.07, 0.05, 0.05, 0.10][g])
+	p.direction = Vector3(1, [0.2, -0.6, -1.0, 0.2, 1.0, -0.5][g], 0)
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 0.8
+	p.gravity = Vector3(0.08, -0.04, 0)
+	_flock(7, Vector3(4, 13, -58))
+	return true
+
+
+func _castle(at: Vector3, g: int) -> void:
+	var k := MeshKit.new()
+	var lit := MeshKit.new()
+	var stone := Color("cfc6c4")
+	var s := 1.7
+	var spots := [Vector3(-9, 0, 5), Vector3(-3, 0, 8), Vector3(3, 0, 8), Vector3(9, 0, 5), Vector3(10, 0, -5), Vector3(-10, 0, -5)]
+	for i in 6:
+		_wall(k, at + spots[i] * s - Vector3(0, 2, 0), at + spots[(i + 1) % 6] * s - Vector3(0, 2, 0), 5.4 * s, 1.0 * s, stone)
+		_tower(k, lit, at + spots[i] * s - Vector3(0, 2, 0), (1.5 if i in [1, 2] else 1.8) * s, (7.0 if i in [1, 2] else 8.4) * s, ROOF, 8, stone)
+	_slab(k, at + Vector3(0, -2, 0), Vector3(8, 13, 6) * s, 0.0, stone.lightened(0.08))
+	var roof := PrismMesh.new()
+	roof.size = Vector3(6.6, 4.2, 8.6) * s
+	k.add(roof, Transform3D(Basis(Vector3.UP, PI / 2.0), at + Vector3(0, 13.0 * s - 2 + 2.0 * s, 0) - Vector3(0, 0.1, 0)), ROOF)
+	_tower(k, lit, at + Vector3(-3.5, 0, -1.0) * s, 1.7 * s, 17.0 * s, ROOF, 8, stone.lightened(0.05))
+	_tower(k, lit, at + Vector3(4.0, 0, -1.5) * s, 1.4 * s, 13.5 * s, ROOF, 8, stone.lightened(0.05))
+	_slab(k, at + Vector3(0, -2, 8.3 * s), Vector3(2.6, 3.4, 0.5) * s, 0.0, Color("5a3a26"))
+	_add(k, _built)
+	_add(lit, _bright)
+	_flag(at + Vector3(-3.5, 22.0, -1.0) * s, 4.0, Vector2(5.0, 2.6), ROOF)
+
+
+func _army(g: int, run: int) -> bool:
+	# Der Hauptmann und sein Bannertraeger
+	_troop("hero", [[ROCK_AT.x, ROCK_AT.y, 168, 1.6]], 0.0, 0.0, 1.0)
+	_flag(Vector3(8.0, _h(8.0, -1.9) - 0.1, -1.9), 5.6, Vector2(2.75, 1.6), Color("2456b8"))
+	_troop("guard", [[8.9, -1.5, 176, 1.05], [3.1, -2.4, 172, 1.05]])
+	_troop("hare", [[2.0, -1.3, 165, 1.0]])
+	if g >= 1:
+		_troop("healer", [[10.3, -2.3, 185, 1.05]])
+	# Das Heer auf dem Hang: mit jedem Sieg mehr Bloecke
+	var step_at := func(d: float, off: float) -> Vector2:
+		return Vector2(_way(-d) + off, -d)
+	var yaw := func(d: float) -> float:
+		return rad_to_deg(atan2(_way(-d - 3.0) - _way(-d), -3.0))
+	var blocks: Array = [["guard", 14.0, 0.0, 3, 5], ["guard", 24.5, 0.0, 4, 5], ["archer", 34.5, 0.0, 4, 4], ["rider", 45.0, 0.0, 3, 4], ["dwarf", 20.0, 9.5, 4, 3]]
+	if g >= 1:
+		blocks.append_array([["hare", 28.0, -9.0, 4, 3], ["guard", 30.0, 11.0, 5, 3]])
+	if g >= 2:
+		blocks.append_array([["wolf", 38.0, 11.0, 4, 3], ["dwarf", 40.0, -9.5, 5, 3]])
+	if g >= 3:
+		blocks.append_array([["archer", 50.0, 10.0, 6, 3], ["rider", 52.0, -10.0, 5, 2]])
+	if g >= 4:
+		blocks.append_array([["guard", 57.0, 0.0, 6, 4], ["frost", 19.0, -8.5, 3, 2]])
+	for b: Array in blocks:
+		if level < 2:
+			b[4] = maxi(2, b[4] - (2 if level == 0 else 1))
+		var at: Vector2 = step_at.call(b[1], b[2])
+		_block(b[0] + "-", at, yaw.call(b[1]), b[3], b[4], 2.0 if b[0] == "rider" else 1.35, 1.0)
+		var f := at + Vector2(0.9, 0.4)
+		_flag(Vector3(f.x, _h(f.x, f.y), f.y), 4.4, Vector2(2.0, 1.15), [Color("2456b8"), Color("c23a3a"), Color("2f9a52")][int(b[1]) % 3])
+		if not await _pause(run):
+			return false
+	for i in mini(g, 4):
+		var x := 11.6 + i * 1.75 # weit genug weg, dass sie auch aufgeklappt ganz im Bild sind
+		_flag(Vector3(x, _h(x, -11.0 - 0.4 * i), -11.0 - 0.4 * i), 4.7, Vector2(1.35, 2.3), TROPHIES[i], true, true, -12.0)
+	return true
+
+
+func _drive(t: float) -> void:
+	if wide:
+		_look(Vector3(0.9, 5.0, 10.4), Vector3(-1.3, 0.2, -20.0), 46.0, t, Vector3(0.5, 0.25, 0.6))
+	else:
+		_look(Vector3(1.3, 6.0, 12.6), Vector3(3.2, 1.0, -20.0), 62.0, t, Vector3(0.6, 0.25, 0.8))
+
+
+## Kamera mit sanfter Fahrt
+func _look(from: Vector3, to: Vector3, fov: float, t: float, sway := Vector3(1.2, 0.25, 1.4)) -> void:
+	var slow := smoothstep(0.0, 5.0, t)
+	var off := Vector3(sin(t * 0.14) * sway.x, sin(t * 0.17) * sway.y, (0.5 - 0.5 * cos(t * 0.10)) * -sway.z) * slow
+	eye.position = from + off
+	eye.look_at(to + off * Vector3(0.35, 0.3, 0.0))
+	eye.fov = fov
+
+
+## Schreibt Leuchten und Lichtstrahlen in den Bildschirm-Shader.
+func dress_show(mat: ShaderMaterial) -> void:
+	var at := Vector2(-3, -3)
+	var far := eye.global_position + sun_to * 400.0
+	if not eye.is_position_behind(far):
+		at = eye.unproject_position(far) / Vector2(size)
+	mat.set_shader_parameter("sun_at", at)
+	for key: String in show:
+		mat.set_shader_parameter(key, show[key] if key not in ["rays", "bloom"] or level > 0 else 0.0)
+
+
+func _air(sky: Dictionary, sun: Array, ambient: Array, fog: Array, light_dir := Vector3.ZERO) -> void:
+	sun_to = (sky["at"] as Vector3).normalized()
+	for key: String in ["c0", "c1", "c2", "c3", "lift", "hi", "lo", "orb", "at", "disc", "glare", "stars", "moon", "cover", "bank", "omen_at", "omen"]:
+		_sky.set_shader_parameter(key, _vec(sky.get(key)))
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	env.sky.sky_material = _sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = ambient[0]
+	env.ambient_light_energy = ambient[1]
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.fog_enabled = true
+	env.fog_light_color = fog[0]
+	env.fog_density = fog[1]
+	env.fog_sky_affect = 0.0
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_root.add_child(we)
+	var light := DirectionalLight3D.new()
+	var dir := light_dir.normalized() if light_dir != Vector3.ZERO else sun_to
+	light.look_at_from_position(Vector3.ZERO, -dir)
+	light.light_color = sun[0]
+	light.light_energy = sun[1]
+	light.shadow_enabled = level > 0
+	light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	light.directional_shadow_max_distance = 70.0 if level > 1 else 45.0
+	light.directional_shadow_split_1 = 0.3
+	light.shadow_opacity = sun[2] if sun.size() > 2 else 1.0
+	_root.add_child(light)
+	for m: ShaderMaterial in [_body, _leaf]:
+		m.set_shader_parameter("sun", dir)
+
+
+static func _vec(value: Variant) -> Variant:
+	if value is Color:
+		return Vector3(value.r, value.g, value.b)
+	return value
+
+
+## Netz, das zur Ferne hin groeber wird: von near bis far Meter vor der Kamera (Standort x0, z0).
+func _land(run: int, mat: ShaderMaterial, x0: float, z0: float, near := 2.0, far := 420.0, rows := 110, cols := 130, open := 1.35) -> bool:
+	_ground = mat
+	mat.set_shader_parameter("crisp", float(crisp))
+	var v := PackedVector3Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	for r in rows + 1:
+		var d := near * pow(far / near, float(r) / rows)
+		for k in cols + 1:
+			var x := x0 + (float(k) / cols * 2.0 - 1.0) * (d * open + 5.0)
+			v.append(Vector3(x, _h(x, z0 - d), z0 - d))
+		if not await _pause(run):
+			return false
+	var n := PackedVector3Array()
+	n.resize(v.size())
+	var w := cols + 1
+	for r in rows + 1:
+		for k in cols + 1:
+			var a := v[r * w + mini(k + 1, cols)] - v[r * w + maxi(k - 1, 0)]
+			var b := v[mini(r + 1, rows) * w + k] - v[maxi(r - 1, 0) * w + k]
+			var up := a.cross(b).normalized()
+			n[r * w + k] = up
+			var soil := _soil(v[r * w + k], up.y)
+			c.append(soil[0])
+			uv.append(Vector2(soil[1], soil[2]))
+		if not await _pause(run):
+			return false
+	var idx := PackedInt32Array()
+	for r in rows:
+		for k in cols:
+			var i := r * w + k
+			idx.append_array([i, i + w, i + 1, i + 1, i + w, i + w + 1])
+	var node := _mesh(v, n, c, uv, idx, mat)
+	if level < 2: # der Boden wirft kaum sichtbare Schatten
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return true
+
+
+func _mesh(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array, idx: PackedInt32Array, mat: Material) -> MeshInstance3D:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	if not c.is_empty():
+		arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mesh.surface_set_material(0, mat)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	_root.add_child(node)
+	return node
+
+
+## Wasserflaeche als Band entlang einer Linie: Punkte (x, y, z), Breite je Punkt.
+func _stream(line: PackedVector3Array, half: PackedFloat32Array, mat: Material) -> void:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in line.size():
+		var way := line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]
+		var side := Vector3(way.z, 0, -way.x).normalized()
+		for k in 5:
+			var f := k / 2.0 - 1.0
+			v.append(line[i] + side * half[i] * f)
+			n.append(Vector3.UP)
+			uv.append(Vector2(half[i] * (1.0 - absf(f)), 1.0))
+			if i < line.size() - 1 and k < 4:
+				var q := i * 5 + k
+				idx.append_array([q, q + 1, q + 5, q + 1, q + 6, q + 5])
+	(_mesh(v, n, PackedColorArray(), uv, idx, mat).mesh as ArrayMesh).surface_set_material(0, mat)
+
+
+func _tree_mesh(kind: String) -> Mesh:
+	if kind in _shapes:
+		return _shapes[kind]
+	var lod := 2 if level > 1 else 1
+	var mesh: Mesh
+	match kind:
+		"oak":
+			mesh = Foliage.oak(_leaf, lod)
+		"lone":
+			mesh = Foliage.oak(_leaf, lod, true)
+		"fir":
+			mesh = Foliage.fir(_leaf, lod, false)
+		"oak1":
+			mesh = Foliage.oak(_leaf, 1)
+		"fir1":
+			mesh = Foliage.fir(_leaf, 1, false)
+		"bush":
+			mesh = Foliage.bush(_leaf)
+		"grand":
+			mesh = _grand()
+		"crown":
+			mesh = _grand(false)
+		"far_fir":
+			var k := Foliage.Leafy.new()
+			for t in 4:
+				var y := 0.5 + t * 0.95
+				var r := 1.45 - t * 0.33
+				var tone := Color("2c6a5d").lerp(Color("52a48c"), t / 3.0)
+				for i in 7:
+					var p := Vector3(cos(i * TAU / 7.0 + t), 0, sin(i * TAU / 7.0 + t))
+					var q := Vector3(cos((i + 1) * TAU / 7.0 + t), 0, sin((i + 1) * TAU / 7.0 + t))
+					k.tri([p * r * (1.0 + 0.14 * (i % 2)) + Vector3(0, y, 0), q * r * (1.0 + 0.14 * ((i + 1) % 2)) + Vector3(0, y, 0), Vector3(0, y + 1.7 - t * 0.12, 0)], [p + Vector3.UP * 0.4, q + Vector3.UP * 0.4, Vector3.UP], tone)
+			mesh = k.build(_leaf)
+		"far_oak":
+			var k := Foliage.Leafy.new()
+			for blob: Array in [[Vector3(0, 2.7, 0), 1.25], [Vector3(0.95, 2.0, 0.35), 0.95], [Vector3(-0.85, 1.9, 0.5), 1.0], [Vector3(-0.1, 1.8, -0.95), 0.95]]:
+				var spot := func(ring: int, i: int) -> Array:
+					var t: float = [0.0, 0.8, 1.6, 2.5][ring]
+					var a := (i % 6) * TAU / 6.0 + ring * 0.5
+					var out := Vector3(sin(t) * cos(a), cos(t) * 0.82, sin(t) * sin(a))
+					return [out * blob[1] * (1.0 + 0.12 * sin(i * 2.4 + ring + blob[0].x)), (out + (blob[0] - Vector3(0, 1.8, 0)) * 0.3).normalized(), [0.0, 0.05, 0.22, 0.45][ring] + (0.10 if blob[0].y < 2.5 else 0.0)]
+				for i in 6:
+					k.face([spot.call(0, 0), spot.call(1, i), spot.call(1, i + 1)], blob[0])
+					for ring: int in [1, 2]:
+						k.face([spot.call(ring, i), spot.call(ring + 1, i), spot.call(ring, i + 1)], blob[0])
+						k.face([spot.call(ring, i + 1), spot.call(ring + 1, i), spot.call(ring + 1, i + 1)], blob[0])
+			Foliage._trunk(k, 0.22, 1.7)
+			mesh = k.build(_leaf)
+	_shapes[kind] = mesh
+	return mesh
+
+
+## Grosser Baum fuer den Vordergrund: Aeste, viele Laubpolster und dichte Blattkarten. Etwa doppelt so fein wie im Spiel.
+func _grand(trunk := true) -> Mesh:
+	var k := Foliage.Leafy.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var limb := func(a: Vector3, b: Vector3, r0: float, r1: float) -> void:
+		var way := (b - a).normalized()
+		var x := way.cross(Vector3(0.3, 0.1, 1.0)).normalized()
+		var z := way.cross(x)
+		for i in 7:
+			var p := x * cos(i * TAU / 7.0) + z * sin(i * TAU / 7.0)
+			var q := x * cos((i + 1) * TAU / 7.0) + z * sin((i + 1) * TAU / 7.0)
+			k.tri([a + p * r0, a + q * r0, b + p * r1], [p, q, p], Foliage.BARK, Vector2(1, 0))
+			k.tri([a + q * r0, b + q * r1, b + p * r1], [q, q, p], Foliage.BARK, Vector2(1, 0))
+	if trunk:
+		limb.call(Vector3(0, -0.1, 0), Vector3(0.02, 0.35, 0), 0.42, 0.25)
+		limb.call(Vector3(0.02, 0.35, 0), Vector3(-0.06, 1.5, 0.03), 0.25, 0.18)
+	limb.call(Vector3(-0.06, 1.5, 0.03), Vector3(0.05, 2.9, 0), 0.18, 0.09)
+	var tips: Array[Vector3] = [Vector3(1.15, 2.35, 0.2), Vector3(-1.2, 2.2, 0.35), Vector3(0.2, 2.45, -1.15), Vector3(-0.35, 2.35, 1.2), Vector3(0.75, 3.15, 0.75), Vector3(-0.8, 3.2, -0.5), Vector3(0.1, 3.75, 0.1), Vector3(0.8, 3.0, -0.75), Vector3(-0.7, 3.1, 0.75)]
+	for i in tips.size():
+		limb.call(Vector3(0, 1.35 + 0.12 * i, 0), tips[i] * Vector3(0.8, 0.93, 0.8), 0.10, 0.035)
+		for j in (4 if level > 1 else 2):
+			var heart := tips[i] + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.12, 0.34), rng.randf_range(-0.5, 0.5))
+			var r := rng.randf_range(0.36, 0.56) * (1.0 if level > 1 else 1.3)
+			var shade := lerpf(0.66, 1.0, smoothstep(1.9, 4.0, heart.y))
+			for ring in 3:
+				for q in 7:
+					var at := func(rr: int, s: int) -> Array:
+						var t: float = [0.0, 0.75, 1.4, 2.1][rr]
+						var b := TAU * (s % 7) / 7.0 + rr * 0.45
+						var out := Vector3(sin(t) * cos(b), cos(t), sin(t) * sin(b))
+						return [out * r * (1.0 + 0.12 * sin(b * 3.0 + i + j)) * Vector3(1.15, 0.8, 1.15), (out + (heart - Vector3(0, 2.4, 0)) * 0.35).normalized(), 1.0 - shade * [1.0, 0.95, 0.74, 0.5][rr]]
+					if ring > 0:
+						k.face([at.call(ring, q), at.call(ring + 1, q), at.call(ring, q + 1)], heart)
+						k.face([at.call(ring, q + 1), at.call(ring + 1, q), at.call(ring + 1, q + 1)], heart)
+					else:
+						k.face([at.call(0, 0), at.call(1, q), at.call(1, q + 1)], heart)
+			var many := 13 if level > 1 else 9
+			for c in many:
+				var y := 0.95 - 1.55 * (c + 0.5) / many
+				var a := c * 2.39996 + i + j * 0.7
+				var dir := Vector3(sqrt(1.0 - y * y) * cos(a), y, sqrt(1.0 - y * y) * sin(a))
+				var side := dir.cross(Vector3(0.1, 1.0, 0.2)).normalized()
+				var lean := (dir + side * rng.randf_range(-0.6, 0.6) + Vector3(0, -0.25, 0)).normalized()
+				side = lean.cross(Vector3(0.1, 1.0, 0.2)).normalized()
+				var w := rng.randf_range(0.15, 0.22)
+				k.card(heart + dir * r * Vector3(1.12, 0.82, 1.12), side * w, lean.cross(side).lerp(lean, 0.5).normalized() * w, dir, shade * rng.randf_range(0.88, 1.08), Vector2((c + i) % 7, (c + j) % 5) * 3.0)
+	return k.build(_leaf)
+
+
+func _tree(kind: String, at: Vector3, s: float, color: Color, shine := 0.0) -> void:
+	var tilt := Basis(Vector3(cos(at.x), 0, sin(at.x)), 0.05)
+	_woods.get_or_add(kind, []).append([Transform3D((tilt * Basis(Vector3.UP, _rng.randf() * TAU)).scaled(Vector3(s, s * _rng.randf_range(0.92, 1.12), s)), at - Vector3(0, 0.06 * s, 0)), Color(color, shine)])
+
+
+func _plant(kind: int, at: Vector3, s: float, color := Color.WHITE) -> void:
+	_plants.get_or_add(kind, []).append([Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.85, 1.2), s)), at - Vector3(0, 0.03, 0)), color])
+
+
+## Stellt alles Gesammelte auf: je Art ein Netz mit vielen Kopien.
+func _grow(run: int) -> bool:
+	for kind: String in _woods:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.use_colors = true # sonst rechnet der Kompatibilitaetsmodus mit Schwarz
+		mm.mesh = _tree_mesh(kind)
+		_fill(mm, _woods[kind], false)
+		if kind.begins_with("far"):
+			_root.get_child(-1).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not await _pause(run):
+			return false
+	for kind: int in _plants:
+		if kind not in _shapes:
+			match kind:
+				Clutter.GRASS: _shapes[kind] = Clutter._grass(_blade)
+				Clutter.TALL: _shapes[kind] = Clutter._tall(_blade)
+				Clutter.FERN: _shapes[kind] = Clutter._fern(_blade)
+				Clutter.DAISY: _shapes[kind] = Clutter._daisies(_blade)
+				Clutter.HEATHER: _shapes[kind] = Clutter._heather(_blade)
+				Clutter.REED: _shapes[kind] = Clutter._reed(_blade)
+				Clutter.PEBBLES: _shapes[kind] = Clutter._pebbles(_raw)
+				Clutter.ROCK: _shapes[kind] = Clutter._rock(_raw)
+				Clutter.TOADS: _shapes[kind] = Clutter._toads(_built)
+				Clutter.LOG: _shapes[kind] = Clutter._log(_built)
+				Clutter.STUMP: _shapes[kind] = Clutter._stump(_built)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _shapes[kind]
+		_fill(mm, _plants[kind], true)
+		if kind not in [Clutter.ROCK, Clutter.LOG, Clutter.STUMP]:
+			_root.get_child(-1).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not await _pause(run):
+			return false
+	return true
+
+
+func _fill(mm: MultiMesh, list: Array, colors: bool) -> MultiMeshInstance3D:
+	mm.instance_count = list.size()
+	for i in list.size():
+		mm.set_instance_transform(i, list[i][0])
+		if colors:
+			mm.set_instance_color(i, list[i][1])
+		else:
+			mm.set_instance_color(i, Color.WHITE)
+			mm.set_instance_custom_data(i, list[i][1])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	_root.add_child(node)
+	return node
+
+
+## Dichter Teppich vor der Kamera, nach hinten duenner. free(x, z) sagt, ob dort etwas wachsen darf.
+func _carpet(run: int, many: int, x0: float, z0: float, near: float, far: float, tones: Array, free: Callable, flowers: Array = [], open := 1.15) -> bool:
+	for i in int(many * LUSH[level]):
+		var d := near + (far - near) * pow(_rng.randf(), 1.7)
+		var x := x0 + _rng.randf_range(-1.0, 1.0) * (d * open + 1.0)
+		var z := z0 - d
+		if not free.call(x, z):
+			continue
+		var p := Vector3(x, _h(x, z), z)
+		var tone: Color = (tones[0] as Color).lerp(tones[1], _rng.randf())
+		var patch := _noise.get_noise_2d(x * 5.0 + 300.0, z * 5.0)
+		if not flowers.is_empty() and patch > 0.16 and _rng.randf() < 0.55:
+			var bed := posmod(floori(_noise.get_noise_2d(x * 1.2 - 700.0, z * 1.2) * 9.0), flowers.size())
+			_plant(Clutter.DAISY if bed % 3 != 2 else Clutter.HEATHER, p, _rng.randf_range(0.9, 1.5), flowers[bed] if _rng.randf() < 0.85 else flowers[(bed + 1) % flowers.size()])
+		elif patch < -0.24 and _rng.randf() < 0.5:
+			_plant(Clutter.TALL, p, _rng.randf_range(0.7, 1.05), tone.lerp(Color("d8c765"), 0.25))
+		else:
+			_plant(Clutter.GRASS, p, _rng.randf_range(0.65, 1.1), tone)
+		if i % 64 == 0 and not await _pause(run):
+			return false
+	return true
+
+
+## "guard-" heisst: ohne kleine Zutaten, fuer Bloecke in der Ferne. Der Hauptmann ist derselbe wie im Spiel.
+func _figure(kind: String) -> Mesh:
+	if kind not in _shapes:
+		var base: ArrayMesh
+		if kind == "hero":
+			base = Squad.figure("hero")
+		else:
+			base = KGame.build(kind.trim_suffix("-"), _body)
+			if level > 1 and not kind.ends_with("-"):
+				base = Trim.dress(base, kind, _body)
+		_shapes[kind] = _round(base, 3 if kind == "hero" or level > 2 else 2) if level > 1 and not kind.ends_with("-") else base
+	return _shapes[kind]
+
+
+## Feinere Figuren aus denselben Modellen: Jedes Dreieck wird in cuts x cuts Teile gebogen (PN-Dreiecke),
+## weiche Kanten werden rund, harte Kanten ueber etwa 50 Grad bleiben scharf.
+func _round(mesh: ArrayMesh, cuts: int) -> ArrayMesh:
+	var arr := mesh.surface_get_arrays(0)
+	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var order: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] else PackedInt32Array(range(pts.size()))
+	var faces := {} # Ort -> Normalen (nach Flaeche gewichtet) der Dreiecke dort
+	var flat := PackedVector3Array()
+	for i in range(0, order.size(), 3):
+		var n := (pts[order[i + 2]] - pts[order[i]]).cross(pts[order[i + 1]] - pts[order[i]])
+		flat.append(n)
+		for k in 3:
+			faces.get_or_add(Vector3i((pts[order[i + k]] * 2000.0).round()), []).append(n)
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var v2 := PackedVector3Array()
+	var n2 := PackedVector3Array()
+	var c2 := PackedColorArray()
+	var u2 := PackedVector2Array()
+	# Erst die Normalen aller Ecken. Je Kante gilt fuer beide Nachbarn dieselbe Biegung, sonst klaffen Risse.
+	var corner := PackedVector3Array()
+	corner.resize(order.size())
+	var edges := {} # [Ort, Ort] -> Normalen am ersten Ort
+	for i in range(0, order.size(), 3):
+		if flat[i / 3].length_squared() < 0.0000000001:
+			continue
+		var own := flat[i / 3].normalized()
+		var tiny := _small(pts[order[i]], pts[order[i + 1]], pts[order[i + 2]])
+		for k in 3:
+			var sum := Vector3.ZERO
+			if not tiny:
+				for f: Vector3 in faces[Vector3i((pts[order[i + k]] * 2000.0).round())]:
+					if f.length_squared() > 0.0000000001 and f.normalized().dot(own) > 0.70:
+						sum += f
+			corner[i + k] = sum.normalized() if sum.length_squared() > 0.0000000001 else own
+		for a in 3:
+			for e in 3:
+				if a != e and not tiny:
+					edges.get_or_add([Vector3i((pts[order[i + a]] * 2000.0).round()), Vector3i((pts[order[i + e]] * 2000.0).round())], []).append(corner[i + a])
+	for i in range(0, order.size(), 3):
+		if flat[i / 3].length_squared() < 0.0000000001:
+			continue
+		var p: Array[Vector3] = [pts[order[i]], pts[order[i + 1]], pts[order[i + 2]]]
+		var n: Array[Vector3] = [corner[i], corner[i + 1], corner[i + 2]]
+		var tiny := _small(p[0], p[1], p[2])
+		if tiny: # Augen und Nieten: ein Stueck vor die gewoelbte Flaeche
+			for k in 3:
+				p[k] += n[k] * 0.022
+		# Stuetzpunkte der gebogenen Flaeche
+		var b := {}
+		for a in 3:
+			for e in 3:
+				if a == e:
+					continue
+				var bow := Vector3.ZERO
+				if not tiny:
+					var all: Array = edges[[Vector3i((p[a] * 2000.0).round()), Vector3i((p[e] * 2000.0).round())]]
+					for one: Vector3 in all:
+						if one.dot(all[0]) < 0.70: # harte Kante bleibt gerade
+							bow = Vector3.ZERO
+							break
+						bow += one
+					bow = bow.normalized()
+				b[a * 3 + e] = (p[a] * 2.0 + p[e] - bow * (p[e] - p[a]).dot(bow)) / 3.0
+		var mid := Vector3.ZERO
+		for key in b:
+			mid += b[key] / 6.0
+		mid += (mid - (p[0] + p[1] + p[2]) / 3.0) * 0.5
+		var spot := func(x: int, y: int) -> void:
+			var u := 1.0 - float(x + y) / cuts
+			var v := float(x) / cuts
+			var w := float(y) / cuts
+			v2.append(p[0] * u * u * u + p[1] * v * v * v + p[2] * w * w * w + (b[1] * u * u * v + b[3] * u * v * v + b[2] * u * u * w + b[6] * u * w * w + b[5] * v * v * w + b[7] * v * w * w) * 3.0 + mid * 6.0 * u * v * w)
+			n2.append((n[0] * u + n[1] * v + n[2] * w).normalized())
+			c2.append(col[order[i]] * u + col[order[i + 1]] * v + col[order[i + 2]] * w)
+			u2.append(uv[order[i]])
+		for x in cuts:
+			for y in cuts - x:
+				spot.call(x, y)
+				spot.call(x + 1, y)
+				spot.call(x, y + 1)
+				if x + y < cuts - 1:
+					spot.call(x + 1, y)
+					spot.call(x + 1, y + 1)
+					spot.call(x, y + 1)
+	out[Mesh.ARRAY_VERTEX] = v2
+	out[Mesh.ARRAY_NORMAL] = n2
+	out[Mesh.ARRAY_COLOR] = c2
+	out[Mesh.ARRAY_TEX_UV] = u2
+	var fine := ArrayMesh.new()
+	fine.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	fine.surface_set_material(0, _body)
+	return fine
+
+
+static func _small(a: Vector3, b: Vector3, c: Vector3) -> bool:
+	return maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) < 0.16
+
+
+## Trupp aus gleichen Figuren. list: [x, z, Blickrichtung in Grad (0 = zur Kamera), Groesse, y-Versatz]
+func _troop(kind: String, list: Array, walk := 0.0, fight := 0.0, cape := 0.6) -> void:
+	if list.is_empty():
 		return
-	_weather(g)
-	_flock(g)
-	_clock = 0.0
-	stage = g
-	step(0.0)
-	built.emit()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = true
+	mm.mesh = _figure(kind)
+	var out := []
+	for i in list.size():
+		var f: Array = list[i]
+		var s: float = f[3] if f.size() > 3 else 1.0
+		var up: float = f[4] if f.size() > 4 else 0.0
+		out.append([Transform3D(Basis(Vector3.UP, deg_to_rad(f[2])).scaled(Vector3.ONE * s), Vector3(f[0], _h(f[0], f[1]) + up - 0.05, f[1])), Color(_rng.randf() * 1.2 if walk > 0.0 else _rng.randf() * 6.0, walk, fight, cape)])
+	var node := _fill(mm, out, false)
+	node.material_override = _body # auch der Hauptmann aus dem Spiel bekommt das Licht des Titelbilds
+	if level < 2 and kind.ends_with("-"):
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Marschblock: Mitte, Blick, Reihen und Glieder
+func _block(kind: String, mid: Vector2, yaw: float, wide_n: int, deep_n: int, gap := 1.5, s := 1.0, walk := 1.0) -> void:
+	var list := []
+	var way := Vector2(sin(deg_to_rad(yaw)), cos(deg_to_rad(yaw)))
+	for r in deep_n:
+		for c in wide_n:
+			var p := mid - way * (r - (deep_n - 1) / 2.0) * gap * 1.15 + way.orthogonal() * (c - (wide_n - 1) / 2.0) * gap
+			p += Vector2(_rng.randf_range(-0.12, 0.12), _rng.randf_range(-0.12, 0.12))
+			list.append([p.x, p.y, yaw + _rng.randf_range(-5, 5), s])
+	_troop(kind, list, walk)
+
+
+func _fire(at: Vector3, big: float, kind := "camp", halo := 5.0, glow := 0.42, sparks := 12) -> void:
+	var c: Array = FIRES[kind]
+	var m := _shader("title_fire")
+	for i in 3:
+		m.set_shader_parameter(["core", "mid", "rim"][i], c[i])
+	m.set_shader_parameter("seed", fposmod(at.x * 1.7 + at.z, 9.0))
+	var q := QuadMesh.new()
+	q.size = Vector2(big * 1.15, big * 1.7)
+	q.center_offset = Vector3(0, big * 0.80, 0)
+	q.material = m
+	var n := MeshInstance3D.new()
+	n.mesh = q
+	n.position = at
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(n)
+	if big > 2.0 and kind == "oath" and halo < 5.0: # grosses Feuer aus mehreren Flammen
+		for side: float in [-1.0, 1.0]:
+			_fire(at + Vector3(side * big * 0.24, 0, -0.12 * side), big * 0.62, kind, 0.0, 0.0, 0)
+	if halo > 0.0:
+		_halo(at + Vector3(0, big * 0.6, 0), big * halo, Color(c[3], glow), true)
+	if sparks > 0:
+		var p := _dust(at + Vector3(0, big * 0.7, 0), Vector3.ONE * 0.22 * big, sparks, 2.2, c[1], 0.028 + 0.024 * big)
+		p.direction = Vector3.UP
+		p.spread = 24.0
+		p.gravity = Vector3(0.35, 0.5, 0.0) * big
+		p.initial_velocity_min = 0.6 * big
+		p.initial_velocity_max = 1.6 * big
+
+
+func _halo(p: Vector3, size_m: float, color: Color, flicker := false, beam := Vector2.ZERO) -> void:
+	var m := _shader("title_halo")
+	m.set_shader_parameter("tint", color)
+	var q := QuadMesh.new()
+	q.size = Vector2(size_m, size_m) if beam == Vector2.ZERO else beam
+	if beam != Vector2.ZERO:
+		m.set_shader_parameter("beam", 1.0)
+		q.center_offset = Vector3(0, beam.y / 2.0, 0)
+	q.material = m
+	var n := MeshInstance3D.new()
+	n.mesh = q
+	n.position = p
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(n)
+	if flicker:
+		_halos.append(n)
+
+
+func _mist(at: Vector3, room: Vector2, color: Color, seed_n: float, drift := 0.05) -> void:
+	var m := _shader("title_mist")
+	m.set_shader_parameter("tint", color)
+	m.set_shader_parameter("seed", seed_n)
+	m.set_shader_parameter("drift", drift)
+	var q := QuadMesh.new()
+	q.size = room
+	q.material = m
+	var n := MeshInstance3D.new()
+	n.mesh = q
+	n.position = at
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(n)
+
+
+func _dust(at: Vector3, room: Vector3, amount: int, life: float, color: Color, size_m: float) -> CPUParticles3D:
+	var p := dust(at, room, amount, life, color, size_m * 0.7)
+	_root.add_child(p)
+	return p
+
+
+func _flock(many: int, at: Vector3, speed := 5.5, s := 1.0) -> void:
+	for i in many:
+		var one := bird(_bright)
+		one.scale = Vector3.ONE * s
+		one.set_meta("speed", speed)
+		one.set_meta("at", at + Vector3(-i * 3.4 - 2.0 * (i % 2), 1.6 * sin(i * 2.1), -3.0 * (i % 3)) * s)
+		_root.add_child(one)
+		_birds.append(one)
+
+
+## Fahne an der Stange oder, mit hang, am Querholz haengend.
+func _flag(at: Vector3, tall: float, room: Vector2, tint: Color, hang := false, horde := false, yaw := 0.0, glow := 0.0, pole := true) -> void:
+	var m := _shader("title_cloth")
+	m.set_shader_parameter("tint", _vec(tint))
+	m.set_shader_parameter("horde", float(horde))
+	m.set_shader_parameter("hang", float(hang))
+	m.set_shader_parameter("seed", fposmod(at.x * 2.3 + at.z, 6.0))
+	m.set_shader_parameter("aspect", room.x / room.y)
+	m.set_shader_parameter("own_light", Vector3.ONE * glow)
+	if horde:
+		m.set_shader_parameter("trim", Vector3(0.20, 0.14, 0.24))
+	var q := PlaneMesh.new()
+	q.orientation = PlaneMesh.FACE_Z
+	q.size = room
+	q.subdivide_width = 2 if hang else 14
+	q.subdivide_depth = 14 if hang else 2
+	q.material = m
+	var n := MeshInstance3D.new()
+	n.mesh = q
+	var turn := Basis(Vector3.UP, deg_to_rad(yaw))
+	n.basis = turn
+	n.position = at + (Vector3(0, tall - room.y / 2.0 - 0.1, 0) + turn * Vector3(0, 0, 0.1) if hang else Vector3(0, tall - room.y / 2.0 - 0.1, 0) + turn * Vector3(room.x / 2.0, 0, 0))
+	_root.add_child(n)
+	if not pole:
+		return
+	var k := MeshKit.new()
+	k.cone(at + Vector3(0, tall / 2.0, 0), 0.07, 0.055, tall, 6, Color("6a4a30"))
+	if horde:
+		k.cone(at + Vector3(0, tall + 0.22, 0), 0.1, 0.0, 0.5, 4, Color("ede3c8"))
+	else:
+		k.cone(at + Vector3(0, tall + 0.1, 0), 0.05, 0.14, 0.18, 6, GOLD)
+		k.cone(at + Vector3(0, tall + 0.36, 0), 0.14, 0.0, 0.36, 6, GOLD.lightened(0.3))
+	if hang:
+		var bar := BoxMesh.new()
+		bar.size = Vector3(room.x + 0.3, 0.09, 0.09)
+		k.add(bar, Transform3D(turn, at + Vector3(0, tall - 0.1, 0) + turn * Vector3(0, 0, 0.06)), Color("6a4a30"))
+	_add(k, _built)
 
 
 func _add(kit: MeshKit, mat: Material) -> MeshInstance3D:
@@ -129,12 +942,97 @@ func _add(kit: MeshKit, mat: Material) -> MeshInstance3D:
 	return n
 
 
-func _flow(way: Vector3, speed: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/flow.gdshader")
-	m.set_shader_parameter("way", way)
-	m.set_shader_parameter("speed", speed)
-	return m
+static func _slab(kit: MeshKit, at: Vector3, room: Vector3, yaw: float, color: Color) -> void:
+	var m := BoxMesh.new()
+	m.size = room
+	kit.add(m, Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, room.y / 2.0, 0)), color)
+
+
+## Runder Turm mit Zinnen oder spitzem Dach, s = Massstab der Einzelheiten
+static func _tower(kit: MeshKit, lamps: MeshKit, at: Vector3, r: float, tall: float, roof: Color, sides := 10, stone := STONE, windows := true) -> void:
+	kit.cone(at + Vector3(0, tall * 0.06, 0), r * 1.25, r * 1.08, tall * 0.12, sides, stone.darkened(0.22))
+	kit.cone(at + Vector3(0, tall / 2.0, 0), r * 1.04, r * 0.92, tall, sides, stone)
+	kit.cone(at + Vector3(0, tall * 0.62, 0), r * 1.04, r * 1.04, tall * 0.03, sides, stone.lightened(0.18))
+	kit.cone(at + Vector3(0, tall + r * 0.08, 0), r * 0.92, r * 1.22, r * 0.5, sides, stone.lightened(0.14))
+	for i in sides:
+		var a := (i + 0.5) * TAU / sides
+		_slab(kit, at + Vector3(sin(a) * r * 1.1, tall + r * 0.32, cos(a) * r * 1.1), Vector3(r * 0.36, r * 0.42, r * 0.22), a, stone.lightened(0.10 if i % 2 else 0.0))
+	if roof.a > 0.5:
+		kit.cone(at + Vector3(0, tall + r * 1.75, 0), r * 1.12, 0.0, r * 2.9, sides, roof)
+		kit.cone(at + Vector3(0, tall + r * 3.3, 0), r * 0.13, 0.0, r * 0.6, 5, GOLD)
+	if windows and lamps:
+		for i in 3:
+			var a := -0.5 + i * 0.5
+			for y: float in [0.45, 0.78]:
+				_slab(lamps, at + Vector3(sin(a), 0, cos(a)) * r * (1.04 - 0.12 * y) * 0.965 + Vector3(0, tall * y - r * 0.2 + (i % 2) * r * 0.3, 0), Vector3(r * 0.13, r * 0.36, r * 0.05), a, Color("ffd98a"))
+
+
+## Mauer mit Zinnen von a nach b (Fusspunkte)
+static func _wall(kit: MeshKit, a: Vector3, b: Vector3, high: float, thick: float, stone := STONE) -> void:
+	var way := Vector2(b.x - a.x, b.z - a.z)
+	var yaw := atan2(-way.y, way.x)
+	var long := way.length()
+	var mid := (a + b) / 2.0
+	var side := Vector3(sin(yaw), 0, cos(yaw))
+	_slab(kit, mid, Vector3(long, high, thick), yaw, stone)
+	_slab(kit, mid, Vector3(long, high * 0.18, thick * 1.25), yaw, stone.darkened(0.2))
+	_slab(kit, mid + Vector3(0, high - 0.02, 0), Vector3(long, high * 0.05, thick * 1.15), yaw, stone.lightened(0.15))
+	var n := maxi(2, int(long / (high * 0.24)))
+	for i in n:
+		var p := a.lerp(b, (i + 0.5) / n)
+		p.y = mid.y + high * 1.03
+		_slab(kit, p + side * thick * 0.42, Vector3(long / n * 0.58, high * 0.14, thick * 0.3), yaw, stone.lightened(0.10 if i % 2 else 0.0))
+
+
+## Dunkle Feste des Feindes. Waechst mit dem Feldzug, nach dem Sieg ist sie befreit und hell.
+func _doom(at: Vector3, big: float, g: int) -> void:
+	var free := g == 5
+	var kit := MeshKit.new()
+	var bright := MeshKit.new()
+	var dusk := Color("3a2a58") if not free else Color("d8d0d8")
+	var top := Color("241640") if not free else ROOF
+	for t: Array in [[0, 40, 6.5], [-12, 27, 4.6], [13, 30, 4.4], [-22, 17, 3.8], [22, 19, 3.8], [6, 22, 4.0], [-6, 34, 3.2]]:
+		var p := at + Vector3(t[0] * big, -6.0, -absf(t[0]) * 0.1)
+		var tall: float = (t[1] + 6.0) * big
+		var r: float = t[2] * big
+		kit.cone(p + Vector3(0, tall / 2.0, 0), r, r * 0.55, tall, 7, dusk)
+		kit.cone(p + Vector3(0, tall, 0), r * 0.62, r * 0.95, r * 0.7, 7, dusk.lightened(0.08))
+		kit.cone(p + Vector3(0, tall + r * 1.5, 0), r * 0.80, 0.0, r * 2.9, 7, top)
+		if not free:
+			for i in 3: # Dornen
+				var spike := CylinderMesh.new()
+				spike.bottom_radius = r * 0.16
+				spike.top_radius = 0.0
+				spike.height = r * 1.5
+				spike.radial_segments = 4
+				spike.rings = 0
+				var side := -1.0 if i % 2 else 1.0
+				kit.add(spike, Transform3D(Basis(Vector3.BACK, -side * 0.9), p + Vector3(side * r * 0.95, tall * (0.55 + i * 0.15), 0)), top)
+		for y: float in [0.55, 0.78]:
+			bright.box(p + Vector3(0, tall * y, r * 0.86), Vector3(0.22, 0.55, 0.1) * r, Color("e27bff") if not free else Color("ffd98a"))
+	kit.box(at + Vector3(0, 3.0 * big, 0), Vector3(50, 13, 6) * big, dusk)
+	for i in 9: # Felssockel
+		kit.cone(at + Vector3((i - 4) * 7.5, -11.0 + 3.0 * sin(i * 2.3), 2.0) * big, 9.0 * big, 3.2 * big, 22.0 * big, 6, dusk.darkened(0.15 + 0.1 * (i % 2)))
+	var skin := _shader("title_built")
+	if not free: # der Dunst wuerde sie verschlucken
+		skin.shader = Shader.new()
+		skin.shader.code = load("res://scripts/title_built.gdshader").code.replace("specular_disabled;", "specular_disabled, fog_disabled;")
+	skin.set_shader_parameter("scale", 3.0)
+	_add(kit, skin).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add(bright, _bright).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not free:
+		_mist(at + Vector3(0, -14.0 * big, 26.0), Vector2(150.0, 42.0) * big, Color(0.62, 0.48, 0.80, 0.85), 3.0, 0.03)
+	_halo(at + Vector3(0, 26.0 * big, 8), 95.0 * big, Color(0.62, 0.20, 0.95, 0.34) if g < 4 else (Color(1.0, 0.12, 0.25, 0.42) if g == 4 else Color(1.0, 0.8, 0.4, 0.30)))
+
+
+## Feuerturm der Kette, brennt sobald er zurueckerobert ist
+func _beacon(at: Vector3, s: float, burns: bool, halo := 9.0) -> void:
+	var kit := MeshKit.new()
+	_tower(kit, null, at - Vector3(0, 2, 0) * s, 1.5 * s, 9.0 * s, Color(0, 0, 0, 0), 8, STONE, false)
+	kit.cone(at + Vector3(0, 7.9, 0) * s, 0.5 * s, 1.1 * s, 0.7 * s, 8, Color("4b4f5e"))
+	_add(kit, _built)
+	if burns:
+		_fire(at + Vector3(0, 8.1, 0) * s, 2.6 * s, "oath", halo, 0.40, 0)
 
 
 ## Die seit "from" dazugekommenen Punkte bewegen sich im Wind.
@@ -152,192 +1050,6 @@ static func leaves(power: float, thin := false) -> ShaderMaterial:
 		m.shader.code = load("res://scripts/wind.gdshader").code.replace("	ROUGHNESS = 1.0;", "	ROUGHNESS = 1.0;\n	ALPHA = 1.0;")
 	m.set_shader_parameter("power", power)
 	return m
-
-
-func _land(g: int, run: int) -> bool:
-	var kit := MeshKit.new()
-	var st := 3.2
-	for iz in range(-92, 5):
-		for ix in range(-62, 63):
-			var a := _ground(ix * st, iz * st)
-			var b := _ground((ix + 1) * st, iz * st)
-			var c := _ground((ix + 1) * st, (iz + 1) * st)
-			var d := _ground(ix * st, (iz + 1) * st)
-			for t: Array in [[a, b, c], [a, c, d]]:
-				var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
-				var tone := Color(LANDS[g][0]).lerp(Color(LANDS[g][1]), _rng.randf())
-				# Weicher Uebergang zum Fels, eine harte Grenze ergab ein Karomuster am Hang
-				var grain := _rng.randf() if absf(n.y) < 0.72 else 0.5
-				tone = tone.lerp(Color("6d6590").lerp(Color("554c78"), grain), smoothstep(0.70, 0.42, absf(n.y)))
-				if (t[0].y + t[1].y + t[2].y) / 3.0 > 14.0:
-					tone = Color("e9e2f2")
-				if t[0].z < -150.0 and g != 5:
-					tone = tone.lerp(Color("4a3560"), smoothstep(-150.0, -215.0, t[0].z) * 0.85)
-				kit.tri(t[0], t[1], t[2], tone)
-		if not await _pause(run):
-			return false
-	_add(kit, _paint)
-	var water := MeshKit.new()
-	for iz in range(-66, -8):
-		var z := iz * st
-		var a := Vector3(_river(z) - 6, -18.6, z)
-		var b := Vector3(_river(z) + 6, -18.6, z)
-		var c := Vector3(_river(z + st) + 6, -18.6, z + st)
-		var d := Vector3(_river(z + st) - 6, -18.6, z + st)
-		var k := smoothstep(-160.0, -30.0, z)
-		water.tri(a, b, c, Color("f0a07c").lerp(Color("7f8fd0"), k))
-		water.tri(a, c, d, Color("e8987c").lerp(Color("6f86cc"), k))
-	_add(water, _flow(Vector3(0, 0, 1), 5.0))
-	return true
-
-
-func _woods(g: int, run: int) -> bool:
-	var kit := MeshKit.new()
-	for i in 1500:
-		if not await _pause(run):
-			return false
-		var x := _rng.randf_range(-110, 120)
-		var z := _rng.randf_range(-190, -34)
-		if absf(x - _river(z)) < 15.0 or _noise.get_noise_2d(x * 1.7 + 40.0, z * 1.7) < 0.06 or _h(x, z) > 9.0:
-			continue
-		var s := _rng.randf_range(0.8, 1.5)
-		var p := _ground(x, z)
-		_rng.randi() # haelt die Verteilung gleich wie im gemalten Bild
-		var col := Color(WOODS[g][_rng.randi() % 3])
-		if g != 5:
-			col = col.lerp(Color("44305c"), smoothstep(-120.0, -200.0, z))
-		var from := kit._v.size()
-		kit.cone(p + Vector3(0, 1.0 * s, 0), 0.3, 0.3, 2.0 * s, 5, Color("54392c"))
-		kit.cone(p + Vector3(0, 3.0 * s, 0), 1.9 * s, 0.0, 3.6 * s, 6, col)
-		kit.cone(p + Vector3(0, 4.8 * s, 0), 1.35 * s, 0.0, 2.8 * s, 6, col.lightened(0.07))
-		bend(kit, from, p.y)
-	_add(kit, leaves(0.045))
-	return true
-
-
-func _flame(at: Vector3, big: float, halo: float, tint: Color) -> void:
-	var k := MeshKit.new()
-	k.cone(Vector3(0, 0.9, 0) * big, 0.6 * big, 0.0, 1.8 * big, 7, Color("ff8a2a"))
-	k.cone(Vector3(0.08, 0.58, 0.26) * big, 0.38 * big, 0.0, 1.16 * big, 7, Color("ffe07a"))
-	var n := _add(k, _glow)
-	n.position = at
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_flames.append(n)
-	_halos.append(_halo(at + Vector3(0, big * 0.9, 0.4 * big), halo, tint))
-	var sparks := _dust(at + Vector3(0, big, 0), Vector3.ONE * 0.25 * big, 14 if big < 2.0 else 10, 1.8, Color("ffc060"), 0.05 + 0.035 * big)
-	sparks.direction = Vector3.UP
-	sparks.spread = 22.0
-	sparks.gravity = Vector3(0.3, 0.5, 0.0) * big
-	sparks.initial_velocity_min = 0.6 * big
-	sparks.initial_velocity_max = 1.5 * big
-
-
-func _towers(g: int, run: int) -> bool:
-	var kit := MeshKit.new()
-	var bright := MeshKit.new()
-	var spots := [Vector2(-22, -62), Vector2(30, -84), Vector2(-14, -112), Vector2(28, -140), Vector2(0, -168)]
-	for i in spots.size():
-		var b := _ground(spots[i].x, spots[i].y)
-		var stone := Color("d6c8a8").lerp(Color("6b5a80"), i / 6.0)
-		kit.cone(b + Vector3(0, 6, 0), 3.0, 2.1, 14.0, 8, stone)
-		kit.cone(b + Vector3(0, 13.6, 0), 3.2, 3.2, 1.4, 8, stone.darkened(0.2))
-		for k in 6:
-			var e := Vector2.from_angle(k * TAU / 6.0) * 2.8
-			kit.box(b + Vector3(e.x, 14.9, e.y), Vector3(1.0, 1.4, 1.0), stone)
-		if i < mini(g + 1, 5):
-			_flame(b + Vector3(0, 14.3, 0), 3.66, 24.0, Color(1.0, 0.55, 0.18, 0.42))
-	# Dunkle Feste, waechst mit jedem Stand und ist nach dem Sieg wieder hell
-	var f := Vector3(12, _h(12, -214) + 2.0, -214)
-	var big: float = [0.8, 1.0, 1.25, 1.5, 2.1, 1.25][g]
-	var dusk := Color("2a1b42") if g != 5 else Color("a89a90")
-	for t: Array in [[0, 40, 7.5], [-13, 27, 5.0], [13, 29, 5.0], [-23, 17, 4.0], [23, 18, 4.0]]:
-		var x: float = t[0] * big
-		var tall: float = t[1] * big
-		var wide: float = t[2] * big
-		kit.cone(f + Vector3(x, tall / 2.0, 0), wide, wide * 0.62, tall, 6, dusk)
-		kit.cone(f + Vector3(x, tall + 5.0, 0), wide * 0.95, 0.0, 12.0 * big, 6, Color("1f1334") if g != 5 else Color("4a74c8"))
-		bright.box(f + Vector3(x, tall * 0.72, wide * 0.9), Vector3(1.1, 2.8, 0.4) * big, Color("e27bff") if g != 5 else Color("ffd45c"))
-	kit.box(f + Vector3(0, 5, 0), Vector3(50, 13, 6) * big, dusk)
-	_halos.append(_halo(f + Vector3(0, 30, 6), 90.0 * big, Color(0.6, 0.2, 0.85, 0.22) if g < 4 else (Color(1.0, 0.1, 0.2, 0.30) if g == 4 else Color(1.0, 0.8, 0.4, 0.2))))
-	var grass := MeshKit.new()
-	for i in 260:
-		var p := _ground(_rng.randf_range(-24, 26), _rng.randf_range(-13, 8))
-		var from := grass._v.size()
-		for k in 3:
-			grass.cone(p + Vector3(k * 0.13 - 0.13, 0.22, _rng.randf() * 0.1), 0.06, 0.0, _rng.randf_range(0.4, 0.8), 3, Color(LANDS[g][0]).darkened(_rng.randf_range(0.15, 0.4)))
-		bend(grass, from, p.y)
-		for n in range(from, grass._n.size()):
-			grass._n[n] = Vector3.UP # hell wie die Wiese, nicht im eigenen Schatten
-		if i % 9 == 0 and g not in [2, 4]:
-			bright.box(p + Vector3(0.3, 0.45, 0), Vector3(0.14, 0.14, 0.14), [Color("ffe07a"), Color("ff9ac8"), Color("b9a2ff")][i % 3])
-		if not await _pause(run):
-			return false
-	_add(kit, _paint)
-	_add(bright, _glow)
-	_add(grass, leaves(0.13, true))
-	return true
-
-
-## Lagerfeuer, Gefaehrten und die erbeuteten Banner
-func _camp(g: int, run: int) -> bool:
-	var camp := _ground(5.6, -1.9)
-	var logs := MeshKit.new()
-	for k in 5:
-		logs.box(camp + Vector3(cos(k * 1.26) * 0.35, 0.12, sin(k * 1.26) * 0.35), Vector3(0.5, 0.2, 0.2), Color("5a3a2a"))
-	_add(logs, _paint)
-	_flame(camp + Vector3(0, 0.1, 0), 0.72, 6.0, Color(1.0, 0.55, 0.18, 0.4))
-	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color("ff9a45")
-	_lamp.omni_range = 8.0
-	_lamp.position = camp + Vector3(0, 1.3, 0.2)
-	_root.add_child(_lamp)
-	var folk: Array = [["captain", 5.2, -3.6, 172], ["guard", 8.0, -3.0, 160], ["hare", 2.9, -1.0, 170]]
-	if g >= 1:
-		folk.append_array([["guard", 9.9, -4.0, 168], ["archer", 3.0, -4.6, 195], ["healer", 1.3, -1.6, 165]])
-	if g >= 2:
-		folk.append_array([["dwarf", 8.6, -0.8, 150], ["dwarf", 10.4, -1.6, 160], ["archer", 1.4, -5.2, 190], ["guard", 11.8, -5.0, 170]])
-	if g >= 3:
-		folk.append_array([["wolf", -0.6, -3.4, 165], ["wolf", -2.0, -4.8, 175], ["rider", 11.6, -8.6, 200], ["engineer", -0.4, -0.8, 170], ["archer", -0.2, -6.2, 190]])
-	if g >= 4:
-		for r in 2:
-			for c in 7:
-				folk.append(["guard", -9.6 + c * 1.35, -9.2 - r * 1.7, 180])
-		for c in 4:
-			folk.append(["rider", 2.4 + c * 2.3, -11.6, 184])
-	var shapes := {}
-	for f: Array in folk:
-		if f[0] not in shapes:
-			shapes[f[0]] = Squad._hero(KGame.build("captain"), _paint) if f[0] == "captain" else KGame.build(f[0], _paint)
-		var n := MeshInstance3D.new()
-		n.mesh = shapes[f[0]]
-		n.position = _ground(f[1], f[2]) - Vector3(0, 0.05, 0)
-		n.rotation_degrees.y = f[3]
-		n.set_meta("yaw", n.rotation.y)
-		_root.add_child(n)
-		_folk.append(n)
-		if not await _pause(run):
-			return false
-	var poles := MeshKit.new()
-	for i in mini(g, 4):
-		var p := _ground(-8.4 + i * 1.7, -4.4 + 0.5 * (i % 2))
-		var hue: Color = [Color("c23a3a"), Color("d08a2a"), Color("3f8fc0"), Color("7b2fb0")][i]
-		poles.box(p + Vector3(0, 1.7, 0), Vector3(0.14, 3.6, 0.14), Color("4a3428"))
-		poles.box(p + Vector3(0, 3.3, 0), Vector3(1.3, 0.12, 0.12), Color("4a3428"))
-		var cloth := MeshKit.new() # haengt am Querholz und schwingt
-		cloth.box(Vector3(0, -0.75, 0.02), Vector3(1.05, 1.4, 0.07), hue)
-		cloth.tri(Vector3(-0.52, -1.44, 0.05), Vector3(-0.2, -2.0, 0.05), Vector3(0.05, -1.44, 0.05), hue)
-		cloth.tri(Vector3(0.05, -1.44, 0.05), Vector3(0.38, -1.85, 0.05), Vector3(0.52, -1.44, 0.05), hue)
-		cloth.box(Vector3(0, -0.55, 0.07), Vector3(0.5, 0.42, 0.06), Color("f4ead0"))
-		cloth.box(Vector3(0, -0.88, 0.07), Vector3(0.28, 0.26, 0.06), Color("f4ead0"))
-		for q: float in [-0.12, 0.12]:
-			cloth.box(Vector3(q, -0.56, 0.11), Vector3(0.12, 0.14, 0.04), Color("20142c"))
-		var n := _add(cloth, _paint)
-		n.position = p + Vector3(0, 3.3, 0)
-		n.set_meta("cloth", true)
-		_folk.append(n)
-	if g > 0:
-		_add(poles, _paint)
-	return true
 
 
 static func _dot(color: Color, size: float) -> Mesh:
@@ -373,23 +1085,6 @@ static func dust(at: Vector3, room: Vector3, amount: int, life: float, color: Co
 	return p
 
 
-func _dust(at: Vector3, room: Vector3, amount: int, life: float, color: Color, size: float) -> CPUParticles3D:
-	var p := dust(at, room, amount, life, color, size)
-	_root.add_child(p)
-	return p
-
-
-## Jede Stufe hat ihr eigenes Wetter: Bluetenstaub, Laub, Schnee, Gluehwuermchen, Glut, Blueten.
-func _weather(g: int) -> void:
-	var p := _dust(Vector3(1, 5, -7), Vector3(22, 7, 12), [40, 46, 170, 46, 90, 70][g], [9.0, 8.0, 8.0, 6.0, 6.0, 9.0][g],
-		Color(["fff3b8", "e6923c", "ffffff", "c8ff9a", "ff7a3a", "ffb8dc"][g]), [0.05, 0.13, 0.08, 0.08, 0.07, 0.11][g])
-	p.spread = 30.0
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 0.7
-	p.direction = Vector3(1, [0.2, -0.6, -1.0, 0.2, 1.0, -0.5][g], 0)
-	p.gravity = Vector3([0.05, 0.25, 0.12, 0.0, 0.1, 0.18][g], [0.0, -0.22, -0.2, 0.02, 0.2, -0.16][g], 0)
-
-
 static func bird(mat: Material) -> Node3D:
 	var out := Node3D.new()
 	for s: float in [-1.0, 1.0]:
@@ -405,109 +1100,3 @@ static func bird(mat: Material) -> Node3D:
 static func flap(one: Node3D, beat: float) -> void:
 	for w in 2:
 		one.get_child(w).rotation.z = (1.0 if w else -1.0) * (0.15 + 0.55 * sin(beat))
-
-
-## Voegel ziehen ueber das Tal, in der Nacht und vor dem Endkampf keine.
-func _flock(g: int) -> void:
-	if g in [3, 4]:
-		return
-	for i in 7:
-		var one := bird(_glow)
-		one.set_meta("at", Vector3(-i * 3.4 - 2.0 * (i % 2), 13.0 + 1.6 * sin(i * 2.1), -58.0 - 3.0 * (i % 3)))
-		_root.add_child(one)
-		_birds.append(one)
-
-
-func _light(g: int) -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
-	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
-	env.sky.sky_material = _sky
-	for n in ["c0", "c1", "c2", "c3", "hi", "lo", "orb", "at", "stars", "aurora", "rim"]:
-		_sky.set_shader_parameter(n, SKIES[g].get(n))
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(TONES[g][2])
-	env.ambient_light_energy = TONES[g][3]
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.fog_enabled = true
-	env.fog_light_color = Color(TONES[g][4])
-	env.fog_density = 0.0021
-	env.fog_sky_affect = 0.0
-	var we := WorldEnvironment.new()
-	we.environment = env
-	_root.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-24, 62, 0)
-	sun.light_color = Color(TONES[g][0])
-	sun.light_energy = TONES[g][1]
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
-	_root.add_child(sun)
-
-
-func _halo(p: Vector3, wide: float, color: Color) -> MeshInstance3D:
-	var g := Gradient.new()
-	g.set_color(0, color)
-	g.set_color(1, Color(color, 0.0))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.billboard_keep_scale = true
-	m.albedo_texture = t
-	m.disable_fog = true
-	var q := QuadMesh.new()
-	q.size = Vector2(wide, wide)
-	q.material = m
-	var n := MeshInstance3D.new()
-	n.mesh = q
-	n.position = p
-	_root.add_child(n)
-	return n
-
-
-func step(delta: float) -> void:
-	if stage < 0:
-		return
-	_clock += delta
-	var t := _clock
-	_sky.set_shader_parameter("clock", t)
-	# Ruhige Kamerafahrt, die genau im gemalten Bild beginnt
-	var slow := smoothstep(0.0, 6.0, t)
-	var x := sin(t * 0.13) * 2.6 * slow
-	var push := (0.5 - 0.5 * cos(t * 0.09)) * 2.4
-	eye.position = Vector3(0.6 + x, 5.2 + sin(t * 0.17) * 0.35 * slow - push * 0.12, 12.0 - push)
-	eye.look_at(Vector3(0.6 + x * 0.35, 4.4 - push * 0.1, -20))
-	eye.fov = 46.0
-	if float(size.x) / size.y < 1.8:
-		eye.fov = 64.0
-		eye.position += Vector3(-2.2, 0.6, 1.5)
-		eye.rotation_degrees.x += 1.0
-	for i in _flames.size():
-		var beat := 1.0 + 0.16 * sin(t * 9.0 + i * 2.0) + 0.09 * sin(t * 21.0 + i * 1.3)
-		_flames[i].scale = Vector3(1.0 + 0.07 * sin(t * 13.0 + i), beat, 1.0)
-		_flames[i].rotation.z = 0.10 * sin(t * 5.3 + i * 1.7)
-	for i in _halos.size():
-		_halos[i].scale = Vector3.ONE * (1.0 + 0.06 * sin(t * 6.0 + i * 2.1) + 0.04 * sin(t * 17.0 + i))
-	_lamp.light_energy = 1.0 + 0.16 * sin(t * 9.0) + 0.11 * sin(t * 23.0)
-	for i in _folk.size():
-		var n := _folk[i]
-		if n.has_meta("cloth"):
-			n.rotation.x = 0.13 * sin(t * 1.5 + i) + 0.05 * sin(t * 3.7 + i)
-		else:
-			# Alle atmen, manche sehen sich ein wenig um
-			n.scale.y = 1.0 + 0.014 * sin(t * 1.9 + i * 1.4)
-			n.rotation.y = n.get_meta("yaw") + 0.07 * sin(t * 0.5 + i * 2.3) * slow
-	for i in _birds.size():
-		var b := _birds[i]
-		var at: Vector3 = b.get_meta("at")
-		b.position = at + Vector3(fposmod(t * 5.5 + 30.0, 170.0) - 70.0, sin(t * 0.7 + i) * 0.8, 0)
-		b.rotation.y = PI / 2.0
-		flap(b, t * 7.0 + i * 1.9)

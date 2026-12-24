@@ -1,8 +1,9 @@
 class_name Slab
 extends StyleBox
-## Dicker, matter Knopf mit Sockel. Gilt fuer alle Knoepfe und Tafeln im Spiel.
+## Runenstein mit Goldrand wie auf der Startseite. Gilt fuer alle runden Knoepfe und Tafeln im Spiel.
 
 const INK := Color("171022")
+const STONE := Color("23142f")
 # Flaeche, Sockel, Innenrand
 const HUES := {
 	"blue": [Color("5b8ee8"), Color("1f3f96"), Color("a9d2ff")],
@@ -11,17 +12,16 @@ const HUES := {
 	"amber": [Color("eaa844"), Color("96580f"), Color("ffe09a")],
 	"red": [Color("e8594c"), Color("8c1a24"), Color("ffb0a0")],
 	"grey": [Color("7f86a4"), Color("363b55"), Color("d4dcf4")],
-	"panel": [Color("39457e"), Color("1b2248"), Color("a9b6f0")],
+	"panel": [Color("35284f"), Color("1a1230"), Color("d9a531")],
 }
 
 var hue := "blue"
 var down := false # gedrueckt oder eingeschaltet
 var off := false # gesperrt
 var alpha := 1.0
-var depth := 5.0
+var depth := 4.0
 var radius := 12.0
-static var _flat := {}
-static var _bands := {}
+static var _spots := {}
 
 
 static func make(what: String, pressed := false, locked := false) -> Slab:
@@ -52,61 +52,72 @@ func face(rect: Rect2) -> Rect2:
 
 func _draw(to: RID, rect: Rect2) -> void:
 	var tone: Array = HUES["grey"] if off else HUES[hue]
-	var top := face(rect)
-	var a: Color = tone[0]
+	var top := face(rect).grow(2.0)
+	var cut := minf(radius, minf(top.size.x, top.size.y) * 0.3) * 0.72
+	var board := hue == "panel"
+	# Schatten, dunkle Kante, Goldrand, Fuge, Stein
+	_plate(to, Rect2(top.position + Vector2(0, depth - (3.0 if down else 0.0)), top.size), cut, Color(INK, 0.6), Color(INK, 0.6))
+	_plate(to, top, cut, INK, INK)
+	var bright := Color("fff0b4") if down else Color("ffdd8c")
+	var deep := Color("e9a93c") if down else Color("9a5f1c")
 	if off:
-		a = a.darkened(0.25)
+		bright = Color("a59a8c")
+		deep = Color("5f5660")
+	_plate(to, top.grow(-1.4), cut - 0.6, bright, deep)
+	_plate(to, top.grow(-3.4), cut - 1.4, Color("2a1420"), Color("2a1420"))
+	var high: Color = tone[0]
+	var low: Color = tone[1]
+	if off:
+		high = high.darkened(0.45)
+		low = low.darkened(0.25)
 	elif down:
-		a = a.lightened(0.22)
-	_box(INK, radius + 2.0).draw(to, rect if not down else rect.grow_side(SIDE_TOP, 2.0 - depth))
-	var base := rect.grow(-2.0)
-	base = base.grow_side(SIDE_TOP, base.position.y - top.position.y)
-	_box(tone[1], radius).draw(to, base)
-	_box(a, radius).draw(to, top)
-	if hue != "panel":
-		for band: Array in _pattern(top.size, radius):
-			var pts := PackedVector2Array()
-			for p: Vector2 in band[0]:
-				pts.append(p + top.position)
-			RenderingServer.canvas_item_add_polygon(to, pts, PackedColorArray([Color(tone[1], 0.35) if band[1] else Color(1, 1, 1, 0.08)]))
-	var rim := _box(Color.TRANSPARENT, radius - 1.5, Color("ffe9a8") if down else Color(tone[2], 0.4 if off else 0.9))
-	rim.draw(to, top.grow(-1.8))
+		high = high.lightened(0.3)
+		low = low.lightened(0.2)
+	var stone := top.grow(-4.2)
+	_plate(to, stone, cut - 1.7, high, low)
+	if not board:
+		# Schliff: oben faellt Licht auf die Kante, die Mitte ist dunkler Stein
+		_plate(to, stone.grow(-3.2), cut - 3.0, high.lerp(STONE, 0.42), low.lerp(STONE, 0.5))
+		for f: Vector2 in _flecks(stone.size):
+			var p := stone.position + f
+			RenderingServer.canvas_item_add_rect(to, Rect2(p, Vector2(1.4, 1.4)), Color(1.0, 0.92, 0.75, 0.16 if off else 0.4))
+	else:
+		_line(to, stone.grow(-2.2), cut - 2.6, Color(tone[2], 0.55))
 
 
-func _box(color: Color, r: float, line := Color.TRANSPARENT) -> StyleBoxFlat:
-	color.a *= alpha
-	var key := [color, r, line]
-	if key not in _flat:
-		var s := StyleBoxFlat.new()
-		s.bg_color = color
-		s.draw_center = color.a > 0.0
-		s.set_corner_radius_all(int(maxf(r, 2.0)))
-		s.corner_detail = 8
-		if line.a > 0.0:
-			s.border_color = line
-			s.set_border_width_all(2)
-		_flat[key] = s
-	return _flat[key]
+## Achteckige Flaeche mit Verlauf von oben nach unten
+func _plate(to: RID, rect: Rect2, cut: float, high: Color, low: Color) -> void:
+	var pts := _shape(rect, cut)
+	var tint := PackedColorArray()
+	for p in pts:
+		var c := high.lerp(low, clampf((p.y - rect.position.y) / maxf(rect.size.y, 1.0), 0.0, 1.0))
+		c.a *= alpha
+		tint.append(c)
+	RenderingServer.canvas_item_add_polygon(to, pts, tint)
 
 
-## Schraege Streifen und dunklere untere Haelfte, auf die runde Form zugeschnitten
-static func _pattern(size: Vector2, r: float) -> Array:
-	var key := [size.round(), r]
-	if key in _bands:
-		return _bands[key]
-	var shape := PackedVector2Array()
-	r = minf(r, minf(size.x, size.y) / 2.0)
-	for c: Array in [[Vector2(size.x - r, r), -PI / 2.0], [size - Vector2(r, r), 0.0], [Vector2(r, size.y - r), PI / 2.0], [Vector2(r, r), PI]]:
-		for i in 7:
-			shape.append(c[0] + Vector2.from_angle(c[1] + i * PI / 12.0) * r)
-	var out: Array = []
-	var h := size.y
-	var x := -h
-	while x < size.x:
-		for part: PackedVector2Array in Geometry2D.intersect_polygons(shape, PackedVector2Array([Vector2(x, h), Vector2(x + h, 0), Vector2(x + h + 5.0, 0), Vector2(x + 5.0, h)])):
-			out.append([part, false])
-		x += 12.0
-	for part: PackedVector2Array in Geometry2D.intersect_polygons(shape, PackedVector2Array([Vector2(0, h * 0.55), Vector2(size.x, h * 0.55), size, Vector2(0, h)])):
-		out.append([part, true])
-	_bands[key] = out
-	return out
+func _line(to: RID, rect: Rect2, cut: float, color: Color) -> void:
+	var pts := _shape(rect, cut)
+	pts.append(pts[0])
+	RenderingServer.canvas_item_add_polyline(to, pts, PackedColorArray([color]), 1.0, true)
+
+
+static func _shape(r: Rect2, cut: float) -> PackedVector2Array:
+	var c := maxf(cut, 1.0)
+	var a := r.position
+	var b := r.end
+	return PackedVector2Array([Vector2(a.x + c, a.y), Vector2(b.x - c, a.y), Vector2(b.x, a.y + c), Vector2(b.x, b.y - c),
+		Vector2(b.x - c, b.y), Vector2(a.x + c, b.y), Vector2(a.x, b.y - c), Vector2(a.x, a.y + c)])
+
+
+## Funken im Stein, fuer jede Groesse immer an denselben Stellen
+static func _flecks(size: Vector2) -> PackedVector2Array:
+	var key := size.round()
+	if key not in _spots:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(key.x * 131.0 + key.y)
+		var out := PackedVector2Array()
+		for i in clampi(int(size.x * size.y / 260.0), 3, 40):
+			out.append(Vector2(rng.randf_range(5, size.x - 6), rng.randf_range(5, size.y - 6)))
+		_spots[key] = out
+	return _spots[key]

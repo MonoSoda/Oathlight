@@ -41,8 +41,20 @@ func _ready() -> void:
 	_col.add_child(_name)
 	Hud.style(_text, 16)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_col.add_child(_text)
 	visible = false
+
+
+## Der Text laeuft mit der Stimme ein, ein Tipp zeigt ihn ganz.
+func _process(_delta: float) -> void:
+	if visible:
+		_text.visible_ratio = Sound.shown()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		Sound.hush()
 
 
 ## options: Antwortkennung -> Beschriftung
@@ -54,7 +66,7 @@ func open(face: String, speaker: String, text: String, options: Dictionary) -> v
 		b.queue_free()
 	answers.clear()
 	for id: String in options:
-		var b := Plank.new(tr(options[id]), 16)
+		var b := TitleButton.new(tr(options[id]), 16)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(470, 50)
 		b.pressed.connect(func() -> void:

@@ -3,6 +3,8 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, c
 // Dunkler Rand um alles, was sich vom Hintergrund abhebt: Figuren, Baeume, Haeuser, Felskanten.
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 
+uniform float power = 0.75;
+
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 }
@@ -23,5 +25,5 @@ void fragment() {
 	float gap = max(min(max(l, r), l + r), min(max(u, o), u + o));
 	ALBEDO = vec3(0.012, 0.008, 0.03);
 	float t = max(0.25, d * 0.035);
-	ALPHA = smoothstep(t, t * 1.8, gap) * 0.75 * (1.0 - smoothstep(60.0, 190.0, d));
+	ALPHA = smoothstep(t, t * 1.8, gap) * power * (1.0 - smoothstep(60.0, 190.0, d));
 }

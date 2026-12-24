@@ -115,8 +115,8 @@ static func _tale(level: int) -> Array:
 				{"follow": true, "from": [Vector2(-1, 0), 20.0, 2.5], "to": [Vector2(-3, 0), 27.0, 2.9],
 					"cast": [{"kind": "rider", "men": 1, "at": Vector2(-75, 69), "way": [Vector2(-80, 74), Vector2(-94, 88)], "pace": 0.75, "stay": true}],
 					"text": "Doch ein Dorf hat noch keine Seite gewählt. Von dort kommt an diesem Morgen ein Bote geritten."},
-				{"from": ["start", 40.0, -0.2], "to": ["start", 34.0, 0.0], "who": "soldat", "text": "Hauptmann! Eichenhof wartet auf ein Zeichen. Baut euren Flaggenturm vor dem Dorf, dann stehen sie zu uns!"},
-				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "text": "Dann lassen wir sie nicht warten. Für den Eid!"},
+				{"from": ["start", 40.0, -0.2], "to": ["start", 34.0, 0.0], "who": "soldat", "mood": "entschlossen", "text": "Hauptmann! Eichenhof wartet auf ein Zeichen. Baut euren Flaggenturm vor dem Dorf, dann stehen sie zu uns!"},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Dann lassen wir sie nicht warten. Für den Eid!"},
 			]
 		4:
 			return [
@@ -130,8 +130,8 @@ static func _tale(level: int) -> Array:
 					"cast": [{"kind": "undead", "at": Vector2(28, -53), "way": [Vector2(20, -53.5)]}, {"kind": "darkelf", "at": Vector2(33, -55), "face": -1.6}]},
 				{"from": ["Schilfgrund", 60.0, 0.3], "to": ["Schilfgrund", 48.0, 0.1], "mark": "Schilfgrund", "text": "In Schilfgrund fürchtet man beide Ufer. Mit eurer Flagge vor dem Dorf bekommt ihr Verstärkung."},
 				{"from": ["Krummbach", 66.0, 0.45], "to": ["Krummbach", 44.0, 0.15], "mark": "Krummbach", "text": "Dahinter liegt Krummbach, ein Goblindorf. Keine Trommel, kein Wächter. Nur Augen hinter den Fenstern."},
-				{"from": ["start", 38.0, -0.25], "to": ["start", 32.0, 0.0], "who": "tier", "text": "Ich war ganz nah dran, Hauptmann. Die haben Angst da drüben. Aber nicht vor uns."},
-				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "text": "Dann finden wir heraus, vor wem. Aufbruch! Und bleibt mir nicht im Wasser stehen."},
+				{"from": ["start", 38.0, -0.25], "to": ["start", 32.0, 0.0], "who": "tier", "mood": "ueberrascht", "text": "Ich war ganz nah dran, Hauptmann. Die haben Angst da drüben. Aber nicht vor uns."},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "fragend", "text": "Dann finden wir heraus, vor wem. Aufbruch! Und bleibt mir nicht im Wasser stehen."},
 			]
 		2:
 			var way := "Pikk hat euch gewarnt: Im Wald entlang der Straße lauert die Horde. Er hält sein Wort."
@@ -139,13 +139,13 @@ static func _tale(level: int) -> Array:
 				way = "Die Straße führt durch dichte Wälder und Nebel. Wer euch dort auflauert, seht ihr erst spät."
 			return [
 				{"from": [Vector2(-108, 60), 22.0, 1.1], "to": [Vector2(-93, 52.5), 27.0, 0.75], "text": "Ein Eidfeuer braucht Leuchtkristalle. Drei Wagen voll sind alles, was der Bund noch hergeben kann."},
-				{"from": [Vector2(-94, 46), 26.0, -0.3], "to": [Vector2(-94, 46), 22.0, 0.0], "who": "zwerg", "text": "Dreißig Jahre Grubenarbeit liegen auf diesen Wagen. Wer einen verliert, erklärt das meiner Mutter."},
+				{"from": [Vector2(-94, 46), 26.0, -0.3], "to": [Vector2(-94, 46), 22.0, 0.0], "who": "zwerg", "mood": "seufzend", "text": "Dreißig Jahre Grubenarbeit liegen auf diesen Wagen. Wer einen verliert, erklärt das meiner Mutter."},
 				{"from": ["Mühlbach", 62.0, 0.3], "to": ["Mühlbach", 50.0, 0.1], "mark": "Mühlbach", "text": "In Mühlbach könnt ihr noch einmal Truppen ausbilden, bevor es ernst wird."},
 				{"from": [Vector2(30, 16), 46.0, -0.4], "to": [Vector2(45, 13), 36.0, -0.1], "mark": "Die Nebelfurt", "mark_at": Vector2(36, 14), "foe": true,
 					"cast": [{"kind": "darkelf", "at": Vector2(48, 9), "face": -1.6, "lurk": true}, {"kind": "goblin", "at": Vector2(52, 17), "way": [Vector2(45, 17)]}],
 					"text": way},
 				{"from": ["Wachturm", 62.0, 0.3], "to": ["Wachturm", 50.0, 0.0], "mark": "Wachturm", "text": "Am Wachturm wartet man auf euer Licht. Mindestens zwei Wagen müssen ankommen."},
-				{"from": [Vector2(-86, 53), 22.0, 0.35], "to": [Vector2(-84, 52), 30.0, 0.1], "who": "tarin", "text": "Trupps nach vorn, Wagen in die Mitte. Heute Nacht brennt dort oben wieder ein Feuer!"},
+				{"from": [Vector2(-86, 53), 22.0, 0.35], "to": [Vector2(-84, 52), 30.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Trupps nach vorn, Wagen in die Mitte. Heute Nacht brennt dort oben wieder ein Feuer!"},
 			]
 		1:
 			return [
@@ -156,8 +156,8 @@ static func _tale(level: int) -> Array:
 					"text": "In Rabenstein sammelt die Horde ihre Krieger, in Wolfsheide ebenso. Fallen beide Lager, ist die Belagerung vorbei."},
 				{"from": ["Wolfsheide", 60.0, -0.3], "to": ["Wolfsheide", 48.0, -0.1], "mark": "Wolfsheide", "foe": true, "cast": [{"kind": "orc", "at": Vector2(70, -69), "face": -1.5}]},
 				{"from": ["Raureifwacht", 88.0, 0.5], "to": ["Raureifwacht", 66.0, 0.1], "mark": "Raureifwacht", "text": "Dazwischen steht nur noch die Raureifwacht. Fällt der Turm vor ihrem Tor, fällt alles."},
-				{"from": [Vector2(0, -8), 30.0, -0.3], "to": [Vector2(0, -8), 24.0, 0.0], "who": "soldat", "text": "Hauptmann, der Bund schickt Hilfe! In sieben Minuten sind sie da!"},
-				{"from": ["start", 34.0, 0.3], "to": ["start", 42.0, 0.05], "who": "tarin", "text": "Sieben Minuten. Ihr habt es gehört: So lange kommt hier niemand durch. Schilde hoch!"},
+				{"from": [Vector2(0, -8), 30.0, -0.3], "to": [Vector2(0, -8), 24.0, 0.0], "who": "soldat", "mood": "ueberrascht", "text": "Hauptmann, der Bund schickt Hilfe! In sieben Minuten sind sie da!"},
+				{"from": ["start", 34.0, 0.3], "to": ["start", 42.0, 0.05], "who": "tarin", "mood": "seufzend", "text": "Sieben Minuten. Ihr habt es gehört: So lange kommt hier niemand durch. Schilde hoch!"},
 			]
 	return [
 		{"from": [Vector2(0, 10), 120.0, 0.6], "to": [Vector2(0, 0), 84.0, 0.2], "mark": "Eidwacht", "text": "Die Eidwacht ist die älteste Burg des Bundes. Noch nie hat jemand ihre Tore aufgebrochen."},
@@ -165,5 +165,5 @@ static func _tale(level: int) -> Array:
 			"cast": [{"kind": "goblin", "at": Vector2(-7, 112), "way": [Vector2(-3, 92), Vector2(0, 74)]}, {"kind": "hordram", "at": Vector2(-10, 121), "way": [Vector2(-5, 102), Vector2(-1, 86)]}, {"kind": "ogre", "at": Vector2(-11, 128), "way": [Vector2(-6, 108), Vector2(-3, 94)]}],
 			"text": "Drei Tore hat sie, und die Horde kennt jedes davon. Erst greift sie eines an, dann zwei, zuletzt alle."},
 		{"from": [Vector2(-84, -8), 46.0, 0.4], "to": [Vector2(-78, -8), 54.0, 0.1], "cast": [{"kind": "orc", "at": Vector2(-104, -17), "way": [Vector2(-86, -8), Vector2(-74, -8)]}]},
-		{"from": [Vector2(0, 38), 32.0, 0.35], "to": [Vector2(0, 34), 26.0, 0.1], "who": "tarin", "text": "Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"},
+		{"from": [Vector2(0, 38), 32.0, 0.35], "to": [Vector2(0, 34), 26.0, 0.1], "who": "tarin", "mood": "schrei", "text": "Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"},
 	]

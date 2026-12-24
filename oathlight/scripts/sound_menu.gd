@@ -1,19 +1,16 @@
 class_name SoundMenu
 extends GridContainer
-## Optionen unter "Sound": drei Lautstaerken, Kampfmusik und Art der Stimmen, jeweils mit Hoerprobe.
+## Optionen unter "Sound": drei Lautstaerken, Musikstil und Art der Stimmen. Der Titel spielt gleich weiter vor.
 
 signal closed
 
 const KINDS := {"musik": ["Musik", "Music"], "effekte": ["Effekte", "Effects"], "stimmen": ["Stimmen", "Voices"]}
-const TUNES := {"a": ["Orchester", "Orchestra"], "b": ["8 Bit", "8 bit"]}
-const NAMES := {
-	"summen": ["Murmeln", "Murmur"], "vokale": ["Silben", "Syllables"], "blips": ["Weiche Töne", "Soft tones"],
-	"marimba": ["Marimba", "Marimba"], "instrument": ["Instrumente", "Instruments"], "ticken": ["Ticken", "Ticking"], "aus": ["aus", "off"],
-}
+const TUNES := {"a": ["16 Bit", "16 bit"], "b": ["8 Bit", "8 bit"]}
+const NAMES := {"acht": ["8 Bit", "8 bit"], "probe": ["16 Bit", "16 bit"], "warm": ["Warm", "Warm"], "aus": ["aus", "off"]}
 
-var tune := Plank.new()
-var voice := Plank.new()
-var back := Plank.new("Zurück", 20, "grey")
+var tune := TitleButton.new()
+var voice := TitleButton.new()
+var back := TitleButton.new("Zurück", 20, "grey")
 var _bars := {}
 var _notes := {}
 
@@ -33,17 +30,14 @@ func setup(title: Title) -> void:
 		_add(b)
 	tune.pressed.connect(func() -> void:
 		Sound.set_tune("a" if Sound.tune() == "b" else "b")
-		Sound.taste()
 		label())
 	voice.pressed.connect(func() -> void:
-		var all := Sound.STYLES.keys()
-		Sound.set_style(all[(all.find(Sound.style()) + 1) % all.size()])
+		Sound.set_style(Sound.STYLES[(Sound.STYLES.find(Sound.style()) + 1) % Sound.STYLES.size()])
 		_say()
 		label())
 	back.pressed.connect(func() -> void: closed.emit())
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
-			Sound.untaste()
 			Sound.hush())
 	label()
 
@@ -63,12 +57,12 @@ func _louder(value: float, kind: String) -> void:
 
 
 func _say() -> void:
-	Sound.voice("chronik", tr("Der erste Frost kam früh. Mit ihm kamen Trommeln aus den Bergen, von allen Seiten."))
+	Sound.voice("tarin", tr("Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"), "schrei")
 
 
 func label() -> void:
 	var en := int(Lang.english())
 	for kind: String in KINDS:
 		_notes[kind].text = "%s: %d" % [KINDS[kind][en], Sound.loud(kind)]
-	tune.text = ["Kampfmusik: %s", "Battle music: %s"][en] % TUNES[Sound.tune()][en]
+	tune.text = ["Musikstil: %s", "Music style: %s"][en] % TUNES[Sound.tune()][en]
 	voice.text = ["Stimmen: %s", "Voices: %s"][en] % NAMES[Sound.style()][en]

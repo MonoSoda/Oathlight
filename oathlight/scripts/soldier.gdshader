@@ -6,6 +6,7 @@ render_mode diffuse_lambert, specular_disabled;
 #include "res://scripts/detail.gdshaderinc"
 varying vec3 own;
 varying vec3 stance;
+varying float blaze; // Eidfeuer am Schwert des Hauptmanns
 global uniform float pixel_style;
 global uniform float rich;
 uniform float clock; // Spielzeit, steht in der Pause
@@ -15,6 +16,12 @@ uniform float clock; // Spielzeit, steht in der Pause
 void vertex() {
 	own = VERTEX;
 	stance = NORMAL;
+	blaze = step(8.5, UV.x);
+	if (blaze > 0.5) {
+		// Die Spitzen der Zungen wehen staerker als ihr Ansatz
+		vec3 lick = vec3(sin(clock * 11.0 + VERTEX.y * 5.0), sin(clock * 13.0 + VERTEX.y * 7.0), cos(clock * 9.0 + VERTEX.y * 6.0));
+		VERTEX += lick * vec3(0.04, 0.06, 0.04) * smoothstep(1.6, 2.6, VERTEX.y);
+	}
 	float walk = INSTANCE_CUSTOM.y;
 	float fight = INSTANCE_CUSTOM.z;
 	float beat = clock * 9.0 + INSTANCE_CUSTOM.x;
@@ -31,7 +38,7 @@ void vertex() {
 
 void fragment() {
 	vec3 c = COLOR.rgb;
-	if (fancy > 0.5) {
+	if (fancy > 0.5 && blaze < 0.5) {
 		c = finer(c, own, normalize(stance)) * 1.05;
 	}
 	c *= mix(1.0, 0.84, pixel_style); // sonst brennt Weiss aus
@@ -47,6 +54,10 @@ void fragment() {
 		vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		EMISSION += vec3(1.0, 0.95, 0.8) * pow(max(dot(n, normalize(SUN + v)), 0.0), 24.0) * bare * 0.45 * (1.0 - night);
+	}
+	if (blaze > 0.5) {
+		ALBEDO *= 0.35;
+		EMISSION = (OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2))) * (0.95 + 0.12 * sin(clock * 17.0 + own.y * 4.0));
 	}
 	ROUGHNESS = 1.0;
 }

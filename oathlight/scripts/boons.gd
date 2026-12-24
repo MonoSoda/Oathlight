@@ -14,7 +14,7 @@ const LIST := {
 	"height": {"symbol": "hill", "title": "Herren der Höhe", "text": "Von Anhöhen und Türmen schießen deine Schützen noch weiter."},
 	"wall": {"symbol": "fort", "title": "Fester Stand", "text": "Schildträger und Axtkämpfer, die nicht marschieren, stecken weniger Schaden ein."},
 	"reach": {"symbol": "archer", "title": "Lange Sehnen", "text": "Elfen-Bogenschützen schießen vier Meter weiter."},
-	"signal": {"symbol": "horn", "title": "Hornsignal", "text": "Trupps nahe beim Hauptmann schlagen härter zu."},
+	"signal": {"symbol": "horn", "title": "Hornsignal", "text": "Trupps nahe beim Hauptmann schlagen noch härter zu."},
 	"dread": {"symbol": "hold", "title": "Schreckmoment", "text": "Ein Hinterhalt überrumpelt länger und auch Feinde daneben."},
 	"last": {"symbol": "again", "title": "Kein Zurück", "text": "Trupps unter halber Stärke kämpfen viel härter. Dafür kostet jeder neue Trupp 3 Bewohner mehr."},
 	"crew": {"symbol": "anvil", "title": "Eingespielte Mannschaft", "text": "Pioniere bauen schneller, Wallschleuder und Großarmbrust schießen schneller.", "forge": 1},

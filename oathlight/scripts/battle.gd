@@ -17,6 +17,7 @@ const EDGE := 5.0 # so nah an der Kante sieht man jemanden doch
 const ARROWS := 160
 const BODIES := 160
 
+const BLAZE := 9.0 # so weit greift die Eidflamme auf Feinde ueber
 const MEND := 15.0 # Reichweite der Heiler
 const SEEK := 38.0 # so weit gehen sie von selbst zu Verwundeten
 var crafts := Crafts.new() # freies Bauen der Pioniere
@@ -391,9 +392,14 @@ func use_skill(s: Squad) -> bool:
 	Sound.play({"captain": "mut", "wolf": "raserei", "rider": "sturm", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
 	if s.kind == "captain":
 		for b in squads:
-			if b.side == s.side and b.pos.distance_to(s.pos) < 18.0:
+			var d := b.pos.distance_to(s.pos)
+			if b.side == s.side and d < Squad.LEAD:
 				b.shaken_t = 0.0
 				b.haste_t = 8.0
+			elif b.side != s.side and d < BLAZE:
+				b.burn_t = maxf(b.burn_t, 5.0)
+				b.burn = maxf(b.burn, 6.0)
+				b.shaken_t = maxf(b.shaken_t, 2.0)
 	return true
 
 
@@ -462,6 +468,9 @@ func _look() -> void:
 
 
 func _think(s: Squad, delta: float) -> void:
+	s.led = s.side == Squad.GOOD and s.kind != "captain" and is_instance_valid(chief) and not chief.dead and chief.inside == null and chief.pos.distance_to(s.pos) < Squad.LEAD
+	if s.kind == "captain" and s.combat_t <= 0.0:
+		s.heal(1.5 * delta) # erholt sich nach dem Kampf langsam
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < ward else 1.0
 	s.drag *= crafts.drag(s)
@@ -658,8 +667,12 @@ func _spirit(s: Squad) -> float:
 		f += 0.25 * boon("oath")
 	if boon("last") > 0 and s.strength() < 0.5:
 		f += 0.3 * boon("last")
-	if boon("signal") > 0 and is_instance_valid(chief) and chief.pos.distance_to(s.pos) < 18.0:
+	if boon("signal") > 0 and is_instance_valid(chief) and chief.pos.distance_to(s.pos) < Squad.LEAD:
 		f += 0.15 * boon("signal")
+	if s.led:
+		f += 0.15
+	if s.kind == "captain" and s.skill_t > 0.0:
+		f *= 2.0
 	if s.raging():
 		f *= 1.6
 	elif s.tired_t > 0.0:
