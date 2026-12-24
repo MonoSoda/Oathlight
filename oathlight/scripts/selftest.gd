@@ -187,6 +187,20 @@ func _map(m: Node) -> void:
 		var top := Vector2(plateau[0].x, plateau[0].y)
 		var way := t.find_path(from, top)
 		_check("Rampe begehbar", not way.is_empty() and way[-1].distance_to(top) < 2.0, str(top))
+	for v in ms.villages:
+		var way := t.find_path(from, v.at, false)
+		_check("Aussen herum nach " + v.title, not way.is_empty() and t.yard(way[-1]) == Vector3.ZERO and way[-1].distance_to(v.at) < v.yard + 3.0, "%.1f" % (way[-1].distance_to(v.at) if not way.is_empty() else -1.0))
+		var ring := 0
+		for i in 72:
+			ring += int(t.open(v.at + Vector2.from_angle(i * TAU / 72.0) * (v.yard + 1.6)))
+		_check("Platz rund um " + v.title, ring > 50, "%d von 72" % ring)
+	for s: Squad in m.squads:
+		_check("Beginnt ausserhalb: " + s.kind, s.leads() or (t.open(s.pos) and (s.pos == from or t.find_path(from, s.pos, false)[-1].distance_to(s.pos) < 2.0)), str(s.pos / GROW))
+	var near := 99.0
+	for i in m.squads.size():
+		for j in i:
+			near = minf(near, m.squads[i].pos.distance_to(m.squads[j].pos))
+	_check("Niemand beginnt ineinander", near > 3.0, "%.1f" % near)
 	for g: Array in t.level["troops"]:
 		var way := t.find_path(from, g[1])
 		_check("Trupp steht frei: " + g[0], t.walkable(g[1]) and (g[1] == from or way[-1].distance_to(g[1]) < 2.0), str(g[1] / GROW))
@@ -205,13 +219,13 @@ func _map(m: Node) -> void:
 		var a: Vector2i = open.pop_back()
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var b := a + d
-			if not seen.has(b) and t.grid.is_in_boundsv(b) and not t.grid.is_point_solid(b):
+			if not seen.has(b) and t.grid.is_in_boundsv(b) and not t.outer.is_point_solid(b):
 				seen[b] = true
 				open.append(b)
 	var free := 0
 	for z in t.grid.region.size.y:
 		for x in t.grid.region.size.x:
-			free += int(not t.grid.is_point_solid(Vector2i(x, z)))
+			free += int(not t.outer.is_point_solid(Vector2i(x, z)))
 	_check("Karte haengt zusammen", seen.size() > free * 0.97, "%d von %d Feldern" % [seen.size(), free])
 
 
@@ -273,6 +287,7 @@ func _leaders(m: Node, v: Village) -> void:
 	o.order(w.at)
 	_sim(m, 16.0)
 	_check("Unterhauptmann nimmt zweites Dorf ein", w.side == Squad.GOOD and w.leader == o and v.leader == c)
+	_check("Banner am Haupthaus", w._seat != null)
 	_check("Er bildet dort aus", ms.recruit(w, "guard") and w.queue.size() == 1 and v.queue.is_empty())
 	w.queue.clear()
 	v.folk = 70.0
@@ -643,7 +658,7 @@ func _touching(m: Node) -> void:
 	await _wait(0.2)
 	await _tap(at.call(v.at))
 	await _wait(0.1)
-	_check("Dorf antippen oeffnet das Menue", m.camp == v and b.is_visible_in_tree() and not b.disabled and m.hud.leave_button.is_visible_in_tree() and not m.hud.send_button.visible)
+	_check("Dorf antippen oeffnet das Menue", m.camp == v and b.is_visible_in_tree() and not b.disabled and m.hud.leave_button.is_visible_in_tree() and m.hud.rally_button.visible)
 	var n: int = m.squads.size()
 	await _tap(b.global_position + b.size / 2.0)
 	_check("Knopf startet Ausbildung", m.squads.size() == n and v.queue.size() == 1)
@@ -665,22 +680,46 @@ func _touching(m: Node) -> void:
 	await _wait(9.0)
 	_check("Hauptmann ist wieder im Dorf", v.leader == c and m.chosen.is_empty())
 	var guard: Squad = m.squads[1]
-	m._choose([guard])
+	# Sammelpunkt setzen und wieder zuruecknehmen
+	m._choose([])
 	await _tap(at.call(v.at))
 	await _wait(0.1)
-	_check("Trupps hierher", m.camp == v and m.hud.send_button.is_visible_in_tree())
-	await _tap(press.call(m.hud.send_button))
-	_check("Trupp kommt ins Dorf", not guard.path.is_empty() and guard.path[-1].distance_to(v.at) < 2.0 and m.camp == null)
-	for i in 60:
-		if guard.path.is_empty():
-			break
-		await _wait(0.5)
-	m._choose([])
-	await _tap(at.call(guard.pos))
+	_check("Sammelpunkt-Knopf und Fahne vor dem Tor", m.camp == v and m.hud.rally_button.is_visible_in_tree() and m._flag.visible and m.mission.gather(v).distance_to(v.at) > v.yard)
+	await _shot("sammelpunkt_tor")
+	await _tap(press.call(m.hud.rally_button))
 	await _wait(0.1)
-	_check("Trupp auf dem Dorfplatz verdeckt das Dorf nicht", guard.pos.distance_to(v.at) < 7.0 and m.camp == v and m.chosen.is_empty(), "%s %s %s" % [guard.pos.distance_to(v.at), m.camp, m.chosen])
+	_check("Menue macht Platz zum Zielen", not m.hud.camp.visible and m.aiming == "rally")
+	var meet: Vector2 = m.mission._free_near(v.at + Vector2(-8, 24))
+	await _tap(at.call(meet))
+	await _wait(0.1)
+	_check("Sammelpunkt gesetzt", v.rally.distance_to(meet) < 2.5 and m.camp == v and m.hud.camp.visible and m.aiming == "", str(v.rally - meet))
+	await _shot("sammelpunkt")
+	v.folk = 60.0
+	m.mission.recruit(v, "archer")
+	v.queue[-1]["left"] = 0.1
+	for i in 40:
+		await _wait(0.5)
+		if v.queue.is_empty() and m.squads[-1].path.is_empty():
+			break
+	var fresh: Squad = m.squads[-1]
+	_check("Neuer Trupp geht zur Fahne", fresh.kind == "archer" and fresh.pos.distance_to(v.rally) < 9.0, "%.1f" % fresh.pos.distance_to(v.rally))
+	await _tap(press.call(m.hud.rally_button))
+	await _tap(at.call(v.at))
+	_check("Tipp aufs Dorf setzt zurueck", v.rally == Vector2.INF and m.camp == v)
+	fresh.hurt(9999.0)
+	# Ein Trupp dicht am Zaun stoert beim Antippen des Dorfs nicht
+	m.camp = null
+	_put(guard, m.terrain.outside(v.at + Vector2(0, 4)))
+	m._choose([])
+	await _wait(0.2)
+	await _tap(at.call(v.at + Vector2(0, 8)))
+	await _wait(0.1)
+	_check("Dorf laesst sich trotz Trupp am Zaun antippen", m.camp == v and m.chosen.is_empty())
+	m.camp = null
 	await _tap(at.call(guard.pos))
-	_check("Zweites Tippen waehlt den Trupp", m.chosen == [guard])
+	_check("Trupp am Zaun laesst sich antippen", m.chosen == [guard])
+	m._send(v.at)
+	_check("Trupp bleibt vor dem Dorf", guard.path.is_empty() or m.terrain.yard(guard.path[-1]) == Vector3.ZERO)
 	var lair: Village = m.mission.villages[2]
 	for s2: Squad in m.squads:
 		if s2.side == Squad.EVIL:

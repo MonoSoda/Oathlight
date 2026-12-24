@@ -23,6 +23,7 @@ var squads: Array[Squad] = [] # alle Trupps, auch die des Belastungstests
 var chosen: Array[Squad] = []
 var manual := false # im Selbsttest wird von Hand weitergerechnet
 var _marker := MeshInstance3D.new()
+var _flag := MeshInstance3D.new() # Sammelpunkt des offenen Dorfs
 var _marker_t := 0.0
 var _result := ""
 var _result_t := 0.0
@@ -71,10 +72,10 @@ func _ready() -> void:
 			return # sonst verdraengt das den Hinweis zu Beginn
 		hud.hint.text = tr("%s ist jetzt in %s. Tippe das Dorf an, um Truppen auszubilden.") % [tr(s.stats["name"]), tr(v.title)])
 	hud.leave.connect(_leave)
-	hud.send_here.connect(func() -> void:
-		if camp and not chosen.is_empty():
-			_send(camp.at)
-			camp = null)
+	hud.rally.connect(func() -> void:
+		if camp:
+			aiming = "rally"
+			hud.hint.text = tr("Tippe auf die Karte: Dort sammeln sich neue Trupps. Tippe auf das Dorf, dann warten sie wieder vor dem Tor."))
 	hud.close_camp.connect(func() -> void: camp = null)
 	hud.find_captain.connect(_find_captain)
 	hud.recruit.connect(_recruit)
@@ -195,6 +196,19 @@ func _make_marker() -> void:
 	_arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arrow.visible = false
 	add_child(_arrow)
+	var pole := MeshKit.new()
+	pole.cone(Vector3(0, 0.15, 0), 1.5, 1.2, 0.3, 10, Color("ffd45c"))
+	pole.box(Vector3(0, 3.0, 0), Vector3(0.24, 6.0, 0.24), Color("6b4d31"))
+	pole.box(Vector3(1.4, 5.0, 0), Vector3(2.7, 1.7, 0.12), Color("ffd45c"))
+	pole.box(Vector3(1.4, 5.0, 0), Vector3(1.1, 0.7, 0.2), Color("2f69b3"))
+	pole.cone(Vector3(0, 6.3, 0), 0.3, 0.0, 0.7, 5, Color("ffd45c"))
+	var plain := gold.duplicate() as StandardMaterial3D
+	plain.albedo_color = Color.WHITE
+	plain.no_depth_test = false
+	plain.vertex_color_use_as_albedo = true
+	_flag.mesh = pole.build(plain)
+	_flag.visible = false
+	add_child(_flag)
 
 
 func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
@@ -458,6 +472,12 @@ func _on_tap(at: Vector2) -> void:
 		var to := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
 		if to == Vector3.INF:
 			return
+		if aiming == "rally":
+			aiming = ""
+			mission.set_rally(camp, Vector2(to.x, to.z))
+			hud.hint.text = tr("Neue Trupps aus %s warten vor dem Tor.") % tr(camp.title) if camp.rally == Vector2.INF else tr("Neue Trupps aus %s gehen jetzt zur Fahne.") % tr(camp.title)
+			_mark(mission.gather(camp), Color("ffd45c"))
+			return
 		for s in chosen:
 			if aiming in s.pets and battle.critter(s, aiming).send(Vector2(to.x, to.z)):
 				_mark(Vector2(to.x, to.z), Color("ffb14a"))
@@ -476,11 +496,11 @@ func _on_tap(at: Vector2) -> void:
 			if d < reach:
 				reach = d
 				best = s
-	# Steht ein eigener Trupp auf dem Dorfplatz, oeffnet das erste Tippen das Dorf, das naechste waehlt den Trupp
+	# Tipp in den Zaun meint das Dorf, auch wenn Trupps dicht daneben stehen
 	if best and best.side == Squad.GOOD and not multi:
 		var on := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
 		for v in mission.villages:
-			if on != Vector3.INF and v != camp and v.side == Squad.GOOD and v.leader and Vector2(on.x, on.z).distance_to(v.at) < 7.0:
+			if on != Vector3.INF and Vector2(on.x, on.z).distance_to(v.at) < v.yard - 5.0 and not (best.leads() and best.pos.distance_to(v.at) < v.yard):
 				_tap_village(v)
 				return
 	if best and best.side == Squad.EVIL:
@@ -511,7 +531,7 @@ func _on_tap(at: Vector2) -> void:
 	var q := Vector2(p.x, p.z)
 	camp = null
 	for v in mission.villages:
-		if q.distance_to(v.at) < 14.0:
+		if q.distance_to(v.at) < v.yard - 4.0:
 			_tap_village(v)
 			return
 	for o in battle.outposts:
@@ -644,7 +664,7 @@ func _lineup(list: Array[Squad], mid: Vector2, across: Vector2) -> Dictionary:
 func _free_place(want: Vector2, target: Vector2, taken: Array[Vector2]) -> Vector2:
 	for i in 80:
 		var p := want + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.8
-		if terrain.walkable(p) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
+		if terrain.open(p) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
 			return p
 	return target
 
@@ -659,6 +679,7 @@ func _send(target: Vector2, facing := NAN) -> void:
 	if ahead == Vector2.ZERO:
 		ahead = Vector2.DOWN
 	var across := ahead.orthogonal()
+	var field := terrain.outside(target, mid) # in ein Dorf geht nur der Anfuehrer, die anderen warten davor
 	var spots := _lineup(chosen, mid, across)
 	var slowest := INF
 	for s in chosen:
@@ -671,7 +692,7 @@ func _send(target: Vector2, facing := NAN) -> void:
 	for s in chosen:
 		var spot: Vector2 = target
 		if chosen.size() > 1 and s != head:
-			spot = _free_place(target + across * spots[s].x + ahead * spots[s].y, target, taken)
+			spot = _free_place(field + across * spots[s].x + ahead * spots[s].y, field, taken)
 			taken.append(spot)
 		any = s.order(spot) or any
 		if chosen.size() > 1:
@@ -686,7 +707,7 @@ func _send(target: Vector2, facing := NAN) -> void:
 		hud.hint.text = tr("Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.")
 	elif terrain.height(target.x, target.y) > 4.5:
 		hud.hint.text = tr("Von oben siehst und schießt du weiter. Von unten kann man dich nur am Rand sehen und treffen.")
-	elif chosen.size() == 1 and chosen[0].home.distance_to(target) > 2.0:
+	elif chosen.size() == 1 and chosen[0].home.distance_to(target if chosen[0].leads() else field) > 2.0:
 		hud.hint.text = tr("Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran.")
 	else:
 		hud.hint.text = ""
@@ -744,12 +765,18 @@ func _process(delta: float) -> void:
 		hud.goal.text += "\n" + mission.status()
 	if camp and camp.side != Squad.GOOD:
 		camp = null
-	hud.show_camp(camp, mission, not chosen.is_empty())
+	if camp == null and aiming == "rally":
+		aiming = ""
+	hud.show_camp(camp if aiming != "rally" else null, mission)
+	_flag.visible = camp != null
+	if camp:
+		var spot := mission.gather(camp)
+		_flag.position = Vector3(spot.x, terrain.height(spot.x, spot.y), spot.y)
 	hud.show_skills(chosen)
 	hud.pause_menu.visible = paused and camp == null and not hud.card.visible and not hud.boons.visible
 	hud.save_button.disabled = not _can_save()
 	hud.show_groups(groups, chosen)
-	if aiming != "" and not chosen.any(func(s: Squad) -> bool: return aiming in s.pets):
+	if aiming != "" and aiming != "rally" and not chosen.any(func(s: Squad) -> bool: return aiming in s.pets):
 		aiming = ""
 	hud.show_scouts(chosen, battle, aiming)
 	hud.bars.critters = battle.critters

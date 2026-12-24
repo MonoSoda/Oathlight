@@ -22,6 +22,8 @@ var places: Array[Vector2] = []
 var fields: Array[Rect2] = []
 var heights := PackedFloat32Array()
 var grid := AStarGrid2D.new()
+var outer := AStarGrid2D.new() # wie grid, aber ohne die Doerfer: dort duerfen nur Anfuehrer hinein
+var yards: Array[Vector3] = [] # Doerfer mit Zaun: x, z, Radius
 var tree_material := ShaderMaterial.new()
 var _forest := PackedByteArray()
 var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
@@ -224,6 +226,52 @@ func block(p: Vector2, radius: float) -> void:
 			var q := c + Vector2i(x, z)
 			if grid.is_in_boundsv(q) and cell_pos(q).distance_to(p) < radius:
 				grid.set_point_solid(q)
+				if outer.is_in_boundsv(q):
+					outer.set_point_solid(q)
+
+
+## Wenn alle Doerfer stehen: zweites Wegenetz, das um sie herumfuehrt.
+func seal() -> void:
+	outer.region = grid.region
+	outer.cell_size = grid.cell_size
+	outer.diagonal_mode = grid.diagonal_mode
+	outer.update()
+	for z in N:
+		for x in N:
+			var c := Vector2i(x, z)
+			if grid.is_point_solid(c) or yard(cell_pos(c)) != Vector3.ZERO:
+				outer.set_point_solid(c)
+
+
+## Das Dorf, in dessen Zaun dieser Ort liegt, sonst Vector3.ZERO.
+func yard(p: Vector2) -> Vector3:
+	for y in yards:
+		if p.distance_to(Vector2(y.x, y.y)) < y.z:
+			return y
+	return Vector3.ZERO
+
+
+## Orte in einem Dorf werden vor den Zaun verlegt, auf die Seite, von der jemand kommt.
+func outside(p: Vector2, from := Vector2.INF) -> Vector2:
+	var y := yard(p)
+	if y == Vector3.ZERO:
+		return p
+	var mid := Vector2(y.x, y.y)
+	var way := p - mid
+	if from != Vector2.INF and way.length() < y.z * 0.6 and from.distance_to(mid) > 1.0:
+		way = from - mid
+	if way.length() < 0.1:
+		way = Vector2.DOWN
+	for i in 48:
+		var q := mid + way.normalized().rotated((i + 1) / 2 * (0.13 if i % 2 else -0.13)) * (y.z + 1.6)
+		if open(q):
+			return q
+	return p
+
+
+## Darf ein Trupp hier stehen? Innerhalb der Zaeune nur Anfuehrer.
+func open(p: Vector2, inner := false) -> bool:
+	return not (grid if inner else outer).is_point_solid(cell_of(p))
 
 
 func height(x: float, z: float) -> float:
@@ -275,24 +323,30 @@ func walkable(p: Vector2) -> bool:
 
 
 ## Weg von a nach b. Ist b unerreichbar, geht es so nah wie moeglich heran.
-func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
+## Nur Anfuehrer duerfen durch Doerfer (inner), alle anderen gehen aussen herum.
+func find_path(a: Vector2, b: Vector2, inner := true) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	if walkable(b) and _clear(a, b):
+	if not inner:
+		b = outside(b, a)
+		if yard(a) != Vector3.ZERO:
+			a = outside(a)
+			out.append(a)
+	if open(b, inner) and _clear(a, b, inner):
 		out.append(b)
 		return out
-	var cells := grid.get_id_path(cell_of(a), cell_of(b), true)
+	var cells := (grid if inner else outer).get_id_path(cell_of(a), cell_of(b), true)
 	if cells.is_empty():
 		return out
 	var pts := PackedVector2Array()
 	for c in cells:
 		pts.append(cell_pos(c))
-	if cells[-1] == cell_of(b) and walkable(b):
+	if cells[-1] == cell_of(b) and open(b, inner):
 		pts[-1] = b
 	var from := a
 	var i := 0
 	while i < pts.size():
 		var k := i
-		while k + 1 < pts.size() and from.distance_to(pts[k + 1]) < 45.0 and _clear(from, pts[k + 1]):
+		while k + 1 < pts.size() and from.distance_to(pts[k + 1]) < 45.0 and _clear(from, pts[k + 1], inner):
 			k += 1
 		out.append(pts[k])
 		from = pts[k]
@@ -300,14 +354,14 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 	return out
 
 
-func _clear(a: Vector2, b: Vector2) -> bool:
+func _clear(a: Vector2, b: Vector2, inner := true) -> bool:
 	var side := (b - a).normalized().orthogonal() * 1.2
 	# Fuehrt der Weg nur an einem Wald vorbei, nicht mitten hindurch abkuerzen
 	var skirt := not in_forest(a) and not in_forest(b)
 	var steps := maxi(1, int(a.distance_to(b) / 0.8))
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
-		if not walkable(p) or not walkable(p + side) or not walkable(p - side):
+		if not open(p, inner) or not open(p + side, inner) or not open(p - side, inner):
 			return false
 		if skirt and in_forest(p):
 			return false

@@ -23,6 +23,9 @@ var main := false # um dieses Dorf dreht sich die Mission
 var damage := 0.0: set = _set_damage # verlorener Anteil der Lebenspunkte, senkt Nachwuchs und Ausbildung
 var full := 500.0 # Lebenspunkte
 var leader: Squad # Hauptmann oder Unterhauptmann im Dorf
+var yard := 0.0 # bis hierhin kommen nur Anfuehrer
+var rally := Vector2.INF # Sammelpunkt fuer neue Trupps, sonst vor dem Tor
+var _seat: MeshInstance3D # Banner und Licht am Haupthaus, solange ein Anfuehrer darin wohnt
 var known := NONE # Besitzer, den der Spieler zuletzt gesehen hat
 var near := true # gerade in Sichtweite
 var _whole: MeshInstance3D
@@ -52,12 +55,15 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	position = Vector3(at.x, t.height(at.x, at.y), at.y)
 	var fort: bool = data.get("fort", false)
 	full = 900.0 if fort else 500.0
+	yard = (FENCE_FORT if fort else FENCE) + 4.0
+	t.yards.append(Vector3(at.x, at.y, yard))
 	_cloth.shader = load("res://scripts/cloth.gdshader")
 	var kit := MeshKit.new()
 	var flags := MeshKit.new()
 	_fence(kit, flags, FENCE_FORT if fort else FENCE, fort)
 	_houses(kit, 14.0 if fort else 9.8, fort)
 	_square(kit)
+	_hall(kit, flags, fort)
 	kit.box(Vector3(0, 3.5, 0), Vector3(0.16, 7.0, 0.16), Color("6b4d31"))
 	flags.box(Vector3(1.25, 6.1, 0), Vector3(2.4, 1.5, 0.08), Color.WHITE)
 	var node := MeshInstance3D.new()
@@ -193,6 +199,7 @@ func vigor() -> float:
 
 ## Eigene Doerfer leuchten sanft auf, sobald sie eingenommen sind.
 func _process(delta: float) -> void:
+	_seat.visible = leader != null and not ruined()
 	var want := 1.0 if side == Squad.GOOD and not ruined() else 0.0
 	if _shine != want:
 		_shine = move_toward(_shine, want, delta * 0.8)
@@ -214,6 +221,7 @@ func show_ring(power: float) -> void:
 func _set_side(to: int) -> void:
 	if side != to:
 		queue.clear()
+		rally = Vector2.INF
 	side = to
 
 
@@ -307,6 +315,79 @@ func _houses(kit: MeshKit, ring: float, fort: bool) -> void:
 		door.size = Vector3(0.9, 1.4, 0.7)
 		kit.add(door, Transform3D(turn, c + turn * Vector3(0, 0.65, 1.5)), wood)
 		_t.block(p, 2.5)
+
+
+## Haupthaus am Dorfplatz. Hier wohnt der Anfuehrer, dann weht sein Banner und die Fenster leuchten.
+func _hall(kit: MeshKit, flags: MeshKit, fort: bool) -> void:
+	var spot := Vector2(0, -4.7)
+	for a: float in [-PI / 2, -PI / 3, -PI * 2 / 3, 0.0, PI, -PI / 6, -PI * 5 / 6]:
+		var q := Vector2.from_angle(a) * (6.6 if fort else 4.7)
+		if _t.road_dist(at + q) > 3.4:
+			spot = q
+			break
+	if _t.road_dist(at + spot) > 3.4:
+		_t.block(at + spot, 2.2)
+	var big := 1.35 if fort else 1.0
+	var place := Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * big), _on_ground(at + spot))
+	var part := func(to: MeshKit, center: Vector3, size: Vector3, color: Color) -> void:
+		var b := BoxMesh.new()
+		b.size = size
+		to.add(b, place * Transform3D(Basis(), center), color)
+	var stone := Color("8b8f98")
+	var wall := Color("efe2c0")
+	var wood := Color("5f4229")
+	var roof := Color("9a4b3a")
+	if dwarven:
+		wall = Color("b9bec6")
+		roof = Color("3f5877")
+	elif beastfolk:
+		wall = Color("d9c08a")
+		roof = Color("5f7f3a")
+	elif horde:
+		stone = Color("4b4248")
+		wall = Color("7a5648")
+		roof = Color("4d3550")
+	if Levels.now().get("snow", false):
+		roof = roof.lerp(Color("dce6f3"), 0.55)
+	part.call(kit, Vector3(0, 0.3, 0), Vector3(5.2, 0.9, 3.8), stone)
+	part.call(kit, Vector3(0, 2.0, 0), Vector3(4.6, 2.7, 3.2), wall)
+	for x: float in [-2.25, -0.95, 0.95, 2.25]:
+		part.call(kit, Vector3(x, 2.0, 1.62), Vector3(0.24, 2.8, 0.16), wood)
+	part.call(kit, Vector3(0, 3.3, 1.62), Vector3(4.8, 0.26, 0.18), wood)
+	part.call(kit, Vector3(0, 1.45, 1.66), Vector3(1.2, 1.9, 0.16), wood)
+	part.call(kit, Vector3(0, 0.25, 2.3), Vector3(1.9, 0.4, 1.0), stone)
+	var top := PrismMesh.new()
+	top.size = Vector3(4.4, 2.5, 5.6)
+	kit.add(top, place * Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0, 4.55, 0)), roof)
+	# Turm mit Spitze, daran erkennt man das Haus von weitem
+	part.call(kit, Vector3(1.75, 4.2, -0.3), Vector3(1.7, 4.4, 1.7), wall)
+	var spire := CylinderMesh.new()
+	spire.bottom_radius = 1.6
+	spire.top_radius = 0.0
+	spire.height = 2.4
+	spire.radial_segments = 4
+	spire.rings = 0
+	kit.add(spire, place * Transform3D(Basis(Vector3.UP, PI / 4.0), Vector3(1.75, 7.5, -0.3)), Color("ede3c8") if horde else roof)
+	for x: float in [-1.6, 1.6]:
+		part.call(flags, Vector3(x, 2.1, 1.75), Vector3(0.75, 1.7, 0.08), Color.WHITE)
+	var glow := MeshKit.new()
+	var gold := Color("ffd45c")
+	part.call(glow, Vector3(0, 1.4, 1.78), Vector3(0.85, 1.5, 0.06), gold)
+	for x: float in [-1.6, 1.6]:
+		part.call(glow, Vector3(x, 1.0, 1.8), Vector3(0.6, 0.5, 0.06), gold)
+	part.call(glow, Vector3(1.75, 5.3, 0.58), Vector3(0.7, 0.9, 0.06), gold)
+	# Das rote Banner des Anfuehrers
+	part.call(glow, Vector3(-1.3, 7.0, 0), Vector3(0.18, 4.6, 0.18), Color("e9c46a"))
+	part.call(glow, Vector3(-2.6, 8.3, 0), Vector3(2.5, 1.9, 0.12), Color("d8262e"))
+	part.call(glow, Vector3(-2.6, 8.3, 0), Vector3(1.0, 0.8, 0.2), gold)
+	var lit := StandardMaterial3D.new()
+	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lit.vertex_color_use_as_albedo = true
+	_seat = MeshInstance3D.new()
+	_seat.mesh = glow.build(lit)
+	_seat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_seat.visible = false
+	add_child(_seat)
 
 
 ## Fellzelt der Horde mit herausragenden Stangen und Knochen.

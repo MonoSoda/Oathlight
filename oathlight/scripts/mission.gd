@@ -11,7 +11,7 @@ signal parley(id: String) # Gespraech, das Spiel wartet auf eine Antwort
 signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
-const GUARD := 15.0 # Feinde in diesem Umkreis verhindern die Einnahme
+const GUARD := 8.0 # Feinde so nah am Zaun verhindern die Einnahme, Angreifer beschaedigen das Dorf
 # Jeder Soldat ist ein Bewohner weniger. Der Hauptmann bringt sein Gefolge mit.
 const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 14, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "engineer": 12, "officer": 12}
 const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 15.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 12.0, "engineer": 10.0, "officer": 14.0} # Sekunden
@@ -57,6 +57,7 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		add_child(v)
 		v.setup(terrain, title, level["places"][title])
 		villages.append(v)
+	terrain.seal()
 
 
 func start() -> void:
@@ -75,8 +76,11 @@ func start() -> void:
 		v.look()
 		v.flicker(0.0)
 	for g: Array in level["troops"]:
-		var s: Squad = spawn.call(g[0], g[1], 0.0 if Squad.KINDS[g[0]]["side"] == Squad.EVIL else PI * 0.75)
-		s.home = g[1]
+		var at: Vector2 = g[1]
+		if not Squad.KINDS[g[0]].get("mesh", "") in ["hero", "captain"]:
+			at = _beside(at)
+		var s: Squad = spawn.call(g[0], at, 0.0 if Squad.KINDS[g[0]]["side"] == Squad.EVIL else PI * 0.75)
+		s.home = at
 	wave = 0
 	phase = ""
 	gates.clear()
@@ -171,13 +175,14 @@ func _lead_allies() -> void:
 		var goal := c.pos if c else fort().at
 		if level["kind"] in ["hold", "parley"]:
 			goal = fort().at
+		var room := terrain.yard(goal).z
 		var best := 60.0
 		for e in battle.squads:
 			if e.side == Squad.EVIL and e.seen and not e.dead and e.pos.distance_to(goal) < best:
 				best = e.pos.distance_to(goal)
 				s.foe = e
-		if s.foe == null and s.pos.distance_to(goal) > 16.0 and s.home.distance_to(goal) > 12.0:
-			var spot := goal + (s.pos - goal).normalized() * 9.0
+		if s.foe == null and s.pos.distance_to(goal) > 16.0 + room and s.home.distance_to(goal) > 12.0 + room:
+			var spot := terrain.outside(goal + (s.pos - goal).normalized() * 9.0)
 			s.order(spot if terrain.walkable(spot) else goal)
 
 
@@ -270,7 +275,7 @@ func leave(v: Village) -> Squad:
 
 ## Freier Platz ausserhalb des Zauns, am liebsten auf dem Weg.
 func _gate(v: Village) -> Vector2:
-	var r := (Village.FENCE_FORT if v.full > 600.0 else Village.FENCE) + 4.0
+	var r := v.yard + 1.6
 	var best := v.at
 	var score := INF
 	for i in 24:
@@ -334,16 +339,56 @@ func _train(v: Village, delta: float) -> void:
 	v.queue[0]["left"] -= delta * v.vigor()
 	if v.queue[0]["left"] <= 0.0:
 		var kind: String = v.queue.pop_front()["kind"]
-		mustered.emit(spawn.call(kind, _free_spot(v), PI / 2.0))
+		var out := _free_spot(v)
+		var s: Squad = spawn.call(kind, out, atan2(out.x - v.at.x, out.y - v.at.y))
+		if v.rally != Vector2.INF:
+			s.order(_free_near(v.rally))
+		mustered.emit(s)
 
 
 func _free_spot(v: Village) -> Vector2:
-	for r: float in [5.0, 7.5, 18.0, 24.0]:
-		for i in 8:
-			var p := v.at + Vector2.from_angle(PI / 2.0 + i * TAU / 8.0) * r
-			if terrain.walkable(p) and not battle.squads.any(func(s: Squad) -> bool: return s.pos.distance_to(p) < 5.0):
-				return p
-	return v.at
+	return _beside(v.at, _gate(v))
+
+
+## Orte im Dorf werden auf den naechsten freien Platz vor dem Zaun verlegt.
+func _beside(p: Vector2, near := Vector2.INF) -> Vector2:
+	var y := terrain.yard(p)
+	if y == Vector3.ZERO:
+		return p
+	var mid := Vector2(y.x, y.y)
+	var way := (near if near != Vector2.INF else p) - mid
+	if way.length() < 0.5:
+		way = Vector2.DOWN
+	for far: float in [1.6, 7.0]:
+		for i in 36:
+			var q := mid + way.normalized().rotated((i + 1) / 2 * (0.175 if i % 2 else -0.175)) * (y.z + far)
+			if terrain.open(q) and not battle.squads.any(func(s: Squad) -> bool: return s.pos.distance_to(q) < 7.0):
+				return q
+	return terrain.outside(p, near)
+
+
+## Freier Platz am Sammelpunkt, auf den auch niemand unterwegs ist.
+func _free_near(p: Vector2) -> Vector2:
+	for i in 60:
+		var q := p + Vector2.from_angle(i * 2.4) * sqrt(i) * 2.6
+		if terrain.open(q) and not battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and (s.pos if s.path.is_empty() else s.path[-1]).distance_to(q) < 7.0):
+			return q
+	return p
+
+
+## Hier sammeln sich neue Trupps dieses Dorfs.
+func gather(v: Village) -> Vector2:
+	return v.rally if v.rally != Vector2.INF else _gate(v)
+
+
+## Setzt den Sammelpunkt so nah wie moeglich an den gewuenschten Ort. Im Dorf gewaehlt gilt wieder das Tor.
+func set_rally(v: Village, p: Vector2) -> void:
+	v.rally = Vector2.INF
+	if p.distance_to(v.at) < v.yard:
+		return
+	var way := terrain.find_path(_gate(v), p, false)
+	if not way.is_empty():
+		v.rally = way[-1]
 
 
 func step(delta: float) -> void:
@@ -396,7 +441,7 @@ func step(delta: float) -> void:
 ## Ungestoerte Angreifer zerstoeren das Dorf nach und nach. Die Horde tut das von selbst,
 ## eigene Trupps nur auf Befehl. Pioniere reparieren, von allein dauert es lange.
 func _burn(v: Village, delta: float) -> void:
-	var reach := GUARD if v.full < 600.0 else GUARD + 5.0
+	var reach := v.yard + GUARD
 	var force := 0.0
 	for s in battle.squads:
 		if s.dead or s.fighting or s.ally or s.pos.distance_to(v.at) > reach:
@@ -410,7 +455,7 @@ func _burn(v: Village, delta: float) -> void:
 		if v.ruined():
 			_destroy(v)
 	elif v.damage > 0.0:
-		var crew := battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead and not s.fighting and s.pos.distance_to(v.at) < GUARD).size()
+		var crew := battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead and not s.fighting and s.pos.distance_to(v.at) < reach).size()
 		v.damage = maxf(v.damage - delta * (1.0 / 150.0 + crew / 14.0), 0.0)
 	v.flicker(clock)
 
@@ -464,7 +509,7 @@ func _judge(c: Squad) -> void:
 
 func _occupy(v: Village, delta: float) -> void:
 	var by := Village.NONE
-	if v.side != Squad.GOOD and visitor(v) and battle.nearby(v.at, GUARD, Squad.EVIL) == 0:
+	if v.side != Squad.GOOD and visitor(v) and battle.nearby(v.at, v.yard + GUARD, Squad.EVIL) == 0:
 		by = Squad.GOOD
 	if by == Village.NONE:
 		v.progress = maxf(v.progress - delta * 0.3, 0.0)
@@ -621,7 +666,7 @@ func _convoy(delta: float) -> void:
 	for i in wagons.size():
 		var w := wagons[i]
 		var next: int = w.get_meta("next")
-		if next < road.size() and w.pos.distance_to(road[next]) < 4.0 + (i * 5.0 if next == road.size() - 1 else 0.0):
+		if next < road.size() and w.pos.distance_to(road[next]) < 4.0 + terrain.yard(road[next]).z + (i * 5.0 if next == road.size() - 1 else 0.0):
 			next += 1
 			w.set_meta("next", next)
 			w.path.clear()

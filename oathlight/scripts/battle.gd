@@ -437,7 +437,7 @@ func _think(s: Squad, delta: float) -> void:
 		s.foe = null
 	elif s.repath_t <= 0.0:
 		s.repath_t = 0.5
-		s.path = terrain.find_path(s.pos, t.pos)
+		s.path = terrain.find_path(s.pos, t.pos, s.leads())
 
 
 ## Wer aus dem Versteck zuschlaegt, trifft sechs Sekunden lang viel haerter,
@@ -575,10 +575,10 @@ func _separate(delta: float) -> void:
 			if d.length() >= gap or a.marching or b.marching or a.post or b.post:
 				continue
 			var push := (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * (gap - d.length()) * delta * 1.5
-			if terrain.walkable(a.pos - push):
+			if terrain.open(a.pos - push, a.leads()):
 				a.pos -= push
 				a.wake()
-			if terrain.walkable(b.pos + push):
+			if terrain.open(b.pos + push, b.leads()):
 				b.pos += push
 				b.wake()
 

@@ -191,7 +191,7 @@ func order(target: Vector2) -> bool:
 	goal = null
 	stand_yaw = NAN
 	limit = INF
-	path = terrain.find_path(pos, target)
+	path = terrain.find_path(pos, target, leads())
 	_settled = false
 	foe = null
 	chasing = false
@@ -212,7 +212,7 @@ func turn_to(angle: float) -> void:
 ## Marsch ohne Rueckzugsverhalten, fuer die Horde.
 func go(target: Vector2) -> void:
 	home = target
-	path = terrain.find_path(pos, target)
+	path = terrain.find_path(pos, target, leads())
 	_settled = false
 
 
@@ -455,8 +455,14 @@ func _slot(i: int) -> Vector2:
 
 
 func step(delta: float) -> void:
+	if not leads() and post == null and terrain.yard(pos) != Vector3.ZERO:
+		# In ein Dorf duerfen nur Anfuehrer, alle anderen werden hinausgeschoben
+		pos = pos.move_toward(terrain.outside(pos), maxf(_speed, 5.0) * 1.5 * delta)
+		if path.is_empty():
+			home = terrain.outside(home)
+		_settled = false
 	# Wegpunkte, an denen der Trupp schon vorbeigeschoben wurde, nicht noch einmal anlaufen
-	while path.size() > 1 and pos.distance_to(path[1]) < path[0].distance_to(path[1]) and terrain.walkable((pos + path[1]) / 2.0):
+	while path.size() > 1 and pos.distance_to(path[1]) < path[0].distance_to(path[1]) and terrain.open((pos + path[1]) / 2.0, leads()):
 		path.remove_at(0)
 	if not path.is_empty():
 		var to := path[0] - pos

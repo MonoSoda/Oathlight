@@ -4,7 +4,7 @@ extends CanvasLayer
 
 signal find_captain
 signal leave
-signal send_here
+signal rally
 signal close_camp
 signal keep # Spielstand sichern
 signal fetch # Spielstand laden
@@ -50,7 +50,7 @@ var map := Minimap.new()
 var camp := PanelContainer.new()
 var camp_title := Label.new()
 var leave_button: Plank
-var send_button: Plank
+var rally_button: Plank
 var close_button: Plank
 var camp_buttons := {}
 var _beside := Control.new() # haelt rechts neben der Dorfleiste Platz
@@ -142,8 +142,8 @@ func _ready() -> void:
 	sheet.add_child(moves)
 	leave_button = _plank(moves, "Dorf verlassen", "amber")
 	leave_button.pressed.connect(func() -> void: leave.emit())
-	send_button = _plank(moves, "Trupps hierher", "blue")
-	send_button.pressed.connect(func() -> void: send_here.emit())
+	rally_button = _plank(moves, "Sammelpunkt", "blue")
+	rally_button.pressed.connect(func() -> void: rally.emit())
 	close_button = _plank(moves, "Schließen", "grey")
 	close_button.pressed.connect(func() -> void: close_camp.emit())
 	var trades := HFlowContainer.new()
@@ -385,7 +385,7 @@ func show_pause(on: bool) -> void:
 	pause_button.caption = "Weiter" if on else "Pause"
 
 
-func show_camp(v: Village, m: Mission, some: bool) -> void:
+func show_camp(v: Village, m: Mission) -> void:
 	camp.visible = v != null
 	stats.visible = v == null # schafft auf schmalen Displays Platz
 	hint.add_theme_font_size_override("font_size", 14 if v else 16)
@@ -393,7 +393,6 @@ func show_camp(v: Village, m: Mission, some: bool) -> void:
 	if v == null:
 		return
 	leave_button.visible = v.leader != null
-	send_button.visible = some
 	camp_title.text = tr("%s · %d Bewohner") % [tr(v.title), int(v.folk)]
 	if v.leader:
 		camp_title.text += " · " + tr(v.leader.stats["name"])
