@@ -98,7 +98,7 @@ func _look(battle: Battle, mission: Mission) -> void:
 			eyes.append(Vector4(g[0].x, g[0].y, Castle.EYES, INF))
 	for e in eyes:
 		_shine(Vector2(e.x, e.y), e.z, e.w + Battle.RISE)
-	var show := intro(mission.clock)
+	var show := intro(mission.clock) if shown.is_empty() else 0.0
 	for s in shown:
 		_shine(Vector2(s.x, s.y), s.z, INF)
 	for v in mission.villages:

@@ -28,6 +28,9 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL; // Blaetter und Kronen sind von beiden Seiten gleich beleuchtet
 	}
+	if (COLOR.a < 0.05) {
+		discard;
+	}
 	if (COLOR.a < 0.99 && bark < 0.5 && tall > 1.7) {
 		// Steht ein Trupp dahinter, wird die Krone durchscheinend (Punktraster)
 		ivec2 d = ivec2(FRAGCOORD.xy) % 4;

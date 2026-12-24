@@ -46,69 +46,117 @@ static func next_step() -> int:
 	return PATH.size() - 1
 
 
-## Erzaehlung zu Beginn einer Mission: was geschehen ist, wohin es geht, was im Weg steht.
+## Kapitelkarte vor der Mission
+static func card(level: int) -> Dictionary:
+	return {
+		0: {"chapter": "Erstes Kapitel", "title": "Das Tal am Grauen Fluss", "place": "Westufer, unterhalb von Eichenhof", "time": "Herbst im Jahr 201 des Eids"},
+		4: {"chapter": "Zweites Kapitel", "title": "Krummbach", "place": "An den Furten, eine Tagesreise nach Osten", "time": "Sechs Tage später, im Regen"},
+		2: {"chapter": "Drittes Kapitel", "title": "Die Kristallstraße", "place": "Auf dem Weg zum Wachturm", "time": "Spätherbst im Jahr 201 des Eids"},
+		1: {"chapter": "Viertes Kapitel", "title": "Die Wacht am Raureifhügel", "place": "Raureifwacht, am Fuß der Berge", "time": "Die Nacht des ersten Frosts"},
+	}.get(level, {"chapter": "Wellenmodus", "title": "Die Eidwacht", "place": "Älteste Burg des Bundes", "time": "Drei Tore, zehn Wellen"})
+
+
+## Szenen zu Beginn einer Mission. Orte stehen in den Zahlen aus levels.gd oder als Dorfname.
 static func opening(level: int, terrain: Terrain, mission: Mission) -> Array:
+	var grow := 1.0 if terrain.castle else Levels.GROW
+	var where := func(what: Variant) -> Vector2:
+		if what is Vector2:
+			return what * grow
+		for v in mission.villages:
+			if v.title == what:
+				return v.at.lerp(v.post, 0.45)
+		return terrain.start
 	var out: Array = []
 	for s: Dictionary in _tale(level):
-		var shot := s.duplicate()
-		if s["at"] is String:
-			var name: String = s["at"]
-			if name == "start":
-				shot["at"] = terrain.start
-			else:
-				for v in mission.villages:
-					if v.title == name:
-						shot["at"] = v.at.lerp(v.post, 0.45)
-						shot["name_at"] = v.at
-						if v.towered and not (level == 4 and v.main) and not (level == 2 and v.main):
-							shot["post"] = v.post
-							shot["dist"] += 14.0
-						shot["mark"] = s.get("mark", name)
-		else:
-			shot["at"] = s["at"] * Levels.GROW
+		var shot := s.duplicate(true)
+		for key: String in ["from", "to"]:
+			var k: Array = s[key]
+			var at: Vector2 = k[0] if s.get("follow", false) else where.call(k[0])
+			shot[key] = Vector4(at.x, at.y, k[1], k[2])
+		for c: Dictionary in shot.get("cast", []):
+			c["at"] = where.call(c["at"])
+			if c.has("way"):
+				c["way"] = c["way"].map(func(p: Vector2) -> Vector2: return p * grow)
+				var ahead: Vector2 = c["way"][0] - c["at"]
+				c["face"] = atan2(ahead.x, ahead.y)
+		if s.has("mark"):
+			shot["name_at"] = where.call(s.get("mark_at", s["to"][0]))
+			for v in mission.villages:
+				if v.title == s["mark"]:
+					shot["name_at"] = v.at
+					if v.towered and not v.main:
+						shot["post"] = v.post
 		out.append(shot)
 	return out
 
 
+## from und to: Ort, Abstand und Schwenk der Kamera. Mit follow ist der Ort der Abstand zum ersten Darsteller.
 static func _tale(level: int) -> Array:
 	match level:
 		0:
 			return [
-				{"at": Vector2(0, 10), "dist": 105.0, "turn": 0.3, "text": "Zweihundert Jahre lang brannten die Eidfeuer über dem Tal am Grauen Fluss. Dann ging in einer Nacht das erste aus."},
-				{"at": "Bachweiler", "dist": 62.0, "turn": -0.25, "foe": true, "text": "Noch vor dem Morgen kamen die Goblins. In Bachweiler weht seitdem das Banner der Horde."},
-				{"at": "Schartenburg", "dist": 72.0, "turn": 0.3, "foe": true, "text": "Ihr Anführer sitzt in der Schartenburg. Reißt den Turm vor ihren Mauern ein und baut dort euren eigenen, dann ist das Tal frei."},
-				{"at": "Eichenhof", "dist": 60.0, "turn": -0.2, "text": "Eichenhof hat noch keine Seite gewählt. Baut davor euren Flaggenturm, dann schließen sich die Leute euch an."},
-				{"at": "start", "dist": 50.0, "text": "Hauptmann Tarin Wehrfeld hat nur eine Handvoll Leute. Es muss reichen."},
+				{"from": [Vector2(-20, 34), 74.0, 0.45], "to": [Vector2(12, 32), 58.0, 0.2], "text": "Zweihundert Jahre lang brannten die Eidfeuer über dem Tal am Grauen Fluss. Dann sind sie in einer einzigen Nacht erloschen."},
+				{"follow": true, "from": [Vector2(0, -6), 36.0, -0.5], "to": [Vector2(0, -6), 30.0, -0.15],
+					"cast": [{"kind": "goblin", "at": Vector2(73, -14), "way": [Vector2(72, 8), Vector2(66, 38)]}, {"kind": "orc", "at": Vector2(73.5, -21), "way": [Vector2(73, 2), Vector2(71, 20)]}, {"kind": "ogre", "at": Vector2(73.7, -27), "way": [Vector2(73, -6), Vector2(72, 14)]}],
+					"text": "Noch vor dem Morgen kam die Horde. Zuerst über die Straße, dann in die Häuser."},
+				{"from": ["Bachweiler", 46.0, 0.35], "to": ["Bachweiler", 52.0, 0.0], "mark": "Bachweiler", "foe": true,
+					"cast": [{"kind": "goblin", "at": Vector2(50, 42), "face": 2.4}],
+					"text": "Wer in Bachweiler nicht fliehen konnte, dient ihr jetzt."},
+				{"from": ["Schartenburg", 48.0, -0.4], "to": ["Schartenburg", 62.0, -0.1], "mark": "Schartenburg", "foe": true,
+					"cast": [{"kind": "orc", "at": Vector2(66, -66), "face": -1.6}],
+					"text": "Ihr Anführer sitzt in der Schartenburg und zählt seine Beute. Fällt der Turm vor seinen Mauern, ist das Tal frei."},
+				{"follow": true, "from": [Vector2(-1, 0), 20.0, 2.5], "to": [Vector2(-3, 0), 27.0, 2.9],
+					"cast": [{"kind": "rider", "men": 1, "at": Vector2(-75, 69), "way": [Vector2(-80, 74), Vector2(-94, 88)], "pace": 0.75, "stay": true}],
+					"text": "Doch ein Dorf hat noch keine Seite gewählt. Von dort kommt an diesem Morgen ein Bote geritten."},
+				{"from": ["start", 40.0, -0.2], "to": ["start", 34.0, 0.0], "who": "soldat", "text": "Hauptmann! Eichenhof wartet auf ein Zeichen. Baut euren Flaggenturm vor dem Dorf, dann stehen sie zu uns!"},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "text": "Dann lassen wir sie nicht warten. Für den Eid!"},
 			]
 		4:
 			return [
-				{"at": Vector2(-60, 40), "dist": 95.0, "turn": -0.3, "text": "Das Tal ist frei, doch die Feuer bleiben kalt. Die Spur derer, die zuletzt dort waren, führt nach Osten."},
-				{"at": "Schilfgrund", "dist": 60.0, "turn": 0.2, "text": "In Schilfgrund fürchtet man beide Ufer. Mit eurer Flagge vor dem Dorf bekommt ihr Verstärkung."},
-				{"at": Vector2(23, 42), "dist": 64.0, "turn": -0.25, "mark": "Die Südfurt", "foe": true, "text": "Zwei Furten führen hinüber, und an beiden wartet die Horde. Wer im Wasser steht, kämpft schlecht."},
-				{"at": "Krummbach", "dist": 62.0, "turn": 0.3, "text": "Dahinter liegt Krummbach, ein Goblindorf. Kein Wächter, keine Trommel. Bringt den Hauptmann hin und findet heraus, warum."},
-				{"at": "start", "dist": 50.0, "text": "Tarin gibt das Zeichen zum Aufbruch. Etwas an dieser Stille gefällt niemandem."},
+				{"follow": true, "from": [Vector2(4, 0), 24.0, -0.45], "to": [Vector2(-3, 2), 32.0, -0.1],
+					"cast": [{"kind": "hare", "at": Vector2(-62, 50.5), "way": [Vector2(-70, 52), Vector2(-96, 60)], "pace": 0.8, "stay": true}],
+					"text": "Das Tal ist frei, doch die Feuer bleiben kalt. Eine Spur führt nach Osten, und die schnellsten Ohren des Bundes sind ihr gefolgt."},
+				{"from": [Vector2(18, 43), 42.0, 0.4], "to": [Vector2(31, 41), 46.0, 0.1], "mark": "Die Südfurt", "mark_at": Vector2(23, 42), "foe": true,
+					"cast": [{"kind": "orc", "at": Vector2(37, 42), "face": -1.6}, {"kind": "goblin", "at": Vector2(42, 34), "way": [Vector2(33, 36)]}],
+					"text": "Zwei Furten führen über den Fluss, und an beiden wartet die Horde. Wer im Wasser steht, kämpft schlecht."},
+				{"from": [Vector2(10, -52), 46.0, -0.35], "to": [Vector2(23, -52), 38.0, -0.1],
+					"cast": [{"kind": "undead", "at": Vector2(28, -53), "way": [Vector2(20, -53.5)]}, {"kind": "darkelf", "at": Vector2(33, -55), "face": -1.6}]},
+				{"from": ["Schilfgrund", 60.0, 0.3], "to": ["Schilfgrund", 48.0, 0.1], "mark": "Schilfgrund", "text": "In Schilfgrund fürchtet man beide Ufer. Mit eurer Flagge vor dem Dorf bekommt ihr Verstärkung."},
+				{"from": ["Krummbach", 66.0, 0.45], "to": ["Krummbach", 44.0, 0.15], "mark": "Krummbach", "text": "Dahinter liegt Krummbach, ein Goblindorf. Keine Trommel, kein Wächter. Nur Augen hinter den Fenstern."},
+				{"from": ["start", 38.0, -0.25], "to": ["start", 32.0, 0.0], "who": "tier", "text": "Ich war ganz nah dran, Hauptmann. Die haben Angst da drüben. Aber nicht vor uns."},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "text": "Dann finden wir heraus, vor wem. Aufbruch! Und bleibt mir nicht im Wasser stehen."},
 			]
 		2:
-			var way := "Die Goblins aus Krummbach haben euch gewarnt: Im Wald entlang der Straße lauert die Horde. Pikk hält sein Wort."
+			var way := "Pikk hat euch gewarnt: Im Wald entlang der Straße lauert die Horde. Er hält sein Wort."
 			if choice("pikk") != "verschont":
 				way = "Die Straße führt durch dichte Wälder und Nebel. Wer euch dort auflauert, seht ihr erst spät."
 			return [
-				{"at": "start", "dist": 80.0, "turn": 0.3, "text": "Ein Eidfeuer braucht Leuchtkristalle. Drei Wagen voll sind alles, was der Bund noch hergeben kann."},
-				{"at": "Mühlbach", "dist": 62.0, "turn": -0.25, "text": "In Mühlbach könnt ihr noch einmal Truppen ausbilden, bevor es ernst wird."},
-				{"at": Vector2(36, 14), "dist": 70.0, "turn": 0.25, "mark": "Die Nebelfurt", "foe": true, "text": way},
-				{"at": "Wachturm", "dist": 62.0, "turn": -0.2, "text": "Am Wachturm wartet man auf euer Licht. Mindestens zwei Wagen müssen ankommen."},
-				{"at": "start", "dist": 50.0, "text": "Die Ochsen ziehen an. Bleibt vor den Wagen und haltet den Weg frei."},
+				{"from": [Vector2(-108, 60), 22.0, 1.1], "to": [Vector2(-93, 52.5), 27.0, 0.75], "text": "Ein Eidfeuer braucht Leuchtkristalle. Drei Wagen voll sind alles, was der Bund noch hergeben kann."},
+				{"from": [Vector2(-94, 46), 26.0, -0.3], "to": [Vector2(-94, 46), 22.0, 0.0], "who": "zwerg", "text": "Dreißig Jahre Grubenarbeit liegen auf diesen Wagen. Wer einen verliert, erklärt das meiner Mutter."},
+				{"from": ["Mühlbach", 62.0, 0.3], "to": ["Mühlbach", 50.0, 0.1], "mark": "Mühlbach", "text": "In Mühlbach könnt ihr noch einmal Truppen ausbilden, bevor es ernst wird."},
+				{"from": [Vector2(30, 16), 46.0, -0.4], "to": [Vector2(45, 13), 36.0, -0.1], "mark": "Die Nebelfurt", "mark_at": Vector2(36, 14), "foe": true,
+					"cast": [{"kind": "darkelf", "at": Vector2(48, 9), "face": -1.6, "lurk": true}, {"kind": "goblin", "at": Vector2(52, 17), "way": [Vector2(45, 17)]}],
+					"text": way},
+				{"from": ["Wachturm", 62.0, 0.3], "to": ["Wachturm", 50.0, 0.0], "mark": "Wachturm", "text": "Am Wachturm wartet man auf euer Licht. Mindestens zwei Wagen müssen ankommen."},
+				{"from": [Vector2(-86, 53), 22.0, 0.35], "to": [Vector2(-84, 52), 30.0, 0.1], "who": "tarin", "text": "Trupps nach vorn, Wagen in die Mitte. Heute Nacht brennt dort oben wieder ein Feuer!"},
 			]
 		1:
 			return [
-				{"at": Vector2(0, 20), "dist": 110.0, "turn": -0.3, "text": "Der erste Frost kam früh. Mit ihm kamen Trommeln aus den Bergen, von allen Seiten."},
-				{"at": "Rabenstein", "dist": 64.0, "turn": 0.25, "foe": true, "text": "In Rabenstein sammelt die Horde ihre Krieger."},
-				{"at": "Wolfsheide", "dist": 64.0, "turn": -0.25, "foe": true, "text": "In Wolfsheide ebenso. Fallen beide Lager, ist die Belagerung vorbei."},
-				{"at": "Raureifwacht", "dist": 78.0, "turn": 0.2, "text": "Dazwischen steht nur noch die Raureifwacht. Fällt der Turm vor ihrem Tor, fällt alles."},
-				{"at": "start", "dist": 50.0, "text": "Der Bund hat Hilfe versprochen. Sieben Minuten, sagt der Bote. Haltet so lange aus."},
+				{"follow": true, "from": [Vector2(0, 2), 28.0, 0.5], "to": [Vector2(0, 0), 34.0, 0.15],
+					"cast": [{"kind": "orc", "at": Vector2(-46, -71), "way": [Vector2(-24, -66), Vector2(0, -46)]}, {"kind": "goblin", "at": Vector2(-52, -73), "way": [Vector2(-28, -67), Vector2(-10, -54)]}, {"kind": "ogre", "at": Vector2(-57, -74), "way": [Vector2(-32, -68), Vector2(-20, -63)]}],
+					"text": "Der erste Frost kam früh. Mit ihm kamen Trommeln aus den Bergen, von allen Seiten."},
+				{"from": ["Rabenstein", 60.0, 0.3], "to": ["Rabenstein", 48.0, 0.1], "mark": "Rabenstein", "foe": true, "cast": [{"kind": "goblin", "at": Vector2(-66, -76), "face": 1.5}],
+					"text": "In Rabenstein sammelt die Horde ihre Krieger, in Wolfsheide ebenso. Fallen beide Lager, ist die Belagerung vorbei."},
+				{"from": ["Wolfsheide", 60.0, -0.3], "to": ["Wolfsheide", 48.0, -0.1], "mark": "Wolfsheide", "foe": true, "cast": [{"kind": "orc", "at": Vector2(70, -69), "face": -1.5}]},
+				{"from": ["Raureifwacht", 88.0, 0.5], "to": ["Raureifwacht", 66.0, 0.1], "mark": "Raureifwacht", "text": "Dazwischen steht nur noch die Raureifwacht. Fällt der Turm vor ihrem Tor, fällt alles."},
+				{"from": [Vector2(0, -8), 30.0, -0.3], "to": [Vector2(0, -8), 24.0, 0.0], "who": "soldat", "text": "Hauptmann, der Bund schickt Hilfe! In sieben Minuten sind sie da!"},
+				{"from": ["start", 34.0, 0.3], "to": ["start", 42.0, 0.05], "who": "tarin", "text": "Sieben Minuten. Ihr habt es gehört: So lange kommt hier niemand durch. Schilde hoch!"},
 			]
 	return [
-		{"at": Vector2(0, 0), "dist": 125.0, "turn": 0.35, "text": "Die Eidwacht ist die älteste Burg des Bundes. Noch nie hat jemand ihre Tore aufgebrochen."},
-		{"at": Vector2(0, 0), "dist": 80.0, "turn": -0.3, "mark": "Eidwacht", "text": "Drei Tore hat sie, und die Horde kennt jedes davon. Erst greift sie eines an, dann zwei, zuletzt alle."},
-		{"at": "start", "dist": 55.0, "text": "Was ihr hier lernt und verdient, hilft auch denen, die nach euch kommen. Zündet die Warnfeuer an!"},
+		{"from": [Vector2(0, 10), 120.0, 0.6], "to": [Vector2(0, 0), 84.0, 0.2], "mark": "Eidwacht", "text": "Die Eidwacht ist die älteste Burg des Bundes. Noch nie hat jemand ihre Tore aufgebrochen."},
+		{"follow": true, "from": [Vector2(0, -4), 34.0, -0.45], "to": [Vector2(0, -8), 44.0, -0.1],
+			"cast": [{"kind": "goblin", "at": Vector2(-7, 112), "way": [Vector2(-3, 92), Vector2(0, 74)]}, {"kind": "hordram", "at": Vector2(-10, 121), "way": [Vector2(-5, 102), Vector2(-1, 86)]}, {"kind": "ogre", "at": Vector2(-11, 128), "way": [Vector2(-6, 108), Vector2(-3, 94)]}],
+			"text": "Drei Tore hat sie, und die Horde kennt jedes davon. Erst greift sie eines an, dann zwei, zuletzt alle."},
+		{"from": [Vector2(-84, -8), 46.0, 0.4], "to": [Vector2(-78, -8), 54.0, 0.1], "cast": [{"kind": "orc", "at": Vector2(-104, -17), "way": [Vector2(-86, -8), Vector2(-74, -8)]}]},
+		{"from": [Vector2(0, 38), 32.0, 0.35], "to": [Vector2(0, 34), 26.0, 0.1], "who": "tarin", "text": "Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"},
 	]

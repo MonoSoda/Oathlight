@@ -712,6 +712,22 @@ func thin_crowns(spots: Array[Vector2]) -> void:
 			l[0].set_instance_color(l[1], c)
 
 
+## In Kamerafahrten verschwinden einzelne Baeume zwischen Kamera und Motiv ganz.
+func clear_view(eye: Vector2, look: Vector2) -> void:
+	var way := look - eye
+	for l: Array in _loners:
+		var off: Vector2 = l[2] - eye
+		var part := off.dot(way) / way.length_squared()
+		var want := 1.0
+		if part > -0.3 and part < 1.25 and absf(off.cross(way.normalized())) < 6.0 + way.length() * 0.3 * clampf(part, 0.0, 1.0):
+			want = 0.0
+		if l[3] != want:
+			l[3] = want
+			var c: Color = l[0].get_instance_color(l[1])
+			c.a = want
+			l[0].set_instance_color(l[1], c)
+
+
 ## Wo gebaut wird, muss ein einzelner Baum weichen.
 func _fell(p: Vector2, far: float) -> void:
 	for i in range(_loners.size() - 1, -1, -1):

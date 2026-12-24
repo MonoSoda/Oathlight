@@ -276,7 +276,7 @@ func _tell() -> void:
 			return
 		Lang._store("burg_erzaehlt", true)
 	hud.visible = false
-	intro.play(Story.opening(Levels.current, terrain, mission))
+	intro.play(Story.card(Levels.current), Story.opening(Levels.current, terrain, mission))
 
 
 func start() -> void:
@@ -954,7 +954,10 @@ func _process(delta: float) -> void:
 		for s in squads:
 			if not s.dead and (s.side == Squad.GOOD or s.seen):
 				spots.append(s.pos)
-		terrain.thin_crowns(spots)
+		if intro.visible:
+			terrain.clear_view(Vector2(cam.position.x, cam.position.z), Vector2(cam.target.x, cam.target.z))
+		else:
+			terrain.thin_crowns(spots)
 	daylight.follow(cam.target, running)
 	if not manual and running:
 		advance(delta)

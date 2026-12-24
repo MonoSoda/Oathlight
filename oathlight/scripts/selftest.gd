@@ -116,28 +116,42 @@ func _sim(m: Node, secs: float) -> void:
 func _told(m: Node) -> void:
 	m._tell()
 	var shots: Array = m.intro._shots
-	_check("Kamerafahrt laeuft", m.intro.visible and not m.hud.visible and shots.size() >= 3)
+	_check("Kapitelkarte zuerst", m.intro.visible and not m.hud.visible and m.intro.step == -1 and shots.size() >= 4)
+	if DisplayServer.get_name() != "headless":
+		m.intro._t = 3.4
+		await _wait(0.2)
+		await _shot("fahrt_%d_karte" % Levels.current)
+	await _wait(0.4)
+	await _tap(Vector2(300, 300))
+	_check("Danach die erste Szene", m.intro.step == 0)
 	var was: float = m.mission.clock
 	for i in shots.size():
 		var s: Dictionary = shots[i]
-		_check("Ort liegt auf der Karte %d" % i, s["at"] is Vector2 and maxf(absf(s["at"].x), absf(s["at"].y)) < Terrain.HALF)
+		m.intro.step = i - 1
+		m.intro._next()
+		await _wait(0.1)
+		_check("Kamera ist auf der Karte %d" % i, maxf(absf(m.cam.target.x), absf(m.cam.target.z)) < Terrain.HALF - 12.0, str(m.cam.target))
+		for a: Squad in m.intro._cast[i]:
+			_check("Darsteller steht gut %d" % i, a.visible and a not in m.squads and m.terrain.walkable(a.pos) and not m.terrain.in_forest(a.pos), "%s %s" % [a.kind, a.pos])
 		if DisplayServer.get_name() != "headless":
-			m.intro._t = Intro.RIDE + 1.6
-			await _wait(1.2)
+			await _wait(1.6)
+			m.intro._said = 9.0
+			await _wait(0.1)
 			await _shot("fahrt_%d_%d" % [Levels.current, i])
 			var box: Rect2 = m.intro._text.get_global_rect()
 			_check("Text passt", m.intro._text.get_line_count() * m.intro._text.get_line_height() <= 92, str(box))
 		else:
 			await _wait(0.5)
-		if i < shots.size() - 1:
-			await _tap(Vector2(300, 300))
-			_check("Tippen geht weiter", m.intro.step == i + 1, str(m.intro.step))
+	m.intro.step = 0
+	await _tap(Vector2(300, 300))
+	_check("Tippen geht zum naechsten Satz", m.intro.step >= 1 and shots[m.intro.step].has("text"), str(m.intro.step))
 	_check("Das Spiel wartet", m.mission.clock == was)
 	if "--ende" in OS.get_cmdline_user_args():
 		m._back()
 	else:
 		await _tap(m.intro.skip.get_global_rect().get_center())
 	await _wait(0.2)
+	_check("Darsteller sind weg", m.intro.actors.is_empty())
 	_check("Danach beginnt die Mission", not m.intro.visible and m.hud.visible and m.sight.shown.is_empty() and m.cam.swing == 0.0 and m.cam.lean == 0.0)
 	await _wait(0.4)
 	_check("Die Zeit laeuft", m.mission.clock > was)
