@@ -57,6 +57,8 @@ const SKILLS := {
 }
 
 static var _meshes := {}
+static var _sets := {} # schlichte (false) und verzierte (true) Figuren
+static var _ornate := false
 static var _banners := {}
 static var _disc: Mesh
 static var _covers := {} # Einfaerbungen im Wald
@@ -201,6 +203,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_body.multimesh = _mm
 	_body.custom_aabb = AABB(Vector3(-14, -6, -14), Vector3(28, 14, 28))
 	add_child(_body)
+	add_to_group("squads")
 	_disc_node.multimesh = _discs
 	_disc_node.custom_aabb = _body.custom_aabb
 	_disc_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -819,16 +822,39 @@ static func _reviver(base: ArrayMesh, mat: Material) -> ArrayMesh:
 	return out
 
 
+## Verzierte Figuren fuer die Grafikstufen Hoch und Ultra. Vorhandene Trupps wechseln sofort.
+static func adorn(on: bool, tree: SceneTree) -> void:
+	if on == _ornate:
+		return
+	_ornate = on
+	var before := _meshes
+	if _sets.has(on):
+		_meshes = _sets[on]
+	else:
+		_meshes = {}
+		_make_meshes()
+	for s: Squad in tree.get_nodes_in_group("squads"):
+		for figure: String in before:
+			if s._mm.mesh == before[figure]:
+				s._mm.mesh = _meshes[figure]
+				break
+
+
 static func _make_meshes() -> void:
+	_sets[_ornate] = _meshes
 	var blue := Color("2f69b3")
 	var gold := Color("e0b85a")
 	var wood := Color("7a5a38")
 	var leather := Color("5a3d27")
-	var mat := ShaderMaterial.new()
-	_paint = mat
-	mat.shader = load("res://scripts/soldier.gdshader")
+	var mat := _paint
+	if mat == null:
+		mat = ShaderMaterial.new()
+		_paint = mat
+		mat.shader = load("res://scripts/soldier.gdshader")
 	for figure: String in KGame.KINDS:
 		_meshes[figure] = KGame.build(figure, mat)
+		if _ornate:
+			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat)
 
 	_meshes["hero"] = _hero(_meshes["captain"], mat)
 	_meshes["reviver"] = _reviver(_meshes["healer"], mat)

@@ -9,7 +9,7 @@ const DIM := Color("b9b6c4")
 const FACE := Vector2(56, 57) # Knopf samt Sockel
 # Zeichen: Datei in icons/ui und Farbe
 const SIGNS := {
-	"all": ["all", "blue"], "multi": ["multi", "green"], "hold": ["eye", "violet"], "captain": ["crown", "amber"], "spark": ["star", "red"],
+	"all": ["all", "blue"], "multi": ["multi", "green"], "captain": ["crown", "amber"], "spark": ["star", "red"],
 	"close": ["arrow", "grey"], "open": ["arrow", "grey"], "pause": ["pause", "grey"], "play": ["play", "grey"], "map": ["map", "green"], "again": ["again", "amber"],
 	"horn": ["horn", "amber"], "fox": ["fox", "red"], "owl": ["owl", "red"], "wall": ["wall", "red"], "anvil": ["anvil", "red"], "volley": ["volley", "red"],
 	"cross": ["heal", "red"], "strike": ["swords", "red"], "firm": ["halt", "blue"], "patrol": ["patrol", "green"], "fort": ["fort", "red"], "banner": ["banner", "red"], "claw": ["claw", "red"], "paw": ["paw", "red"],

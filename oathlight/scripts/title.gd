@@ -93,7 +93,7 @@ func _ready() -> void:
 		_main.add_child(b)
 	_make_slider(_quality_box, _quality_note, quality, Gfx.LIST.size(), Gfx.stored())
 	quality.value_changed.connect(func(value: float) -> void:
-		Lang._store("guete", int(value))
+		Lang._store("grafik", int(value))
 		peek = true
 		richer.emit(int(value))
 		_label())

@@ -3,6 +3,7 @@ extends RefCounted
 ## Selbsterhaltung der Horde. Jeder Trupp schaetzt ein, wie die Lage steht:
 ## Unter Beschuss stuermt er die Schuetzen oder zieht sich aus ihrer Reichweite zurueck.
 ## Ist er schwer angeschlagen und unterlegen, flieht er zu den Seinen und erholt sich dort.
+## Aus einem laufenden Nahkampf kommt niemand mehr weg.
 
 const EVERY := 0.5
 ## Ab diesem Rest seiner Staerke denkt ein Trupp an Flucht. Untote und Oger kennen keine Angst.
@@ -48,9 +49,14 @@ func _sum(at: Vector2, side: int, always: Squad = null) -> float:
 	return sum
 
 
-## Schwer angeschlagen und unterlegen: lieber laufen.
+## Steckt der Trupp im Nahkampf? Dann kommt er nicht mehr weg.
+func _locked(s: Squad) -> bool:
+	return battle.squads.any(func(b: Squad) -> bool: return b.side == Squad.GOOD and not b.dead and b.fighting and b.pos.distance_to(s.pos) < Battle.CONTACT + 0.8)
+
+
+## Schwer angeschlagen und unterlegen: lieber laufen, solange noch niemand im Nahkampf an ihm haengt.
 func _give_up(s: Squad) -> bool:
-	if s.combat_t <= 0.0 or s.fled >= MOST or s.strength() > FEAR[s.kind]:
+	if s.combat_t <= 0.0 or s.fled >= MOST or s.strength() > FEAR[s.kind] or _locked(s):
 		return false
 	if _sum(s.pos, Squad.EVIL, s) > _sum(s.pos, Squad.GOOD) * 0.85:
 		return false
@@ -131,6 +137,14 @@ func _leave(s: Squad, to: Vector2, time: float) -> void:
 
 func _run(s: Squad) -> void:
 	s.rout_t -= EVERY
+	if _locked(s):
+		# Eingeholt: umdrehen und kaempfen
+		s.rout_t = 0.0
+		s.flee_t = 0.0
+		s.pace = 1.0
+		s.path.clear()
+		s.home = s.pos
+		return
 	if s.path.is_empty() or s.rout_t <= 0.0:
 		s.rout_t = 0.0
 		s.flee_t = 0.0
@@ -153,7 +167,7 @@ func _rest(s: Squad) -> void:
 
 ## Schuetzen lassen Nahkaempfer nicht einfach herankommen.
 func _step_back(s: Squad) -> void:
-	if float(s.stats["range"]) <= 0.0 or s.fighting or s.react_t > 0.0 or s.hold:
+	if float(s.stats["range"]) <= 0.0 or s.fighting or s.react_t > 0.0 or s.hold or _locked(s):
 		return
 	for b in battle.squads:
 		if b.side == Squad.GOOD and b.seen and not b.dead and float(b.stats["range"]) <= 0.0 and not b.stats.has("shy") and b.pos.distance_to(s.pos) < 9.5:

@@ -19,14 +19,12 @@ signal group(index: int, keep: bool) # keep: lange gedrueckt, Auswahl merken
 signal pause
 signal scout(kind: String)
 signal all_squads
-signal hold_toggled
 signal order_mode(what: String) # strike, firm oder patrol
 signal card(s: Squad)
 
 var stats := Label.new()
 var hint := Label.new()
 var goal := Label.new()
-var hold_button: Button
 var orders := {} # Angreifen, Halten, Patrouille
 var cards := HFlowContainer.new() # Bilder der ausgewaehlten Trupps
 var tray := PanelContainer.new()
@@ -61,6 +59,7 @@ var skill_button: Medal
 var captain_button: Medal
 var skills_open := true
 var multi_button: Medal
+var all_button: Medal
 var groups: Array[Medal] = []
 var _pressed_at := 0
 var map := Minimap.new()
@@ -230,10 +229,8 @@ func _ready() -> void:
 		b.toggle_mode = true
 		b.pressed.connect(func() -> void: order_mode.emit(a[0]))
 		orders[a[0]] = b
-	hold_button = _button(row, "hold", "Lauern")
-	hold_button.toggle_mode = true
-	hold_button.pressed.connect(func() -> void: hold_toggled.emit())
-	_button(row, "all", "Alle").pressed.connect(func() -> void: all_squads.emit())
+	all_button = _button(row, "all", "Alle")
+	all_button.pressed.connect(func() -> void: all_squads.emit())
 	multi_button = _button(row, "multi", "Mehrere")
 	multi_button.toggle_mode = true
 	multi_button.pressed.connect(func() -> void: multi_toggled.emit())
@@ -312,15 +309,15 @@ func _arrange() -> void:
 	if few:
 		# Eingeklappt bleibt auf dem Handy eine Zeile mit dem, was gerade Sinn hat
 		row = [orders["strike"], orders["firm"], skill_button] if _picked > 0 else [multi_button, captain_button]
-		row.append(menu.get_child(4)) # Alle
-		row.append_array([multi_button, hold_button, orders["patrol"]].filter(func(b: Medal) -> bool: return b.button_pressed))
+		row.append(all_button)
+		row.append_array([multi_button, orders["patrol"]].filter(func(b: Medal) -> bool: return b.button_pressed))
 		if _kinds < 2:
 			row.erase(skill_button) # eine einzelne Faehigkeit steht ohnehin da
 	elif not unfolded:
 		row = []
 	if _in_camp:
 		# Ein Dorf ist allein ausgewaehlt, Knoepfe fuer Trupps waeren dann ohne Wirkung
-		for b: Medal in [multi_button, hold_button, skill_button] + orders.values():
+		for b: Medal in [multi_button, skill_button] + orders.values():
 			row.erase(b)
 		if horn.visible:
 			row.erase(captain_button) # neben der Dorftafel ist es eng
@@ -529,7 +526,6 @@ func show_orders(list: Array[Squad], aiming: String) -> void:
 	tray.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	for what: String in orders:
 		orders[what].disabled = list.is_empty()
-	hold_button.disabled = list.is_empty()
 	var all := func(is_on: Callable) -> bool: return not list.is_empty() and list.all(is_on)
 	orders["strike"].set_pressed_no_signal(aiming == "strike" or (aiming == "" and all.call(func(s: Squad) -> bool: return s.advance and s.beat.is_empty())))
 	orders["patrol"].set_pressed_no_signal(aiming == "patrol" or (aiming == "" and all.call(func(s: Squad) -> bool: return not s.beat.is_empty())))

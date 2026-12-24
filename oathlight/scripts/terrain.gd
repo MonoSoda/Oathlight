@@ -549,6 +549,10 @@ func _build_ground() -> void:
 		if _forest[i]:
 			floor_map.set_pixel(i % N, i / N, Color.WHITE)
 	mat.set_shader_parameter("wood", ImageTexture.create_from_image(floor_map))
+	var relief := Image.create_empty(N + 1, N + 1, false, Image.FORMAT_RH)
+	for i in (N + 1) * (N + 1):
+		relief.set_pixel(i % (N + 1), i / (N + 1), Color(heights[i], 0, 0))
+	mat.set_shader_parameter("relief", ImageTexture.create_from_image(relief))
 	var w := N / CHUNKS
 	for cz in CHUNKS:
 		for cx in CHUNKS:
@@ -897,6 +901,13 @@ func _drop_patches(what: int, least: int, never: PackedByteArray) -> void:
 				_forest[i] = 0 if never[i] else 1 - what
 
 
+var _tree_meshes: Array = [] # je Grafikstufe Tanne und Laubbaum
+var _clutter: Clutter # zusaetzlicher Schmuck, erst gebaut, wenn er gebraucht wird
+var _leafage := 0
+var _shown := 0
+var _groves: Array = [] # [MultiMesh, Baumart]
+
+
 func _build_trees() -> void:
 	var frost := 0.55 if snow else 0.0
 	var white := Color("f2f7fd")
@@ -941,7 +952,8 @@ func _build_trees() -> void:
 				var kind := 0 if rng.randf() < [0.6, 0.45, 0.88, 0.3, 0.25, 0.3, 0.75][land + 1] else 1
 				var key := Vector3i(x / w, z / w, kind)
 				chunks.get_or_add(key, []).append([Transform3D(b, Vector3(q.x, height(q.x, q.y) - 0.1, q.y)), land])
-	var meshes: Array[Mesh] = [fir.build(tree_material), oak.build(tree_material)]
+	_tree_meshes = [[fir.build(tree_material), oak.build(tree_material)]]
+	var meshes: Array = _tree_meshes[0]
 	for key: Vector3i in chunks:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -961,9 +973,39 @@ func _build_trees() -> void:
 			elif not snow:
 				shade = FIRS[land + 1]
 			mm.set_instance_color(i, shade)
+		_groves.append([mm, key.z])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		add_child(node)
+
+
+## Baeume der Grafikstufe: 0 = schlicht, 1 = belaubt, 2 = dicht belaubt.
+func show_trees(level_of: int) -> void:
+	if level_of > 0 and _clutter == null:
+		_clutter = Clutter.new()
+		add_child(_clutter)
+		_clutter.setup(self)
+	if _clutter:
+		_clutter.show_part([0.0, 0.5, 1.0][level_of])
+	while _tree_meshes.size() <= level_of:
+		var more := _tree_meshes.size()
+		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more)])
+	_leafage = level_of
+	_shown = level_of
+	for g: Array in _groves:
+		g[0].mesh = _tree_meshes[level_of][g[1]]
+
+
+## Weit weg sieht man einzelne Blaetter nicht: dann reicht auf Ultra die leichtere Krone.
+func see_from(dist: float) -> void:
+	if _leafage < 2:
+		return
+	var want := 1 if dist > (62.0 if _shown == 1 else 68.0) else 2
+	if want != _shown:
+		_shown = want
+		for g: Array in _groves:
+			g[0].mesh = _tree_meshes[want][g[1]]
+		_clutter.show_part(1.0 if want == 2 else 0.6)
 
 
 ## Leuchtkristalle, Pilze, Ruinen, Riesenbaeume und am Kartenrand schwebende Felsen.

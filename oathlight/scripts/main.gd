@@ -148,7 +148,6 @@ func _ready() -> void:
 		pixels.on = on
 		hud.choice.pixel = on)
 	hud.all_squads.connect(func() -> void: _choose(battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind != "wagon" and not s.ally)))
-	hud.hold_toggled.connect(_toggle_hold)
 	hud.order_mode.connect(_order_mode)
 	hud.card.connect(_card)
 	mission.news.connect(func(text: String) -> void: hud.hint.text = text)
@@ -307,7 +306,6 @@ func start() -> void:
 	battle._look()
 	sight.reset(battle, mission)
 	hud.hint.text = tr(mission.level["hint"])
-	hud.hold_button.set_pressed_no_signal(false)
 
 
 ## Belastungstest: Trupps, die ohne Pause umhermarschieren und nicht mitkaempfen.
@@ -459,7 +457,6 @@ func _choose(list: Array) -> void:
 		s.wake()
 		if paused:
 			s._place(0.0) # Auswahlringe sofort zeigen
-	hud.hold_button.set_pressed_no_signal(not chosen.is_empty() and chosen.all(func(s: Squad) -> bool: return s.hold))
 
 
 func _use_skill(kind: String) -> void:
@@ -567,16 +564,6 @@ func _roam() -> void:
 			s.home = s.pos
 		s.scouting = on
 	hud.hint.text = tr("Die Hasen erkunden die Karte allein und machen einen Bogen um Feinde. Jeder Befehl beendet das.") if on else tr("Die Hasen warten wieder auf Befehle.")
-
-
-func _toggle_hold() -> void:
-	if chosen.is_empty():
-		hud.hold_button.set_pressed_no_signal(false)
-		hud.hint.text = tr("Wähle zuerst einen Trupp aus.")
-		return
-	for s in chosen:
-		s.hold = hud.hold_button.button_pressed
-	hud.hint.text = tr("Der Trupp greift erst an, wenn der Feind ganz nah ist oder du es befiehlst.") if hud.hold_button.button_pressed else ""
 
 
 func _on_tap(at: Vector2) -> void:
@@ -892,7 +879,6 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 		if mode == "":
 			any = s.order(spot) or any
 		else:
-			s.hold = false
 			any = s.charge_on(spot) or any
 			if mode == "patrol" and s.home.distance_to(from) > 6.0:
 				s.beat = PackedVector2Array([from, s.home])
@@ -905,7 +891,6 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 		return
 	_mark(target, Color("ffd45c") if mode == "" else (Color("ff8a4a") if mode == "strike" else Color("8fe07a")))
 	if mode != "":
-		hud.hold_button.set_pressed_no_signal(false)
 		hud.hint.text = tr("Vorrücken! Unterwegs wird alles angegriffen.") if mode == "strike" else tr("Der Trupp geht Patrouille, bis ein neuer Befehl kommt.")
 		return
 	if terrain.in_forest(target) and chosen.any(func(s: Squad) -> bool: return s.kind == "rider"):
@@ -955,6 +940,7 @@ func _process(delta: float) -> void:
 	if intro.visible:
 		sight.step(delta, battle, mission)
 	weather.follow(cam.target, running)
+	terrain.see_from(cam.dist)
 	daylight.follow(cam.target, running)
 	if not manual and running:
 		advance(delta)

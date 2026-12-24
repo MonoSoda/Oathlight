@@ -11,7 +11,9 @@ var sun: DirectionalLight3D
 var env: Environment
 var snow := false
 var rain := false
+var fancy := 0.0 # Hoch und Ultra: kraeftigere Sonne, kuehlere Schatten, schwebende Pollen
 var _flies := CPUParticles3D.new()
+var _motes := CPUParticles3D.new()
 
 
 func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
@@ -44,6 +46,25 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	_flies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flies.emitting = false
 	add_child(_flies)
+	var speck := QuadMesh.new()
+	speck.size = Vector2(0.13, 0.13)
+	var pale := mat.duplicate() as StandardMaterial3D
+	pale.albedo_color = Color("fff8d8")
+	speck.material = pale
+	_motes.mesh = speck
+	_motes.amount = 60
+	_motes.lifetime = 9.0
+	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_motes.emission_box_extents = Vector3(34, 2.6, 26)
+	_motes.gravity = Vector3.ZERO
+	_motes.direction = Vector3(1, 0.1, 0.4)
+	_motes.spread = 35.0
+	_motes.initial_velocity_min = 0.3
+	_motes.initial_velocity_max = 0.9
+	_motes.scale_amount_curve = fade
+	_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_motes.emitting = false
+	add_child(_motes)
 
 
 func reset() -> void:
@@ -54,6 +75,8 @@ func reset() -> void:
 func follow(at: Vector3, running: bool) -> void:
 	_flies.position = at + Vector3(0, 2.4, 0)
 	_flies.speed_scale = 1.0 if running else 0.0
+	_motes.position = _flies.position
+	_motes.speed_scale = _flies.speed_scale
 
 
 func step(delta: float) -> void:
@@ -71,6 +94,11 @@ func _paint() -> void:
 	sun.light_energy = lerpf(0.66 if rain else 0.86, 0.5, night)
 	env.ambient_light_color = (Color("bfd2f0") if snow else Color("b8c8dc")).lerp(Color("8a7fd8"), night)
 	env.ambient_light_energy = lerpf(0.38, 0.52, night)
+	if fancy > 0.5:
+		sun.light_energy *= lerpf(1.13, 1.05, night)
+		env.ambient_light_color = env.ambient_light_color.lerp(Color("8fb0f0"), 0.45 * (1.0 - night))
+		env.ambient_light_energy *= 0.94
+	_motes.emitting = fancy > 1.5 and night < 0.3 and not snow and not rain
 	env.background_color = Color("2b3640").lerp(Color("191636"), night) # Rand der Welt, so dunkel wie Unerkundetes
 	_flies.emitting = night > 0.45 and not snow
 	RenderingServer.global_shader_parameter_set("night", night)

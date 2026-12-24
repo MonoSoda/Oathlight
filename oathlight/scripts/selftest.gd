@@ -821,17 +821,36 @@ func _fresh(m: Node) -> void:
 		var now: float = foes[0].pos.distance_to(bow.pos)
 		_check("Unter Beschuss: " + case[0], now < before - 4.0 if case[2] else now > before + 4.0, "%.1f auf %.1f m" % [before, now])
 		clear.call()
-	# Flucht und Erholung
+	# Im Nahkampf kommt niemand weg, auch wenn es schlecht steht
 	var gob: Squad = ms.spawn.call("goblin", at, 0.0)
 	var one: Squad = ms.spawn.call("dwarf", at + Vector2(5, 0), 0.0)
 	var two: Squad = ms.spawn.call("dwarf", at + Vector2(-5, 0), 0.0)
+	for i in 700:
+		m.advance(0.05)
+		if gob.dead:
+			break
+	_check("Aus dem Nahkampf flieht kein Goblin", gob.dead and gob.fled == 0, "Staerke %.2f, geflohen %d" % [gob.strength(), gob.fled])
+	# Wer auf der Flucht eingeholt wird, muss kaempfen
+	gob = ms.spawn.call("goblin", at, 0.0)
+	m.battle.wits._leave(gob, at + Vector2(0, 30), 14.0)
+	one.pos = gob.pos + Vector2(1.5, 0)
+	one.foe = gob
+	_sim(m, 1.5)
+	_check("Eingeholt heisst kaempfen", gob.rout_t <= 0.0 and gob.fighting, "%.1f" % gob.rout_t)
+	gob.hurt(9999.0)
+	# Nur unter Beschuss kann ein angeschlagener Trupp noch weichen
+	gob = ms.spawn.call("goblin", at, 0.0)
+	gob.hurt(gob.hp * 0.7)
+	one.pos = at + Vector2(14, 2)
+	two.pos = at + Vector2(14, -2)
+	for d: Squad in [one, two]:
+		d.stand()
+	gob.combat_t = 3.0
 	var ran := false
-	for i in 500:
+	for i in 40:
 		m.advance(0.05)
 		ran = ran or gob.fled > 0
-		if ran or gob.dead:
-			break
-	_check("Goblins fliehen, wenn es schlecht steht", ran, "Staerke %.2f" % gob.strength())
+	_check("Ohne Nahkampf darf er weichen", ran, "Staerke %.2f" % gob.strength())
 	one.hurt(9999.0)
 	two.hurt(9999.0)
 	_sim(m, 6.0)
@@ -1303,11 +1322,11 @@ func _touching(m: Node) -> void:
 		await _tap(fold.global_position + fold.size / 2.0)
 		await _wait(0.2)
 		_check("Alles im Bild", m.hud._box.size.y <= m.get_viewport().get_visible_rect().size.y + 0.5 and fold.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y, "%s %s" % [m.hud._box.size, fold.get_global_rect().end])
-		_check("Menue eingeklappt", not m.hud.hold_button.is_visible_in_tree() and fold.get_global_rect().has_point(mid))
+		_check("Menue eingeklappt", not m.hud.multi_button.is_visible_in_tree() and fold.get_global_rect().has_point(mid))
 		await _shot("%dx%d_zu" % [size.x, size.y])
 		await _tap(fold.global_position + fold.size / 2.0)
 		await _wait(0.2)
-		_check("Menue wieder offen", fold.symbol == "close" and m.hud.hold_button.is_visible_in_tree() == (m.camp == null))
+		_check("Menue wieder offen", fold.symbol == "close" and m.hud.multi_button.is_visible_in_tree() == (m.camp == null))
 		m.hud.title.language.emit()
 		await _wait(0.6)
 		_check("Englisch", m.hud.goal.text.begins_with("The Valley"))
@@ -2735,6 +2754,25 @@ func _scale(m: Node) -> void:
 	t.grade.value = 5
 	_check("Regler wirkt sofort", m.pixels.fine == 5 and t.peek)
 	_check("Regler passt ins Bild", t.back_button.get_global_rect().end.y <= 378, str(t.back_button.get_global_rect().end))
+	# Grafikstufen: Aussehen wechselt sofort und wieder zurueck, die Regeln bleiben
+	var ground: Terrain = m.terrain
+	var troop: Squad = m.squads[1]
+	var simple: Mesh = troop._mm.mesh
+	var crown: Mesh = ground._groves[0][0].mesh
+	var solid := ground.grid.is_point_solid(Vector2i(40, 40))
+	Gfx.apply(3, ground, m.pixels)
+	_check("Ultra: belaubte Baeume", ground._groves[0][0].mesh != crown and ground._clutter.visible)
+	_check("Ultra: verzierte Truppen", troop._mm.mesh != simple)
+	ground.see_from(84.0)
+	_check("Ultra: weit weg leichtere Kronen", ground._shown == 1)
+	ground.see_from(30.0)
+	_check("Ultra: nah wieder dichte Kronen", ground._shown == 2)
+	Gfx.apply(2, ground, m.pixels)
+	_check("Hoch: eigene Baeume", ground._leafage == 1 and troop._mm.mesh != simple)
+	Gfx.apply(0, ground, m.pixels)
+	_check("Sparsam: wieder schlicht", ground._groves[0][0].mesh == crown and troop._mm.mesh == simple and not ground._clutter.visible)
+	_check("Grafik versperrt keinen Weg", ground.grid.is_point_solid(Vector2i(40, 40)) == solid)
+	Gfx.apply(Gfx.stored(), ground, m.pixels)
 	t.grade.value = before
 	t._show(false)
 	_check("Startbild ist wieder da", t._dark.visible and t._live.visible and not t.peek)

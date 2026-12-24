@@ -3,6 +3,7 @@ shader_type canvas_item;
 uniform sampler2D view : filter_linear, repeat_disable;
 global uniform float night;
 global uniform float rich;
+global uniform float fancy;
 
 vec3 step_tone(vec3 c) {
 	float v = max(max(c.r, c.g), c.b);
@@ -22,7 +23,10 @@ void fragment() {
 	vec2 f = p - cell;
 	vec2 w = max(fwidth(p), vec2(0.0001));
 	vec2 at = cell + clamp((abs(f) - 0.5) / w + 0.5, 0.0, 0.5) * sign(f);
-	vec3 c = step_tone(texture(view, at / size).rgb);
+	vec3 c = texture(view, at / size).rgb;
+	if (fancy < 0.5) {
+		c = step_tone(c);
+	}
 	float y = abs(UV.y - 0.52) * 2.0;
 	float soft = smoothstep(0.78, 1.0, y) * 0.45;
 	if (soft > 0.0) {
@@ -39,6 +43,22 @@ void fragment() {
 		glow += bright((p + vec2(cos(a), sin(a)) * ((i % 2) == 0 ? 2.5 : 5.0)) / size);
 	}
 	c += glow * mix(0.02, 0.07, night);
+	if (fancy > 0.5) {
+		// Weiches Leuchten um helle Stellen, unabhaengig von der Pixelgroesse
+		vec3 halo = vec3(0.0);
+		int count = fancy > 1.5 ? 16 : 8;
+		vec2 fit = vec2(size.y / size.x, 1.0);
+		for (int i = 0; i < count; i++) {
+			float a = float(i) * 2.4;
+			vec3 b = texture(view, UV + vec2(cos(a), sin(a)) * fit * 0.034 * sqrt((float(i) + 0.5) / float(count))).rgb;
+			halo += b * smoothstep(0.62, 1.0, max(max(b.r, b.g), b.b)) * mix(0.35, 1.0, smoothstep(0.02, 0.25, max(max(b.r, b.g), b.b) - min(min(b.r, b.g), b.b)));
+		}
+		halo /= float(count);
+		c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - halo * mix(0.26, 0.55, night));
+		// Sonnenlicht faellt schraeg von links oben herein
+		c += vec3(0.10, 0.075, 0.03) * smoothstep(1.1, 0.0, length((UV - vec2(0.02, -0.05)) * vec2(1.0, 1.25))) * (1.0 - night);
+		c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.06);
+	}
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.04);
 	c = mix(c, c * c * (3.0 - 2.0 * c), 0.15);
 	// Waermeres Licht, kuehlere Schatten

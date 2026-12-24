@@ -19,7 +19,7 @@ Fertige APKs erscheinen unter [Releases](../../releases). Auf dem Handy herunter
 - **Im Wald lauern:** Wer versteckt angreift, überrumpelt den Feind.
 - **Verletzte und Gefallene:** Die Leiste eines Trupps geht von Grün über Gelb nach Rot. Erst im roten Bereich fallen Leute. Heiler versorgen Verletzte von selbst, Gefallene bringt nur der Elfen-Erwecker zurück.
 - **Spezialtruppen:** Reiter sind stark und schnell, kommen aber nicht in den Wald. Heiler und Erwecker sind Einzelfiguren. Von allen dreien gibt es nur wenige zugleich.
-- **Die Horde denkt mit:** Unter Beschuss stürmt sie die Schützen oder weicht aus. Schwer angeschlagene Trupps fliehen und erholen sich, nur Untote und Oger kennen keine Angst.
+- **Die Horde denkt mit:** Unter Beschuss stürmt sie die Schützen oder weicht aus. Schwer angeschlagene Trupps weichen dem Beschuss und erholen sich. Aus einem Nahkampf kommt keiner mehr weg.
 - **Schützentürme bauen:** Pioniere bauen sie, ein Trupp Bogenschützen kann hinauf. Brennt der Turm nieder, müssen sie fliehen.
 - **Knien:** Kniende Bogenschützen schießen ein Drittel weiter.
 - **Erkunden:** Hasen-Späher ziehen auf Wunsch allein über die Karte und weichen Feinden aus.
