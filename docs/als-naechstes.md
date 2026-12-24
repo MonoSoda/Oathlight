@@ -24,6 +24,7 @@
 - Freie Fallen und Barrikaden gibt es nicht mehr. Der Pfahlgraben bleibt als fester Ausbau vor den Burgtoren.
 - Eingestürzte Brücken (`bridge.gd`, Feld `bridges` in `levels.gd`) in den Missionen 1, 2 und 3: Pioniere richten sie auf, danach können beide Seiten hinüber.
 - Türme beider Seiten (`tower_look.gd`): Zelttürme mit blauem Dach beim Licht, Palisadentürme bei der Horde. Ist ein Schützenturm besetzt, ist das Dach vorn offen.
+- Ton (`sound.gd`, `sound_menu.gd`): Musik, Effekte und Stimmen zum Text. Kampfmusik als Orchester oder 8 Bit, sechs Stimmarten zur Auswahl. Welche Stimmart bleibt, ist noch offen, danach fliegen die übrigen aus `audio/stimmen`.
 - Baufortschritt Teil für Teil mit Gerüst und Holzstapel (`rise.gd`) bei Türmen, Katapult, Rammbock und den Bauplätzen der Burg.
 
 ## Fertig in 0.21

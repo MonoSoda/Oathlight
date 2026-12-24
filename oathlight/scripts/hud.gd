@@ -62,6 +62,7 @@ var multi_button: Medal
 var all_button: Medal
 var groups: Array[Medal] = []
 var _pressed_at := 0
+var _pressed_frame := 0 # ruckelt das Bild, zaehlt ein kurzes Tippen nicht als langes Druecken
 var map := Minimap.new()
 var camp := PanelContainer.new()
 var camp_title := Label.new()
@@ -128,8 +129,10 @@ func _ready() -> void:
 		var g := Medal.new(str(i + 1))
 		g.tiny = true
 		g.custom_minimum_size = Vector2(44, 44)
-		g.button_down.connect(func() -> void: _pressed_at = Time.get_ticks_msec())
-		g.pressed.connect(func() -> void: group.emit(i, Time.get_ticks_msec() - _pressed_at > 700))
+		g.button_down.connect(func() -> void:
+			_pressed_at = Time.get_ticks_msec()
+			_pressed_frame = Engine.get_process_frames())
+		g.pressed.connect(func() -> void: group.emit(i, Time.get_ticks_msec() - _pressed_at > 700 and Engine.get_process_frames() - _pressed_frame > 7))
 		trio.add_child(g)
 		groups.append(g)
 	style(goal, 17)

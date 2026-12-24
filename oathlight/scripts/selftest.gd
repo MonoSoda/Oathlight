@@ -1257,6 +1257,8 @@ func _touching(m: Node) -> void:
 	m._choose([own[1]])
 	await _touch(press.call(m.hud.groups[0]), true)
 	await _wait(1.0)
+	for i in 8:
+		await get_tree().process_frame
 	await _touch(press.call(m.hud.groups[0]), false)
 	_check("Lange druecken belegt neu", m.groups[0] == [own[1]])
 	own[1].hurt(9999.0)
