@@ -266,4 +266,4 @@ func _label() -> void:
 	_grade_note.text = tr("Pixel fein: %d") % (int(grade.value) + 1)
 	_grade_box.modulate.a = 1.0 if _pixel_on else 0.45
 	grade.editable = _pixel_on
-	unlock.text = tr("Alle Missionen offen: %s") % (tr("an") if Lang.read("alles_offen", false) else tr("aus"))
+	unlock.text = tr("Alle Kapitel offen: %s") % (tr("an") if Lang.read("alles_offen", false) else tr("aus"))

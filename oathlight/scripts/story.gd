@@ -26,6 +26,13 @@ static func open(step: int) -> bool:
 	return step == 0 or Lang.won(PATH[step]) or Lang.won(PATH[step - 1]) or Lang.read("alles_offen", false)
 
 
+## "Kapitel 2: Krummbach", im Wellenmodus nur der Name der Burg.
+static func named(level: int) -> String:
+	var title := TranslationServer.translate(Levels.LIST[level]["title"])
+	var step := PATH.find(level)
+	return title if step < 0 else TranslationServer.translate("Kapitel %d: %s") % [step + 1, title]
+
+
 ## Titelbild nach Stand des Feldzugs: 0 Anfang, 1 bis 4 besiegte Generaele, 5 Sieg.
 static func stage() -> int:
 	if "stage" in _now:

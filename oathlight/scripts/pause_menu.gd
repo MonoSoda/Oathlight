@@ -93,7 +93,7 @@ func _ask_reset() -> void:
 
 func show_for(on: bool, m: Mission) -> void:
 	if on:
-		_name.text = tr(m.level["title"])
+		_name.text = Story.named(Levels.current)
 		_state.text = m.status()
 		_state.visible = _state.text != ""
 		var list := m.goals()

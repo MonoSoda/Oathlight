@@ -158,7 +158,7 @@ func pick(i: int) -> void:
 	_sky.visible = ready
 	if ready:
 		var l := Levels.LIST[Story.PATH[i]]
-		_title.text = "%d. %s" % [i + 1, tr(l["title"])]
+		_title.text = tr("Kapitel %d: %s") % [i + 1, tr(l["title"])]
 		_brief.text = tr(l["brief"]) if Story.open(i) else tr("Entzünde zuerst den Turm davor.")
 		_sky.text = tr(l.get("sky", "Klarer Himmel"))
 		play.text = tr("Noch einmal spielen") if Lang.won(Story.PATH[i]) else tr("Spielen")

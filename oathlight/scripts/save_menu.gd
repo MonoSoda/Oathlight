@@ -72,7 +72,7 @@ func _describe(slot: String, h: Dictionary) -> String:
 	var far: String = tr("Welle %d") % (h["wave"] + 1) if h["level"] == Story.WAVES else "%d:%02d" % [int(h["clock"]) / 60, int(h["clock"]) % 60]
 	var zone: int = Time.get_time_zone_from_system()["bias"]
 	var t := Time.get_datetime_dict_from_unix_time(int(h["when"]) + zone * 60)
-	return "%s  ·  %s  ·  %s  ·  %02d.%02d. %02d:%02d" % [first, tr(Levels.LIST[h["level"]]["title"]), far, t["day"], t["month"], t["hour"], t["minute"]]
+	return "%s  ·  %s  ·  %s  ·  %02d.%02d. %02d:%02d" % [first, Story.named(int(h["level"])), far, t["day"], t["month"], t["hour"], t["minute"]]
 
 
 func open_save(leaving := false) -> void:
