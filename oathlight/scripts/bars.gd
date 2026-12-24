@@ -16,8 +16,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var font := get_theme_default_font()
 	for v in villages:
-		if v.visible:
-			_draw_village(v, font)
+		_draw_village(v, font)
 	_draw_critters(font)
 	if paused:
 		_draw_orders()
@@ -40,10 +39,12 @@ func _draw() -> void:
 				draw_rect(r.grow(1.5), Color("20281a"))
 			for r: Rect2 in [Rect2(p.x + 32, p.y - 5, 5, 15), Rect2(p.x + 27, p.y, 15, 5)]:
 				draw_rect(r, Color("8fe07a"))
-		if s.kind == "captain" or s.selected:
+		if s.kind == "captain":
+			_text(font, Vector2(p.x, p.y + 24), tr(s.stats["name"]), 17, Color("ffd45c"))
+		elif s.selected or s.leads():
 			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffd45c"))
 		draw_rect(Rect2(p.x - 27, p.y - 1, 54, 8), Color("20281acc"))
-		draw_rect(Rect2(p.x - 26, p.y, 52.0 * clampf(s.hp / full, 0, 1), 6), (Color("9df08a") if s.ally else Color("5fb4f0")) if s.side == Squad.GOOD else Color("e4533f"))
+		draw_rect(Rect2(p.x - 26, p.y, 52.0 * clampf(s.hp / full, 0, 1), 6), (Color("9df08a") if s.ally else (Color("ffd45c") if s.kind == "captain" else Color("5fb4f0"))) if s.side == Squad.GOOD else Color("e4533f"))
 		var note := ""
 		if s.ambush_t > 0.0:
 			note = tr("Hinterhalt!")
@@ -99,18 +100,28 @@ func _draw_village(v: Village, font: Font) -> void:
 	if cam.is_position_behind(w):
 		return
 	var p := cam.unproject_position(w)
-	_text(font, p, tr(v.title), 16, Color("fff6dc"))
+	_text(font, p, tr(v.title), 16, Color("fff6dc") if v.near else Color("a9adc4"))
+	if not v.near:
+		return
+	if v.ruined():
+		_text(font, p + Vector2(0, 17), tr("zerstört"), 14, Color("ff9a4a"))
+	elif v.side != Village.NONE:
+		# Lebensleiste des Dorfes
+		draw_rect(Rect2(p.x - 45, p.y + 5, 90, 9), Color("20281acc"))
+		draw_rect(Rect2(p.x - 44, p.y + 6, 88.0 * (1.0 - v.damage), 7), Color("5fb4f0") if v.side == Squad.GOOD else Color("e4533f"))
 	if v.side == Squad.GOOD:
-		_text(font, p + Vector2(0, 16), tr("%d Bewohner") % int(v.folk), 13, Color("ffe08a"))
-	if not v.queue.is_empty() and v.side == Squad.GOOD:
-		var q := v.queue[0]
-		draw_rect(Rect2(p.x - 31, p.y + 21, 62, 7), Color("20281acc"))
-		draw_rect(Rect2(p.x - 30, p.y + 22, 60.0 * (1.0 - q["left"] / q["time"]), 5), Color("8fe07a"))
-	if v.damage > 0.04 and v.side == Squad.GOOD:
-		_text(font, p + Vector2(0, -18), tr("brennt: %d %%") % int(v.damage * 100.0), 14, Color("ff9a4a"))
+		_text(font, p + Vector2(0, 29), tr("%d Bewohner") % int(v.folk), 13, Color("ffe08a"))
+		if v.leader:
+			_text(font, p + Vector2(0, 44), tr(v.leader.stats["name"]), 14, Color("ffd45c"))
+		if not v.queue.is_empty():
+			var q := v.queue[0]
+			draw_rect(Rect2(p.x - 31, p.y + 49, 62, 7), Color("20281acc"))
+			draw_rect(Rect2(p.x - 30, p.y + 50, 60.0 * (1.0 - q["left"] / q["time"]), 5), Color("8fe07a"))
+		if v.damage > 0.04:
+			_text(font, p + Vector2(0, -18), tr("brennt: %d %%") % int(v.damage * 100.0), 14, Color("ff9a4a"))
 	if v.progress > 0.0:
-		draw_rect(Rect2(p.x - 41, p.y + 21, 82, 10), Color("20281acc"))
-		draw_rect(Rect2(p.x - 40, p.y + 22, 80.0 * v.progress, 8), Color("5fb4f0") if v.taker == Squad.GOOD else Color("e4533f"))
+		draw_rect(Rect2(p.x - 45, p.y + 20, 90, 10), Color("20281acc"))
+		draw_rect(Rect2(p.x - 44, p.y + 21, 88.0 * v.progress, 8), Color("ffd45c"))
 
 
 func _text(font: Font, mid: Vector2, text: String, px: int, color: Color) -> void:

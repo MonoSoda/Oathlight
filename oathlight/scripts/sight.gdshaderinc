@@ -5,7 +5,7 @@ global uniform float sight_mix;
 global uniform float night;
 
 float lit(vec2 at) {
-	vec2 uv = at / 256.0 + 0.5;
+	vec2 uv = at / 336.0 + 0.5;
 	return mix(texture(sight_a, uv).r, texture(sight_b, uv).r, sight_mix);
 }
 

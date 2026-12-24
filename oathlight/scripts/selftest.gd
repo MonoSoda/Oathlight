@@ -66,6 +66,8 @@ func _run() -> void:
 	m.start()
 	if "--bot" in OS.get_cmdline_user_args():
 		await _bot(m)
+	elif "--flacker" in OS.get_cmdline_user_args():
+		await _flicker(m)
 	elif "--weather" in OS.get_cmdline_user_args():
 		await _weather(m)
 	elif "--neu" in OS.get_cmdline_user_args():
@@ -1012,3 +1014,20 @@ func _news(m: Node) -> void:
 		two.step(0.05)
 		b._separate(0.05)
 	_check("Trupps blockieren sich nicht", one.pos.y < 30.0 and two.pos.y < 34.0, "%s %s" % [one.pos, two.pos])
+
+
+## Bildfolge ohne Bewegung: Nur die Tageszeit laeuft weiter. So sieht man, ob Schatten flackern.
+func _flicker(m: Node) -> void:
+	m.manual = true
+	get_window().size = Vector2i(1080, 928)
+	m.start()
+	for far: float in [46.0, CameraRig.FAR_DIST]:
+		m.cam.look_to(m.terrain.start * 0.6)
+		m.cam.dist = far
+		m.daylight.clock = 60.0
+		await _wait(0.4)
+		for i in 6:
+			m.daylight.step(0.1)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await _shot("flacker_%d_%d" % [int(far), i])

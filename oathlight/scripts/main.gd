@@ -64,6 +64,15 @@ func _ready() -> void:
 	cam.aimed.connect(_on_aim)
 	cam.may_aim = func() -> bool: return not chosen.is_empty() and aiming == ""
 	mission.mustered.connect(func(s: Squad) -> void: hud.hint.text = tr("%s: ausgebildet und bereit.") % tr(s.stats["name"]))
+	mission.entered.connect(func(s: Squad, v: Village) -> void:
+		chosen.erase(s)
+		hud.hint.text = tr("%s ist jetzt in %s. Tippe das Dorf an, um Truppen auszubilden.") % [tr(s.stats["name"]), tr(v.title)])
+	hud.leave.connect(_leave)
+	hud.send_here.connect(func() -> void:
+		if camp and not chosen.is_empty():
+			_send(camp.at)
+			camp = null)
+	hud.close_camp.connect(func() -> void: camp = null)
 	hud.find_captain.connect(_find_captain)
 	hud.recruit.connect(_recruit)
 	hud.title.language.connect(func() -> void:
@@ -136,11 +145,10 @@ func _light() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	sun.rotation_degrees = Vector3(-48, -38, 0)
 	sun.light_energy = 0.82
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 130.0
+	sun.directional_shadow_fade_start = 1.0
 	add_child(sun)
 	daylight.setup(sun, env, Levels.now().get("snow", false))
 
@@ -218,7 +226,7 @@ func start() -> void:
 	hud.bars.squads = battle.squads
 	hud.map.squads = battle.squads
 	cam.look_to(terrain.start)
-	cam.dist = 46.0
+	cam.dist = 50.0
 	_arrow.visible = false
 	daylight.reset()
 	battle._look()
@@ -267,10 +275,22 @@ func _back() -> void:
 func _find_captain() -> void:
 	var c := mission.captain()
 	if c == null:
-		hud.hint.text = tr("Dein Hauptmann ist gefallen. Tippe eines deiner Dörfer an, um einen neuen auszuheben.")
 		return
 	cam.look_to(c.pos)
-	_choose([c])
+	if c.inside:
+		camp = c.inside
+	else:
+		_choose([c])
+
+
+## Der Anfuehrer verlaesst das offene Dorf und ist danach ausgewaehlt.
+func _leave() -> void:
+	if camp == null or camp.leader == null:
+		return
+	var s := mission.leave(camp)
+	camp = null
+	_choose([s])
+	hud.hint.text = tr("%s: Tippe auf den Boden zum Marschieren oder auf Feinde zum Angreifen.") % tr(s.stats["name"])
 
 
 func _recruit(kind: String) -> void:
@@ -283,7 +303,7 @@ func _recruit(kind: String) -> void:
 func _choose(list: Array) -> void:
 	for s in chosen:
 		s.selected = false
-	chosen.assign(list)
+	chosen.assign(list.filter(func(s: Squad) -> bool: return s.inside == null))
 	for s in chosen:
 		s.selected = true
 		s.wake()
@@ -293,10 +313,18 @@ func _choose(list: Array) -> void:
 
 
 func _use_skill(kind: String) -> void:
-	for s in chosen:
-		if s.kind == kind and battle.refusal(s) != "":
+	var able := chosen.filter(func(s: Squad) -> bool: return s.kind == kind)
+	# Haltungen gelten bis auf Weiteres, nochmal druecken loest sie bei allen
+	var active := able.filter(func(s: Squad) -> bool: return s.skill_t > 0.0)
+	if Squad.SKILLS[kind].has("stay") and not active.is_empty():
+		for s: Squad in active:
+			s.end_skill()
+		hud.hint.text = tr("%s beendet.") % tr(Squad.SKILLS[kind]["name"])
+		return
+	for s: Squad in able:
+		if battle.refusal(s) != "":
 			hud.hint.text = battle.refusal(s)
-		if s.kind == kind and battle.use_skill(s):
+		if battle.use_skill(s):
 			hud.hint.text = tr(Squad.SKILLS[kind]["text"])
 
 
@@ -393,17 +421,34 @@ func _on_tap(at: Vector2) -> void:
 	if p == Vector3.INF:
 		return
 	var q := Vector2(p.x, p.z)
-	if not chosen.is_empty():
-		_send(q)
-		return
 	camp = null
 	for v in mission.villages:
-		if v.visible and q.distance_to(v.at) < 14.0:
-			if v.side == Squad.GOOD:
-				camp = v
-				hud.hint.text = ""
-			else:
-				hud.hint.text = tr("%s: Schicke deinen Hauptmann auf den Dorfplatz. Vorher müssen alle Feinde dort weg sein.") % tr(v.title)
+		if q.distance_to(v.at) < 14.0:
+			_tap_village(v)
+			return
+	if not chosen.is_empty():
+		_send(q)
+
+
+## Ein eigenes Dorf oeffnet sein Menue. Ist ein Anfuehrer ausgewaehlt und dort noch keiner, geht er hinein.
+## Hordendoerfer: Mit Anfuehrer wird eingenommen, ohne ihn zerstoert.
+func _tap_village(v: Village) -> void:
+	var led := chosen.any(func(s: Squad) -> bool: return s.leads())
+	if v.side == Squad.GOOD and (v.leader or not led):
+		camp = v
+		hud.hint.text = ""
+		return
+	if chosen.is_empty():
+		hud.hint.text = tr("%s: Schicke den Hauptmann oder einen Unterhauptmann auf den Dorfplatz. Vorher müssen alle Feinde dort weg sein.") % tr(v.title)
+		return
+	_send(v.at)
+	if v.known == Squad.EVIL and not led:
+		for s in chosen:
+			if s.kind != "wagon":
+				s.raze = v
+		hud.hint.text = tr("Angriff auf %s! Ohne Anführer wird das Dorf zerstört, mit Anführer eingenommen.") % tr(v.title)
+	elif led:
+		hud.hint.text = tr("Der Anführer nimmt das Dorf ein, sobald dort keine Feinde mehr sind.")
 
 
 ## Ziel halten und ziehen: Der Trupp marschiert dorthin und schaut in die gezogene Richtung.
@@ -435,7 +480,18 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "archer": 2, "healer": 2, "engineer": 2}
+const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "engineer": 2}
+
+
+## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
+func _head(list: Array[Squad]) -> Squad:
+	var c := mission.captain()
+	if c in list:
+		return c
+	for s in list:
+		if s.leads():
+			return s
+	return null
 
 
 ## Plaetze einer Armee am Ziel: Trupp -> Versatz (quer, nach vorn).
@@ -445,12 +501,12 @@ func _lineup(list: Array[Squad], mid: Vector2, across: Vector2) -> Dictionary:
 	for s in list:
 		ranks[RANKS.get(s.kind, 1)].append(s)
 	ranks = ranks.filter(func(r: Array) -> bool: return not r.is_empty())
-	var c := mission.captain()
+	var c := _head(list)
 	var home_row := 0
 	for i in ranks.size():
 		if c in ranks[i]:
 			home_row = i
-	if c not in list:
+	if c == null:
 		home_row = ranks.size() / 2
 	for i in ranks.size():
 		var row: Array = ranks[i]
@@ -505,11 +561,12 @@ func _send(target: Vector2, facing := NAN) -> void:
 		slowest = minf(slowest, s._speed)
 	var any := false
 	var taken: Array[Vector2] = []
-	if mission.captain() in chosen:
+	var head := _head(chosen)
+	if head:
 		taken.append(target)
 	for s in chosen:
 		var spot: Vector2 = target
-		if chosen.size() > 1 and s != mission.captain():
+		if chosen.size() > 1 and s != head:
 			spot = _free_place(target + across * spots[s].x + ahead * spots[s].y, target, taken)
 			taken.append(spot)
 		any = s.order(spot) or any
@@ -546,7 +603,7 @@ func advance(delta: float) -> void:
 	daylight.step(delta)
 	Squad.tell_time(fmod(weather.clock, 3600.0))
 	for s in squads:
-		if not s.dead:
+		if not s.dead and s.inside == null:
 			s.step(delta)
 	if squads.any(func(s: Squad) -> bool: return s.dead):
 		for s in squads:
@@ -559,6 +616,8 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	# Die Schatten reichen immer bis zum oberen Bildrand, in groben Stufen, damit sie beim Zoomen ruhig bleiben
+	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
 	pixels.asleep = hud.choice.visible or hud.title.visible
 	var running := not hud.choice.visible and not hud.title.visible and not hud.card.visible and not hud.boons.visible and not paused
 	weather.follow(cam.target, running)
@@ -579,15 +638,9 @@ func _process(delta: float) -> void:
 	hud.goal.text = tr(mission.level["title"]) + "\n" + tr("Verteidige Krummbach mit Pikks Goblins" if mission.phase == "defend" else mission.level["goal"])
 	if mission.status() != "":
 		hud.goal.text += "\n" + mission.status()
-	# Steht der ausgewaehlte Hauptmann in einem eigenen Dorf, geht dessen Leiste von selbst auf
-	if chosen.any(func(s: Squad) -> bool: return s.kind == "captain"):
-		camp = null
-		for v in mission.villages:
-			if mission.has_captain(v):
-				camp = v
 	if camp and camp.side != Squad.GOOD:
 		camp = null
-	hud.show_camp(camp, mission)
+	hud.show_camp(camp, mission, not chosen.is_empty())
 	hud.show_skills(chosen)
 	hud.show_groups(groups, chosen)
 	if aiming != "" and not chosen.any(func(s: Squad) -> bool: return s.kind == "hare"):

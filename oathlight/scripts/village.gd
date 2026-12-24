@@ -20,11 +20,18 @@ var dwarven := false # Bauweise der Zwerge
 var beastfolk := false # Dorf der Tiermenschen
 var horde := false # von der Horde erbaut
 var main := false # um dieses Dorf dreht sich die Mission
-var damage := 0.0 # verbrannter Anteil, senkt Nachwuchs und Ausbildung
+var damage := 0.0: set = _set_damage # verlorener Anteil der Lebenspunkte, senkt Nachwuchs und Ausbildung
+var full := 500.0 # Lebenspunkte
+var leader: Squad # Hauptmann oder Unterhauptmann im Dorf
+var known := NONE # Besitzer, den der Spieler zuletzt gesehen hat
+var near := true # gerade in Sichtweite
+var _whole: MeshInstance3D
+var _rubble := MeshInstance3D.new()
+var _posts: Array[Vector3] = []
 var _roofs: Array[Vector3] = [] # hier brennt es
 var _flames: Array[MeshInstance3D] = []
 var _smoke := CPUParticles3D.new()
-var _cloth := StandardMaterial3D.new()
+var _cloth := ShaderMaterial.new()
 var _t: Terrain
 var _ring := MeshInstance3D.new()
 var _ring_mat := StandardMaterial3D.new()
@@ -40,6 +47,8 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	horde = data.get("horde", data["side"] == Squad.EVIL)
 	position = Vector3(at.x, t.height(at.x, at.y), at.y)
 	var fort: bool = data.get("fort", false)
+	full = 900.0 if fort else 500.0
+	_cloth.shader = load("res://scripts/cloth.gdshader")
 	var kit := MeshKit.new()
 	var flags := MeshKit.new()
 	_fence(kit, flags, FENCE_FORT if fort else FENCE, fort)
@@ -50,9 +59,11 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = kit.build(MeshKit.paint_material())
 	add_child(node)
+	_whole = node
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = flags.build(_cloth)
 	add_child(cloth)
+	_make_rubble()
 	_make_fire()
 	var loop := TorusMesh.new()
 	loop.inner_radius = (FENCE_FORT if fort else FENCE) + 1.4
@@ -68,6 +79,42 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
+
+
+## Verkohlte Reste, die ein zerstoertes Dorf zeigt.
+func _make_rubble() -> void:
+	var kit := MeshKit.new()
+	var coal := [Color("3a3036"), Color("4a3b38"), Color("2c262e")]
+	for i in _posts.size():
+		if i % 3 != 1:
+			kit.cone(_posts[i] + Vector3(0, 0.3, 0), 0.26, 0.12, 0.5 + 0.35 * (i % 4), 5, coal[i % 3])
+	for i in _roofs.size():
+		var c := _roofs[i] - Vector3(0, 2.9, 0)
+		kit.cone(c + Vector3(0, 0.25, 0), 2.6, 1.7, 0.7, 7, coal[i % 3])
+		for n in 4:
+			var beam := BoxMesh.new()
+			beam.size = Vector3(0.24, 0.24, 2.8)
+			kit.add(beam, Transform3D(Basis(Vector3.UP, n * 1.7 + i) * Basis(Vector3.RIGHT, 0.5 + 0.2 * n), c + Vector3(sin(n * 1.9) * 0.9, 0.9, cos(n * 1.9) * 0.9)), coal[(i + n) % 3])
+	_rubble.mesh = kit.build(MeshKit.paint_material())
+	_rubble.visible = false
+	add_child(_rubble)
+
+
+func _set_damage(to: float) -> void:
+	damage = clampf(to, 0.0, 1.0)
+	if _whole:
+		_whole.visible = damage < 1.0
+		_rubble.visible = damage >= 1.0
+
+
+func ruined() -> bool:
+	return damage >= 1.0
+
+
+## Der Spieler sieht das Dorf und merkt sich, wem es gehoert.
+func look() -> void:
+	known = side
+	_cloth.set_shader_parameter("tint", COLORS[known])
 
 
 func _make_fire() -> void:
@@ -113,13 +160,13 @@ func _make_fire() -> void:
 
 ## Je mehr verbrannt ist, desto mehr Daecher stehen in Flammen.
 func flicker(clock: float) -> void:
-	var lit := ceili(damage * _flames.size()) if damage > 0.04 else 0
+	var lit := ceili(damage * _flames.size()) if damage > 0.04 and near else 0
 	for i in _flames.size():
 		_flames[i].visible = i < lit
 		if i < lit:
 			var s := 0.85 + 0.25 * sin(clock * 9.0 + i * 2.3)
 			_flames[i].scale = Vector3(1.5, s * 1.7, 1.5)
-	_smoke.emitting = damage > 0.15
+	_smoke.emitting = damage > 0.15 and near
 
 
 ## So gut arbeitet das Dorf noch.
@@ -137,7 +184,6 @@ func _set_side(to: int) -> void:
 	if side != to:
 		queue.clear()
 	side = to
-	_cloth.albedo_color = COLORS[to]
 
 
 ## Ort auf dem Boden, vom Dorfplatz aus gemessen.
@@ -176,6 +222,7 @@ func _fence(kit: MeshKit, flags: MeshKit, r: float, fort: bool) -> void:
 			kit.cone(g + Vector3(0, tall / 2.0 - 0.2, 0), 0.26 if not fort else 0.45, 0.2 if not fort else 0.36, tall, 5, wood if i % 2 else dark)
 			kit.cone(g + Vector3(0, tall - 0.05, 0), 0.2 if not fort else 0.36, 0.0, 0.9 if horde else 0.5, 5, Color("ede3c8") if horde else Color("c9a26a"))
 		_t.block(p, 1.3)
+		_posts.append(g)
 		if not open[next]:
 			var q := _on_ground(at + Vector2.from_angle(next * TAU / n) * r)
 			for y: float in [0.45, 0.75]:

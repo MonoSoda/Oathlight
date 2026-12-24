@@ -16,6 +16,8 @@ var _flies := CPUParticles3D.new()
 
 func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	sun = light
+	# Die Sonne steht fest. Wandert sie, springen die Schattenkanten staendig und flackern.
+	sun.rotation_degrees = Vector3(-50, -38, 0)
 	env = world
 	snow = cold
 	rain = Levels.now().get("rain", false)
@@ -67,7 +69,6 @@ func _paint() -> void:
 	var day := Color("fff6ea") if snow else (Color("c9d8e6") if rain else Color("fff0d2"))
 	sun.light_color = day.lerp(Color("ffab70"), minf(glow, 1.0) * 0.7).lerp(Color("a9c0ff"), night)
 	sun.light_energy = lerpf(0.66 if rain else 0.86, 0.5, night)
-	sun.rotation_degrees = Vector3(-50, -38 + 22.0 * sin(t * TAU), 0)
 	env.ambient_light_color = (Color("bfd2f0") if snow else Color("b8c8dc")).lerp(Color("8a7fd8"), night)
 	env.ambient_light_energy = lerpf(0.38, 0.52, night)
 	env.background_color = Color("2b3640").lerp(Color("191636"), night) # Rand der Welt, so dunkel wie Unerkundetes

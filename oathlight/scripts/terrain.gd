@@ -3,9 +3,9 @@ extends Node3D
 ## Gelaende einer Mission aus Levels: Fluss mit Furten, Wege, Waelder, Felder und Plateaus
 ## mit Steilhaengen und Rampen. Liefert Hoehen und Wege.
 
-const SIZE := 256.0
-const N := 160
-const CHUNKS := 5
+const SIZE := 336.0
+const N := 210
+const CHUNKS := 6
 const CELL := SIZE / N
 const HALF := SIZE / 2.0
 const WATER := -0.7
@@ -304,7 +304,7 @@ func _clear(a: Vector2, b: Vector2) -> bool:
 func hit(origin: Vector3, dir: Vector3) -> Vector3:
 	var prev := 0.0
 	var t := 0.0
-	while t < 300.0:
+	while t < 420.0:
 		var p := origin + dir * t
 		if p.y < 14.0 and p.y < height(p.x, p.z):
 			for i in 10:
@@ -478,9 +478,9 @@ func _build_wonders() -> void:
 	var stone := Color("b4b0bf")
 	var crystals := 0
 	var ruins := 0
-	for i in 900:
-		var p := Vector2(rng.randf_range(-116, 116), rng.randf_range(-116, 116))
-		var edge := maxf(absf(p.x), absf(p.y)) > 98.0
+	for i in 1550:
+		var p := Vector2(rng.randf_range(12.0 - HALF, HALF - 12.0), rng.randf_range(12.0 - HALF, HALF - 12.0))
+		var edge := maxf(absf(p.x), absf(p.y)) > HALF - 30.0
 		var wood := in_forest(p)
 		if not walkable(p) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0:
 			continue
@@ -495,11 +495,11 @@ func _build_wonders() -> void:
 		elif edge and i % 4 == 1:
 			_giant_tree(solid, at, rng.randf_range(0.8, 1.15))
 			block(p, 1.8)
-		elif crystals < 26:
+		elif crystals < 44:
 			crystals += 1
 			_crystals(glow, at, rng)
 			block(p, 1.7)
-		elif ruins < 9:
+		elif ruins < 15:
 			ruins += 1
 			_ruin(solid, at, rng, stone)
 			block(p, 2.4)
@@ -563,7 +563,7 @@ func _crystals(kit: MeshKit, at: Vector3, rng: RandomNumberGenerator) -> void:
 
 
 func _mushroom(glow: MeshKit, solid: MeshKit, at: Vector3, s: float) -> void:
-	if glows.size() < 180:
+	if glows.size() < 300:
 		glows.append(Vector4(at.x, at.z, 3.6, 3))
 	solid.cone(at + Vector3(0, 0.4 * s, 0), 0.16 * s, 0.11 * s, 0.9 * s, 5, Color("e8e2d0"))
 	glow.cone(at + Vector3(0, 0.95 * s, 0), 0.6 * s, 0.12 * s, 0.4 * s, 7, Color("6fd8c8"))

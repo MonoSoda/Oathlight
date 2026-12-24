@@ -22,6 +22,7 @@ var critters: Array[Critter] = [] # Spaehtiere des Hasenvolks
 var boons := {} # nur im Wellenmodus gefuellt
 var posts: Array[Vector2] = [] # eigene Doerfer halten Ausschau
 var eye := Vector3.INF # Kamera, um verdeckte Trupps anzudeuten
+var chief: Squad # der Hauptmann, auch wenn er in einem Dorf ist
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
 const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
 
@@ -115,7 +116,7 @@ func _mend(s: Squad, delta: float) -> void:
 		if b.hp >= full - 0.01:
 			continue
 		if s.skill_t > 0.0:
-			b.heal(5.0 * delta)
+			b.heal(2.2 * delta)
 			b.mend_t = 0.4
 		elif b.combat_t <= 0.0 and s.combat_t <= 0.0 and (weakest == null or b.hp / full < weakest.hp / (weakest._full * float(weakest.stats["hp"]))):
 			weakest = b
@@ -134,6 +135,7 @@ func boon(id: String) -> int:
 
 func clear() -> void:
 	boons.clear()
+	chief = null
 	for c in critters:
 		c.queue_free()
 	critters.clear()
@@ -276,8 +278,10 @@ func _think(s: Squad, delta: float) -> void:
 		_mend(s, delta)
 	if s.haste_t > 0.0:
 		s.drag *= 1.2
-	if s.kind == "dwarf" and s.skill_t > 0.0:
-		s.drag = 0.0
+	if s.kind == "cat" and s.skill_t > 0.0:
+		s.drag *= 0.6
+		if s.combat_t > 0.0:
+			s.end_skill()
 	if s.kind == "rider" and s.skill_t > 0.0:
 		s.drag *= 1.5
 	if s.raging():
@@ -316,6 +320,8 @@ func _think(s: Squad, delta: float) -> void:
 		var reach := 11.0
 		if s.raging():
 			reach = 26.0
+		elif s.standing():
+			reach = maxf(ranged, CONTACT)
 		elif s.marching and s.side == Squad.GOOD:
 			reach = CONTACT
 		elif s.stats.has("shy"):
@@ -367,10 +373,13 @@ func _think(s: Squad, delta: float) -> void:
 		s.face(t.pos, delta)
 		s.volley_t -= delta
 		if s.volley_t <= 0.0:
-			s.volley_t = 1.05 if s.kind == "archer" and s.skill_t > 0.0 else 2.2
+			s.volley_t = 1.6 if s.kind == "archer" and s.skill_t > 0.0 else 2.2
 			_surprise(s, t)
 			_shoot(s, t)
 			s.combat_t = 2.5
+	elif s.standing():
+		s.chasing = false
+		s.foe = null
 	elif s.repath_t <= 0.0:
 		s.repath_t = 0.5
 		s.path = terrain.find_path(s.pos, t.pos)
@@ -419,7 +428,7 @@ func _spirit(s: Squad) -> float:
 		f += 0.25 * boon("oath")
 	if boon("last") > 0 and s.men * 2 < s._full:
 		f += 0.3 * boon("last")
-	if boon("signal") > 0 and squads.any(func(c: Squad) -> bool: return c.kind == "captain" and not c.dead and c.pos.distance_to(s.pos) < 18.0):
+	if boon("signal") > 0 and is_instance_valid(chief) and chief.pos.distance_to(s.pos) < 18.0:
 		f += 0.15 * boon("signal")
 	if s.raging():
 		f *= 1.6
@@ -478,7 +487,7 @@ func _fly(delta: float) -> void:
 				foe.burn_t = 4.0
 				foe.burn = 2.5 * boon("fire")
 			# Wer beschossen wird und nichts zu tun hat, geht auf den Schuetzen los
-			if foe.foe == null and not foe.marching and not foe.hold and is_instance_valid(w["by"]) and w["by"].seen:
+			if foe.foe == null and not foe.marching and not foe.hold and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen:
 				foe.foe = w["by"]
 	_arrows = keep
 	_arrow_mm.visible_instance_count = keep.size()

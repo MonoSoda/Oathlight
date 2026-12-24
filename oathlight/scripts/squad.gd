@@ -18,7 +18,8 @@ const KINDS := {
 	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 10, "cols": 5, "hp": 8.0, "atk": 0.12, "speed": 4.6, "range": 0.0, "shot": 0.0, "shy": true},
 	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 12, "cols": 6, "hp": 10.0, "atk": 0.42, "speed": 4.4, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
-	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 150.0, "atk": 7.0, "speed": 5.0, "range": 0.0, "shot": 0.0},
+	"captain": {"name": "Hauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 190.0, "atk": 8.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
+	"officer": {"name": "Unterhauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 110.0, "atk": 5.0, "speed": 5.2, "range": 0.0, "shot": 0.0, "mesh": "captain"},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
@@ -28,17 +29,20 @@ const KINDS := {
 	"imp": {"name": "Imps", "side": EVIL, "men": 28, "cols": 7, "hp": 6.5, "atk": 0.54, "speed": 5.6, "range": 0.0, "shot": 0.0},
 }
 
-# Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden
+const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und bilden dort aus
+
+# Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden.
+# "stay" ist eine Haltung: Sie gilt, bis der Trupp einen neuen Befehl bekommt oder man sie abschaltet.
 const SKILLS := {
-	"guard": {"name": "Schildwall", "time": 8.0, "wait": 35.0, "text": "Schildwall: 8 Sekunden lang viel weniger Schaden, vor allem durch Pfeile."},
-	"dwarf": {"name": "Ambossstand", "time": 7.0, "wait": 45.0, "text": "Ambossstand: 7 Sekunden lang nur halber Schaden, dafür bewegt sich der Trupp nicht."},
-	"archer": {"name": "Schnelle Sehne", "time": 3.2, "wait": 30.0, "text": "Schnelle Sehne: drei Salven kurz nacheinander, danach eine Pause."},
+	"guard": {"name": "Schildwall", "stay": true, "wait": 3.0, "text": "Schildwall: Der Trupp steht fest und nimmt viel weniger Schaden, vor allem durch Pfeile. Ein Marschbefehl löst ihn auf."},
+	"dwarf": {"name": "Ambossstand", "stay": true, "wait": 3.0, "text": "Ambossstand: Der Trupp steht fest und nimmt nur halben Schaden. Ein Marschbefehl löst ihn auf."},
+	"archer": {"name": "Fester Stand", "stay": true, "wait": 3.0, "text": "Fester Stand: Die Schützen bleiben stehen und schießen schneller. Ein Marschbefehl löst ihn auf."},
 	"captain": {"name": "Zum Banner!", "time": 8.0, "wait": 45.0, "text": "Zum Banner! Trupps in der Nähe fassen Mut und laufen 8 Sekunden lang schneller."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
-	"healer": {"name": "Lichtkreis", "time": 6.0, "wait": 45.0, "text": "Lichtkreis: 6 Sekunden lang heilen alle Trupps in der Nähe, auch mitten im Kampf."},
+	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Die Heiler bleiben stehen und heilen alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
 	"engineer": {"name": "Außenposten", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Außenposten. Greift der Feind sie an, brechen sie ab."},
 	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Die Berserker verwandeln sich und stürzen sich auf den nächsten Feind. Befehle hören sie erst danach wieder."},
-	"cat": {"name": "Schattenpfote", "time": 8.0, "wait": 40.0, "text": "Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen."},
+	"cat": {"name": "Schattenpfote", "stay": true, "roam": true, "wait": 12.0, "text": "Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen. Sie bewegen sich dabei langsamer."},
 }
 
 static var _meshes := {}
@@ -58,6 +62,8 @@ var selected := false: set = _set_selected
 var roaming := false
 var pace := 1.0
 var limit := INF # Marschtempo, damit eine Armee zusammenbleibt
+var inside: Village # Anfuehrer in einem Dorf, solange nicht auf der Karte
+var raze: Village # dieses Dorf soll der Trupp zerstoeren
 var ally := false # Verbuendete, die fuer sich entscheiden
 var mend_t := 0.0 # wird gerade geheilt
 
@@ -155,9 +161,11 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_disc_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_disc_node.visible = false
 	add_child(_disc_node)
-	_banner.mesh = _banners[side]
+	_banner.mesh = _banners[2 if type == "captain" else side]
 	_banner.visible = type != "wagon"
 	add_child(_banner)
+	if type == "captain":
+		add_child(_aura())
 	_place(0.0)
 
 
@@ -165,6 +173,9 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 func order(target: Vector2) -> bool:
 	if raging():
 		return false
+	if standing():
+		end_skill()
+	raze = null
 	stand_yaw = NAN
 	limit = INF
 	path = terrain.find_path(pos, target)
@@ -205,6 +216,45 @@ func set_cover(in_wood: bool) -> void:
 		_settled = false
 
 
+## Goldener Ring am Boden, damit man den Hauptmann sofort findet.
+static func _aura() -> MeshInstance3D:
+	var kit := MeshKit.new()
+	for i in 24:
+		var a := Vector3(sin(i * TAU / 24.0), 0, cos(i * TAU / 24.0))
+		var b := Vector3(sin((i + 1) * TAU / 24.0), 0, cos((i + 1) * TAU / 24.0))
+		kit.tri(a * 1.5, a * 1.85, b * 1.85, Color.WHITE)
+		kit.tri(a * 1.5, b * 1.85, b * 1.5, Color.WHITE)
+		if i % 6 == 0:
+			var side := Vector3(a.z, 0, -a.x) * 0.3
+			kit.tri(a * 1.85 - side, a * 2.5, a * 1.85 + side, Color.WHITE)
+	var gold := StandardMaterial3D.new()
+	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.albedo_color = Color("ffd45c")
+	gold.cull_mode = BaseMaterial3D.CULL_DISABLED
+	gold.no_depth_test = true
+	var node := MeshInstance3D.new()
+	node.mesh = kit.build(gold)
+	node.position.y = 0.2
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+func leads() -> bool:
+	return kind in LEADERS
+
+
+## Haltung, in der sich der Trupp nicht von der Stelle bewegt.
+func standing() -> bool:
+	return skill_t > 0.0 and SKILLS[kind].has("stay") and not SKILLS[kind].has("roam")
+
+
+## Beendet eine Haltung.
+func end_skill() -> void:
+	skill_t = 0.0
+	skill_wait = SKILLS[kind]["wait"]
+	_settled = false
+
+
 func raging() -> bool:
 	return kind == "wolf" and skill_t > 0.0
 
@@ -212,13 +262,26 @@ func raging() -> bool:
 func use_skill() -> bool:
 	if dead or kind not in SKILLS or skill_wait > 0.0:
 		return false
-	skill_t = SKILLS[kind]["time"]
-	skill_wait = SKILLS[kind]["wait"]
+	if SKILLS[kind].has("stay"):
+		if skill_t > 0.0:
+			end_skill()
+			return true
+		skill_t = INF
+		if standing():
+			path.clear()
+			marching = false
+			chasing = false
+			foe = null
+			raze = null
+			home = pos
+	else:
+		skill_t = SKILLS[kind]["time"]
+		skill_wait = SKILLS[kind]["wait"]
 	if kind == "guard":
 		shaken_t = 0.0
 		_settled = false
 	elif kind == "archer":
-		volley_t = 0.0
+		volley_t = 1.5 # erst einrichten, dann schiessen
 	elif kind == "wolf":
 		_mm.mesh = _meshes["wolf_beast"]
 		marching = false
@@ -239,9 +302,7 @@ func tick_skill(delta: float) -> void:
 	skill_t -= delta
 	if skill_t <= 0.0:
 		_settled = false
-	if skill_t <= 0.0 and kind == "archer":
-		volley_t = 5.0
-	elif skill_t <= 0.0 and kind == "wolf":
+	if skill_t <= 0.0 and kind == "wolf":
 		_mm.mesh = _meshes["wolf"]
 		tired_t = 8.0
 		foe = null
@@ -251,6 +312,9 @@ func tick_skill(delta: float) -> void:
 func attack(target: Squad) -> void:
 	if raging():
 		return
+	if standing():
+		end_skill()
+	raze = null
 	foe = target
 	marching = false
 	flee_t = 0.0
@@ -450,6 +514,56 @@ func wake() -> void:
 	_settled = false
 
 
+## Die Hauptfigur: groesser als alle anderen, weisse und goldene Ruestung, roter Umhang, Krone und Flammenklinge.
+static func _hero(base: ArrayMesh, mat: Material) -> ArrayMesh:
+	var arr := base.surface_get_arrays(0)
+	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var top := 0.0
+	for p in pts:
+		top = maxf(top, p.y)
+	for i in cols.size():
+		var c := cols[i]
+		if c.b > c.r + 0.06:
+			# Blaues Tuch wird zu hellem Gold und Elfenbein
+			cols[i] = Color("8a5a1c").lerp(Color("fff0c0"), clampf(c.get_luminance() * 1.7, 0.0, 1.0))
+	arr[Mesh.ARRAY_COLOR] = cols
+	var st := SurfaceTool.new()
+	var body := ArrayMesh.new()
+	body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var k := MeshKit.new()
+	var red := Color("c02a36")
+	# Umhang, faellt nach hinten auseinander
+	for i in 5:
+		var a := (i - 2) * 0.2
+		var b := (i - 1) * 0.2 if i < 4 else 0.6
+		var up := top * 0.66
+		k.tri(Vector3(a * 0.9, up, -0.24), Vector3(a * 2.0, 0.12, -0.85 + absf(a) * 0.3), Vector3(b * 2.0, 0.12, -0.85 + absf(b) * 0.3), red.darkened(0.12 * (i % 2)))
+		k.tri(Vector3(a * 0.9, up, -0.24), Vector3(b * 2.0, 0.12, -0.85 + absf(b) * 0.3), Vector3(b * 0.9, up, -0.24), red.darkened(0.12 * (i % 2)))
+		k.tri(Vector3(a * 0.9, up, -0.2), Vector3(b * 2.0, 0.12, -0.8 + absf(b) * 0.3), Vector3(a * 2.0, 0.12, -0.8 + absf(a) * 0.3), red.darkened(0.3))
+		k.tri(Vector3(a * 0.9, up, -0.2), Vector3(b * 0.9, up, -0.2), Vector3(b * 2.0, 0.12, -0.8 + absf(b) * 0.3), red.darkened(0.3))
+	# Krone
+	for i in 6:
+		var d := Vector3(sin(i * TAU / 6.0), 0, cos(i * TAU / 6.0)) * 0.26
+		k.cone(Vector3(0, top + 0.02, 0) + d, 0.12, 0.0, 0.42, 4, Color("ffd45c"))
+	k.cone(Vector3(0, top - 0.1, 0), 0.32, 0.34, 0.16, 8, Color("e8a92e"))
+	st.append_from(body, 0, Transform3D())
+	st.append_from(k.build(null), 0, Transform3D())
+	var out := ArrayMesh.new()
+	var grown := MeshKit.new()
+	var sum := st.commit().surface_get_arrays(0)
+	var v: PackedVector3Array = sum[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = sum[Mesh.ARRAY_TEX_UV]
+	for i in v.size():
+		v[i] *= 1.35
+		uv[i].y *= 1.35
+	sum[Mesh.ARRAY_VERTEX] = v
+	sum[Mesh.ARRAY_TEX_UV] = uv
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sum)
+	out.surface_set_material(0, mat)
+	return out
+
+
 static func _make_meshes() -> void:
 	var blue := Color("2f69b3")
 	var gold := Color("e0b85a")
@@ -460,6 +574,8 @@ static func _make_meshes() -> void:
 	mat.shader = load("res://scripts/soldier.gdshader")
 	for figure: String in KGame.KINDS:
 		_meshes[figure] = KGame.build(figure, mat)
+
+	_meshes["hero"] = _hero(_meshes["captain"], mat)
 
 	# Ochsenkarren voller Leuchtkristalle
 	var k := MeshKit.new()
@@ -497,6 +613,17 @@ static func _make_meshes() -> void:
 		cover.set_shader_parameter("fade_in", c[2])
 		_covers[c[0]] = cover
 
+	var royal := MeshKit.new()
+	royal.box(Vector3(0, 2.3, 0), Vector3(0.12, 4.6, 0.12), gold)
+	royal.box(Vector3(0, 4.35, 0), Vector3(1.7, 0.12, 0.12), gold)
+	royal.box(Vector3(0, 3.4, 0.03), Vector3(1.5, 1.8, 0.06), Color("fff6dc"))
+	for x: float in [-0.5, 0.5]:
+		royal.box(Vector3(x, 2.25, 0.03), Vector3(0.5, 0.6, 0.06), Color("fff6dc"))
+	# Flamme des Eids
+	royal.cone(Vector3(0, 3.3, 0.08), 0.42, 0.0, 1.2, 4, Color("f0692a"))
+	royal.cone(Vector3(0, 3.1, 0.16), 0.3, 0.0, 0.7, 4, Color("ffd45c"))
+	royal.cone(Vector3(0, 4.85, 0), 0.22, 0.0, 0.6, 4, gold)
+	_banners[2] = royal.build(MeshKit.paint_material())
 	for s in 2:
 		var b := MeshKit.new()
 		b.box(Vector3(0, 1.7, 0), Vector3(0.08, 3.4, 0.08), wood)

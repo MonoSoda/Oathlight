@@ -3,6 +3,9 @@ extends CanvasLayer
 ## Anzeige und Knoepfe.
 
 signal find_captain
+signal leave
+signal send_here
+signal close_camp
 signal missions
 signal recruit(kind: String)
 signal reset
@@ -42,6 +45,9 @@ var _pressed_at := 0
 var map := Minimap.new()
 var camp := PanelContainer.new()
 var camp_title := Label.new()
+var leave_button: Plank
+var send_button: Plank
+var close_button: Plank
 var camp_buttons := {}
 var _beside := Control.new() # haelt rechts neben der Dorfleiste Platz
 var _box := MarginContainer.new()
@@ -127,12 +133,21 @@ func _ready() -> void:
 	style(camp_title, 16)
 	camp_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sheet.add_child(camp_title)
+	var moves := HBoxContainer.new()
+	moves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(moves)
+	leave_button = _plank(moves, "Dorf verlassen", "amber")
+	leave_button.pressed.connect(func() -> void: leave.emit())
+	send_button = _plank(moves, "Trupps hierher", "blue")
+	send_button.pressed.connect(func() -> void: send_here.emit())
+	close_button = _plank(moves, "Schließen", "grey")
+	close_button.pressed.connect(func() -> void: close_camp.emit())
 	var trades := HFlowContainer.new()
 	trades.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 8)
 	sheet.add_child(trades)
-	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "engineer", "captain"]:
+	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "engineer", "officer"]:
 		var b := _button(trades, kind, Squad.KINDS[kind]["name"])
 		b.custom_minimum_size = Vector2(77, 90)
 		b.split = true
@@ -251,6 +266,15 @@ static func style(l: Label, size: int) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+func _plank(row: Control, text: String, hue: String) -> Plank:
+	var b := Plank.new(text, 15)
+	b.hue = hue
+	b.custom_minimum_size = Vector2(0, 36)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(b)
+	return b
+
+
 func _button(row: Control, symbol: String, text: String) -> Medal:
 	var b := Medal.new(symbol, text)
 	row.add_child(b)
@@ -337,23 +361,25 @@ func show_pause(on: bool) -> void:
 	pause_button.caption = "Weiter" if on else "Pause"
 
 
-func show_camp(v: Village, m: Mission) -> void:
+func show_camp(v: Village, m: Mission, some: bool) -> void:
 	camp.visible = v != null
 	stats.visible = v == null # schafft auf schmalen Displays Platz
 	_beside.custom_minimum_size.x = camp.custom_minimum_size.x if v else 0.0
 	if v == null:
 		return
-	var here := m.has_captain(v)
+	leave_button.visible = v.leader != null
+	send_button.visible = some
 	camp_title.text = tr("%s · %d Bewohner") % [tr(v.title), int(v.folk)]
+	if v.leader:
+		camp_title.text += " · " + tr(v.leader.stats["name"])
 	if not v.queue.is_empty():
 		var names := PackedStringArray()
 		for q in v.queue:
 			names.append(Medal.trade(tr(Squad.KINDS[q["kind"]]["name"])))
 		camp_title.text += "\n" + tr("Ausbildung: %s · %d s") % [", ".join(names), ceili(v.queue[0]["left"])]
-	elif not here and m.captain():
-		camp_title.text += "\n" + tr("Zum Ausheben den Hauptmann herschicken")
+	elif v.leader == null:
+		camp_title.text += "\n" + tr("Zum Ausbilden muss ein Anführer im Dorf sein")
 	for kind: String in camp_buttons:
-		camp_buttons[kind].visible = kind != "captain" or m.captain() == null
 		camp_buttons[kind].badge = str(m.cost(kind))
 		camp_buttons[kind].progress = 0.0
 		camp_buttons[kind].queue_redraw()

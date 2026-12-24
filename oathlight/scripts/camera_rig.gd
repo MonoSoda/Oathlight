@@ -6,7 +6,7 @@ signal tapped(screen_pos: Vector2)
 signal aimed(from: Vector2, to: Vector2, done: bool) # gehalten und gezogen
 
 const NEAR_DIST := 14.0
-const FAR_DIST := 95.0
+const FAR_DIST := 140.0
 const TAP_SLOP := 14.0
 const HOLD := 0.32 # so lange halten, dann bestimmt der Finger die Blickrichtung
 
@@ -26,7 +26,7 @@ var _glide := Vector3.ZERO
 
 func _ready() -> void:
 	near = 1.0
-	far = 320.0
+	far = 440.0
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	apply()
@@ -44,7 +44,7 @@ func apply() -> void:
 	var lim := Terrain.HALF - 6.0
 	target.x = clampf(target.x, -lim, lim)
 	target.z = clampf(target.z, -lim, lim)
-	var pitch := deg_to_rad(lerpf(46.0, 62.0, inverse_lerp(NEAR_DIST, FAR_DIST, dist)))
+	var pitch := deg_to_rad(lerpf(46.0, 64.0, minf(inverse_lerp(NEAR_DIST, 100.0, dist), 1.0)))
 	position = target + Vector3(0, sin(pitch), cos(pitch)) * dist
 	rotation = Vector3(-pitch, 0, 0)
 

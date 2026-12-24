@@ -12,7 +12,7 @@ const LIST: Array[Dictionary] = [
 		"kind": "capture", "symbol": "guard", "seed": 15,
 		"title": "Das Tal am Grauen Fluss", "goal": "Erobere die Schartenburg im Nordosten",
 		"brief": "Goblins haben das Tal überrannt. Führe den Bund der freien Völker, nimm Dörfer ein, hebe Truppen aus und stürme die Schartenburg.",
-		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Der Hauptmann nimmt es ein.",
+		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Der Hauptmann nimmt es ein und geht hinein. Tippe es dann an, um Truppen auszubilden.",
 		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045),
 		"places": {
 			"Eichenhof": {"at": Vector2(-64, 58), "side": N, "folk": 44.0, "beastfolk": true},
@@ -45,7 +45,7 @@ const LIST: Array[Dictionary] = [
 		"sky": "Schnee: Abseits der Wege langsamer, jeder Trupp hinterlässt Spuren.", "kind": "hold", "symbol": "fort", "seed": 41, "snow": true, "time": 420.0,
 		"title": "Die Wacht am Raureifhügel", "goal": "Halte die Wacht, bis Verstärkung kommt",
 		"brief": "Im ersten Frost kommt die Horde aus den Bergen. Deine Wacht ist umstellt. Halte sie sieben Minuten, bis der Bund eintrifft.",
-		"hint": "Der Hauptmann hebt im Lager Truppen aus. Schnee bremst abseits der Wege, und jeder Trupp hinterlässt Spuren. Folge ihnen zu versteckten Feinden.",
+		"hint": "Der Hauptmann ist im Lager. Tippe es an, um Truppen auszubilden. Schnee bremst abseits der Wege, und jeder Trupp hinterlässt Spuren. Folge ihnen zu versteckten Feinden.",
 		"start": Vector2(0, 14), "river": Vector3(999, 0, 0),
 		"places": {
 			"Raureifwacht": {"at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
@@ -111,7 +111,7 @@ const LIST: Array[Dictionary] = [
 		"kind": "waves", "symbol": "horn", "seed": 63, "waves": 10,
 		"title": "Die letzte Palisade", "goal": "Überstehe zehn Angriffswellen",
 		"brief": "Wellenmodus. Nach jeder Welle wählst du eine von drei Belohnungen. Jede fünfte Welle führt ein Oger an.",
-		"hint": "Die Übersichtskarte zeigt, woher der nächste Angriff kommt. Hebe Truppen aus und stelle sie auf.",
+		"hint": "Die Übersichtskarte zeigt, woher der nächste Angriff kommt. Tippe das Lager an, bilde Truppen aus und stelle sie auf.",
 		"start": Vector2(0, 8), "river": Vector3(999, 0, 0),
 		"places": {
 			"Palisade": {"at": Vector2(0, 0), "side": R, "folk": 62.0, "dwarven": true, "fort": true, "main": true},
@@ -169,5 +169,49 @@ static var current := 0
 static var ask := true # beim Start zuerst die Missionsauswahl zeigen
 
 
+const GROW := 1.3125 # so viel groesser als die Zahlen oben ist die Karte
+const LEDGE := 14.0 # begehbarer Rand zwischen Dorfzaun und Felskante
+
+static var _built := {}
+
+
 static func now() -> Dictionary:
-	return LIST[current]
+	if current not in _built:
+		_built[current] = _grow(LIST[current])
+	return _built[current]
+
+
+## Zieht eine Mission auf die volle Kartengroesse auseinander. Doerfer auf Anhoehen
+## bekommen rundherum Platz, um dort Trupps aufzustellen.
+static func _grow(raw: Dictionary) -> Dictionary:
+	var l := raw.duplicate(true)
+	l["start"] *= GROW
+	l["river"] = Vector3(raw["river"].x * GROW, raw["river"].y * GROW, raw["river"].z / GROW)
+	for place: Dictionary in l["places"].values():
+		place["at"] *= GROW
+	for p: Array in l["plateaus"]:
+		var v: Vector4 = p[0]
+		var r := v.z * 1.3
+		for place: Dictionary in l["places"].values():
+			if (place["at"] as Vector2).distance_to(Vector2(v.x, v.y) * GROW) < 4.0:
+				r = (Village.FENCE_FORT if place.get("fort", false) else Village.FENCE) + LEDGE
+		p[0] = Vector4(v.x * GROW, v.y * GROW, r, v.w)
+	for road: Array in l["roads"]:
+		for i in road.size():
+			road[i] *= GROW
+	for i in l["groves"].size():
+		var g: Vector3 = l["groves"][i]
+		l["groves"][i] = Vector3(g.x * GROW, g.y * GROW, g.z * 1.2)
+	for i in l["hills"].size():
+		var h: Vector4 = l["hills"][i]
+		l["hills"][i] = Vector4(h.x * GROW, h.y * GROW, h.z * GROW, h.w)
+	for i in l.get("fog", []).size():
+		var f: Vector3 = l["fog"][i]
+		l["fog"][i] = Vector3(f.x * GROW, f.y * GROW, f.z * 1.25)
+	for t: Array in l["troops"]:
+		t[1] *= GROW
+	for g: Dictionary in l.get("gates", []):
+		g["at"] *= GROW
+	if "storm" in l:
+		l["storm"]["from"] = l["storm"]["from"].map(func(p: Vector2) -> Vector2: return p * GROW)
+	return l

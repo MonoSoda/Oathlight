@@ -3,8 +3,8 @@ extends CanvasLayer
 ## Pixel-Stil: Die Welt wird klein gerendert und mit harten Pixeln gross gezeigt.
 ## Bedienung und Schrift bleiben scharf, weil sie ueber dem Bild liegen.
 
-const ROWS_NEAR := 340.0 # Pixelzeilen in der Naehe
-const ROWS_FAR := 500.0 # weit weg feiner, sonst erkennt man die Truppen nicht
+## Kameraabstand und Pixelzeilen: Je weiter weg, desto feiner, sonst erkennt man die Truppen nicht.
+const STEPS: Array[Vector2] = [Vector2(0, 340), Vector2(40, 560), Vector2(60, 800), Vector2(84, 1000)]
 
 var cam: Camera3D # Kamera des Spiels, gibt den Blick vor
 var on := false: set = _set_on
@@ -12,7 +12,7 @@ var asleep := false: set = _set_asleep # ein Menue verdeckt die Welt
 var view := SubViewport.new()
 var _eye := Camera3D.new()
 var _show := ColorRect.new()
-var _is_far := false
+var _step := 0
 
 
 func _ready() -> void:
@@ -72,14 +72,18 @@ func _exit_tree() -> void:
 ## Kantenlaenge eines Pixels in echten Bildschirmpunkten
 func grain() -> int:
 	var s := get_window().size
-	return maxi(1, roundi(mini(s.x, s.y) / (ROWS_FAR if _is_far else ROWS_NEAR)))
+	return maxi(1, roundi(mini(s.x, s.y) / STEPS[_step].y))
 
 
 func _process(_delta: float) -> void:
 	if not on:
 		return
 	var d: float = cam.dist
-	_is_far = d > (52.0 if _is_far else 58.0)
+	# Etwas Spielraum, damit das Bild an der Grenze nicht hin und her springt
+	while _step < STEPS.size() - 1 and d > STEPS[_step + 1].x + 2.0:
+		_step += 1
+	while _step > 0 and d < STEPS[_step].x - 2.0:
+		_step -= 1
 	var want := Vector2i((Vector2(get_window().size) / grain()).ceil())
 	if view.size != want:
 		view.size = want

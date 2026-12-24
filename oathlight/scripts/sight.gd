@@ -1,9 +1,9 @@
 class_name Sight
 extends Node
 ## Was der Spieler gerade sieht: helle Kreise um eigene Trupps, Doerfer und Spaehtiere.
-## Alles andere bleibt abgedunkelt, Doerfer dort sind nicht zu sehen.
+## Alles andere bleibt abgedunkelt. Doerfer bleiben dort sichtbar, aber dunkel.
 
-const N := 64
+const N := 84
 const CELL := Terrain.SIZE / N
 const EVERY := 0.25
 const INTRO := 18.0 # so lange leuchten zu Beginn alle Doerfer auf
@@ -76,7 +76,9 @@ func _look(battle: Battle, mission: Mission) -> void:
 	for v in mission.villages:
 		var near := v.side == Squad.GOOD or eyes.any(func(e: Vector3) -> bool: return v.at.distance_to(Vector2(e.x, e.y)) < e.z + 4.0)
 		v.show_ring(show if v.side != Squad.GOOD else 0.0)
-		v.visible = near or show > 0.0
+		if near or show > 0.0:
+			v.look() # Fahne zeigt den zuletzt gesehenen Besitzer
+		v.near = near
 		if show > 0.0 and not near:
 			_shine(v.at, 24.0, show * 0.75)
 	tex.update(Image.create_from_data(N, N, false, Image.FORMAT_L8, _bytes))

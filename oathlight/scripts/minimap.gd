@@ -55,10 +55,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(-3, -3), size + Vector2(6, 6)), Slab.INK, false, 6.0)
 	draw_rect(Rect2(Vector2(-2.5, -2.5), size + Vector2(5, 5)), Slab.HUES["panel"][2], false, 2.5)
 	for v in villages:
-		if not v.visible:
-			continue
 		draw_rect(Rect2(_spot(v.at) - Vector2(5, 5), Vector2(10, 10)), Color("20281a"))
-		draw_rect(Rect2(_spot(v.at) - Vector2(4, 4), Vector2(8, 8)), Village.COLORS[v.side])
+		draw_rect(Rect2(_spot(v.at) - Vector2(4, 4), Vector2(8, 8)), Village.COLORS[v.known])
+	for v in villages:
+		if v.leader:
+			draw_circle(_spot(v.at), 3.0, Color("ffd45c"))
 	for s in squads:
 		if s.visible and not s.dead:
 			var big := 3.6 if s.kind == "captain" else 2.6
@@ -73,6 +74,6 @@ func _draw() -> void:
 		draw_circle(_spot(g["at"]), 7.0 + 3.0 * beat, Color(0.95, 0.2, 0.12, 0.45))
 		draw_circle(_spot(g["at"]), 5.0, Color("ff4a30"))
 	if cam:
-		var half := Vector2(cam.dist, cam.dist) * 0.42 / Terrain.SIZE * size
+		var half := Vector2(cam.dist, cam.dist) * 0.44 / Terrain.SIZE * size
 		var mid := _spot(Vector2(cam.target.x, cam.target.z))
 		draw_rect(Rect2(mid - half, half * 2.0).intersection(Rect2(Vector2.ZERO, size)), Color("fff6dc"), false, 1.5)
