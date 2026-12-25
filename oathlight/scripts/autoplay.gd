@@ -99,7 +99,7 @@ func _answer(m: Node, delta: float) -> void:
 
 ## Die nuetzlichste Belohnung zuerst
 func boon(ms: Mission) -> String:
-	for id: String in ["cohort", "folk", "militia", "wall", "reach", "fire", "medic", "pitch", "oath", "signal", "thorns", "crew", "height"]:
+	for id: String in ["cohort", "folk", "militia", "watch", "wall", "oil", "gates", "pits", "reach", "fire", "medic", "pitch", "oath", "mason", "bell", "thorns", "plots", "crew"]:
 		if id in ms.offered:
 			return id
 	return ms.offered[0]
@@ -714,7 +714,7 @@ func _crews(m: Node, hands: Array) -> void:
 				s.order(m._free_place(at, at, [] as Array[Vector2]))
 			continue
 		var ms: Mission = m.mission
-		var free: Array = works.sites.filter(func(w: Works.Site) -> bool: return w.kind == "" and ms.gates.any(func(g: Dictionary) -> bool: return g["name"] == ["Süden", "Westen", "Osten"][m.terrain.castle.gates.find(w.gate)]))
+		var free: Array = works.sites.filter(func(w: Works.Site) -> bool: return w.open and w.kind == "" and ms.gates.any(func(g: Dictionary) -> bool: return g["name"] == ["Süden", "Westen", "Osten"][m.terrain.castle.gates.find(w.gate)]))
 		if not free.is_empty() and ms.squads_of(Squad.GOOD) >= 9 and ms.fort().folk > 34.0:
 			ms.raise(free[0], "catapult" if works.sites.find(free[0]) % 2 else "ballista")
 

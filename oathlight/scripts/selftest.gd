@@ -3027,7 +3027,7 @@ func _works(m: Node) -> void:
 	var w: Works = m.terrain.castle.works
 	m.start()
 	ms.timer = 1e9
-	for s: Works.Site in w.sites:
+	for s: Works.Site in w.sites.filter(func(q: Works.Site) -> bool: return q.open):
 		var ring := 0
 		for i in 8:
 			ring += int(m.terrain.walkable(s.at + Vector2.from_angle(i * TAU / 8.0) * 5.5))
@@ -3059,7 +3059,7 @@ func _works(m: Node) -> void:
 		crew.pos = s.at.move_toward(Vector2.ZERO, 5.5)
 		crew.home = crew.pos
 		_sim(m, 0.1)
-	_check("Alles steht", w.sites.all(func(s: Works.Site) -> bool: return s.ready()))
+	_check("Alles steht", w.sites.all(func(s: Works.Site) -> bool: return s.ready() or not s.open))
 	await _look(m, Vector2(0, 46), 44.0, "bauten_sued")
 	await _look(m, Vector2(-54, -8), 44.0, "bauten_west")
 	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
@@ -3251,6 +3251,74 @@ func _sappers(m: Node) -> void:
 	_sim(m, 9.0)
 	_check("Reiter zerlegen den Rammbock schnell", ram.dead, "%.0f" % ram.hp)
 	m._choose([])
+
+
+## Belohnungen, die an der Burg selbst etwas aendern
+func _perks(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var castle: Castle = m.terrain.castle
+	var g: Gate = castle.gates[0]
+	m.start()
+	ms.timer = 1e9
+	g.hit(300.0)
+	b.boons["watch"] = 2
+	b.boons["pits"] = 2
+	b.boons["oil"] = 2
+	b.boons["plots"] = 1
+	castle.gain("plots", b)
+	castle.gain("gates", b)
+	_check("Eichentore: staerker und heil", is_equal_approx(g.full, Gate.FULL * 1.34) and g.hp == g.full)
+	_check("Dritter Bauplatz je Tor", castle.works.sites.filter(func(w: Works.Site) -> bool: return w.open).size() == 9)
+	for w: Works.Site in castle.works.sites.slice(6):
+		_check("Platz frei und erreichbar", w.cells.size() >= 4 and not m.terrain.walkable(w.at) and not m.terrain.grid.get_id_path(m.terrain.cell_of(Vector2(0, 20)), m.terrain.cell_of(w.at.move_toward(Vector2.ZERO, 5.5))).is_empty(), "%s %d" % [w.at, w.cells.size()])
+		await _look(m, w.at, 40.0, "platz_%d" % castle.works.sites.find(w))
+	await _look(m, Vector2(0, 72), 62.0, "belohnungen_tor")
+	g.hit(g.full * 0.8)
+	castle.works.sites[0].kind = "ballista"
+	castle.works.sites[0].life = 0.2
+	castle.patch(0.5)
+	_check("Nachtschicht flickt", g.hp > g.full * 0.65 and castle.works.sites[0].life > 0.65)
+	castle.works.clear(castle.works.sites[0])
+	var foe: Squad = ms.spawn.call("orc", Vector2(0, 88), PI)
+	var had := foe.hp
+	g.pits = 0
+	_sim(m, 2.5)
+	g.pits = 2
+	_check("Turmwachen schiessen", foe.hp < had, "%.0f -> %.0f" % [had, foe.hp])
+	foe.pos = Vector2(0, 60.8 + 27.0)
+	had = foe.hp
+	m.advance(0.05)
+	_check("Fallgrube schnappt zu", g.pits == 1 and foe.hp < had * 0.75 and foe.shaken_t > 3.0, "%d, %.0f -> %.0f" % [g.pits, had, foe.hp])
+	var mate: Squad = ms.spawn.call("orc", Vector2(3, 68), PI)
+	foe.heal(500.0)
+	foe.pos = Vector2(-2, 68)
+	m.advance(0.05)
+	_check("Ein Fass rollt, das zweite wartet", g.casks == 1, str(g.casks))
+	had = mate.hp
+	_sim(m, 1.6)
+	await _look(m, Vector2(0, 66), 45.0, "belohnungen_fass")
+	_check("Das Fass brennt", mate.dead or mate.hp < had - 20.0, "%.0f -> %.0f" % [had, mate.hp])
+	SaveGame.write("test", m)
+	var left := [g.pits, g.casks, g.full]
+	m.start()
+	_check("Neustart nimmt alles zurueck", g.pits == 0 and g.casks == 0 and is_equal_approx(g.full, Gate.FULL) and castle.works.sites.filter(func(w: Works.Site) -> bool: return w.open).size() == 6 and m.terrain.walkable(castle.works.sites[6].at))
+	m._load("test")
+	_check("Belohnungen geladen", [g.pits, g.casks, g.full] == left and castle.works.sites[8].open, str([g.pits, g.casks, g.full, left]))
+	b.boons["shade"] = 1
+	ms.phase = "boon"
+	ms.offered = ["dread"]
+	Boons.tidy(ms)
+	_check("Alte Belohnungen verschwinden", not b.boons.has("shade") and ms.offered.size() == 3)
+	DirAccess.remove_absolute(SaveGame._file("test"))
+	m.paused = false
+	m.start()
+	var bad := 0
+	for i in 200:
+		var three := Boons.offer({}, i % 2 == 0, Boons.need(ms))
+		if three.size() != 3 or "bell" in three or "plots" in three or not three.any(func(id: String) -> bool: return Boons.LIST[id].has("fort")):
+			bad += 1
+	_check("Angebot passt zur Lage", bad == 0, str(bad))
 
 
 ## Tore: halten Feinde auf, gehen fuer Ausfaelle auf und wieder zu, zerbrechen und werden repariert.
@@ -3689,6 +3757,7 @@ func _castle(m: Node) -> void:
 	var had := foe.hp
 	_sim(m, 1.0)
 	_check("Pech trifft am Tor", foe.hp < had - 3.0, "%.0f -> %.0f" % [had, foe.hp])
+	await _perks(m)
 	await _gates(m)
 	await _sappers(m)
 	await _works(m)

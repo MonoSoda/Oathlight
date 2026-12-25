@@ -37,6 +37,7 @@ var _towers: Array[Vector3] = [] # x, z, Radius
 var gates: Array[Gate] = []
 var works := Works.new() # feste Bauplaetze
 var beacon := Beacon.new()
+var garrison := Garrison.new() # was die Belohnungen an die Burg bringen
 var _fires: Array[MeshInstance3D] = [] # Warnfeuer je Tor
 var _ring := PackedVector2Array(RING)
 
@@ -165,6 +166,8 @@ func build() -> void:
 		gates.append(g)
 	add_child(works)
 	works.setup(_t, gates)
+	add_child(garrison)
+	garrison.setup(_t, gates)
 	add_child(beacon)
 	beacon.setup(gates)
 	_hang_banners(flags)
@@ -293,6 +296,26 @@ func reset(strength: float) -> void:
 	works.reset()
 
 
+## Belohnungen, die sofort etwas an der Burg aendern
+func gain(id: String, b: Battle) -> void:
+	match id:
+		"gates":
+			for g in gates:
+				g.strengthen(1.34)
+		"plots":
+			works.widen(true)
+	garrison.refill(b)
+
+
+## Nachtschicht: Nach der Welle wird geflickt.
+func patch(share: float) -> void:
+	for g in gates:
+		g.repair(g.full * share)
+	for s in works.sites:
+		if s.ready():
+			s.life = minf(s.life + share, 1.0)
+
+
 ## Naechster Platz auf dem Wehrgang neben einem Tor.
 func dais(g: Gate, near: Vector2) -> Vector2:
 	var best := near
@@ -313,6 +336,8 @@ func restored(b: Battle) -> void:
 		g._look()
 	for s in works.sites:
 		works._dress(s)
+	works.widen(b.boon("plots") > 0)
+	garrison.show_all(b)
 
 
 ## Fertige Bauten an diesem Tor.
@@ -402,6 +427,7 @@ func step(delta: float, b: Battle) -> Gate:
 						fell = g
 		_mend(g, b, delta)
 	works.step(delta, b)
+	garrison.step(delta, b)
 	for s in b.squads:
 		if not s.dead and s.path.is_empty() and s.post == null and s.inside == null and not _t.walkable(s.pos):
 			_free(s, delta)

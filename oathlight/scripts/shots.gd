@@ -25,6 +25,16 @@ func launch(from: Vector3, to: Vector2, stone: bool, land: Callable, foe: Squad 
 	_flying.append({"node": node, "a": from, "b": to, "t": 0.0, "time": flight(Vector2(from.x, from.z).distance_to(to), stone), "stone": stone, "land": land, "foe": foe, "big": big})
 
 
+## Das zuletzt geworfene Geschoss sieht anders aus, etwa ein Fass vom Tor.
+func disguise(kit: MeshKit, of: Object) -> void:
+	_flying[-1]["node"].mesh = kit.build(MeshKit.paint_material())
+	_flying[-1]["of"] = of
+
+
+func rolling(of: Object) -> bool:
+	return _flying.any(func(f: Dictionary) -> bool: return f.get("of") == of)
+
+
 static func flight(far: float, stone: bool) -> float:
 	return 1.0 + far / 45.0 if stone else 0.25 + far / 80.0
 

@@ -655,7 +655,7 @@ func _bless() -> void:
 				break
 	if Forge.level("gift") > 0:
 		phase = "boon"
-		offered = Boons.offer({}, true)
+		offered = Boons.offer({}, true, Boons.need(self))
 		_omen.call_deferred(run)
 
 
@@ -1117,6 +1117,7 @@ func _prepare(seconds: float) -> void:
 	if terrain.castle:
 		for g in terrain.castle.gates:
 			g.told = false
+		terrain.castle.garrison.refill(battle)
 	gates.assign(_ways.slice(0, ways(wave)))
 	# Wo der Schwerpunkt liegt, wechselt von Welle zu Welle
 	gates.shuffle()
@@ -1175,11 +1176,12 @@ func _waves(delta: float) -> void:
 	gained = Forge.earn(wave, run)
 	earned += gained
 	fort().folk += 10.0 * battle.boon("militia")
+	terrain.castle.patch(0.5 * battle.boon("mason"))
 	if wave == level["waves"]:
 		won = true
 		Lang.mark_won(Levels.current)
 	phase = "boon"
-	offered = Boons.offer(battle.boons, squads_of(Squad.GOOD) < most())
+	offered = Boons.offer(battle.boons, squads_of(Squad.GOOD) < most(), Boons.need(self))
 	reward.emit(offered)
 
 
@@ -1227,6 +1229,7 @@ func pick(id: String) -> void:
 		spawn.call("dwarf", _free_spot(fort()), PI)
 	else:
 		battle.boons[id] = battle.boon(id) + 1
+		terrain.castle.gain(id, battle)
 	_prepare(30.0 if wave > 0 else 40.0)
 	if wave > 0 and ways(wave) > ways(wave - 1):
 		news.emit(tr("Achtung, ein weiteres Tor wird angegriffen: %s! Teile deine Truppen auf.") % tr(_ways[ways(wave) - 1]["name"]))

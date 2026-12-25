@@ -59,6 +59,8 @@ func _draw() -> void:
 	for b in bridges:
 		_draw_bridge(b, font)
 	for s in sites:
+		if not s.open:
+			continue
 		_draw_site(s, font)
 	_draw_towers(font)
 	for f in fires:

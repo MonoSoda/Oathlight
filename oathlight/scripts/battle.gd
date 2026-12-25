@@ -441,7 +441,7 @@ func range_of(s: Squad) -> float:
 
 ## So viel weiter fliegen Pfeile von oben nach unten.
 func downhill(s: Squad) -> float:
-	return 1.3 + (0.1 * boon("height") if s.side == Squad.GOOD else 0.0)
+	return 1.3 + (0.15 * boon("reach") if s.side == Squad.GOOD else 0.0)
 
 
 ## Wie weit a den Trupp b sehen kann.
@@ -554,9 +554,11 @@ func _think(s: Squad, delta: float) -> void:
 	s.led = s.side == Squad.GOOD and s.kind != "captain" and is_instance_valid(chief) and not chief.dead and chief.inside == null and chief.pos.distance_to(s.pos) < Squad.LEAD
 	if s.kind in Squad.HEROES and s.combat_t <= 0.0:
 		s.heal(1.5 * delta) # erholt sich nach dem Kampf langsam
-	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
+	s.combat_t -= delta
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < ward else 1.0
 	s.drag *= crafts.drag(s)
+	if s.side == Squad.GOOD and boon("bell") > 0 and s.within and not s.fighting:
+		s.drag *= 1.0 + 0.25 * boon("bell")
 	var building := s.kind == "engineer" and s.skill_t > 0.0
 	if building and s.combat_t > 0.0:
 		s.skill_t = 0.0
@@ -743,13 +745,7 @@ func _surprise(s: Squad, t: Squad) -> void:
 		s.hidden_t = 0.0
 		s.hidden = false
 		s.ambush_t = 6.0
-		var shock := 6.0
-		if s.side == Squad.GOOD and boon("dread") > 0:
-			shock += 2.0 * boon("dread")
-			for b in squads:
-				if b.side == Squad.EVIL and b.pos.distance_to(t.pos) < 9.0:
-					b.shaken_t = maxf(b.shaken_t, shock)
-		t.shaken_t = shock
+		t.shaken_t = 6.0
 		ambushes += 1
 
 
@@ -778,8 +774,6 @@ func _spirit(s: Squad) -> float:
 		f += 0.25 * boon("oath")
 	if boon("last") > 0 and s.strength() < 0.5:
 		f += 0.3 * boon("last")
-	if boon("signal") > 0 and is_instance_valid(chief) and chief.pos.distance_to(s.pos) < Squad.LEAD:
-		f += 0.15 * boon("signal")
 	if s.led:
 		f += 0.15
 	if tuned(s):

@@ -20,6 +20,8 @@ class Site:
 	var left := 0.0 # Bauzeit, die noch fehlt
 	var life := 1.0
 	var wait := 0.0
+	var open := true # der dritte Platz je Tor kommt erst mit einer Belohnung
+	var cells: Array[Vector2i] = [] # Felder, die er dann sperrt
 	var node := Node3D.new()
 	var arm: Node3D
 	var rise: Rise # solange gebaut wird
@@ -48,11 +50,44 @@ func setup(t: Terrain, gates: Array[Gate]) -> void:
 			_t.block(p, 2.4)
 			sites.append(s)
 			_dress(s)
+	# Hinten angehaengt, damit aeltere Spielstaende ihre Plaetze wiederfinden
+	for i in gates.size():
+		var s := Site.new()
+		s.at = [Vector2(-27, 37), Vector2(-39, -30), Vector2(39, -9)][i]
+		s.gate = gates[i]
+		s.open = false
+		add_child(s.node)
+		s.node.position = Vector3(s.at.x, Castle.GROUND, s.at.y)
+		s.node.rotation.y = atan2(s.gate.out.x, s.gate.out.y)
+		_t._fell(s.at, 4.8)
+		var c := _t.cell_of(s.at)
+		for z in range(-2, 3):
+			for x in range(-2, 3):
+				var q := c + Vector2i(x, z)
+				if _t.cell_pos(q).distance_to(s.at) < 2.4 and not _t.grid.is_point_solid(q):
+					s.cells.append(q)
+		sites.append(s)
+		_dress(s)
+		s.node.visible = false
+
+
+## Gibt die zusaetzlichen Plaetze frei oder nimmt sie wieder weg.
+func widen(on: bool) -> void:
+	for s in sites:
+		if s.cells.is_empty():
+			continue
+		s.open = on
+		s.node.visible = on
+		for q in s.cells:
+			for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
+				if net.is_in_boundsv(q):
+					net.set_point_solid(q, on)
 
 
 func reset() -> void:
 	for s in sites:
 		_raze(s)
+	widen(false)
 
 
 func _empty(s: Site) -> void:
@@ -168,7 +203,7 @@ func _mesh(k: MeshKit, on: Node3D) -> MeshInstance3D:
 
 func site_at(p: Vector2) -> Site:
 	for s in sites:
-		if s.at.distance_to(p) < 5.0:
+		if s.open and s.at.distance_to(p) < 5.0:
 			return s
 	return null
 
