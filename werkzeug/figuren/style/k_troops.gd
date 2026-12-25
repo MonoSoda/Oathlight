@@ -1226,7 +1226,7 @@ func _sileth() -> void:
 		both([f + V(0.025, 0, 0), f + V(0.01, 0.12, 0), f + V(-0.05, 0.27, 0), f + V(-0.075, 0.12, 0)], V(0, 0.1, -1), WHITE, WHITE)
 	# Blattmantel: grosse Blaetter mit Rippe rund um die Schultern
 	for i in 8:
-		var w := (i + 0.5) * TAU / 8
+		var w := i * TAU / 8
 		var q := V(sin(w), 0, cos(w) * 0.85)
 		h_leaf(V(q.x * 0.1, 1.55, q.z * 0.1), V(q.x * 0.47, 1.23, q.z * 0.47), 0.135, (q + V(0, 0.9, 0)).normalized(), green if i % 2 else ivory, Color(0, 0, 0, 0), 0.45, 0.3)
 	var h := V(0, 1.7, 0.03)
@@ -1789,9 +1789,11 @@ func _urshka(glaive := true) -> void:
 		m.tube(range(6).map(func(i: int) -> Vector3: return e + V(x * sin(i * TAU / 5) * 0.012, cos(i * TAU / 5) * 0.04, sin(i * TAU / 5) * 0.036)), [0.011, 0.011, 0.011, 0.011, 0.011, 0.011], GOLD, 3, false)
 	if glaive:
 		# hoher Zopf mit Goldringen
-		h_up([[h.y + 0.62 * r, 0.76 * r, 1.04 * r, hair, h.z + 0.04 * r], [h.y + 1.0 * r, 0.62 * r, 0.82 * r, [hair, Color("3c2c4c")], h.z], [h.y + 1.2 * r, 0.3 * r, 0.4 * r, hair, h.z - 0.2 * r]], 8)
+		h_up([[h.y + 0.66 * r, 0.8 * r, 1.1 * r, hair, h.z + 0.04 * r], [h.y + 1.0 * r, 0.66 * r, 0.9 * r, [hair, Color("3c2c4c")], h.z], [h.y + 1.2 * r, 0.3 * r, 0.4 * r, hair, h.z - 0.2 * r]], 8)
 		h_form([[h + V(0, 1.0, -0.28) * r, 0.082, 0.082, GOLD], [h + V(0, 1.2, -0.36) * r, 0.076, 0.076, GOLD.darkened(0.15)], [h + V(0, 1.44, -0.48) * r, 0.084, 0.084, GOLD]], 7, {"caps": true})
-		h_form([[h + V(0, 1.38, -0.46) * r, 0.07, 0.07, hair], [h + V(0.02, 1.95, -0.95) * r, 0.115, 0.11, hair], [h + V(0.12, 1.6, -1.95) * r, 0.125, 0.11, [hair, Color("3c2c4c")]], [h + V(0.3, 0.2, -2.6) * r, 0.105, 0.095, [Color("3c2c4c"), hair]], [h + V(0.35, -1.5, -2.72) * r, 0.085, 0.08, hair], [h + V(0.35, -1.95, -2.7) * r, 0.08, 0.075, hair], [h + V(0.3, -2.6, -2.55) * r, 0.085, 0.07, hair], [h + V(0.2, -3.5, -2.3) * r, 0.0, 0.0, hair]], 6, {"side": 0.55})
+		mark(SMOOTH)
+		h_form([[h + V(0, 1.38, -0.46) * r, 0.07, 0.07, Color("33263f")], [h + V(0.02, 1.95, -0.95) * r, 0.115, 0.11, [Color("33263f"), Color("3c2c4c")]], [h + V(0.12, 1.6, -1.95) * r, 0.125, 0.11, Color("3c2c4c")], [h + V(0.3, 0.2, -2.6) * r, 0.105, 0.095, [Color("3c2c4c"), hair]], [h + V(0.35, -1.5, -2.72) * r, 0.085, 0.08, hair], [h + V(0.35, -1.95, -2.7) * r, 0.08, 0.075, hair], [h + V(0.3, -2.6, -2.55) * r, 0.085, 0.07, hair], [h + V(0.2, -3.5, -2.3) * r, 0.0, 0.0, hair]], 6, {"side": 0.55, "fwd": Vector3.RIGHT})
+		mark()
 		m.tube([h + V(0.35, -1.5, -2.72) * r, h + V(0.35, -1.95, -2.7) * r], [0.1, 0.096], GOLD, 6, false)
 	else:
 		hood(h, r, hair, [[h + V(0, -0.4, -0.4) * r, 1.1 * r, 1.0 * r, hair], [h + V(0, -2.0, -0.8) * r, 1.3 * r, 0.8 * r, Color("3c2c4c")]], 1.0)
@@ -1962,7 +1964,7 @@ func _vharoth(armed := true) -> void:
 		h_form([[w + V(0, 0.08, 0.06), 0.02, 0.02, [hot, soul]], [w + V(0, 0.21, 0.08), 0.09, 0.09, soul], [w + V(0.025, 0.32, 0.08), 0.052, 0.052, soul], [w + V(-0.01, 0.48, 0.07), 0, 0, soul]], 6, {"up": true, "side": 0.6})
 	else:
 		for x: float in [-1.0, 1.0]:
-			h_arm(x, V(x * 0.34, 1.48, 0), V(x * 0.5, 1.16, 0.0), V(x * 0.36, 0.94, 0.28), 0.105, plate, rim, rim.darkened(0.2), SKIN.lightened(0.25), V(1, 0.15 * x, 0))
+			h_arm(x, V(x * 0.34, 1.48, 0), V(x * 0.5, 1.16, 0.0), V(x * 0.36, 0.94, 0.28), 0.105, plate, rim, rim.darkened(0.2), SKIN.lightened(0.25), V(1, 0.15 * x, 0), 6, 0.85)
 	var h := V(0, 1.86, 0.06)
 	var r := 0.215
 	if armed:

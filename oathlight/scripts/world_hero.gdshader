@@ -3,14 +3,17 @@ render_mode diffuse_lambert, specular_disabled;
 // Tarin auf der Weltkarte: geht auf der Reise, steht sonst lebendig da und hebt ab und zu das Schwert.
 // UV wie in soldier.gdshader. INSTANCE_CUSTOM: y = geht, z = Schwert erhoben, w = Flamme lodert.
 #include "res://scripts/detail.gdshaderinc"
+#include "res://scripts/mixed.gdshaderinc"
 global uniform float fancy;
 uniform float clock;
 varying vec3 own;
 varying vec3 stance;
+varying float flesh; // Haut und Haar: glatt, sonst haelt finer() sie fuer Holz
 
 void vertex() {
 	own = VERTEX;
 	stance = NORMAL;
+	flesh = is_flesh(mark_of(COLOR.a)) ? 1.0 : 0.0;
 	float walk = INSTANCE_CUSTOM.y;
 	float beat = clock * 10.0;
 	float a = abs(UV.x) < 1.5 ? sin(beat) * walk * UV.x * 0.75 : INSTANCE_CUSTOM.z * -0.8 + 0.06 * sin(clock * 1.7);
@@ -34,7 +37,7 @@ void vertex() {
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (fancy > 0.5) {
-		c = finer(c, own, normalize(stance)) * 1.05;
+		c = (flesh > 0.5 ? c * settled(own, normalize(stance)) : finer(c, own, normalize(stance))) * 1.05;
 	}
 	c *= 0.9;
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
