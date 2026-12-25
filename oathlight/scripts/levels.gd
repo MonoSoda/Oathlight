@@ -44,7 +44,7 @@ const LIST: Array[Dictionary] = [
 		# Mit Zeitangabe (Sekunden) liegt der Posten im Feindgebiet und wird dann angegriffen.
 		"friends": [["spear", Vector2(-90, 64)], ["hunter", Vector2(-2, 12)]],
 		"troops": [
-			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)], ["engineer", Vector2(-106, 96)], ["herald", Vector2(-88, 94)],
+			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)], ["engineer", Vector2(-106, 96)], ["herald", Vector2(-94.2, 90.6)],
 			# Wachen vor der Steinkuppe: Wegposten, Fuss der Rampe und oben
 			["goblin", Vector2(-66, 12)], ["orc", Vector2(-59, -8)], ["goblin", Vector2(-58, -40)], ["darkelf", Vector2(-44, -42)], ["undead", Vector2(-72, -42)],
 			# Furt, Anhoehe und Bachweiler

@@ -92,6 +92,8 @@ static func opening(level: int, terrain: Terrain, mission: Mission) -> Array:
 				c["way"] = c["way"].map(func(p: Vector2) -> Vector2: return p * grow)
 				var ahead: Vector2 = c["way"][0] - c["at"]
 				c["face"] = atan2(ahead.x, ahead.y)
+			if c.has("look"): # dorthin schaut er, wenn er angekommen ist
+				c["look"] = where.call(c["look"])
 		if s.has("mark"):
 			shot["name_at"] = where.call(s.get("mark_at", s["to"][0]))
 			for v in mission.villages:
@@ -304,7 +306,7 @@ static func _tale(level: int) -> Array:
 					"cast": [{"kind": "orc", "at": Vector2(66, -66), "face": -1.6}],
 					"text": "Ihr Anführer sitzt in der Schartenburg und zählt seine Beute. Fällt der Turm vor seinen Mauern, ist das Tal frei."},
 				{"follow": true, "from": [Vector2(-1, 0), 20.0, 2.5], "to": [Vector2(-3, 0), 27.0, 2.9],
-					"cast": [{"kind": "herald", "at": Vector2(-75, 69), "way": [Vector2(-80, 74), Vector2(-88, 94)], "pace": 1.0, "stay": true}],
+					"cast": [{"kind": "herald", "at": Vector2(-75, 69), "way": [Vector2(-80, 74), Vector2(-84.5, 86.5), Vector2(-94.2, 90.6)], "look": "start", "pace": 1.0, "stay": true}],
 					"text": "Doch ein Dorf hat noch keine Seite gewählt. Von dort kommt an diesem Morgen der Bote Falk geritten."},
 				{"from": ["start", 40.0, -0.2], "to": ["start", 34.0, 0.0], "who": "bote", "mood": "entschlossen", "text": "Hauptmann Tarin! Eichenhof wartet auf ein Zeichen. Baut euren Flaggenturm vor dem Dorf, dann stehen sie zu uns!"},
 				{"from": [Vector2(-90, 66), 42.0, 0.3], "to": [Vector2(-90, 64), 32.0, 0.1], "who": "bote", "mood": "entschlossen", "text": "Und ihr seid nicht allein: Am Waldrand wachen Speerträger, weiter im Osten Jäger. Schickt mich hin oder geht selbst, dann folgen sie euch."},

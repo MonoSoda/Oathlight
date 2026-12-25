@@ -132,6 +132,9 @@ func play(card: Dictionary, shots: Array) -> void:
 			if c.has("way"):
 				s.path = PackedVector2Array(c["way"])
 				sight.shown.append(Vector3(s.path[-1].x, s.path[-1].y, 64.0))
+				if c.has("look"):
+					var gaze: Vector2 = c["look"] - s.path[-1]
+					s.stand_yaw = atan2(gaze.x, gaze.y)
 			actors.append(s)
 			_cast[i].append(s)
 	_aim(0, 0.0)
@@ -194,6 +197,8 @@ func _next() -> void:
 	_veil(_shots)
 	for i: int in _cast:
 		for a: Squad in _cast[i]:
+			if i < step and a.get_meta("stay") and not a.path.is_empty():
+				_arrive(a) # wer weitertippt, soll nicht auf ihn warten muessen
 			a.visible = i == step or (i < step and a.get_meta("stay"))
 	if s.has("text"):
 		_text.text = tr(s["text"])
@@ -210,6 +215,19 @@ func _next() -> void:
 		_hold = maxf(_hold, (Sound.left() + 1.6) / parts) # erst ausreden lassen, dann noch Zeit zum Lesen
 	_hold = maxf(_hold, s.get("secs", 0.0))
 	_aim(step, 0.0)
+
+
+## Wer noch unterwegs ist, steht nach dem Schnitt an seinem Platz.
+func _arrive(a: Squad) -> void:
+	var last := a.path[-1] - (a.path[-2] if a.path.size() > 1 else a.pos)
+	a.pos = a.path[-1]
+	a.path.clear()
+	a.marching = false
+	a.yaw = a.stand_yaw if not is_nan(a.stand_yaw) else atan2(last.x, last.y)
+	for i in a._men.size():
+		a._men[i] = a._slot(i)
+		a._yaws[i] = a.yaw
+	a.restored()
 
 
 ## Letztes Bild vorbei: Balken weg, Kamera gleitet auf die eigene Truppe.

@@ -1031,6 +1031,13 @@ func _told(m: Node) -> void:
 			_check("Text passt", m.intro._text.get_line_count() * m.intro._text.get_line_height() <= 92, str(box))
 		else:
 			await _wait(0.5)
+	for i in shots.size(): # wer schnell weitertippt, sieht trotzdem alle an ihrem Platz
+		for c: Dictionary in shots[i].get("cast", []):
+			if c.get("kind") == "herald":
+				var falk: Squad = m.intro._cast[i][0]
+				var hero: Squad = m.mission.captain()
+				var to := hero.pos - falk.pos
+				_check("Falk steht vor Tarin", falk.visible and falk.path.is_empty() and to.length() < 8.0 and absf(angle_difference(falk.yaw, atan2(to.x, to.y))) < 0.4, "%.1f m, %s" % [to.length(), falk.pos])
 	m.intro.step = 0
 	await _tap(Vector2(300, 300))
 	_check("Tippen geht zum naechsten Satz", m.intro.step >= 1 and shots[m.intro.step].has("text"), str(m.intro.step))
@@ -4009,7 +4016,41 @@ func _flight(one: TitleScene) -> void:
 			turn = maxf(turn, rad_to_deg(was.basis.z.angle_to(one.eye.basis.z)))
 		was = one.eye.transform
 	_check("Rundflug bleibt frei", low > 1.5 and near > 24.0, "Boden %.1f, Burg %.1f" % [low, near])
+	var brink := 0.0
+	for i in 72: # die Burg darf nirgends ueber den Huegel haengen
+		var to := TitleScene.KEEP_AT + Vector2.from_angle(i * TAU / 72.0) * 22.5
+		brink = maxf(brink, absf(one._h(to.x, to.y) + 7.0))
+	_check("Burg steht ganz auf dem Huegel", brink < 0.6, "%.2f" % brink)
 	_check("Rundflug ohne Sprung", jump < 1.6 and turn < 3.0, "Weg %.2f, Drehung %.2f" % [jump, turn])
+
+
+## Der Anfang: Name am Himmel, ein Tipp, Schwenk hinunter, dann die Knoepfe.
+func _greeting(t: Title) -> void:
+	var mid := get_viewport().get_visible_rect().get_center()
+	t.greet()
+	await _wait(0.2)
+	_check("Anfang ohne Knoepfe", t._sky.visible and not t.start_button.is_visible_in_tree() and t.scene.lift == 1.0)
+	t._t = 4.0
+	await _wait(0.2)
+	await _shot("titel_himmel_%d" % get_window().size.x)
+	var all := get_viewport().get_visible_rect()
+	_check("Name und Zeilen passen", all.encloses(t._big.get_global_rect()) and t._motto.get_global_rect().end.y < t._touch.position.y and all.encloses(t._touch.get_global_rect()), "%s %s" % [t._big.get_global_rect(), t._touch.get_global_rect()])
+	await _tap(mid)
+	await _wait(0.3)
+	_check("Tipp startet den Schwenk", t._down and t._sky.visible and t.scene.lift < 1.0, str(t.scene.lift))
+	await _tap(mid)
+	await _wait(0.2)
+	_check("Doppelt tippen startet nichts", not get_parent().hud.offer.visible and not get_parent().hud.choice.visible)
+	_check("Zweiter Tipp kuerzt ab", not t._sky.visible and t.start_button.is_visible_in_tree() and t.scene.lift == 0.0)
+	await _wait(1.4)
+	_check("Alle Knoepfe sind da", t.exit_button.modulate.a == 1.0 and t.start_button.modulate.a == 1.0)
+	t.greet()
+	t._t = 4.0
+	t._go()
+	t._t = Title.SINK - 0.1
+	await _wait(0.4)
+	_check("Der Schwenk endet im Menue", not t._sky.visible and t.scene._ride < 2.0)
+	t._shown = 2.9
 
 
 ## Armeeformation, Heiler, Pioniere, Feldzug und Menues.
@@ -4034,8 +4075,11 @@ func _news(m: Node) -> void:
 		m.hud.title.open()
 		await _wait(0.3)
 		_check("Startmenue passt", m.hud.title.exit_button.get_global_rect().end.y <= tall and m.hud.title.start_button.get_global_rect().position.y > 40.0, str(m.hud.title.exit_button.get_global_rect().end))
+		var t: Title = m.hud.title
+		_check("Knoepfe bilden ein Viereck", t._rest.get_child_count() == 4 and is_equal_approx(t.exit_button.get_global_rect().end.x, t.start_button.get_global_rect().end.x) and t.wave_button.size == t.start_button.size and t.load_button.size == t.exit_button.size and is_equal_approx(t.options_button.position.y, t.exit_button.position.y), "%s %s" % [t.start_button.get_global_rect(), t.exit_button.get_global_rect()])
 		await _shot("titel_%d" % size.x)
 		_flight(m.hud.title.scene)
+		await _greeting(m.hud.title)
 		Story._now["stage"] = 3
 		m.hud.title.open()
 		await _wait(0.2)
@@ -4047,7 +4091,7 @@ func _news(m: Node) -> void:
 		_check("Titelbild folgt ihm auch zurueck", m.hud.title._want == 0)
 		await _tap(m.hud.title.options_button.get_global_rect().get_center())
 		await _wait(0.1)
-		_check("Optionen", m.hud.title.options.visible and m.hud.title.back_button.get_global_rect().end.y <= tall)
+		_check("Optionen", m.hud.title.options.visible and m.hud.title.back_button.get_global_rect().end.y <= tall, "%s %s, Knopf %s" % [m.hud.title.options.visible, m.hud.title.back_button.get_global_rect(), m.hud.title.options_button.get_global_rect()])
 		await _shot("optionen_%d" % size.x)
 		await _tap(m.hud.title.look.get_global_rect().get_center())
 		_check("Grafik glatt", not m.pixels.on and not m.pixels.visible)

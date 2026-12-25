@@ -30,6 +30,8 @@ var _ground: ShaderMaterial
 var _run := 0
 var _until := 0
 var _clock := 0.0
+var _ride := 0.0 # Zeit des Rundflugs, beginnt erst mit dem Menue
+var lift := 0.0 # 1: Blick in den Himmel, 0: das Titelbild
 var _root: Node3D
 var _lamp: DirectionalLight3D
 var _halos: Array[Node3D] = []
@@ -55,8 +57,10 @@ const FIRES := {
 	"crystal": [Color("eaffff"), Color("6ff0ff"), Color("2a9ae0"), Color(0.25, 0.75, 1.0)]}
 const ROCK_AT := Vector2(5.2, -0.6)
 ## Doerfer im Tal: Ort und ab welchem Stand sie brennen. Beim Sieg stehen sie wieder.
-const HAMLETS := [[Vector2(-13.0, -50.0), 0], [Vector2(33.0, -62.0), 0], [Vector2(-34.0, -92.0), 1], [Vector2(62.0, -96.0), 2], [Vector2(-4.0, -128.0), 3], [Vector2(88.0, -140.0), 4]]
+const HAMLETS := [[Vector2(-13.0, -50.0), 0], [Vector2(33.0, -62.0), 0], [Vector2(-34.0, -92.0), 1], [Vector2(62.0, -96.0), 2], [Vector2(46.0, -152.0), 3], [Vector2(88.0, -140.0), 4]]
 const KEEP_AT := Vector2(20.0, -118.0)
+const KEEP_FLAT := 24.0 # so weit ist die Kuppe eben, die Tuerme der Burg reichen bis 22
+const RISE := 0.86 # so viele Bildhoehen liegt der Himmel ueber dem Titelbild
 const REST := 16.0 # so lange steht das Titelbild
 ## Rundflug: Sekunde, Standort, Blickziel. Erster und letzter Eintrag sind das stehende Titelbild.
 const FLIGHT := [
@@ -127,7 +131,7 @@ func _way(z: float) -> float:
 
 
 func _river(z: float) -> float:
-	return -2.0 + 26.0 * sin(z * 0.021 + 1.9) + smoothstep(-150.0, -300.0, z) * 34.0
+	return -2.0 + 26.0 * sin(z * 0.021 + 1.9) + smoothstep(-150.0, -300.0, z) * 34.0 - 15.0 * exp(-pow((z + 102.0) / 24.0, 2.0)) # Bogen um den Burghuegel
 
 
 func _h(x: float, z: float) -> float:
@@ -149,7 +153,7 @@ func _h(x: float, z: float) -> float:
 		y += steep * (15.0 * (0.5 - absf(_noise.get_noise_2d(x * 2.6 - 40.0, z * 2.6))) + 6.0 * _noise.get_noise_2d(x * 6.5, z * 6.5 + 70.0))
 	# Burghuegel
 	var k := Vector2(x, z).distance_to(KEEP_AT)
-	y = lerpf(y, -7.0, smoothstep(27.0, 14.0, k))
+	y = lerpf(y, -7.0, smoothstep(41.0, KEEP_FLAT, k))
 	# Fluss
 	if d > 62.0 and d < 300.0:
 		y = lerpf(y, -20.0, smoothstep(10.0, 5.0, absf(x - _river(z))) * smoothstep(62.0, 72.0, d))
@@ -177,7 +181,7 @@ func _field(x: float, z: float) -> float:
 		on = maxf(on, smoothstep(27.0, 24.0, far) * smoothstep(8.5, 10.0, far))
 	if on <= 0.0:
 		return 0.0
-	return on * smoothstep(12.0, 14.0, absf(x - _river(z))) * smoothstep(3.0, 5.0, absf(x - _way(z))) * smoothstep(26.0, 30.0, Vector2(x, z).distance_to(KEEP_AT)) * smoothstep(-44.0, -50.0, z)
+	return on * smoothstep(12.0, 14.0, absf(x - _river(z))) * smoothstep(3.0, 5.0, absf(x - _way(z))) * smoothstep(38.0, 43.0, Vector2(x, z).distance_to(KEEP_AT)) * smoothstep(-44.0, -50.0, z)
 
 
 ## Wie dicht der Wald hier steht, 0 bis 1
@@ -186,7 +190,7 @@ func _wood(x: float, z: float) -> float:
 	if d < 50.0 or absf(x - _river(z)) < 12.0:
 		return 0.0
 	var on := smoothstep(-0.02, 0.16, _noise.get_noise_2d(x * 1.5 + 40.0, z * 1.5) + 0.14 * smoothstep(90.0, 200.0, d))
-	return on * smoothstep(23.0, 27.0, Vector2(x, z).distance_to(KEEP_AT)) * (1.0 if d >= 66.0 or x <= _way(z) - 16.0 or x >= _way(z) + 21.0 else 0.0)
+	return on * smoothstep(28.0, 35.0, Vector2(x, z).distance_to(KEEP_AT)) * (1.0 if d >= 66.0 or x <= _way(z) - 16.0 or x >= _way(z) + 21.0 else 0.0)
 
 
 ## Fernwald, dicht an dicht, dazu Bodenschatten. Die Flugbahn bleibt frei.
@@ -204,7 +208,7 @@ func _forest(g: int, run: int) -> bool:
 				return false
 			var at := Vector2(x + _rng.randf_range(-0.48, 0.48) * gap, -d + _rng.randf_range(-0.48, 0.48) * gap)
 			var wood := _wood(at.x, at.y)
-			if _rng.randf() > wood * 0.9 + 0.012 or HAMLETS.any(func(v: Array) -> bool: return v[0].distance_to(at) < 11.0) or Vector2(at).distance_to(KEEP_AT) < 24.0 or absf(at.x - _river(at.y)) < 11.5:
+			if _rng.randf() > wood * 0.9 + 0.012 or HAMLETS.any(func(v: Array) -> bool: return v[0].distance_to(at) < 11.0) or Vector2(at).distance_to(KEEP_AT) < 28.0 or absf(at.x - _river(at.y)) < 11.5:
 				continue
 			var y := _h(at.x, at.y)
 			if y > 27.0 or not _clear(Vector3(at.x, y, at.y), 9.0):
@@ -314,7 +318,12 @@ func step(delta: float) -> void:
 	var t := _clock
 	wide = float(size.x) / size.y > 1.8
 	_sky.set_shader_parameter("clock", t)
-	_drive(t)
+	if lift <= 0.0:
+		_ride += delta
+	_drive(_ride)
+	if lift > 0.0:
+		eye.position.y += 9.0 * lift
+		eye.rotate_object_local(Vector3.RIGHT, deg_to_rad(eye.fov * RISE) * lift)
 	for i in _halos.size():
 		_halos[i].scale = Vector3.ONE * (1.0 + 0.05 * sin(t * 6.0 + i * 2.1) + 0.03 * sin(t * 17.0 + i))
 	for i in _birds.size():
@@ -371,7 +380,7 @@ func _compose(g: int, run: int) -> bool:
 		var d := 24.0 + 36.0 * _rng.randf() # dahinter uebernimmt der Fernwald
 		var x := 8.0 + _rng.randf_range(-1.15, 1.15) * (d + 12.0)
 		var z := -d
-		if _noise.get_noise_2d(x * 1.5 + 40.0, z * 1.5) < lerpf(0.10, -0.06, smoothstep(40.0, 120.0, d)) or absf(x - _river(z)) < 12.0 or Vector2(x, z).distance_to(KEEP_AT) < 24.0:
+		if _noise.get_noise_2d(x * 1.5 + 40.0, z * 1.5) < lerpf(0.10, -0.06, smoothstep(40.0, 120.0, d)) or absf(x - _river(z)) < 12.0 or Vector2(x, z).distance_to(KEEP_AT) < 28.0:
 			continue
 		if d < 66.0 and x > _way(z) - 16.0 and x < _way(z) + 21.0:
 			continue

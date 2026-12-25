@@ -46,6 +46,19 @@ var _rich := -1 # Grafikstufe, mit der die Szene gebaut ist
 var _note := Label.new()
 var _shadow_on := true
 var _pixel_on := true
+var _edge := MarginContainer.new() # Name und Knoepfe
+var _sky := Control.new() # der Anfang: Name am Himmel
+var _big := TitleName.new()
+var _name := TitleName.new() # der kleinere ueber den Knoepfen
+var _motto := Label.new()
+var _touch := Label.new()
+var _t := 0.0
+var _guard := Control.new() # faengt den zweiten Finger ab, solange die Knoepfe erst erscheinen
+var _down := false # die Kamera schwenkt hinunter
+var _shown := 9.0 # Sekunden, seit das Menue erscheint
+
+const SINK := 5.0 # so lange dauert der Schwenk
+static var greeted := false # nur einmal je Spielstart
 
 
 func _ready() -> void:
@@ -65,7 +78,7 @@ func _ready() -> void:
 	_live.modulate.a = 0.0
 	add_child(_live)
 	visibility_changed.connect(_wake)
-	var edge := MarginContainer.new()
+	var edge := _edge
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right"]:
@@ -73,13 +86,14 @@ func _ready() -> void:
 	for side: String in ["top", "bottom"]:
 		edge.add_theme_constant_override("margin_" + side, 12)
 	add_child(edge)
+	_make_sky()
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 4)
 	edge.add_child(col)
-	col.add_child(TitleName.new())
+	col.add_child(_name)
 	# aufgeklappt: Name oben, Knoepfe unten, das Bild steht frei dazwischen
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -89,7 +103,13 @@ func _ready() -> void:
 		gap.visible = size.x < size.y * 1.8
 		var low := size.y < 430.0 # zugeklappt: drei Spalten, sonst ragt das Menue unten hinaus
 		options.columns = 3 if low else 2
-		_rest.columns = 3 if low else 2
+		# Kampagne und Wellenmodus gross untereinander, darunter vier kleine: immer ein Viereck
+		for b: Control in [start_button, wave_button]:
+			b.custom_minimum_size.y = 50 if low else 62
+		for b: Control in _rest.get_children():
+			b.custom_minimum_size.y = 44 if low else 52
+		for box: Container in [_main, _rest]:
+			box.add_theme_constant_override("v_separation" if box is GridContainer else "separation", 5 if low else 7)
 		for b: Control in options.get_children():
 			b.custom_minimum_size.x = 272 if low else 340
 	resized.connect(fold)
@@ -110,9 +130,12 @@ func _ready() -> void:
 	start_button.add_theme_font_size_override("font_size", 30)
 	start_button.star = true
 	_main.add_child(start_button)
+	wave_button.custom_minimum_size = Vector2(335, 62)
+	wave_button.add_theme_font_size_override("font_size", 30)
+	_main.add_child(wave_button)
 	_rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.add_child(_rest)
-	for b: TitleButton in [lesson_button, wave_button, load_button, options_button, exit_button]:
+	for b: TitleButton in [lesson_button, load_button, options_button, exit_button]:
 		b.custom_minimum_size = Vector2(164, 52)
 		b.add_theme_font_size_override("font_size", 19)
 		_rest.add_child(b)
@@ -234,6 +257,97 @@ func _knob() -> ImageTexture:
 func open() -> void:
 	visible = true
 	_show(false)
+	if not greeted and "--test" not in OS.get_cmdline_user_args():
+		greet()
+
+
+func _make_sky() -> void:
+	_sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sky.visible = false
+	_sky.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			_go())
+	add_child(_sky)
+	_guard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_guard.visible = false
+	add_child(_guard)
+	Hud.style(_motto, 21)
+	Hud.style(_touch, 19)
+	_touch.add_theme_color_override("font_color", Medal.SHINE)
+	for l: Label in [_motto, _touch]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_sky.add_child(l)
+	_sky.add_child(_big)
+
+
+## Der Anfang: nur Himmel, der Name erscheint, ein Tipp fuehrt hinunter zum Menue.
+func greet() -> void:
+	greeted = true
+	_t = 0.0
+	_down = false
+	_sky.visible = true
+	_edge.visible = false
+	_motto.text = tr("Als die Eidfeuer erloschen, blieb nur ein Schwur.")
+	_touch.text = tr("Zum Starten tippen") if OS.has_feature("mobile") else tr("Zum Starten klicken")
+	scene.lift = 1.0
+	scene._ride = 0.0
+	_arrange()
+
+
+## Ein Tipp startet den Schwenk, ein zweiter kuerzt ihn ab.
+func _go() -> void:
+	if _down:
+		_land()
+	elif _t < 1.6:
+		_t = 1.6 # der Name steht sofort da
+	elif scene.stage >= 0:
+		_down = true
+		_t = 0.0
+
+
+func _land() -> void:
+	_sky.visible = false
+	_edge.visible = true
+	scene.lift = 0.0
+	_shown = 0.0
+	_guard.visible = true
+	_appear(0.0)
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if is_visible_in_tree() and _sky.visible and e.is_pressed() and not e.is_echo() and e is InputEventKey and e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		_go()
+		get_viewport().set_input_as_handled()
+
+
+func _arrange() -> void:
+	var art := _big.custom_minimum_size
+	var grow := maxf(1.0, floorf(minf(size.x * 0.66 / art.x, size.y * 0.46 / art.y) * 2.0) / 2.0)
+	var gone := (1.0 - scene.lift) * TitleScene.RISE * size.y # der Name haengt am Himmel und bleibt oben zurueck
+	var fade := smoothstep(0.35, 0.85, scene.lift)
+	_big.size = art
+	_big.scale = Vector2.ONE * grow
+	_big.position = Vector2((size.x - art.x * grow) / 2.0, size.y * 0.40 - art.y * grow / 2.0 - gone).round()
+	_big.modulate.a = fade if _down else smoothstep(0.5, 1.6, _t)
+	var under := size.y * 0.40 + art.y * grow / 2.0
+	_motto.size = Vector2(size.x - 80.0, 0.0)
+	_motto.position = Vector2(40.0, under + 12.0 - gone)
+	_motto.modulate.a = fade if _down else smoothstep(1.7, 2.6, _t)
+	_touch.size = _motto.size
+	_touch.position = Vector2(40.0, size.y * 0.84)
+	_touch.modulate.a = clampf(1.0 - _t * 3.0, 0.0, 1.0) if _down else smoothstep(2.8, 3.4, _t) * (0.72 + 0.28 * cos(maxf(_t - 3.4, 0.0) * 3.2))
+
+
+## Name und Knoepfe kommen kurz nacheinander.
+func _appear(delta: float) -> void:
+	_shown += delta
+	if _shown > 0.45:
+		_guard.visible = false
+	var list: Array = [_name, start_button, wave_button]
+	list.append_array(_rest.get_children())
+	for i in list.size():
+		list[i].modulate.a = clampf((_shown - i * 0.10) / 0.35, 0.0, 1.0)
 
 
 ## Das Bild zeigt den Stand des Feldzugs, breit oder hoch je nach Bildschirm.
@@ -246,6 +360,15 @@ func _wake() -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if _sky.visible:
+		_t += minf(delta, 0.05)
+		if _down:
+			scene.lift = 1.0 - smoothstep(0.0, 1.0, _t / SINK)
+			if _t >= SINK:
+				_land()
+		_arrange()
+	elif _shown < 3.0:
+		_appear(delta)
 	var g := Story.stage()
 	if _want != g or _rich != int(quality.value):
 		_want = g
