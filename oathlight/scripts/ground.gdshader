@@ -242,7 +242,9 @@ void fragment() {
 		vec3 sky = mix(vec3(0.46, 0.55, 0.70), vec3(0.66, 0.72, 0.82), puff(s * vec2(0.25, 0.9) + TIME * 0.05));
 		crust = mix(crust, sky, pool * 0.72 * off);
 		// Wege: grauer, zertretener Salzmatsch
-		vec3 mud = vec3(0.62, 0.55, 0.53) * (0.90 + 0.2 * puff(s * 1.9));
+		vec2 clod = stones(s * 1.5);
+		vec3 mud = mix(vec3(0.60, 0.53, 0.51), vec3(0.72, 0.65, 0.63), puff(s * 0.5 + 8.0)) * (0.95 + 0.08 * puff(at * 3.1));
+		mud = mix(mud, vec3(0.88, 0.83, 0.81) * (0.86 + 0.2 * clod.y), step(0.62, clod.y) * smoothstep(0.10, 0.20, clod.x) * 0.75); // Salzbrocken
 		crust = mix(mud, crust, off);
 		c = mix(c, crust, smoothstep(0.60, 0.85, up));
 	}
