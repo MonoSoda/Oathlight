@@ -106,7 +106,7 @@ func _build() -> void:
 	var low := Vector3(f.x, t.height(f.x, f.y), f.y)
 	for i in 5:
 		k.box(low + Vector3(cos(i * 1.26) * 0.8, 0.3, sin(i * 1.26) * 0.8), Vector3(0.5, 0.6, 0.5), stone.darkened(0.2))
-	k.cone(low + Vector3(0, 1.1, 0), 0.7, 0.0, 1.8, 6, Color("ff9a3a"))
+	add_child(Flame.fire(low + Vector3(0, 0.3, 0), 1.7, 2.4))
 	t.block(f, 1.4)
 	t._fell(camp, 26.0)
 	t._fell(at, 26.0)

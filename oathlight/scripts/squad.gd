@@ -137,6 +137,8 @@ var home := Vector2.ZERO
 var drag := 1.0 # Bremse durch Hindernisse
 var burn_t := 0.0
 var burn := 0.0
+var _sword: MultiMeshInstance3D # Feuer am Schwert des Hauptmanns
+var _blaze: MultiMeshInstance3D # Flammen, solange der Trupp brennt
 var trait_name := "" # Besonderheit eines Ogers
 var wave := false # gehoert zu einem Angriff der Horde
 var marching := false
@@ -248,6 +250,18 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_body.multimesh = _mm
 	_body.custom_aabb = AABB(Vector3(-14, -6, -14), Vector3(28, 14, 28))
 	add_child(_body)
+	if stats.get("mesh", "") == "hero":
+		_sword = MultiMeshInstance3D.new()
+		_sword.multimesh = MultiMesh.new()
+		_sword.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		_sword.multimesh.use_colors = true
+		_sword.multimesh.use_custom_data = true
+		_sword.multimesh.mesh = Flame.blade()
+		_sword.multimesh.instance_count = 1
+		_sword.material_override = Flame.look("oath", 1)
+		_sword.custom_aabb = _body.custom_aabb
+		_sword.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_sword)
 	add_to_group("squads")
 	_disc_node.multimesh = _discs
 	_disc_node.custom_aabb = _body.custom_aabb
@@ -663,6 +677,7 @@ func toughen(factor: float) -> void:
 
 ## Spielzeit fuer die Bewegungen, damit in der Pause alles stillsteht.
 static func tell_time(clock: float) -> void:
+	Flame.tell_time(clock)
 	if _paint == null:
 		return
 	_paint.set_shader_parameter("clock", clock)
@@ -752,6 +767,8 @@ func step(delta: float) -> void:
 		_settled = false
 	if work != "":
 		toil_t = 0.3
+	if burn_t > 0.0 or _blaze and _blaze.visible:
+		_settled = false
 	if toil_t > 0.0:
 		toil_t -= delta
 		_settled = false
@@ -819,6 +836,10 @@ func _place(delta: float) -> void:
 			_disc_buf[o + 10] = wide
 			_disc_buf[o + 11] = p.y - pos.y
 	_mm.buffer = _buf
+	if _sword:
+		_sword.multimesh.mesh = Flame.blade(_mm.mesh == _meshes["hero_blaze"])
+		_sword.multimesh.buffer = _buf
+	_scorch()
 	if selected:
 		_discs.buffer = _disc_buf
 	if men > 0:
@@ -831,6 +852,24 @@ func _place(delta: float) -> void:
 		_banner.position = Vector3(lead.x - pos.x, 0.0 if post else terrain.height(lead.x, lead.y) - ground, lead.y - pos.y)
 		_banner.rotation.y = yaw
 	_settled = not busy
+
+
+## Wer brennt, traegt kleine Flammen: hoechstens sechs je Trupp.
+func _scorch() -> void:
+	if burn_t <= 0.0 or men == 0:
+		if _blaze:
+			_blaze.visible = false
+		return
+	if _blaze == null:
+		_blaze = Flame.crowd(6, 1.5, 2.3)
+		add_child(_blaze)
+	_blaze.visible = true
+	var many := mini(men, 6)
+	_blaze.multimesh.visible_instance_count = many
+	var big := 1.0 if _full > 1 else 1.5
+	for i in many:
+		var o := i * men / many * FLOATS
+		_blaze.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * big * minf(burn_t + 0.3, 1.0)), Vector3(_buf[o + 3], _buf[o + 7] + 0.35 * _size, _buf[o + 11])))
 
 
 ## Wo der Hase steht, dem dieses Tier gehoert.

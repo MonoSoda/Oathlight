@@ -131,9 +131,10 @@ def tc():
     return s, "Titel C – Letztes Licht"
 
 
-def sa():
-    """Sturmangriff: jagende Streicher, Trommeln, Hoerner rufen, Trompeten antworten"""
-    s = Stueck(146, 4)
+def sa(v=1):
+    """Sturmangriff: jagende Streicher, Trommeln, Hoerner rufen, Trompeten antworten.
+    v = 1 bis 3: gleiches Stueck, anderer Anfang, andere Antworten, anderes Luftholen"""
+    s = Stueck(146, 3 + v)
     T = "D4 3 F4 1 | A4 3 r 1 | Bb4 1.5 A4 .5 G4 1 F4 1 | E4 3 r 1 | D4 3 F4 1 | C5 2 Bb4 2 | A4 1 G4 1 F4 1 E4 1 | D4 3 r 1"
     k = takte("Dm | Dm | Bb:2 Gm:2 | A | Dm | F:2 Gm:2 | Dm:2 A:2 | Dm", 4); d8 = takte("Dm | " * 7 + "A", 4)
     def jagd(t, f, v, voll=True):
@@ -142,13 +143,22 @@ def sa():
     def pauk(t, n, v, dicht=True):
         trommel(s, "taiko", t, 4, n, .5, "X..X..X." if not dicht else "X.xX.xXx", 45, v); trommel(s, "gran", t, 4, n, .5, "X.....x.", 38, v + 4)
         if dicht: trommel(s, "schlag", t, 4, n, .25, "x.oox.oox.oox.xx", 38, v - 34)
-    pauk(0, 4, 88, False); jagd(8, d8[:6], 82, False); trommel(s, "taiko", 14, 4, 1, .25, "xXXX", 50, 88)
+    if v == 1:
+        pauk(0, 4, 88, False); jagd(8, d8[:6], 82, False)
+    elif v == 2: # die Hoerner rufen zuerst, dann erst die Trommeln
+        s.melodie(["hoerner", "posaunen"], 0, "D4 1.5 A4 .5 A4 2 | G4 1.5 E4 .5 F4 2", 98); s.ton("gran", 0, 3, 38, 104); s.ton("gran", 4, 3, 38, 104); wirbel(s, "schlag", 6, 8, 38, 16, 84); pauk(8, 2, 90, False); jagd(8, d8[:6], 84, False)
+    else: # die Streicher jagen allein los
+        jagd(0, d8[:4], 74, False); jagd(8, d8[:6], 86); trommel(s, "gran", 0, 4, 2, .5, "X.......", 38, 92); pauk(8, 2, 88, False); s.melodie("trompeten", 12, "r 2 A4 .33 A4 .33 A4 .34 D5 1", 88)
+    trommel(s, "taiko", 14, 4, 1, .25, "xXXX", 50, 88)
     t = 16; jagd(t, d8[:4], 88); pauk(t, 4, 92); stoss(s, "posaunen", t, d8[:4], (0, 1.5), 38, 50, 96, .35); stoss(s, "hoerner", t + 8, d8[:2], (0, 1.5, 3), 50, 62, 96, .35); wirbel(s, "schlag", 30, 32, 38, 30, 88)
-    t = 32; s.ton("schlag", t, 4, 57, 96); s.melodie(["hoerner", "posaunen"], t, T, 102, -1 + 0); s.melodie("hoerner", t, T, 100); jagd(t, k, 90); pauk(t, 8, 94); s.melodie("trompeten", t + 4, "r 3 A4 .33 A4 .33 A4 .34", 90); s.melodie("trompeten", t + 12, "r 2 E5 .5 E5 .5 A4 1", 92); s.melodie("trompeten", t + 28, "r 2 A4 .5 A4 .5 D5 1", 94)
+    t = 32; s.ton("schlag", t, 4, 57, 96); s.melodie(["hoerner", "posaunen"], t, T, 102, -1 + 0); s.melodie("hoerner", t, T, 100); jagd(t, k, 90); pauk(t, 8, 94); 
+    ruf = [("r 3 A4 .33 A4 .33 A4 .34", "r 2 E5 .5 E5 .5 A4 1", "r 2 A4 .5 A4 .5 D5 1"), ("r 2 D5 .5 C5 .5 A4 1", "r 3 A4 .5 C#5 .5", "r 1 D5 .5 E5 .5 F5 1 D5 1"), ("r 2.5 A4 .5 D5 1", "r 2 C#5 .33 C#5 .33 C#5 .34 E5 1", "r 2 F5 .5 E5 .5 D5 1")][v - 1]
+    for z, x in zip((4, 12, 28), ruf): s.melodie("trompeten", t + z, x, 92)
     t = 64; s.ton("schlag", t, 4, 57, 102); s.melodie(["trompeten", "geigen"], t, T, 104, 1 - 0); s.melodie("trompeten", t, T, 90); s.melodie("hoerner", t, "F4 3 D4 1 | F4 3 r 1 | D4 2 Bb3 2 | C#4 3 r 1 | F4 3 D4 1 | A4 2 G4 2 | F4 2 C#4 2 | D4 3 r 1", 92); jagd(t, k, 94); figur(s, "geigen2", t, k, "2101", .25, 62, 74, .6, (0,)); pauk(t, 8, 98); grund(s, "tuba", t, k, 26, 90, .7)
     # Luftholen: Klavier, Herzschlag, zitternde Streicher
-    t = 96; s.ton("schlag", t, 4, 57, 100); s.ton("gran", t, 4, 38, 118); s.melodie("klavier", t + 2, "D5 1 A4 1 | G4 1.5 E4 .5 F4 2 | D5 1 A4 1 Bb4 2 | A4 3", 78); s.melodie("klavier", t + 2, "D3 2 | Bb2 4 | Gm 0 G2 4 | A2 3".replace("Gm 0 ", ""), 70); trommel(s, "gran", t + 4, 4, 3, .5, "x.o.....", 38, 82); flaeche(s, "zittern", t + 8, takte("Gm | A", 4), 55, 67, 52)
-    t = 112; r = takte("Bb | Gm | A | A", 4); figur(s, "celli", t, r, "0", .5, 38, 78, .5, ()); figur(s, "celli", t + 8, r[2:], "0", .25, 38, 84, .5, ()); wirbel(s, "schlag", t + 4, 128, 38, 16, 108); trommel(s, "taiko", t, 4, 3, .5, "X...X...", 45, 86); trommel(s, "taiko", t + 12, 4, 1, .25, "X.X.X.X.XXXXXXXX", 47, 96); s.melodie("hoerner", t, "D4 2 F4 2 | G4 2 Bb4 2 | A4 2 C#5 2 | E5 3 r 1", 92); s.melodie("posaunen", t, "Bb2 4 | G2 4 | A2 4 | A2 3 r 1", 92)
+    solo = ("klavier", "cello", "oboe")[v - 1]
+    t = 96; s.ton("schlag", t, 4, 57, 100); s.ton("gran", t, 4, 38, 118); s.melodie(solo, t + 2, ("D5 1 A4 1 | G4 1.5 E4 .5 F4 2 | D5 1 A4 1 Bb4 2 | A4 3", "A4 1 F4 1 | E4 1.5 F4 .5 D4 2 | A4 1 F4 1 G4 2 | E4 3", "D5 1.5 E5 .5 | F5 1 E5 1 D5 2 | A4 1 D5 1 Bb4 2 | C#5 3")[v - 1], (78, 92, 88)[v - 1], -1 if v == 2 else 0); s.melodie("klavier", t + 2, "D3 2 | Bb2 4 | Gm 0 G2 4 | A2 3".replace("Gm 0 ", ""), 70); trommel(s, "gran", t + 4, 4, 3, .5, "x.o.....", 38, 82); flaeche(s, "zittern", t + 8, takte("Gm | A", 4), 55, 67, 52)
+    t = 112; r = takte("Bb | Gm | A | A", 4); figur(s, "celli", t, r, "0", .5, 38, 78, .5, ()); figur(s, "celli", t + 8, r[2:], "0", .25, 38, 84, .5, ()); wirbel(s, "schlag", t + 4, 128, 38, 16, 108); trommel(s, "taiko", t, 4, 3, .5, "X...X...", 45, 86); trommel(s, "taiko", t + 12, 4, 1, .25, "X.X.X.X.XXXXXXXX", 47, 96); s.melodie("hoerner", t, ("D4 2 F4 2 | G4 2 Bb4 2 | A4 2 C#5 2 | E5 3 r 1", "F4 2 D4 2 | Bb4 2 G4 2 | E4 1 A4 1 C#5 2 | E5 3 r 1", "Bb3 1 D4 1 F4 2 | G4 1 D4 1 Bb4 2 | C#5 2 A4 2 | E5 3 r 1")[v - 1], 92); s.melodie("posaunen", t, "Bb2 4 | G2 4 | A2 4 | A2 3 r 1", 92)
     t = 128
     for rep in (0, 32):
         q = t + rep; s.ton("schlag", q, 4, 57, 110); s.melodie(["trompeten", "geigen"], q, T, 112, 1); s.melodie(["hoerner", "trompeten"], q, T, 108); s.melodie("posaunen", q, T, 104, -1); flaeche(s, "chor", q, k, 57, 77, 98, .8); jagd(q, k, 100); figur(s, "geigen2", q, k, "2101", .25, 62, 82, .6, (0,)); pauk(q, 8, 106); grund(s, "tuba", q, k, 26, 98, .7); trommel(s, "pauken", q, 4, 8, .5, "X..x..x.", 38, 92)
@@ -158,7 +168,7 @@ def sa():
         for w, n in (("blech", (50, 57, 62, 65)), ("posaunen", (38, 45)), ("streicher", (50, 57, 62, 65, 74)), ("tuba", (26,))):
             for m in n: s.ton(w, t + z, .4 if z < 3 else 1.5, m, 116)
     s.ton("schlag", t + 3, 4, 57, 116)
-    return s, "Schlacht A – Sturmangriff"
+    return s, f"Schlacht {v} – Sturmangriff"
 
 
 def sb():

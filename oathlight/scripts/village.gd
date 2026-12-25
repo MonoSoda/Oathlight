@@ -220,31 +220,30 @@ func look() -> void:
 
 
 func _make_fire() -> void:
-	var kit := MeshKit.new()
-	kit.cone(Vector3(0, 1.4, 0), 1.0, 0.0, 3.0, 6, Color("ff7a24"))
-	kit.cone(Vector3(0.5, 0.8, 0.4), 0.6, 0.0, 1.8, 5, Color("ffb02e"))
-	kit.cone(Vector3(-0.5, 0.7, -0.3), 0.6, 0.0, 1.6, 5, Color("ffd65c"))
-	var hot := StandardMaterial3D.new()
-	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hot.vertex_color_use_as_albedo = true
-	var mesh := kit.build(hot)
 	for p in _roofs:
-		var f := MeshInstance3D.new()
-		f.mesh = mesh
-		f.position = p
+		var f := Flame.fire(Vector3.ZERO, 3.2, 4.6, "camp", _flames.size() % 2 == 0)
+		f.position = p - Vector3(0, 0.3, 0)
 		f.visible = false
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(f)
 		_flames.append(f)
-	var puff := SphereMesh.new()
-	puff.radius = 0.8
-	puff.height = 1.6
-	puff.radial_segments = 6
-	puff.rings = 3
+	# Weiche Rauchwolken statt Kugeln
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	var round_shape := GradientTexture2D.new()
+	round_shape.gradient = fade
+	round_shape.fill = GradientTexture2D.FILL_RADIAL
+	round_shape.fill_from = Vector2(0.5, 0.5)
+	round_shape.fill_to = Vector2(0.5, 0.0)
+	var puff := QuadMesh.new()
+	puff.size = Vector2(3.4, 3.4)
 	var grey := StandardMaterial3D.new()
 	grey.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	grey.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	grey.albedo_color = Color(0.2, 0.19, 0.22, 0.6)
+	grey.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	grey.albedo_color = Color(0.2, 0.18, 0.21, 0.6)
+	grey.albedo_texture = round_shape
 	puff.material = grey
 	_smoke.mesh = puff
 	_smoke.amount = 18
@@ -265,9 +264,6 @@ func flicker(clock: float) -> void:
 	var lit := ceili(damage * _flames.size()) if damage > 0.04 and near else 0
 	for i in _flames.size():
 		_flames[i].visible = i < lit
-		if i < lit:
-			var s := 0.85 + 0.25 * sin(clock * 9.0 + i * 2.3)
-			_flames[i].scale = Vector3(1.5, s * 1.7, 1.5)
 	_smoke.emitting = damage > 0.15 and near
 
 

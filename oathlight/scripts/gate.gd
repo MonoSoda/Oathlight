@@ -81,15 +81,14 @@ func _make_pitch() -> void:
 	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hot.vertex_color_use_as_albedo = true
 	var tar := MeshKit.new()
-	var fire := MeshKit.new()
+	var fire := Flame.new()
 	for i in 9:
 		var p := Vector3(sin(i * 2.4) * (1.5 + i * 0.6), 0.1, 6.4 + cos(i * 2.4) * (0.6 + i * 0.28))
 		tar.cone(p, 1.9, 1.7, 0.12 + i * 0.004, 9, Color("2a1c22"))
 		tar.cone(p + Vector3(0.3, 0.05, 0.2), 0.8, 0.7, 0.14, 7, Color("8c3a1c"))
-		fire.cone(p + Vector3(0, 0.9, 0), 0.7, 0.0, 2.0 + 0.5 * (i % 3), 5, Color("ff5a24") if i % 2 else Color("ff9a2e"))
-		fire.cone(p + Vector3(0.4, 0.55, 0.5), 0.4, 0.0, 1.2, 5, Color("ffe27a"))
+		fire.place(p, 1.9, 2.5 + 0.5 * (i % 3), i % 4 == 0)
 	_pool.mesh = tar.build(hot)
-	_flames.mesh = fire.build(hot)
+	_flames = fire.done()
 	for m: MeshInstance3D in [_pool, _flames]:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = false
@@ -179,7 +178,7 @@ func _look() -> void:
 	_wreck.visible = broken
 	_flames.visible = pitch > 0.0
 	if pitch > 0.0:
-		_flames.scale.y = 0.85 + 0.25 * sin(pitch * 14.0)
+		_flames.scale = Vector3.ONE * clampf(pitch * 1.6, 0.35, 1.0)
 
 
 func show_pitch(on: bool) -> void:

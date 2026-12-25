@@ -7,10 +7,10 @@ extends SubViewport
 signal built
 
 const SLICE := 14000 # so viele Mikrosekunden je Bild wird gebaut
-const LUSH := [0.22, 0.42, 0.72, 1.4] # Bewuchs je Grafikstufe
+const LUSH := [0.20, 0.34, 0.52, 0.90] # Bewuchs je Grafikstufe. Er steht in Bueschen, dazwischen sieht man den Boden
 const WOODS := [420, 800, 1200, 2200] # so viele Versuche, im Tal einen Baum zu setzen
 const DENSE := [7.4, 5.2, 4.1, 3.5] # Abstand der Baeume im Fernwald in Metern
-const TUFTS := [300, 2400, 6000, 9500] # Gras, Blumen und Buesche entlang des Rundflugs
+const TUFTS := [300, 1600, 3400, 5200] # Gras, Blumen und Buesche entlang des Rundflugs
 const HALM := 132.0 # so weit reichen Gras und Blumen, vorher schrumpfen sie sanft
 const DOOM_AT := Vector2(150.0, -225.0)
 const STONE := Color("a9a5b2")
@@ -41,6 +41,7 @@ var _lamp: DirectionalLight3D
 var _halos: Array[Node3D] = []
 var _birds: Array[Node3D] = []
 var _shapes := {}
+var _burns := {}
 var _woods := {}
 var _spots: Array = [] # Schatten unter fernen Baeumen
 var _path := PackedVector3Array() # Bahn des Rundflugs, halbe Sekunden
@@ -56,7 +57,7 @@ var _blade := _shader("title_blade")
 var _bright := StandardMaterial3D.new() # leuchtet von selbst
 const FIRES := {
 	"oath": [Color("fff8cf"), Color("ffc93f"), Color("ff8a1e"), Color(1.0, 0.70, 0.25)],
-	"camp": [Color("fff2b0"), Color("ffb033"), Color("f7571a"), Color(1.0, 0.52, 0.16)],
+	"camp": [Color("ffe68c"), Color("ff941c"), Color("d92e0a"), Color(1.0, 0.52, 0.16)],
 	"horde": [Color("ffe0ff"), Color("e46bff"), Color("8a22d8"), Color(0.62, 0.20, 0.95)],
 	"crystal": [Color("eaffff"), Color("6ff0ff"), Color("2a9ae0"), Color(0.25, 0.75, 1.0)]}
 const ROCK_AT := Vector2(5.2, -0.6)
@@ -883,7 +884,7 @@ func _carpet(run: int, many: int, x0: float, z0: float, near: float, far: float,
 			_plant(Clutter.DAISY if bed % 3 != 2 else Clutter.HEATHER, p, _rng.randf_range(0.9, 1.5), flowers[bed] if _rng.randf() < 0.85 else flowers[(bed + 1) % flowers.size()])
 		elif patch < -0.24 and _rng.randf() < 0.5:
 			_plant(Clutter.TALL, p, _rng.randf_range(0.7, 1.05), tone.lerp(Color("d8c765"), 0.25))
-		else:
+		elif _noise.get_noise_2d(x * 9.0 - 90.0, z * 9.0) + _rng.randf_range(-0.12, 0.12) > -0.02:
 			_plant(Clutter.GRASS, p, _rng.randf_range(0.65, 1.1), tone)
 		if i % 64 == 0 and not await _pause(run):
 			return false
@@ -1022,6 +1023,16 @@ func _troop(kind: String, list: Array, fight := 0.0, cape := 0.6) -> void:
 		out.append([Transform3D(Basis(Vector3.UP, deg_to_rad(f[2])).scaled(Vector3.ONE * s), Vector3(f[0], _h(f[0], f[1]) + up - 0.05, f[1])), Color(_rng.randf() * 6.0, 0.0, fight, cape)])
 	var node := _fill(mm, out, false)
 	node.material_override = _body # auch der Hauptmann aus dem Spiel bekommt das Licht des Titelbilds
+	if kind == "hero":
+		var hot := MultiMesh.new()
+		hot.transform_format = MultiMesh.TRANSFORM_3D
+		hot.use_custom_data = true
+		hot.use_colors = true
+		hot.mesh = Flame.blade()
+		var fire := _fill(hot, out, false)
+		fire.material_override = _burning("oath", 2)
+		fire.extra_cull_margin = 3.0
+		fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if level < 2 and kind.ends_with("-"):
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -1040,22 +1051,10 @@ func _block(kind: String, mid: Vector2, yaw: float, wide_n: int, deep_n: int, ga
 
 func _fire(at: Vector3, big: float, kind := "camp", halo := 5.0, glow := 0.42, sparks := 12) -> void:
 	var c: Array = FIRES[kind]
-	var m := _shader("title_fire")
-	for i in 3:
-		m.set_shader_parameter(["core", "mid", "rim"][i], c[i])
-	m.set_shader_parameter("seed", fposmod(at.x * 1.7 + at.z, 9.0))
-	var q := QuadMesh.new()
-	q.size = Vector2(big * 1.15, big * 1.7)
-	q.center_offset = Vector3(0, big * 0.80, 0)
-	q.material = m
-	var n := MeshInstance3D.new()
-	n.mesh = q
+	var n := Flame.fire(Vector3.ZERO, big * 1.05, big * 1.6, "camp", halo > 0.0)
+	n.material_override = _burning(kind)
 	n.position = at
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_root.add_child(n)
-	if big > 2.0 and kind == "oath" and halo < 5.0: # grosses Feuer aus mehreren Flammen
-		for side: float in [-1.0, 1.0]:
-			_fire(at + Vector3(side * big * 0.24, 0, -0.12 * side), big * 0.62, kind, 0.0, 0.0, 0)
 	if halo > 0.0:
 		_halo(at + Vector3(0, big * 0.6, 0), big * halo, Color(c[3], glow), true)
 	if sparks > 0:
@@ -1065,6 +1064,20 @@ func _fire(at: Vector3, big: float, kind := "camp", halo := 5.0, glow := 0.42, s
 		p.gravity = Vector3(0.35, 0.5, 0.0) * big
 		p.initial_velocity_min = 0.6 * big
 		p.initial_velocity_max = 1.6 * big
+
+
+## Material fuer Feuer: Farbe je Art, Aufwand nach der Grafikstufe des Titelbilds
+func _burning(kind: String, bearer := 0) -> ShaderMaterial:
+	var key := "%s%d" % [kind, bearer]
+	if key not in _burns:
+		var m: ShaderMaterial = Flame.look("oath", bearer).duplicate()
+		for i in 3:
+			m.set_shader_parameter(["core", "mid", "rim"][i], _vec(FIRES[kind][i]))
+		m.set_shader_parameter("clock", -1.0)
+		m.set_shader_parameter("lean", 0.0)
+		m.set_shader_parameter("rank", maxf(level - 1.0, 0.0))
+		_burns[key] = m
+	return _burns[key]
 
 
 func _halo(p: Vector3, size_m: float, color: Color, flicker := false, beam := Vector2.ZERO) -> void:

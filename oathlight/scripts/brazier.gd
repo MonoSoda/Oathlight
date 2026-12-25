@@ -15,6 +15,7 @@ var lit := false
 var lamp := false # Wachlaterne im Moor: bleibt an, wenn sie einmal brennt
 var work := 0.0 # Fortschritt beim Anzuenden oder Loeschen
 var _flames: Array[MeshInstance3D] = []
+var _grown := 2.0 # Sekunden seit dem Entzuenden
 var _glow := MultiMeshInstance3D.new()
 var _t := 0.0
 
@@ -43,20 +44,10 @@ func setup(terrain: Terrain, name_: String, place: Vector2) -> void:
 	var body := MeshInstance3D.new()
 	body.mesh = k.build(MeshKit.paint_material())
 	add_child(body)
-	# Zungen: aussen rot, innen hell. Der helle Kern liegt zur Kamera hin
-	for f: Array in [[Vector3(0, 0, -0.15), 0.95, 2.5, "f0441c"], [Vector3(-0.55, 0, 0.1), 0.5, 1.7, "ff7a1c"], [Vector3(0.6, 0, 0.05), 0.48, 1.45, "ff7a1c"], [Vector3(0.12, 0, 0.35), 0.62, 1.85, "ffa92c"], [Vector3(-0.18, 0, 0.62), 0.36, 1.15, "ffd84a"], [Vector3(0.1, 0, 0.78), 0.24, 0.75, "fff6c8"]]:
-		var tongue := MeshKit.new()
-		tongue.cone(Vector3(0, f[2] * 0.14, 0), f[1] * 0.62, f[1], f[2] * 0.28, 6, Color.WHITE)
-		tongue.cone(Vector3(0, f[2] * 0.64, 0), f[1], 0.0, f[2] * 0.72, 6, Color.WHITE)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(f[3])
-		var node := MeshInstance3D.new()
-		node.mesh = tongue.build(mat)
-		node.position = f[0] * (0.7 if lamp else 1.0) + Vector3(0, 6.0 if lamp else 2.8, 0)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-		_flames.append(node)
+	var fire := Flame.fire(Vector3.ZERO, 1.5 if lamp else 2.4, 1.9 if lamp else 3.6, "oath")
+	fire.position.y = 6.0 if lamp else 2.7
+	add_child(fire)
+	_flames.append(fire)
 	var quad := PlaneMesh.new()
 	quad.size = Vector2(2, 2)
 	var shine := ShaderMaterial.new()
@@ -105,6 +96,8 @@ func reset() -> void:
 
 
 func look() -> void:
+	if lit and not _flames[0].visible:
+		_grown = 0.0
 	for f in _flames:
 		f.visible = lit
 	_glow.visible = lit
@@ -114,9 +107,9 @@ func look() -> void:
 func step(delta: float, squads: Array[Squad]) -> int:
 	_t += delta
 	if lit:
-		for i in _flames.size():
-			var q := 1.0 + 0.16 * sin(_t * (7.0 + 2.3 * i) + at.x + i * 1.9)
-			_flames[i].scale = Vector3(1.0 / sqrt(q), q, 1.0 / sqrt(q)) * (0.62 if lamp else 1.0)
+		# Frisch entzuendet lodert es auf und beruhigt sich dann
+		_grown = minf(_grown + delta, 2.0)
+		_flames[0].scale = Vector3.ONE * smoothstep(0.0, 0.35, _grown) * (1.0 + 0.45 * sin(clampf(_grown / 1.6, 0.0, 1.0) * PI))
 		if lamp:
 			return 0
 	var mine := Squad.EVIL if lit else Squad.GOOD

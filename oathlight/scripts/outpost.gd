@@ -25,21 +25,12 @@ func setup(t: Terrain, p: Vector2) -> void:
 	_open = TowerLook.watch(true).build(MeshKit.paint_material())
 	_node.mesh = _shut
 	add_child(_node)
-	var flame := MeshKit.new()
-	for i in 12:
+	var flame := Flame.new()
+	for i in 9:
 		# Rund um das Geruest, nach oben kleiner
 		var q := Vector2.from_angle(i * 2.4) * 2.7
-		var tall := 2.6 - 0.1 * i
-		var foot := Vector3(q.x, 1.0 + 0.4 * i, q.y)
-		flame.cone(foot, 0.75, 0.0, tall, 5, Color("ff8a2a"))
-		flame.cone(foot + Vector3(q.x, -0.7, q.y) * 0.14, 0.42, 0.0, tall * 0.55, 5, Color("ffd45c"))
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.vertex_color_use_as_albedo = true
-	glow.vertex_color_is_srgb = true
-	_fire = MeshInstance3D.new()
-	_fire.mesh = flame.build(glow)
-	_fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame.place(Vector3(q.x, 0.3 + 0.55 * i, q.y), 2.0, 3.0 - 0.12 * i, i % 4 == 0)
+	_fire = flame.done()
 	_fire.visible = false
 	add_child(_fire)
 
@@ -49,7 +40,7 @@ func step(delta: float) -> void:
 	_node.mesh = _open if crew else _shut
 	_fire.visible = strength < 0.7
 	var size := clampf(1.3 - strength, 0.5, 1.2)
-	_fire.scale = Vector3(size, size * (1.0 + 0.12 * sin(_t * 9.0)), size)
+	_fire.scale = Vector3(size, size, size)
 
 
 ## Nur Schuetzen passen hinauf, und nur ein Trupp.

@@ -23,7 +23,7 @@ const SKIP := {
 	"Tally": ["mission", "cage"],
 	"Sluice": ["at", "title", "arms", "says", "first", "_t", "_wheel", "_spin"],
 	"Cage": ["at", "_bars"],
-	"Brazier": ["at", "title", "_flames", "_glow", "_t", "lamp"],
+	"Brazier": ["at", "title", "_flames", "_glow", "_grown", "_t", "lamp"],
 	"Site": ["at", "gate", "node", "arm", "field", "rise"],
 	"Battle": ["_arrows", "critters", "eye", "fires", "dark", "smith", "muse", "guide", "flare"],
 }

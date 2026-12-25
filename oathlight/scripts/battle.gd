@@ -51,6 +51,8 @@ const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
 var _look_t := 0.0
 var _arrows: Array[Dictionary] = []
 var _arrow_mm := MultiMesh.new()
+var _hot: MultiMeshInstance3D # Flammen an Brandpfeilen
+const SPARKS := 40
 var _bodies: Array[Dictionary] = []
 var _body_mm := MultiMesh.new()
 
@@ -60,6 +62,10 @@ func setup(t: Terrain) -> void:
 	add_child(crafts)
 	crafts.setup(self)
 	_make_multi(_arrow_mm, _streak(), ARROWS)
+	_hot = Flame.crowd(SPARKS, 0.7, 1.0)
+	_hot.custom_aabb = AABB(Vector3(-210, -20, -210), Vector3(420, 90, 420))
+	_hot.multimesh.visible_instance_count = 0
+	add_child(_hot)
 	var k := MeshKit.new()
 	k.box(Vector3(0, 0.16, 0), Vector3(0.52, 0.26, 0.95), Color.WHITE)
 	k.box(Vector3(0, 0.16, 0.65), Vector3(0.26, 0.24, 0.27), Color("d3a077"))
@@ -325,6 +331,7 @@ func clear() -> void:
 	_arrows.clear()
 	_bodies.clear()
 	_arrow_mm.visible_instance_count = 0
+	_hot.multimesh.visible_instance_count = 0
 	_body_mm.visible_instance_count = 0
 	ambushes = 0
 	_look_t = 0.0
@@ -857,12 +864,17 @@ func _fly(delta: float) -> void:
 				foe.foe = w["by"]
 	_arrows = keep
 	_arrow_mm.visible_instance_count = keep.size()
+	var hot := 0
 	for i in keep.size():
 		var w := keep[i]
 		var q := clampf(w["t"] / w["time"], 0.0, 1.0)
 		var at := _arc(w, q)
 		var to := _arc(w, q + 0.03) - at
 		_arrow_mm.set_instance_transform(i, Transform3D(Basis.looking_at(to if to.length() > 0.001 else Vector3.FORWARD, Vector3.RIGHT), at))
+		if w.get("fire", false) and hot < SPARKS:
+			_hot.multimesh.set_instance_transform(hot, Transform3D(Basis(), at - Vector3(0, 0.15, 0)))
+			hot += 1
+	_hot.multimesh.visible_instance_count = hot
 	_body_mm.visible_instance_count = _bodies.size()
 	for i in _bodies.size():
 		var b := _bodies[i]

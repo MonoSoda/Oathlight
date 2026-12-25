@@ -196,15 +196,8 @@ func _build() -> void:
 	_gate.mesh = ice.build(MeshKit.paint_material())
 	add_child(_gate)
 	# Das kalte Feuer ueber der Feste
-	var fire := MeshKit.new()
-	fire.cone(Vector3(0, 1.0, 0), 1.9, 3.2, 2.0, 7, Color.WHITE)
-	fire.cone(Vector3(0, 5.6, 0), 3.2, 0.0, 7.4, 7, Color.WHITE)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color("9a6bff")
-	_flame.mesh = fire.build(mat)
-	_flame.position = g + Vector3(0, 25.6, 0)
-	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_flame = Flame.fire(Vector3.ZERO, 8.0, 12.0, "cold")
+	_flame.position = g + Vector3(0, 25.4, 0)
 	add_child(_flame)
 
 
@@ -864,8 +857,7 @@ func _draw() -> void:
 	_t = mission.clock
 	_gate.scale = Vector3(1.0, lerpf(1.0, 0.35, melt), 1.0)
 	_flame.visible = stage != DONE
-	var q := 1.0 + 0.12 * sin(_t * 5.0)
-	_flame.scale = Vector3(1.0 / sqrt(q), q, 1.0 / sqrt(q)) * (1.0 - 0.18 * turn)
+	_flame.scale = Vector3.ONE * (1.0 - 0.18 * turn)
 	var on := warn_t > 0.0 or blow_t > 0.0
 	for i in fires.size():
 		_rings[i].visible = on and fires[i].lit

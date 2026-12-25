@@ -7,10 +7,18 @@ extends Node
 const DIR := "res://audio/"
 const BUSES := {"musik": "Musik", "effekte": "Effekte", "stimmen": "Stimmen"} # auch Schluessel der Lautstaerken
 const USUAL := 8 # Lautstaerke 0 bis 10, solange nichts gewaehlt wurde
-const TRACKS := { # Zwei Fassungen laufen gleichzeitig: ruhig und Kampf, beim Titel 16 und 8 Bit
-	"titel": ["titel_a", "titel_b"], "prolog": ["prolog_a", "prolog_b"], "karte": ["karte_%d"], "mission": ["mission_%s", "mission_%s_kampf"], "burg": ["burg", "burg_kampf"],
+const TRACKS := { # Bei Titel und Prolog laufen zwei Fassungen gleichzeitig, 16 und 8 Bit
+	"titel": ["titel_a", "titel_b"], "prolog": ["prolog_a", "prolog_b"], "karte": ["karte_%d"], "mission": ["mission_%s"], "burg": ["burg"],
 	"sieg": ["sieg"], "niederlage": ["niederlage"],
 }
+## Schlachtmusik: Jedes Gefecht beginnt mit einer anderen Fassung von vorn. Ist es vorbei, klingt sie aus,
+## ein kurzes Stueck ("ausklang") fuehrt zurueck in die friedliche Musik.
+const WARS := {"mission": {"a": ["schlacht_1", "schlacht_2", "schlacht_3"], "b": ["mission_b_kampf"]}, "burg": {"a": ["burg_kampf"], "b": ["burg_kampf"]}}
+## Friedliche Musik im Einsatz: nach jedem Gefecht und nach jedem Durchlauf das naechste Stueck
+const CALM := ["friedlich_1", "friedlich_2", "friedlich_3"]
+const TAIL := 3.0 # so viele Sekunden Nachklang haengen an jedem Stueck, dort setzt schon das naechste ein
+const EBB := 7.0 # Sekunden, bis die Schlacht verklungen ist
+const HUSH := 5.0 # erst danach setzt die friedliche Musik wieder ein
 const FADE := 1.4 # Sekunden zwischen zwei Stuecken
 const POOL := 16
 const SAME := 3 # so viele gleiche Effekte zugleich
@@ -50,6 +58,13 @@ var _on := 0
 var _heat := 0.0
 var _want_heat := 0.0
 var _duck := 0.0
+var _war: AudioStreamPlayer
+var _coda: AudioStreamPlayer # der Ausklang
+var _war_now := -1 # Fassung, die gerade oder zuletzt lief
+var _war_vol := 0.0
+var _fighting := false
+var _calm_now := -1 # friedliches Stueck, das gerade laeuft
+var _still := 0.0 # Sekunden, bis die friedliche Musik zurueckkommt
 # Stimme
 var _mouths: Array[AudioStreamPlayer] = []
 var _slots := {}
@@ -277,6 +292,8 @@ func _ready() -> void:
 		_pool.append(_player("effekte"))
 	for i in 2:
 		_deck.append(_player("musik"))
+	_war = _player("musik")
+	_coda = _player("musik")
 	for i in 4:
 		_mouths.append(_player("stimmen"))
 	_caller = _player("stimmen")
@@ -336,15 +353,19 @@ func _start_song() -> void:
 	if _song == "karte" and _tracks.get("stage", -1) != stage:
 		_tracks.erase("karte") # seit dem letzten Mal ist der Feldzug weiter
 		_tracks["stage"] = stage
+	var calm := _wanders()
+	if calm:
+		_calm_now = (_calm_now + 1) % CALM.size() if _calm_now >= 0 else randi() % CALM.size()
+		_tracks.erase("mission")
 	if _song not in _tracks:
 		var both := AudioStreamSynchronized.new()
 		var n := 0
-		for file: String in TRACKS[_song]:
+		for file: String in ([CALM[_calm_now]] if calm else TRACKS[_song]):
 			var s := _stream((file % (stage if _song == "karte" else tune()) if "%" in file else file) + ".ogg")
 			if s == null:
 				continue
-			s.loop = _song not in ["sieg", "niederlage", "prolog"]
-			s.loop_offset = 20.0 if _song == "titel" else 0.0 # danach ohne den Trommelanfang weiter
+			s.loop = not calm and _song not in ["sieg", "niederlage", "prolog"]
+			s.loop_offset = 20.0 if file == "titel_b" else 0.0 # danach ohne den Trommelanfang weiter
 			both.stream_count = n + 1
 			both.set_sync_stream(n, s)
 			n += 1
@@ -356,6 +377,10 @@ func _start_song() -> void:
 	p.play()
 	_heat = _aim()
 	_blend()
+
+
+func _wanders() -> bool:
+	return _song == "mission" and tune() == "a"
 
 
 ## Welche der beiden Fassungen klingen soll
@@ -370,22 +395,68 @@ func _blend() -> void:
 		s.set_sync_stream_volume(1, linear_to_db(maxf(sin(_heat * PI / 2.0), 0.001)))
 
 
+## Schlachtmusik starten, aneinanderreihen und ausklingen lassen
+func _march(delta: float) -> void:
+	var list: Array = WARS.get(_song, {}).get(tune(), [])
+	var on := _want_heat > 0.0 and not list.is_empty()
+	if on and (not _fighting or not _war.playing):
+		if not _war.playing:
+			_war_now = (_war_now + 1 + (randi() % maxi(list.size() - 1, 1))) % list.size() if _war_now >= 0 else randi() % list.size()
+			_war.stream = _stream(list[_war_now] + ".ogg")
+			_war.volume_db = -60.0
+			if _war.stream:
+				_war.stream.loop = list.size() == 1
+				_war.play()
+		_fighting = true
+	elif not on and _fighting:
+		_fighting = false
+		if not list.is_empty() and tune() == "a":
+			_still = HUSH
+			_coda.stream = _stream("ausklang.ogg")
+			_coda.play()
+	_still = maxf(_still - delta, 0.0)
+	_war_vol = move_toward(_war_vol, 1.0 if on else 0.0, delta / (0.5 if on else (EBB if not list.is_empty() else FADE)))
+	var low := db_to_linear(-6.0 * _duck)
+	if _war.playing:
+		_war.volume_db = linear_to_db(maxf(_war_vol * _war_vol * low, 0.001))
+		if _war_vol <= 0.0:
+			_war.stop()
+	if _coda.playing:
+		# Er kommt, waehrend die Schlacht verklingt, und weicht einem neuen Gefecht
+		var want := 0.0 if on or list.is_empty() else low
+		_coda.volume_db = linear_to_db(maxf(move_toward(db_to_linear(_coda.volume_db), want, delta * 2.0), 0.001))
+		if want == 0.0 and _coda.volume_db <= -59.0:
+			_coda.stop()
+
+
 func _mix(delta: float) -> void:
+	_march(delta)
 	var aim := _aim()
-	if _heat != aim:
-		_heat = move_toward(_heat, aim, delta / (0.3 if _song in ["titel", "prolog"] else (1.2 if aim > _heat else 3.5)))
+	if _heat != aim and _still <= 0.0:
+		if _heat >= 1.0 and _song in WARS:
+			# nach der Schlacht setzt die friedliche Musik sacht mit dem naechsten Stueck ein
+			if _wanders():
+				_start_song()
+				_heat = 1.0
+			else:
+				_deck[_on].seek(0.0)
+		_heat = move_toward(_heat, aim, delta / (0.3 if _song in ["titel", "prolog"] else (1.2 if aim > _heat else 5.0)))
 		_blend()
+	if _wanders() and _heat < 1.0 and _deck[_on].stream:
+		var first := (_deck[_on].stream as AudioStreamSynchronized).get_sync_stream(0) if _tracks["mission"].stream_count > 0 else null
+		if first and (not _deck[_on].playing or _deck[_on].get_playback_position() >= first.get_length() - TAIL):
+			_start_song()
 	_duck = move_toward(_duck, 1.0 if speaking() else 0.0, delta * 3.0)
 	for i in 2:
 		var p := _deck[i]
 		if not p.playing:
 			continue
 		var now := db_to_linear(p.volume_db)
-		var goal := db_to_linear(-6.0 * _duck) if i == _on and _song != "" else 0.0
+		var goal := db_to_linear(-6.0 * _duck) * (cos(_heat * PI / 2.0) if _song in WARS else 1.0) if i == _on and _song != "" else 0.0
 		var quick := 0.08 if _song in ["sieg", "niederlage"] and i == _on else FADE
 		now = move_toward(now, goal, delta / quick)
 		p.volume_db = linear_to_db(maxf(now, 0.001))
-		if now <= 0.001 and goal == 0.0:
+		if now <= 0.001 and goal == 0.0 and i != _on:
 			p.stop()
 	for name: String in _loops:
 		var p: AudioStreamPlayer = _loops[name][0]
@@ -503,7 +574,7 @@ func _listen(delta: float, battle: Battle, mission: Mission) -> void:
 		hot = maxf(hot, 0.55)
 	if hot > 0.0:
 		_calm_t = 5.0
-		_want_heat = 1.0 # nie laenger zwischen beiden Fassungen, ihre Akkorde sind verschieden
+		_want_heat = 1.0
 	else:
 		_calm_t -= delta
 		if _calm_t <= 0.0:

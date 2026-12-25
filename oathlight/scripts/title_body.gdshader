@@ -9,16 +9,10 @@ uniform vec3 own_light = vec3(0.0); // hebt die Farben im Dunkeln
 uniform float crisp = 0.0; // feine, glatte Stoffe und spiegelndes Metall statt Pixelmuster
 varying vec3 own;
 varying vec3 stance;
-varying float blaze; // Eidfeuer am Schwert des Hauptmanns
 
 void vertex() {
 	own = VERTEX;
 	stance = NORMAL;
-	blaze = step(8.5, UV.x);
-	if (blaze > 0.5) {
-		vec3 lick = vec3(sin(TIME * 7.0 + VERTEX.y * 5.0), sin(TIME * 8.0 + VERTEX.y * 7.0), cos(TIME * 6.0 + VERTEX.y * 6.0));
-		VERTEX += lick * vec3(0.04, 0.06, 0.04) * smoothstep(1.6, 2.6, VERTEX.y);
-	}
 	float fight = INSTANCE_CUSTOM.z;
 	float a = abs(UV.x) < 1.5 ? 0.0 : fight * (1.0 + 0.12 * sin(TIME * 1.7 + INSTANCE_CUSTOM.x * 9.0));
 	float y = VERTEX.y - UV.y;
@@ -33,6 +27,9 @@ void vertex() {
 	float cape = INSTANCE_CUSTOM.w * smoothstep(-0.12, -0.55, own.z) * clamp(1.9 - own.y, 0.0, 1.9);
 	VERTEX.x += cape * (0.16 + 0.10 * sin(TIME * 1.9 + own.y * 2.2));
 	VERTEX.z -= cape * (0.14 + 0.10 * sin(TIME * 1.5 + own.x * 2.6 + own.y));
+	if (UV.x > 8.5) {
+		VERTEX = vec3(0.0); // die alten, festen Zungen am Schwert: Dort brennt jetzt flame.gdshader
+	}
 }
 
 float soft_n(vec3 p) {
@@ -93,9 +90,5 @@ void fragment() {
 	float bare = 1.0 - smoothstep(0.10, 0.2, max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b));
 	float hot = max(dot(n, normalize(sun + v)), 0.0);
 	EMISSION += crisp > 0.5 ? rim_tint * (pow(hot, 60.0) * 0.9 + pow(hot, 12.0) * 0.18) * fine_c.w : rim_tint * pow(hot, 18.0) * bare * 0.5;
-	if (blaze > 0.5) {
-		ALBEDO *= 0.35;
-		EMISSION = (OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2))) * 1.1;
-	}
 	ROUGHNESS = 1.0;
 }

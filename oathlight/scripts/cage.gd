@@ -26,7 +26,7 @@ func setup(terrain: Terrain, place: Vector2) -> void:
 	for s: Vector2 in [Vector2(-3.4, -1.6), Vector2(3.4, -1.6)]:
 		k.box(Vector3(s.x, 2.4, s.y), Vector3(0.7, 4.8, 0.7), stone.lightened(0.05))
 		k.cone(Vector3(s.x, 5.0, s.y), 0.7, 0.4, 0.5, 6, iron)
-		k.cone(Vector3(s.x, 5.6, s.y), 0.45, 0.0, 0.9, 5, Color("ff8a2c"))
+		add_child(Flame.fire(Vector3(s.x, 5.2, s.y), 1.1, 1.7))
 	var body := MeshInstance3D.new()
 	body.mesh = k.build(MeshKit.paint_material())
 	add_child(body)

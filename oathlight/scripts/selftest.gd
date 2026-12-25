@@ -4025,6 +4025,42 @@ func _flight(one: TitleScene) -> void:
 
 
 ## Der Anfang: Name am Himmel, ein Tipp, Schwenk hinunter, dann die Knoepfe.
+## Schlachtmusik: wechselnde Fassungen, Ausklang und Rueckkehr der friedlichen Musik
+func _war_song() -> void:
+	Sound.music("mission")
+	var me := Sound._it
+	me.set_process(false)
+	var run := func(secs: float) -> void:
+		for i in int(secs * 20.0):
+			me._mix(0.05)
+	var was := Sound._tune_now
+	Sound._tune_now = "a"
+	me._want_heat = 0.0
+	run.call(12.0)
+	_check("Frieden: keine Schlachtmusik", not me._war.playing and me._heat == 0.0)
+	var seen := []
+	for i in 3:
+		me._want_heat = 1.0
+		run.call(3.0)
+		seen.append(me._war_now)
+		_check("Schlachtmusik setzt ein", me._war.playing and me._war.volume_db > -1.0 and me._heat == 1.0)
+		me._want_heat = 0.0
+		run.call(3.0)
+		_check("Sie klingt aus statt abzubrechen", me._war.playing and me._war.volume_db < -3.0 and me._war.volume_db > -20.0 and me._coda.playing and me._heat == 1.0)
+		run.call(8.0)
+		_check("Danach wieder Frieden", not me._war.playing and me._heat == 0.0)
+	_check("Zwei Gefechte klingen nie gleich", seen[0] != seen[1] and seen[1] != seen[2], str(seen))
+	var calm := [me._calm_now]
+	for i in 3:
+		me._deck[me._on].seek(me._tracks["mission"].get_sync_stream(0).get_length() - 1.0)
+		await _wait(0.3)
+		run.call(2.0)
+		calm.append(me._calm_now)
+	_check("Friedliche Stuecke wechseln sich ab", calm[0] == calm[3] and calm[0] != calm[1] and calm[1] != calm[2] and calm[2] != calm[0] and me._deck[me._on].volume_db > -1.0, str(calm))
+	Sound._tune_now = was
+	me.set_process(true)
+
+
 func _greeting(t: Title) -> void:
 	var mid := get_viewport().get_visible_rect().get_center()
 	t.greet()
@@ -4055,6 +4091,7 @@ func _greeting(t: Title) -> void:
 
 ## Armeeformation, Heiler, Pioniere, Feldzug und Menues.
 func _news(m: Node) -> void:
+	await _war_song()
 	var ms: Mission = m.mission
 	var b: Battle = m.battle
 	Story._now["pikk"] = ""

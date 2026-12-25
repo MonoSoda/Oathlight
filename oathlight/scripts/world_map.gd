@@ -20,6 +20,8 @@ var _sky := ShaderMaterial.new()
 var _sun := DirectionalLight3D.new()
 var _state: Node3D # Tuerme, Feuer und Weg, haengt vom Stand ab
 var _fires: Array[Node3D] = []
+var _burns: ShaderMaterial = Flame.look("oath").duplicate() # brennt mit der echten Zeit
+var _sword := MultiMeshInstance3D.new() # Feuer am Schwert
 var _hero := MultiMeshInstance3D.new() # als Schar mit einer Figur, damit der Shader weiss, ob er geht
 var _alive := ShaderMaterial.new()
 var _walks := false
@@ -84,6 +86,11 @@ func build() -> void:
 	one.set_instance_color(0, Color.WHITE)
 	_hero.multimesh = one
 	_hero.scale = Vector3.ONE * 3.0
+	_sword.material_override = Flame.look("oath", 3)
+	_sword.multimesh = one.duplicate()
+	_sword.multimesh.mesh = Flame.blade(true)
+	_sword.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hero.add_child(_sword)
 	var torus := TorusMesh.new()
 	torus.inner_radius = 3.0
 	torus.outer_radius = 3.5
@@ -453,10 +460,8 @@ func show_state(lit: Array[bool], ready: Array[bool]) -> void:
 					var side := Basis(Vector3.UP, k * PI / 2.0 + i * STEP)
 					kit.box(b + side * Vector3(0, 4.0, 1.16), Vector3(0.7, 1.5, 0.1), Color("2f6ad8"))
 					kit.box(b + side * Vector3(0, 4.1, 1.22), Vector3(0.28, 0.42, 0.1), Color("ffd45c"))
-			var one := MeshKit.new()
-			one.cone(Vector3(0, 1.5, 0), 1.2, 0.0, 3.4, 7, Color("ff8a2a"))
-			one.cone(Vector3(0.1, 1.1, 0.5), 0.75, 0.0, 2.2, 7, Color("ffe88a"))
-			flame = _node(one, _glow)
+			flame = Flame.fire(Vector3.ZERO, 2.9, 4.6, "oath")
+			flame.material_override = _burns
 			flame.position = b + Vector3(0, 5.5, 0)
 			flame.visible = lit[i]
 			_state.add_child(flame)
@@ -513,9 +518,8 @@ func step(delta: float) -> void:
 	_clock += delta
 	for i in _fires.size():
 		if _fires[i] and _fires[i].visible:
-			var beat := 1.0 + 0.12 * sin(_clock * 9.0 + i * 2.0) + 0.06 * sin(_clock * 23.0 + i)
 			var big: float = _fires[i].get_meta("size", 1.0)
-			_fires[i].scale = Vector3(big, big * beat, big)
+			_fires[i].scale = Vector3(big, big, big)
 	for i in _isles.size():
 		_isles[i].position.y = sin(_clock * 0.6 + i * 1.9) * 1.1
 	for c in _clouds:
@@ -542,6 +546,8 @@ func step(delta: float) -> void:
 	if _hero.multimesh:
 		_alive.set_shader_parameter("clock", _clock)
 		_hero.multimesh.set_instance_custom_data(0, pose())
+		_sword.multimesh.set_instance_custom_data(0, pose())
+		(_sword.material_override as ShaderMaterial).set_shader_parameter("clock", _clock)
 	_ring.scale = Vector3.ONE * (1.0 + 0.06 * sin(_clock * 4.0))
 	var place := Basis(Vector3.UP, turn)
 	eye.basis = place * Basis.from_euler(Vector3(deg_to_rad(-33.4), 0, 0))

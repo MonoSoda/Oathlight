@@ -273,22 +273,15 @@ func _gate(kit: MeshKit, flags: MeshKit, at: Vector2, out: Vector2) -> void:
 		for face: float in [-1.0, 1.0]:
 			var p := at + across * side * HOLE + out * face * 3.65
 			_banner(flags, p, TOP + 1.2, yaw)
-	var warn := MeshKit.new()
+	var warn := Flame.new()
 	for side: float in [-1.0, 1.0]:
 		var p := at + across * side * HOLE
 		var tall := TOP + 2.7
 		kit.cone(Vector3(p.x, tall + 0.4, p.y), 0.5, 1.3, 1.0, 7, Color("4b4f5e"))
 		kit.cone(Vector3(p.x, tall + 1.0, p.y), 0.9, 0.5, 0.4, 6, Color("a8683a"))
-		warn.cone(Vector3(p.x, tall + 3.0, p.y), 1.5, 0.0, 4.4, 6, Color("ff4a24"))
-		warn.cone(Vector3(p.x + 0.5, tall + 2.2, p.y + 0.6), 1.0, 0.0, 2.9, 5, Color("ffb02e"))
-		warn.cone(Vector3(p.x - 0.6, tall + 1.9, p.y + 0.5), 0.8, 0.0, 2.2, 5, Color("ffe27a"))
+		warn.place(Vector3(p.x, tall + 0.9, p.y), 2.7, 4.6)
 		_t.glows.append(Vector4(p.x, p.y, 13.0, 4))
-	var hot := StandardMaterial3D.new()
-	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hot.vertex_color_use_as_albedo = true
-	var fire := MeshInstance3D.new()
-	fire.mesh = warn.build(hot)
-	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fire := warn.done()
 	fire.visible = false
 	add_child(fire)
 	_fires.append(fire)
@@ -458,7 +451,6 @@ func _mend(g: Gate, b: Battle, delta: float) -> void:
 func warn(gates: Array[Dictionary], clock: float) -> void:
 	for i in _fires.size():
 		_fires[i].visible = gates.any(func(g: Dictionary) -> bool: return g["name"] == _t.level["gates"][i]["name"])
-		_fires[i].scale.y = 1.0 + 0.02 * sin(clock * 9.0 + i)
 
 
 static func _banner(flags: MeshKit, p: Vector2, top: float, yaw: float) -> void:
