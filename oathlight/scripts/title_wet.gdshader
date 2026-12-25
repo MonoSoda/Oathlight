@@ -21,8 +21,7 @@ float swell(vec2 p) {
 
 void fragment() {
 	vec2 p = spot.xz;
-	float d = length(CAMERA_POSITION_WORLD - spot);
-	p /= 1.0 + smoothstep(25.0, 120.0, d) * 1.6; // in der Ferne groessere Wellen, damit nichts flimmert
+	p /= 1.0 + smoothstep(40.0, 150.0, -spot.z) * 0.9; // hinten groessere Wellen, damit nichts flimmert. Nicht nach dem Abstand zur Kamera, sonst fliesst das Muster beim Flug
 	float s = swell(p);
 	vec2 lean = vec2(s - swell(p + vec2(0.2, 0.0)), s - swell(p + vec2(0.0, 0.2)));
 	vec3 n = normalize(vec3(lean.x, 1.0, lean.y));

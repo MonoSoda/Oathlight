@@ -7,6 +7,7 @@ uniform vec3 stone = vec3(0.56, 0.52, 0.60);
 uniform vec3 cap = vec3(0.93, 0.94, 1.0);
 uniform float snow = 30.0; // ab dieser Hoehe
 uniform float cobble = 0.0;
+#include "res://scripts/title_haze.gdshaderinc"
 uniform float crisp = 0.0; // weiche Uebergaenge statt Kaestchen
 varying vec3 spot;
 
@@ -48,6 +49,13 @@ void fragment() {
 		float petal = step(0.987, rnd(bud)) * step(0.52, puff(p * 0.24 + 200.0)) * close;
 		c = mix(c, rnd(bud + 3.0) < 0.5 ? vec3(0.98, 0.95, 0.86) : (rnd(bud + 8.0) < 0.5 ? vec3(1.0, 0.82, 0.32) : vec3(0.88, 0.66, 0.96)), petal * 0.85);
 	}
+	// Verdorbenes Land wie auf der Weltkarte: dunkles Violett, Asche und gluehende Adern
+	float blight = 0.0;
+	if (foul > 0.0 && waste(p) < 205.0) {
+		blight = foul * smoothstep(158.0, 96.0, waste(p) + (puff(p * 0.045 + 20.0) - 0.5) * 70.0 + (puff(p * 0.21) - 0.5) * 16.0);
+		vec3 ash = mix(vec3(0.17, 0.12, 0.23), vec3(0.31, 0.22, 0.38), puff(p * 0.23) * 0.6 + tuft * 0.4);
+		c = mix(c, ash, blight * 0.94);
+	}
 	c = mix(c, c * vec3(0.80, 0.84, 0.90), smoothstep(16.0, 42.0, d) * (1.0 - smoothstep(0.35, 0.65, 1.0 - COLOR.a))); // hinten satter statt grell
 	// Aecker mit Furchen und Hecken
 	float farm = smoothstep(0.35, 0.65, 1.0 - COLOR.a);
@@ -77,14 +85,22 @@ void fragment() {
 		NORMAL = normalize(mix(NORMAL, flat_n, hard * 0.65));
 		vec2 w = vec2(spot.x * 0.8 + spot.z * 0.6, spot.y); // an der Wand entlang
 		float band = puff(vec2(spot.y * 1.1 + puff(p * 0.2) * 3.0, 2.0));
-		float grow = 1.0 + smoothstep(40.0, 160.0, d) * 3.0;
-		vec2 st = stones(w * vec2(0.42, 0.26) / grow + puff(w * 0.5 / grow) * 0.5);
-		vec3 r = stone * (0.74 + 0.30 * band) * mix(0.62, 1.06, smoothstep(0.02, 0.22, st.x)) * (0.84 + 0.30 * st.y) * (0.88 + 0.24 * puff(w * 2.4));
+		// Zwei feste Groessen, dazwischen wird ueberblendet. Wuechse das Muster stufenlos mit der Entfernung,
+		// floesse der Fels bei jeder Kamerafahrt wie Wasser.
+		float wide = smoothstep(60.0, 110.0, d);
+		vec2 st = vec2(0.0);
+		if (wide < 1.0) {
+			st = stones(w * vec2(0.42, 0.26) + puff(w * 0.5) * 0.5) * (1.0 - wide);
+		}
+		if (wide > 0.0) {
+			st += stones(w * vec2(0.12, 0.074) + puff(w * 0.14) * 0.5) * wide;
+		}
+		vec3 r = mix(stone, vec3(0.27, 0.20, 0.36), blight) * (0.74 + 0.30 * band) * mix(0.62, 1.06, smoothstep(0.02, 0.22, st.x)) * (0.84 + 0.30 * st.y) * (0.88 + 0.24 * puff(w * 2.4));
 		r = mix(r, c * 0.8, smoothstep(0.60, 0.80, puff(w * vec2(0.55, 0.22) + 6.0)) * 0.55 * (1.0 - smoothstep(20.0, 60.0, spot.y)));
-		r = mix(r, cap, smoothstep(snow, snow + 5.0, spot.y + (puff(p * 0.35) - 0.5) * 12.0));
+		r = mix(r, mix(cap, vec3(0.45, 0.38, 0.56), blight), smoothstep(snow, snow + 5.0, spot.y + (puff(p * 0.35) - 0.5) * 12.0));
 		c = mix(c, r, hard);
 	}
-	c = mix(c, cap * (0.86 + 0.18 * puff(p * 0.3)), smoothstep(snow + 7.0, snow + 17.0, spot.y + (puff(p * 0.22) - 0.5) * 14.0) * smoothstep(0.9, 0.5, UV.y * 0.6)); // Schnee auf den Gipfeln
+	c = mix(c, mix(cap, vec3(0.45, 0.38, 0.56), blight) * (0.86 + 0.18 * puff(p * 0.3)), smoothstep(snow + 7.0, snow + 17.0, spot.y + (puff(p * 0.22) - 0.5) * 14.0) * smoothstep(0.9, 0.5, UV.y * 0.6)); // Schnee auf den Gipfeln
 	// Weg mit ausgefranstem Rand
 	float edge = UV.x + (puff(p * 1.3) - 0.5) * 1.5 + grit * 0.5 * near;
 	float on = smoothstep(0.35, -0.15, edge);
@@ -105,5 +121,10 @@ void fragment() {
 		c = mix(c, s, on);
 	}
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
+	if (blight > 0.0) {
+		float vein = 1.0 - abs(puff(p * 0.085 + puff(p * 0.3) * 0.5) * 2.0 - 1.0);
+		EMISSION = vec3(0.62, 0.20, 0.95) * smoothstep(0.955, 0.995, vein) * smoothstep(0.5, 1.0, blight) * (1.0 - hard) * 0.75;
+	}
+	FOG = dim(p, length(VERTEX));
 	ROUGHNESS = 1.0;
 }
