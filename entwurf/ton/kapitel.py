@@ -67,7 +67,6 @@ def k1(kampf):
                 s.n("lute",L[q],b+i*.5,1,(.13 if i==0 else .085)*(.8 if part==3 else 1),(-.35,.3,-.1,.35,.0,-.3)[i],.45,.5,.012)
             s.n("pizz",g,b,1,.2,0,.3); 
             if t%2: s.n("pizz",g+7,b+2,1,.1,.1,.3)
-            if part in(1,3): [s.n("atem",m,b,3.6,.032,p,.5) for m,p in((L[2],-.5),(L[4],.5))]
             if t%8==7: s.n("uhr",L[6]+12,b+1.5,1,.035,.4,.7)
         else:
             stop=t in(7,15,23,31)
@@ -84,7 +83,7 @@ def k1(kampf):
             if part==4: # letzte vier Takte: Hornruf mit dem Motiv, treibt zurueck an den Anfang
                 s.n("horn",L[2]+12 if L[2]<60 else L[2],b,2.6,.16,0,.4)
     if not kampf:
-        s.mel(M1,"lute",.25,0,.05,.5,0,1.4,.008,0,24); s.mel(M1,"flute",.1,0,.15,.7,0,1.,.01,24,32); s.mel(M1,"flute",.05,0,-.25,.75,0,1.,.01,8,16)
+        [s.mel(M1,i,g,0,p,.5,0,1.2,.008,a,a+4) for a,i,g,p in((0,"lute",.25,.05),(8,"lute",.25,.05),(12,"harp",.2,-.25),(20,"lute",.25,.05),(24,"harp",.24,.2),(28,"uhr",.07,.3))]
         return s,(1.8,.75,.1,1.5),-22
     s.mel(M1,"horn",.29,0,-.1,.35,-12,.95,0,0,24); s.mel(M1,"horn",.2,0,-.1,.35,-12,.95,0,24,32); s.mel(M1,"drehleier",.15,0,.3,.3,0,.95,0,0,32); s.mel(M1,"strings",.12,0,.1,.4,0,.98,0,16,32)
     for t in(0,8,16,24): k.beat("crash","x",t*3,1,.22)
@@ -104,7 +103,6 @@ def k6(kampf):
         b=t*4; part=t//8; L=ton(c,50); g=grund(c,33)
         if not kampf:
             s.n("filz",g+12,b,4,.16,-.1,.5,.35,.01); s.n("filz",L[1],b+.08,3.5,.08,.15,.5,.3,.01)
-            if t%2==0: [s.n("atem",m,b,7.4,.034,p,.5) for m,p in((g+12,-.4),(g+19,.4))]
             if t%2==1: k.beat("amboss","x" if t%4==1 else ".",b+2,1,.2,.45,.9) # irgendwo schlaegt noch einer
             if t%8==5: k.beat("amboss","o.",b+3,.5,.15,-.5,.9)
             for i,q in enumerate((4,3,5,4)): # Funken
@@ -125,9 +123,8 @@ def k6(kampf):
             k.beat("taiko","----x-------x---" if not stop else "----x---x-xxxxxx",b,.25,.27,.15,.2)
             if part==1: [s.n("low",m,b,3.8,.09,p,.3) for m,p in((L[1],-.4),(L[2],.4))]
     if not kampf:
-        s.mel(M6,"chor",.17,0,0,.75,0,1.,.0,0,8); s.mel(M6,"horn",.1,0,.15,.8,0,1.,0,8,16); s.mel(M6,"chor",.17,0,0,.75,0,1.,0,16,24)
-        s.mel(M6,"chor",.07,0,-.3,.8,-12,1.,0,12,16)
-        return s,(3.4,.95,.12,1.5),-22
+        [s.mel(M6,i,g,0,p,.7,sh,.3 if i=="chor" else 1.2,.008,a,e) for a,e,i,g,p,sh in((0,4,"filz",.2,0,0),(4,6,"chor",.17,0,0),(8,12,"zupf",.22,.2,12),(12,14,"chor",.17,0,0),(16,20,"filz",.2,0,0),(16,20,"zupf",.1,.3,12),(20,22,"chor",.17,0,0))]
+        return s,(2.4,.7,.1,1.5),-23
     s.mel(M6,"chor",.3,0,-.1,.4,0,.97); s.mel(M6,"horn",.22,0,.2,.35,0,.95,0,8,24); s.mel(M6,"trumpet",.13,0,.3,.35,12,.92,0,16,24); s.mel(M6,"strings",.13,0,-.3,.4,12,.97,0,8,16)
     for t in(0,8,16): k.beat("crash","x",t*4,1,.25)
     for t in(3,7,11,15,19,22): # Antwort der Blaeser: das Motiv gehaemmert
@@ -146,8 +143,6 @@ def k8(kampf):
         if not kampf:
             s.n("filz",g,b,4.5,.17,-.1,.6,.3,.01)
             if t%3!=1: s.n("filz",L[2],b+3,2,.075,.2,.6,.25,.02)
-            if t%4==0: s.n("wind",(75,71,78,73,76)[t//4],b,17,.3,(-.6,.6)[t//4%2],.5)
-            if t%2: [s.n("atem",m,b,5.5,.03,p,.6) for m,p in((L[1],-.5),(L[3],.5))]
             if t%4==2: s.n("uhr",L[5]+13,b+4.3,1,.025,.7,.9) # ein Ton, der nicht dazugehoert
             k.beat("tick","x----" if t%2 else "--.--",b,1,.045,-.5,.8,bar=5)
         else:
@@ -167,7 +162,7 @@ def k8(kampf):
             if part!=0: [s.n("oh",m,b,4.6,.07,p,.5) for m,p in((L[1],-.5),(L[2]+0,.5))]
     if not kampf:
         s.mel(M8,"leier",.17,0,.2,.8,12,1.,.015); s.mel(M8,"filz",.09,0,-.2,.6,0,1.,.02,8,16)
-        return s,(4.2,1.05,.15,1.5),-23
+        return s,(2.8,.8,.12,1.5),-23
     s.mel(M8,"drehleier",.2,0,.1,.3,0,.95); s.mel(M8,"leier",.13,0,-.3,.5,12); s.mel(M8,"low",.2,0,-.2,.3,-12,.95,0,8,20); s.mel(M8,"trumpet",.1,0,.2,.35,0,.9,0,8,16)
     for t in(8,1,12,17): # in den Pausen lacht jemand leise: Motiv rueckwaerts und zu schnell
         for i,m in enumerate("D6 C6 E6 F#6 B5".split()): s.n("pizz",midi(m),t*5+3+i*.25,.2,.16,.5-.25*i,.4)
