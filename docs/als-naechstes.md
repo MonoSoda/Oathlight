@@ -19,7 +19,8 @@
 - Vier Generäle, vier Helden mit Tarin. Bis zum Endkampf sind alle Völker des Lichts dabei: Mensch (Tarin), Elfe (Sileth, seit Kapitel 5), dazu ein Zwerg und ein Tiermensch.
 - Jeder Held kommt in einem Kapitel mit einem General dazu, stärkt Trupps in seiner Nähe, hat eine eigene Fähigkeit und muss dort überleben.
 - Im Endkampf stehen alle vier gemeinsam gegen Vharoth, mit dem Heer dahinter.
-- Vorschlag, noch nicht bestätigt: Brumdar oder Odrun Kettengrund als Zwerg, Rauna Grauwind oder Fennik Langspur als Tiermensch.
+- Tiermensch: **Rauna Grauwind**, die Wölfin, die ihre eigene Tierform fürchtet.
+- Zwerg, noch offen: Brumdar Kettengrund oder seine Tochter Odrun. Vorschlag: Odrun.
 
 ## Fertig in 0.28
 
