@@ -8,6 +8,10 @@
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Titelanfang:** Beim Start des Spiels sieht man nur Himmel, der Name erscheint, darunter „Als die Eidfeuer erloschen, blieb nur ein Schwur.“ und „Zum Starten tippen“. Ein Tipp schwenkt die Kamera in 5 Sekunden hinunter, dann kommen die Knöpfe nacheinander, erst danach zählt die Ruhezeit bis zur Kamerafahrt. Ein zweiter Tipp kürzt ab. Nur einmal je Spielstart (`greet()` in `title.gd`, `lift` in `title_scene.gd`).
+- **Menü als Viereck:** Kampagne und Wellenmodus groß untereinander, darunter vier kleine Knöpfe.
+- **Burghügel im Titelbild:** Kuppe bis `KEEP_FLAT` eben, die Burg steht ganz auf. Der Fluss macht dort einen Bogen, ein Dorf ist umgezogen.
+- **Falk in Kapitel 1:** reitet um die Wachen herum und hält gut sechs Meter vor Tarin, ihm zugewandt. Wer weitertippt, sieht Darsteller mit `stay` trotzdem schon an ihrem Platz (`_arrive` in `intro.gd`).
 - **Titelbild mit Kamerafahrt:** Das Bild steht 16 Sekunden, dann fliegt die Kamera knapp eine Minute über Heer, brennendes Dorf, Burg und Eidfeuer zur dunklen Feste und zurück, im Kreis. Bahn in `FLIGHT` in `title_scene.gd`, Prüfung in `--neu`. Das Tal ist für den Flug ausgebaut (Fernwald mit Bodenschatten, Äcker, Uferschilf, Schneegipfel, Lager der Horde): etwa doppelt so viele Dreiecke wie vorher, auf dem Handy noch zu messen.
 - **Kapitel 9, Die dunkle Feste** (`relief.gd`): Tarin führt eigene Trupps (höchstens sieben mit ihm), Sileth, Odrun und Rauna halten selbstständig je ein Eidfeuer. Drei brennende Feuer schmelzen das Eistor in 340 Sekunden, jede geschaffte Hilfe spart etwas. Hilferufe haben 70 Sekunden Frist, ein Schild zeigt Weg und Zeit und lässt sich antippen. Danach löscht Vharoth vier Eide nacheinander, zuletzt Tarins. Zwei Enden. Der Testspieler gewinnt in 10 bis 12 Minuten, auch wenn er nie hilft (dann dauert es länger). In zwei von acht Läufen fiel Tarin im letzten Teil.
 - **Eisige Böen** (`Relief._wind`): Etwa jede Minute, acht Sekunden vorher angekündigt. Im Freien verlieren Trupps bis zu einem Fünftel Kraft und werden langsamer, auch die Horde.
