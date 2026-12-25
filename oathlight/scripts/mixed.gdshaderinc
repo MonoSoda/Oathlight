@@ -22,7 +22,7 @@ bool wears(int mark, float who) {
 
 bool is_flesh(int mark) {
 	int tone = mark % 8;
-	return tone == 1 || tone == 2 || tone == 5;
+	return tone == 1 || tone == 2 || tone > 4;
 }
 
 // Haut, Haar, Tuch und Metall jedes Mannes ein wenig anders. Die Leitfarbe bleibt.
@@ -43,6 +43,12 @@ vec3 own_tone(vec3 c, int mark, float who) {
 	}
 	if (tone == 4) { // Metall: blank bis stumpf
 		return c * mix(vec3(0.80, 0.80, 0.83), vec3(1.04), t);
+	}
+	if (tone == 6) { // Fell: wie gemalt, dunkel, warm, hell
+		return min(c * (t < 0.35 ? vec3(1.0) : (t < 0.57 ? vec3(0.70, 0.69, 0.72) : (t < 0.8 ? vec3(1.12, 0.98, 0.80) : vec3(1.26, 1.24, 1.22)))), vec3(1.0));
+	}
+	if (tone == 7) { // glattes Tuch und Leder ohne Muster
+		return c * mix(0.84, 1.05, t);
 	}
 	return min(c * (t < 0.5 ? mix(vec3(0.76, 0.66, 1.05), vec3(1.0), t * 2.0) : mix(vec3(1.0), vec3(1.0, 1.28, 1.25), t * 2.0 - 1.0)), vec3(1.0)); // Haut der Horde
 }
