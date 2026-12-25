@@ -1,6 +1,8 @@
 # Übergabe
 
-Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Auf dem Handy ist 0.30 noch nicht erprobt. Nächster großer Schritt: **Kapitel 7**.
+Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Sie liegt auf `main`. Die Übung wurde auf dem Handy gespielt und für gut befunden. Nächster großer Schritt: **Kapitel 7**.
+
+Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälligere Zielmarken. Das liegt auf dem Zweig `main-s0f8rh`. Fehlt im eigenen Zweig der Abschnitt „Gesammelt für 0.31“ mit diesem Punkt, zuerst `git fetch origin main-s0f8rh && git merge --ff-only FETCH_HEAD` ausführen.
 
 ## So arbeiten wir
 
@@ -93,7 +95,7 @@ bash werkzeug/figuren.sh orc           # Figur neu backen
 - Welches Profilbild: A Tarin, B Leuchtfeuer (Empfehlung) oder C Wappen? Liegen in `entwurf/github/profil`.
 - Wie laufen Mittel (Ziel 120) und Ultra auf dem Handy?
 - Kapitel 5: zu dunkel oder zu schwer? Kapitel 6: Der einfache Testspieler gewann zwei von sechs Spielen.
-- Übung: Wo bleiben Testspieler noch hängen?
+- Übung: Kommen auch die anderen Testspieler damit zurecht?
 - Wie alt ist Tarin, wenn er schon Vharoths Hilferuf trug? Und soll Vharoth in den ersten Kapiteln schon vorkommen?
 
 ## Später
