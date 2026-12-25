@@ -77,6 +77,8 @@ const EN := {
 	"Spielstand geladen. Mit „Weiter“ geht es los.": "Game loaded. Tap “Continue”.",
 	"Sprache: %s": "Language: %s",
 	"Schatten: %s": "Shadows: %s",
+	"Bildrate: %s": "Frame rate: %s",
+	"bis 120": "up to 120",
 	"Grafik: %s": "Graphics: %s",
 	"Pixel": "pixel",
 	"Pixel fein: %d": "Pixel detail: %d",

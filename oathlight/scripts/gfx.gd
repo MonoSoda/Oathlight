@@ -4,12 +4,12 @@ extends RefCounted
 
 const NAMES: Array[String] = ["Sparsam", "Mittel", "Hoch", "Ultra"]
 const USUAL := 1
-## points = hoechstens so viele Millionen Bildpunkte, low und high = Bildrate, siehe Pace
+## points = hoechstens so viele Millionen Bildpunkte, low und high = Bildrate, top = hoechste Bildrate auf dem Handy, siehe Pace
 const LIST: Array[Dictionary] = [
-	{"rich": 0.0, "fancy": 0.0, "grass": 0.0, "taps": 0, "shadow": 1024, "soft": RenderingServer.SHADOW_QUALITY_HARD, "msaa": Viewport.MSAA_DISABLED, "points": 1.6, "low": 57.5, "high": 59.0},
-	{"rich": 1.0, "fancy": 0.0, "grass": 0.4, "taps": 3, "shadow": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 2.0, "low": 57.5, "high": 59.0},
-	{"rich": 1.0, "fancy": 1.0, "grass": 0.6, "taps": 3, "shadow": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 1.8, "low": 57.5, "high": 59.0},
-	{"rich": 1.0, "fancy": 2.0, "grass": 1.0, "taps": 6, "shadow": 4096, "soft": RenderingServer.SHADOW_QUALITY_SOFT_HIGH, "msaa": Viewport.MSAA_4X, "points": 2.4, "low": 36.0, "high": 48.0},
+	{"rich": 0.0, "fancy": 0.0, "grass": 0.0, "taps": 0, "shadow": 1024, "soft": RenderingServer.SHADOW_QUALITY_HARD, "msaa": Viewport.MSAA_DISABLED, "points": 1.6, "low": 57.5, "high": 59.0, "top": 120},
+	{"rich": 1.0, "fancy": 0.0, "grass": 0.4, "taps": 3, "shadow": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 2.0, "low": 57.5, "high": 59.0, "top": 120},
+	{"rich": 1.0, "fancy": 1.0, "grass": 0.6, "taps": 3, "shadow": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 1.8, "low": 57.5, "high": 59.0, "top": 60},
+	{"rich": 1.0, "fancy": 2.0, "grass": 1.0, "taps": 6, "shadow": 4096, "soft": RenderingServer.SHADOW_QUALITY_SOFT_HIGH, "msaa": Viewport.MSAA_4X, "points": 2.4, "low": 57.5, "high": 59.0, "top": 60},
 ]
 
 
@@ -27,6 +27,27 @@ static func prepare() -> void:
 			dots[i] = luck.randi() % 256
 		_grain = ImageTexture.create_from_image(Image.create_from_data(256, 256, false, Image.FORMAT_R8, dots))
 	RenderingServer.global_shader_parameter_set("grain_map", _grain)
+
+
+## Gewuenschte hoechste Bildrate, 60 oder 120
+static func rate() -> int:
+	return 60 if int(Lang.read("bildrate", 120)) < 120 else 120
+
+
+## Bittet Android um die schnelle Anzeige. Ohne das bleiben manche Geraete bei 60 Hertz.
+static func ask_screen() -> void:
+	if not Engine.has_singleton("AndroidRuntime"):
+		return
+	var android := Engine.get_singleton("AndroidRuntime")
+	var activity: Variant = android.getActivity()
+	if activity == null:
+		return
+	var hz := float(rate())
+	activity.runOnUiThread(android.createRunnableFromGodotCallable(func() -> void:
+		var window: Variant = activity.getWindow()
+		var wish: Variant = window.getAttributes()
+		wish.preferredRefreshRate = hz
+		window.setAttributes(wish)))
 
 
 static func stored() -> int:
@@ -47,9 +68,9 @@ static func apply(level: int, terrain: Terrain, pixels: PixelView) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(g["soft"])
 	pixels.msaa = g["msaa"]
 	pixels.points = g["points"]
-	pixels.pace.aim(g["low"], g["high"])
+	pixels.pace.aim(g["low"], g["high"], mini(g["top"], rate()))
+	pixels.far = -1
 	if terrain.get_parent().get("weather"):
 		terrain.get_parent().weather.set_motes(g["fancy"] > 1.5)
 	pixels.taps = g["taps"]
-	for mm: MultiMesh in terrain.greens:
-		mm.visible_instance_count = int(mm.instance_count * g["grass"])
+	terrain.show_grass(g["grass"])

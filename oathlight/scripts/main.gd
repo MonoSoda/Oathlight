@@ -42,7 +42,8 @@ func _ready() -> void:
 		Levels.current = int(args[args.find("--level") + 1])
 	Gfx.prepare()
 	if OS.has_feature("mobile"):
-		Engine.max_fps = 60 # gleichmaessig statt auf und ab, und das Handy bleibt kuehler
+		Engine.max_fps = 60 # im Kampf regelt das PixelView
+		Gfx.ask_screen()
 	add_child(daylight)
 	_light()
 	add_child(sight)
@@ -180,6 +181,9 @@ func _ready() -> void:
 		_result_t = 3.0
 		Sound.music("sieg" if win else "niederlage"))
 	hud.title.richer.connect(func(level: int) -> void: Gfx.apply(level, terrain, pixels))
+	hud.title.faster.connect(func() -> void:
+		Gfx.apply(int(hud.title.quality.value), terrain, pixels)
+		Gfx.ask_screen())
 	Gfx.apply(Gfx.stored(), terrain, pixels)
 	start()
 	sun.shadow_enabled = Lang.read("schatten", true)

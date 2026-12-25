@@ -14,6 +14,20 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.26.1
+
+- **Bis 120 Bilder** auf Sparsam und Mittel, abschaltbar in den Optionen. Reicht es dafür nicht, läuft es ruhig mit 60. Hoch und Ultra zielen auf 60.
+- **Weit oben** weniger Gras und einfachere Schatten in Ecken, spart vor allem auf Mittel und Ultra.
+- **Lichtkreis um eigene Dörfer** gedämpft und nachts orange statt weiß.
+
+## Kapitel 5, entschieden
+
+- General: Ysmeth Halblicht, Dunkelelfe. Ort: Riesenwald des Hauses Silberlaub, nachts.
+- Kampf: Jagd in drei Phasen mit Lebensbalken und Leibwache. Zweimal zieht sie sich zurück, einzige Ausnahme von der Regel, dass Feinde nicht fliehen.
+- Ausgang: eine der vier Entscheidungen, gefangen nehmen oder laufen lassen.
+- Nacht wirkt: weniger Sicht, Horde im Dunkeln etwas stärker, Feuer heben das auf.
+- Vorschlag zu den Feuern (noch nicht bestätigt): fünf bis sechs Schalen zum Anzünden, Tarin sofort, Trupps in einigen Sekunden. Die Horde löscht sie wieder. Ysmeth flieht nur ins Dunkle.
+
 ## Fertig in 0.26
 
 - **Bildrate**: Ziel sind 60 Bilder auf Sparsam, Mittel und Hoch, mindestens 30 auf Ultra, auch ganz herausgezoomt. Rechenaufwand herausgezoomt, gemessen am Rechner ohne Grafikchip: Mittel -25 %, Hoch -48 %, Ultra -40 %. Hoch kostet damit weniger als Mittel in 0.25.1. Auf dem Handy noch zu bestätigen.

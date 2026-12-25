@@ -3286,9 +3286,20 @@ func _pace() -> void:
 	for i in 30 * 12: # etwas anderes bremst
 		p.feed(1.0 / 30.0)
 	_check("Tempo: spart nicht umsonst", p.scale == 1.0, str(p.scale))
+	p.aim(57.5, 59.0, 120)
+	for i in 120 * 30:
+		p.feed(1.0 / 120.0)
+	_check("Tempo: 120 Bilder bleiben 120", p.cap == 120 and p.scale == 1.0)
+	for i in 120 * 40:
+		p.feed(1.0 / minf(120.0, 90.0 / p.scale))
+	_check("Tempo: spart fuer 120 Bilder", p.cap == 120 and p.scale < 0.85, str(p.scale))
+	p.aim(57.5, 59.0, 120)
+	for i in 70 * 20: # fuer 120 reicht es nie, dann gleichmaessig 60
+		p.feed(1.0 / minf(p.cap, 70.0))
+	_check("Tempo: sonst ruhige 60", p.cap == 60 and p.scale == 1.0, "%d %s" % [p.cap, p.scale])
 	for i in Gfx.LIST.size():
 		var g: Dictionary = Gfx.LIST[i]
-		_check("Stufe %d hat ein Ziel" % i, g["low"] >= (30.0 if i == 3 else 56.0) and g["points"] <= 2.5)
+		_check("Stufe %d hat ein Ziel" % i, g["low"] >= 56.0 and g["points"] <= 2.5)
 
 
 func _hero_moves() -> void:

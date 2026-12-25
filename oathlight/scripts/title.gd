@@ -11,6 +11,7 @@ signal shadows(on: bool)
 signal pixels(on: bool)
 signal finer(level: int)
 signal richer(level: int)
+signal faster # Bildrate geaendert
 
 var start_button := TitleButton.new("Kampagne", 23, "red", "camp")
 var wave_button := TitleButton.new("Wellenmodus", 23, "violet", "swords")
@@ -21,6 +22,7 @@ var back_button := TitleButton.new("Zurück", 20, "grey", "door")
 var tongue := TitleButton.new()
 var shade := TitleButton.new()
 var look := TitleButton.new()
+var speed := TitleButton.new() # hoechste Bildrate
 var unlock := TitleButton.new()
 var sound_button := TitleButton.new("Sound", 20, "violet", "horn")
 var sounds := SoundMenu.new()
@@ -81,7 +83,12 @@ func _ready() -> void:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
-	var fold := func() -> void: gap.visible = size.x < size.y * 1.8
+	var fold := func() -> void:
+		gap.visible = size.x < size.y * 1.8
+		var low := size.y < 430.0 # zugeklappt: drei Spalten, sonst ragt das Menue unten hinaus
+		options.columns = 3 if low else 2
+		for b: Control in options.get_children():
+			b.custom_minimum_size.x = 272 if low else 340
 	resized.connect(fold)
 	fold.call_deferred()
 	options.columns = 2
@@ -117,7 +124,7 @@ func _ready() -> void:
 		fine = int(value)
 		finer.emit(int(value))
 		_label())
-	for b: Control in [_quality_box, _grade_box, look, shade, tongue, unlock, sound_button, back_button]:
+	for b: Control in [_quality_box, _grade_box, look, shade, speed, tongue, unlock, sound_button, back_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -144,6 +151,11 @@ func _ready() -> void:
 		Lang._store("schatten", _shadow_on)
 		shadows.emit(_shadow_on)
 		_label())
+	speed.pressed.connect(func() -> void:
+		Lang._store("bildrate", 60 if Gfx.rate() == 120 else 120)
+		faster.emit()
+		_label())
+	speed.visible = OS.has_feature("mobile") or "--test" in OS.get_cmdline_user_args() # am PC regelt es der Bildschirm
 	look.pressed.connect(func() -> void:
 		_pixel_on = not _pixel_on
 		Lang._store("pixel", _pixel_on)
@@ -284,6 +296,7 @@ func _show(more: bool) -> void:
 func _label() -> void:
 	tongue.text = tr("Sprache: %s") % ("English" if Lang.english() else "Deutsch")
 	shade.text = tr("Schatten: %s") % (tr("an") if _shadow_on else tr("aus"))
+	speed.text = tr("Bildrate: %s") % (tr("bis 120") if Gfx.rate() == 120 else "60")
 	_quality_note.text = tr("Grafik: %s") % tr(Gfx.NAMES[int(quality.value)])
 	look.text = tr("Stil: %s") % (tr("Pixel") if _pixel_on else tr("glatt"))
 	_grade_note.text = tr("Pixel fein: %d") % (int(grade.value) + 1)

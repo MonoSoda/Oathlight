@@ -36,6 +36,8 @@ var yards: Array[Vector3] = [] # Doerfer mit Zaun: x, z, Radius
 var homes: Array[Vector3] = [] # eigene Doerfer, in denen noch kein Anfuehrer wohnt
 var tree_material := ShaderMaterial.new()
 var _shade_material := ShaderMaterial.new()
+var _grass := 1.0
+var _bald := false # Kamera weit oben
 var greens: Array[MultiMesh] = [] # Gras und Blumen, Gfx zeigt je nach Stufe mehr oder weniger davon
 var _forest := PackedByteArray()
 var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
@@ -1188,8 +1190,19 @@ func show_trees(level_of: int) -> void:
 		g[0].mesh = _tree_meshes[level_of][g[1]]
 
 
+## Anteil von Gras und Blumen. Von weit oben sind Halme kleiner als ein Pixel, dann genuegt die Haelfte.
+func show_grass(share: float) -> void:
+	_grass = share
+	for mm in greens:
+		mm.visible_instance_count = int(mm.instance_count * share * (0.5 if _bald else 1.0))
+
+
 ## Weit weg sieht man einzelne Blaetter und Halme nicht: dann reichen leichtere Kronen und weniger Bewuchs.
 func see_from(dist: float) -> void:
+	var high := dist > (86.0 if _bald else 92.0)
+	if high != _bald:
+		_bald = high
+		show_grass(_grass)
 	if _leafage < 1:
 		return
 	var want := 1

@@ -21,6 +21,7 @@ var _edge := ShaderMaterial.new()
 var points := 2.0 # Millionen Bildpunkte, mehr rechnet die Grafikstufe nicht
 var msaa := Viewport.MSAA_DISABLED: set = _set_msaa
 var pace := Pace.new()
+var far := -1 # 1 = Kamera weit weg, dann reichen weniger Schatten in Ecken
 var busy := false # die Schlacht laeuft, nur dann zaehlt die Bildrate
 var _small := SubViewport.new() # verkleinertes Leuchten
 var _soft := ColorRect.new()
@@ -98,6 +99,7 @@ func _set_msaa(value: Viewport.MSAA) -> void:
 
 func _set_taps(value: int) -> void:
 	taps = value
+	far = -1
 	_edge.set_shader_parameter("taps", taps)
 
 
@@ -127,6 +129,14 @@ func _process(delta: float) -> void:
 	if busy and not asleep and delta > 0.0:
 		var native := full.x * full.y / (_plain() * _plain() if on else 1.0)
 		pace.feed(delta, minf(1.0, native / (points * 1000000.0)))
+	if OS.has_feature("mobile"): # Menues brauchen keine 120 Bilder, das schont den Akku
+		var most := pace.cap if busy and not asleep else 60
+		if Engine.max_fps != most:
+			Engine.max_fps = most
+	var away := int(cam.dist > (84.0 if far == 1 else 90.0))
+	if away != far:
+		far = away
+		_edge.set_shader_parameter("taps", taps if far == 0 else mini(taps, 3))
 	if not on:
 		get_viewport().scaling_3d_scale = minf(1.0, sqrt(points * pace.scale * 1000000.0 / maxf(1.0, full.x * full.y)))
 		return

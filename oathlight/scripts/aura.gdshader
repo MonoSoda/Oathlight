@@ -10,5 +10,8 @@ void fragment() {
 	float edge = r < rim ? smoothstep(rim - 0.16, rim, r) : 1.0 - smoothstep(rim, 1.0, r);
 	float line = 1.0 - smoothstep(0.0, 0.022, abs(r - rim));
 	float inner = (1.0 - smoothstep(0.0, rim, r)) * 0.25;
-	ALBEDO = (vec3(1.0, 0.72, 0.30) * (edge * edge * 0.42 + inner * 0.35) + vec3(1.0, 0.86, 0.5) * line * 0.35) * power * mix(0.75, 1.0, night);
+	// Nachts tiefer und oranger: Auf hellen Wegen wuerde der Schein sonst zu Weiss
+	vec3 warm = mix(vec3(1.0, 0.72, 0.30), vec3(1.0, 0.46, 0.13), night);
+	float wide = edge * edge * mix(0.24, 0.17, night) + inner * mix(0.26, 0.20, night);
+	ALBEDO = (warm * wide + mix(vec3(1.0, 0.86, 0.5), vec3(1.0, 0.62, 0.24), night) * line * mix(0.24, 0.20, night)) * power;
 }
