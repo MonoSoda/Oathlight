@@ -9,6 +9,9 @@ signal built
 const SLICE := 14000 # so viele Mikrosekunden je Bild wird gebaut
 const LUSH := [0.22, 0.42, 0.72, 1.4] # Bewuchs je Grafikstufe
 const WOODS := [420, 800, 1200, 2200] # so viele Versuche, im Tal einen Baum zu setzen
+const DENSE := [7.4, 5.2, 4.1, 3.5] # Abstand der Baeume im Fernwald in Metern
+const TUFTS := [300, 2400, 6000, 9500] # Gras, Blumen und Buesche entlang des Rundflugs
+const DOOM_AT := Vector2(150.0, -225.0)
 const STONE := Color("a9a5b2")
 const ROOF := Color("2f69b3")
 const GOLD := Color("e0b85a")
@@ -33,6 +36,8 @@ var _halos: Array[Node3D] = []
 var _birds: Array[Node3D] = []
 var _shapes := {}
 var _woods := {}
+var _spots: Array = [] # Schatten unter fernen Baeumen
+var _path := PackedVector3Array() # Bahn des Rundflugs, halbe Sekunden
 var _plants := {}
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
@@ -138,6 +143,10 @@ func _h(x: float, z: float) -> float:
 	y += smoothstep(0.42, 1.25, absf(x - 12.0) / (d + 24.0)) * smoothstep(20.0, 120.0, d) * (26.0 + 46.0 * absf(_noise.get_noise_2d(x * 1.3 + 90.0, z * 1.3)))
 	var back := smoothstep(230.0, 330.0, d)
 	y += back * (10.0 + 66.0 * absf(_noise.get_noise_2d(x * 0.9, z * 0.9 + 33.0)))
+	# Grate und Rinnen, damit die Berge auch von nahem nach Fels aussehen
+	var steep := maxf(back, smoothstep(0.55, 1.1, absf(x - 12.0) / (d + 24.0)) * smoothstep(40.0, 120.0, d))
+	if steep > 0.0:
+		y += steep * (15.0 * (0.5 - absf(_noise.get_noise_2d(x * 2.6 - 40.0, z * 2.6))) + 6.0 * _noise.get_noise_2d(x * 6.5, z * 6.5 + 70.0))
 	# Burghuegel
 	var k := Vector2(x, z).distance_to(KEEP_AT)
 	y = lerpf(y, -7.0, smoothstep(27.0, 14.0, k))
@@ -150,9 +159,110 @@ func _h(x: float, z: float) -> float:
 func _soil(p: Vector3, flat: float) -> Array:
 	var d := -p.z
 	var tone := Color(GRASS[_g][0]).lerp(Color(GRASS[_g][1]), 0.5 + 0.9 * _noise.get_noise_2d(p.x * 3.0, p.z * 3.0))
+	var wood := _wood(p.x, p.z)
+	tone = tone.lerp(Color(0.16, 0.27, 0.17).lerp(Color(CROWN[_g][0]).darkened(0.45), 0.4), 0.62 * wood) # Waldboden
+	if _g < 5: # verbrannte Erde rund um die dunkle Feste
+		tone = tone.lerp(Color("4b3c50"), 0.85 * smoothstep(84.0, 40.0, Vector2(p.x, p.z).distance_to(DOOM_AT) + 26.0 * _noise.get_noise_2d(p.x * 3.0, p.z * 3.0)))
+	tone.a = 1.0 - _field(p.x, p.z) * (1.0 - wood) # im Shader werden daraus Aecker
 	var way := absf(p.x - _way(p.z)) - lerpf(1.25, 2.4, smoothstep(0.0, 60.0, d)) if d < 112.0 else 9.0
 	var rock := smoothstep(0.88, 0.62, flat)
 	return [tone, way, rock]
+
+
+## Aecker rund um die Doerfer, 0 bis 1
+func _field(x: float, z: float) -> float:
+	var on := 0.0
+	for v: Array in HAMLETS:
+		var far: float = v[0].distance_to(Vector2(x, z)) + 9.0 * _noise.get_noise_2d(x * 2.0 + 17.0, z * 2.0)
+		on = maxf(on, smoothstep(27.0, 24.0, far) * smoothstep(8.5, 10.0, far))
+	if on <= 0.0:
+		return 0.0
+	return on * smoothstep(12.0, 14.0, absf(x - _river(z))) * smoothstep(3.0, 5.0, absf(x - _way(z))) * smoothstep(26.0, 30.0, Vector2(x, z).distance_to(KEEP_AT)) * smoothstep(-44.0, -50.0, z)
+
+
+## Wie dicht der Wald hier steht, 0 bis 1
+func _wood(x: float, z: float) -> float:
+	var d := -z
+	if d < 50.0 or absf(x - _river(z)) < 12.0:
+		return 0.0
+	var on := smoothstep(-0.02, 0.16, _noise.get_noise_2d(x * 1.5 + 40.0, z * 1.5) + 0.14 * smoothstep(90.0, 200.0, d))
+	return on * smoothstep(23.0, 27.0, Vector2(x, z).distance_to(KEEP_AT)) * (1.0 if d >= 66.0 or x <= _way(z) - 16.0 or x >= _way(z) + 21.0 else 0.0)
+
+
+## Fernwald, dicht an dicht, dazu Bodenschatten. Die Flugbahn bleibt frei.
+func _forest(g: int, run: int) -> bool:
+	var gap: float = DENSE[level]
+	var n := 0
+	var d := 52.0
+	while d < 300.0:
+		var half := minf(d * 1.05 + 22.0, 215.0)
+		var x := 10.0 - half
+		while x < 10.0 + half:
+			x += gap
+			n += 1
+			if n % 60 == 0 and not await _pause(run):
+				return false
+			var at := Vector2(x + _rng.randf_range(-0.48, 0.48) * gap, -d + _rng.randf_range(-0.48, 0.48) * gap)
+			var wood := _wood(at.x, at.y)
+			if _rng.randf() > wood * 0.9 + 0.012 or HAMLETS.any(func(v: Array) -> bool: return v[0].distance_to(at) < 11.0) or Vector2(at).distance_to(KEEP_AT) < 24.0 or absf(at.x - _river(at.y)) < 11.5:
+				continue
+			var y := _h(at.x, at.y)
+			if y > 27.0 or not _clear(Vector3(at.x, y, at.y), 9.0):
+				continue
+			var foul := g < 5 and at.distance_to(DOOM_AT) < 72.0
+			if foul and _rng.randf() < 0.45:
+				continue
+			var fir := _noise.get_noise_2d(at.x * 0.7 - 200.0, at.y * 0.7) + _rng.randf_range(-0.12, 0.12) + smoothstep(2.0, 16.0, y) * 0.3 > -0.02
+			var tone := Color.WHITE.lerp(Color("e8c890"), _rng.randf() * 0.45) if fir else Color(CROWN[g][_rng.randi() % 3])
+			if foul:
+				tone = tone.lerp(Color("6d5a86"), 0.75)
+			_tree("far_fir" if fir else "far_oak", Vector3(at.x, y, at.y), _rng.randf_range(1.15, 1.95), tone)
+		d += gap
+	return true
+
+
+## Haelt die Flugbahn frei: tall ist die Hoehe dessen, was hier stehen soll
+func _clear(at: Vector3, tall: float) -> bool:
+	for p in _path:
+		if p.y < at.y + tall and absf(p.x - at.x) < 7.0 and absf(p.z - at.z) < 7.0:
+			return false
+	return true
+
+
+## Gras, Blumen, Buesche und Steine dort, wo die Kamera tief fliegt
+func _verge(g: int, run: int) -> bool:
+	var low: Array[Vector3] = []
+	for p in _path:
+		if p.z < -6.0 and p.y - _h(p.x, p.z) < 34.0:
+			low.append(p)
+	for i in TUFTS[level]:
+		if i % 50 == 0 and not await _pause(run):
+			return false
+		var from: Vector3 = low[_rng.randi() % low.size()]
+		var x := from.x + _rng.randfn(4.0, 17.0)
+		var z := from.z - 26.0 + _rng.randfn(0.0, 17.0)
+		if i % 3 == 0: # die offene Wiese neben der Heerstrasse
+			z = _rng.randf_range(-68.0, -26.0)
+			x = _way(z) + _rng.randf_range(-20.0, 34.0)
+		var bank := absf(x - _river(z)) if z < -62.0 else 99.0 # erst dort beginnt der Fluss
+		if z > -24.0 or not _free(x, z) or bank < 9.6 or z > -60.0 and absf(x - _way(z)) < 5.0 or Vector2(x, z).distance_to(KEEP_AT) < 25.0 or HAMLETS.any(func(v: Array) -> bool: return v[0].distance_to(Vector2(x, z)) < 9.0):
+			continue
+		var p := Vector3(x, _h(x, z), z)
+		var tone := Color(GRASS[g][0]).lerp(Color(GRASS[g][1]), _rng.randf())
+		var luck := _rng.randf()
+		if bank < 12.5:
+			_plant(Clutter.REED, p, _rng.randf_range(1.3, 2.2), tone)
+		elif _field(x, z) > 0.5:
+			continue
+		elif luck < 0.022:
+			_tree("bush", p, _rng.randf_range(0.9, 1.7), Color(CROWN[g][_rng.randi() % 3]).lerp(Color("4f8f45"), 0.35))
+		elif luck < 0.030:
+			_plant(Clutter.ROCK, p, _rng.randf_range(0.8, 2.0), Color("e6dccf"))
+		elif luck < 0.24 and g != 4:
+			_plant(Clutter.HEATHER if luck < 0.12 else Clutter.DAISY, p, _rng.randf_range(1.5, 2.3), [Color("fff3dc"), Color("ffcf4a"), Color("c78bff")][_rng.randi() % 3])
+		else:
+			_plant(Clutter.TALL if luck > 0.86 else Clutter.GRASS, p, _rng.randf_range(1.2, 2.1), tone)
+	return true
 
 
 func _free(x: float, z: float) -> bool:
@@ -176,6 +286,7 @@ func show_stage(g: int, rich := Gfx.stored()) -> void:
 	for list: Array in [_halos, _birds]:
 		list.clear()
 	_woods.clear()
+	_spots.clear()
 	_plants.clear()
 	_rng.seed = 5
 	_until = Time.get_ticks_usec() + SLICE
@@ -234,13 +345,18 @@ func _compose(g: int, run: int) -> bool:
 	land.set_shader_parameter("road", Vector3(0.90, 0.76, 0.52))
 	land.set_shader_parameter("stone", Vector3(0.62, 0.55, 0.62))
 	land.set_shader_parameter("snow", 24.0)
-	if not await _land(run, land, 2.0, 12.0, 4.0, 420.0, [64, 84, 120, 120][level], [70, 90, 130, 130][level]):
+	_path.clear()
+	for i in int(FLIGHT[-1][0] * 2.0):
+		_drive(REST + i * 0.5)
+		_path.append(eye.position)
+	if not await _land(run, land, 2.0, 12.0, 4.0, 420.0, [64, 96, 150, 180][level], [70, 104, 170, 200][level]):
 		return false
 	var wet := _shader("title_wet")
 	wet.set_shader_parameter("deep", Vector3(0.10, 0.34, 0.55))
 	wet.set_shader_parameter("sky", Vector3(0.62, 0.80, 0.95).lerp(Vector3(0.52, 0.34, 0.42), dread))
 	wet.set_shader_parameter("far_sky", Vector3(1.0, 0.80, 0.58).lerp(Vector3(1.0, 0.46, 0.26), dread))
 	wet.set_shader_parameter("sun", sun_to)
+	wet.set_shader_parameter("sparkle", lerpf(1.0, 0.5, minf(dread * 1.5, 1.0)))
 	var line := PackedVector3Array()
 	var half := PackedFloat32Array()
 	for i in 50:
@@ -249,10 +365,10 @@ func _compose(g: int, run: int) -> bool:
 		half.append(8.6)
 	_stream(line, half, wet)
 	# Wald im Tal
-	for i: int in WOODS[level]:
+	for i: int in WOODS[level] / 4:
 		if i % 40 == 0 and not await _pause(run):
 			return false
-		var d := 24.0 + 250.0 * pow(_rng.randf(), 0.8)
+		var d := 24.0 + 36.0 * _rng.randf() # dahinter uebernimmt der Fernwald
 		var x := 8.0 + _rng.randf_range(-1.15, 1.15) * (d + 12.0)
 		var z := -d
 		if _noise.get_noise_2d(x * 1.5 + 40.0, z * 1.5) < lerpf(0.10, -0.06, smoothstep(40.0, 120.0, d)) or absf(x - _river(z)) < 12.0 or Vector2(x, z).distance_to(KEEP_AT) < 24.0:
@@ -267,6 +383,8 @@ func _compose(g: int, run: int) -> bool:
 		var tone := Color.WHITE.lerp(Color("e8c890"), _rng.randf() * 0.5) if fir else Color(CROWN[g][_rng.randi() % 3])
 		var near: bool = d < [30.0, 42.0, 60.0, 60.0][level]
 		_tree(("fir1" if near else "far_fir") if fir else ("oak1" if near else "far_oak"), Vector3(x, _h(x, z), z), _rng.randf_range(1.35, 1.9), tone)
+	if not await _forest(g, run) or not await _verge(g, run):
+		return false
 	# Rahmen: alte Eiche rechts, Buesche links
 	_tree("grand", Vector3(15.8, _h(15.8, -3.4), -3.4), 1.9, Color(CROWN[g][0]))
 	_tree("grand", Vector3(21.0, _h(21.0, -11.0), -11.0), 1.7, Color(CROWN[g][1]))
@@ -631,6 +749,10 @@ func _grand(trunk := true) -> Mesh:
 
 
 func _tree(kind: String, at: Vector3, s: float, color: Color, shine := 0.0) -> void:
+	if kind.begins_with("far") or kind == "bush" and at.z < -26.0:
+		var up := Vector3(_h(at.x - 1.0, at.z) - _h(at.x + 1.0, at.z), 2.0, _h(at.x, at.z - 1.0) - _h(at.x, at.z + 1.0)).normalized()
+		var side := up.cross(Vector3.BACK).normalized()
+		_spots.append([Transform3D(Basis(side, up, side.cross(up)).scaled_local(Vector3.ONE * s * (4.6 if kind != "bush" else 3.0)), at + up * 0.3 + Vector3(-0.5, 0, 0.5) * s), Color.WHITE])
 	var tilt := Basis(Vector3(cos(at.x), 0, sin(at.x)), 0.05)
 	_woods.get_or_add(kind, []).append([Transform3D((tilt * Basis(Vector3.UP, _rng.randf() * TAU)).scaled(Vector3(s, s * _rng.randf_range(0.92, 1.12), s)), at - Vector3(0, 0.06 * s, 0)), Color(color, shine)])
 
@@ -641,6 +763,15 @@ func _plant(kind: int, at: Vector3, s: float, color := Color.WHITE) -> void:
 
 ## Stellt alles Gesammelte auf: je Art ein Netz mit vielen Kopien.
 func _grow(run: int) -> bool:
+	if not _spots.is_empty():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		var flat := PlaneMesh.new()
+		flat.size = Vector2.ONE
+		flat.material = _shader("title_spot")
+		mm.mesh = flat
+		_fill(mm, _spots, true).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for kind: String in _woods:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -1163,7 +1294,10 @@ func _war(g: int) -> void:
 			var big := 1.0 + 0.22 * ((i * 5 + n) % 3)
 			_house(kit, at, big, a * 1.7, burns and i % 3 != 2, burns and i % 3 == 1)
 			if burns and i % 3 != 2:
-				_fire(at + Vector3(0, 1.5 * big, 1.6), (3.0 + (i % 2) * 1.2) * big, "camp", 4.0 if i % 2 else 0.0, 0.34, 8 if i % 2 and level > 0 else 0)
+				# viele kleine Flammen auf dem Dach statt einer grossen
+				for j in (4 if level > 0 else 2):
+					var lick := Vector3(-1.5 + j, 1.2 + 0.9 * fposmod(j * 0.618 + i * 0.3, 1.0), 1.0 - 0.7 * (j % 2)) * big
+					_fire(at + lick, (1.5 + 1.1 * fposmod(j * 0.37 + i * 0.41, 1.0)) * big, "camp", 6.5 if j == 1 and i % 2 else 0.0, 0.30, 8 if j == 1 and i % 2 and level > 0 else 0)
 		if burns:
 			var high := 46.0 + 9.0 * (n % 3)
 			_smoke(Vector3(mid.x - 2.0, _h(mid.x, mid.y) + 1.0, mid.y - 2.0), Vector2(high * 0.95, high), n * 3.7, 0.9 if mid.x < 50.0 else 0.5) # rechts duenner, die Feste bleibt sichtbar
@@ -1173,6 +1307,12 @@ func _war(g: int) -> void:
 			var f := mid + Vector2(5.0 if mid.x < 0.0 else -6.0, 7.0)
 			_flag(Vector3(f.x, _h(f.x, f.y), f.y), 6.0, Vector2(1.7, 2.8), TROPHIES[n % 4], true, true, 0.0, 0.1)
 	if g < 5:
+		# Lager der Horde vor der dunklen Feste
+		for c: Array in [[Vector2(108, -186), "orc-", 5, 3], [Vector2(126, -180), "goblin-", 6, 3], [Vector2(95, -202), "goblin-", 5, 3], [Vector2(118, -199), "orc-", 5, 3]]:
+			var at: Vector2 = c[0]
+			_block(c[1], at, 30.0, c[2], c[3] if level > 1 else 2, 1.8, 1.4)
+			_flag(Vector3(at.x - 5.0, _h(at.x - 5.0, at.y), at.y), 7.0, Vector2(2.0, 3.2), TROPHIES[int(at.x) % 4], true, true, 0.0, 0.1)
+			_fire(Vector3(at.x + 6.5, _h(at.x + 6.5, at.y), at.y), 2.4, "horde", 6.0, 0.4, 8 if level > 0 else 0)
 		# Spuren vorn: Pfeile im Gras, ein zerbrochener Schild, ein gefallenes Banner
 		for i in 11:
 			var x := -4.6 + 13.4 * fposmod(i * 0.618, 1.0)

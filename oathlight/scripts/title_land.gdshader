@@ -23,6 +23,28 @@ void fragment() {
 	float big = puff(p * 0.09) * 0.6 + puff(p * 0.31 + 5.0) * 0.4;
 	c *= 0.80 + 0.40 * big;
 	c = mix(c, c * vec3(1.22, 1.08, 0.74), smoothstep(0.50, 0.80, puff(p * 0.17 + 9.0)) * 0.7);
+	// Mittlere Entfernung: Grasbueschel und Flecken, sonst liegt dort eine glatte Flaeche
+	float mid = 1.0 - smoothstep(70.0, 190.0, d);
+	c *= 1.0 + ((puff(p * 1.5 + 3.0) - 0.5) * 0.34 + (puff(p * vec2(3.6, 3.0)) - 0.5) * 0.30 * (1.0 - smoothstep(40.0, 110.0, d))) * mid;
+	c = mix(c, c * vec3(0.70, 0.82, 0.66), smoothstep(0.62, 0.74, puff(p * 0.8 + 21.0)) * 0.7 * mid);
+	c = mix(c, c * vec3(0.80, 0.84, 0.90), smoothstep(16.0, 42.0, d) * (1.0 - smoothstep(0.35, 0.65, 1.0 - COLOR.a))); // hinten satter statt grell
+	// Aecker mit Furchen und Hecken
+	float farm = smoothstep(0.35, 0.65, 1.0 - COLOR.a);
+	if (farm > 0.0) {
+		vec2 q = vec2(p.x * 0.92 + p.y * 0.39, p.y * 0.92 - p.x * 0.39);
+		q += (puff(p * 0.2) - 0.5) * 1.6;
+		vec2 lot = floor(q / vec2(9.0, 6.5));
+		vec2 in_lot = fract(q / vec2(9.0, 6.5));
+		float who = rnd(lot + 3.0);
+		vec3 crop = who < 0.34 ? vec3(0.86, 0.68, 0.30) : (who < 0.58 ? vec3(0.47, 0.62, 0.25) : (who < 0.80 ? vec3(0.52, 0.38, 0.26) : vec3(0.70, 0.72, 0.32)));
+		float rows = rnd(lot + 8.0) < 0.5 ? q.x : q.y;
+		crop *= 1.0 + sin(rows * 7.0) * 0.16 * (1.0 - smoothstep(45.0, 110.0, d));
+		crop *= 0.88 + 0.24 * puff(p * 1.9);
+		vec2 rim = min(in_lot, 1.0 - in_lot) * vec2(9.0, 6.5);
+		float hedge = smoothstep(0.65, 0.35, min(rim.x, rim.y) + (puff(p * 1.7) - 0.5) * 0.5);
+		crop = mix(crop, vec3(0.24, 0.40, 0.20) * (0.8 + 0.5 * puff(p * 3.0)), hedge);
+		c = mix(c, crop, farm);
+	}
 	vec2 cell = floor(vec2(p.x / 0.11, p.y / 0.26));
 	float grit = crisp > 0.5 ? (puff(p * vec2(9.0, 5.0)) - 0.5) * 1.1 : rnd(cell) - 0.5;
 	c *= 1.0 + grit * 0.24 * near;
@@ -41,6 +63,7 @@ void fragment() {
 		r = mix(r, cap, smoothstep(snow, snow + 5.0, spot.y + (puff(p * 0.35) - 0.5) * 12.0));
 		c = mix(c, r, hard);
 	}
+	c = mix(c, cap * (0.86 + 0.18 * puff(p * 0.3)), smoothstep(snow + 7.0, snow + 17.0, spot.y + (puff(p * 0.22) - 0.5) * 14.0) * smoothstep(0.9, 0.5, UV.y * 0.6)); // Schnee auf den Gipfeln
 	// Weg mit ausgefranstem Rand
 	float edge = UV.x + (puff(p * 1.3) - 0.5) * 1.5 + grit * 0.5 * near;
 	float on = smoothstep(0.35, -0.15, edge);
