@@ -1,0 +1,114 @@
+class_name Levels
+extends RefCounted
+## Alle Missionen als Daten: Karte, Doerfer, Truppen und Ziel.
+## Orte und Handlung sind erfunden und spielen zur Zeit der gallischen Feldzuege Roms.
+
+const N := -1
+const R := 0
+const G := 1
+
+const LIST: Array[Dictionary] = [
+	{
+		"kind": "capture", "symbol": "legion", "seed": 15,
+		"title": "Das Tal am Grauen Fluss", "goal": "Erobere die Wallburg im Nordosten",
+		"brief": "58 v. Chr. Ein Centurio soll mit wenigen Männern ein Tal sichern. Nimm Dörfer ein, hebe Truppen aus und stürme die Wallburg.",
+		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Der Centurio nimmt es ein.",
+		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045),
+		"places": {
+			"Eichenhof": {"at": Vector2(-64, 58), "side": N, "folk": 44.0},
+			"Hochweiler": {"at": Vector2(-58, -44), "side": N, "folk": 50.0},
+			"Bachweiler": {"at": Vector2(62, 52), "side": G, "folk": 40.0},
+			"Wallburg": {"at": Vector2(74, -66), "side": G, "folk": 50.0, "fort": true, "main": true},
+		},
+		"plateaus": [
+			[Vector4(-58, -44, 20, 6.5), [Vector2(0, 1)]],
+			[Vector4(74, -66, 24, 8.0), [Vector2(0, 1), Vector2(-1, 0)]],
+			[Vector4(-2, 12, 10, 6.0), [Vector2(-1, 0)]],
+			[Vector4(44, 14, 10, 6.0), [Vector2(1, 0)]],
+		],
+		"roads": [
+			[Vector2(-98, 92), Vector2(-80, 74), Vector2(-64, 58), Vector2(-30, 36), Vector2(0, 32), Vector2(22, 31), Vector2(45, 40), Vector2(62, 52)],
+			[Vector2(62, 52), Vector2(71, 20), Vector2(73, -10), Vector2(74, -56)],
+			[Vector2(-64, 58), Vector2(-67, 20), Vector2(-58, -8), Vector2(-58, -36)],
+			[Vector2(-58, -6), Vector2(-30, -28), Vector2(-8, -60), Vector2(8, -70), Vector2(30, -69), Vector2(64, -66)],
+		],
+		"groves": [Vector3(-34, 54, 10), Vector3(-38, 20, 10), Vector3(38, 62, 9), Vector3(28, -50, 11), Vector3(-26, -56, 12), Vector3(94, 6, 13), Vector3(54, -14, 9), Vector3(-88, 30, 11)],
+		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(20, -112, 18, 5.0), Vector4(112, -20, 14, 5.0)],
+		"troops": [
+			["centurion", Vector2(-98, 92)], ["legion", Vector2(-91, 85)], ["archer", Vector2(-96, 101)],
+			["gaul", Vector2(-58, -40)], ["hunter", Vector2(44, 14)], ["gaul", Vector2(54, 48)], ["hunter", Vector2(66, 58)],
+			["gaul", Vector2(74, -50)], ["gaul", Vector2(58, -66)], ["gaul", Vector2(84, -72)], ["hunter", Vector2(76, -62)],
+		],
+		"raid": {"first": 90.0, "every": 45.0, "squads": 2, "cap": 16},
+	},
+	{
+		"kind": "hold", "symbol": "fort", "seed": 41, "time": 420.0,
+		"title": "Winterlager am Raureifhügel", "goal": "Halte das Lager, bis Verstärkung kommt",
+		"brief": "54 v. Chr. Im Winter erheben sich die Stämme. Dein Lager ist abgeschnitten. Halte es sieben Minuten, bis die Legion eintrifft.",
+		"hint": "Der Centurio hebt im Lager Truppen aus. Stelle Bogenschützen auf die Anhöhe und sperre die Rampen.",
+		"start": Vector2(0, 14), "river": Vector3(999, 0, 0),
+		"places": {
+			"Winterlager": {"at": Vector2(0, 10), "side": R, "folk": 60.0, "fort": true, "main": true},
+			"Erlenau": {"at": Vector2(62, 76), "side": N, "folk": 40.0},
+			"Dornfeld": {"at": Vector2(-84, 52), "side": N, "folk": 40.0},
+			"Rabenstein": {"at": Vector2(-80, -80), "side": G, "folk": 50.0},
+			"Wolfsheide": {"at": Vector2(84, -74), "side": G, "folk": 50.0},
+		},
+		"plateaus": [
+			[Vector4(0, 10, 24, 7.0), [Vector2(0, 1), Vector2(0, -1)]],
+			[Vector4(-34, -44, 10, 6.0), [Vector2(-1, 0)]],
+			[Vector4(46, 32, 10, 6.0), [Vector2(1, 0)]],
+		],
+		"roads": [
+			[Vector2(0, 0), Vector2(0, -46), Vector2(-24, -66), Vector2(-80, -80)],
+			[Vector2(0, -46), Vector2(34, -56), Vector2(84, -74)],
+			[Vector2(0, 20), Vector2(0, 66), Vector2(30, 74), Vector2(62, 76)],
+			[Vector2(0, 66), Vector2(-40, 62), Vector2(-84, 52)],
+			[Vector2(-84, 52), Vector2(-92, -10), Vector2(-80, -80)],
+			[Vector2(62, 76), Vector2(92, 10), Vector2(84, -74)],
+		],
+		"groves": [Vector3(18, -40, 9), Vector3(-18, -34, 7), Vector3(-22, 50, 10), Vector3(22, 54, 9), Vector3(-60, -20, 13), Vector3(62, -20, 14), Vector3(-50, 96, 12), Vector3(20, -96, 13)],
+		"hills": [Vector4(-112, 104, 24, 8.0), Vector4(110, 110, 22, 7.0), Vector4(0, -114, 24, 6.0), Vector4(-116, -30, 16, 6.0), Vector4(116, -20, 16, 6.0)],
+		"troops": [
+			["centurion", Vector2(0, 10)], ["legion", Vector2(0, -8)], ["legion", Vector2(0, 28)], ["archer", Vector2(8, 6)],
+			["gaul", Vector2(-80, -74)], ["gaul", Vector2(84, -68)],
+		],
+		"raid": {"first": 40.0, "every": 38.0, "squads": 2, "cap": 14, "growth": 1.5},
+	},
+	{
+		"kind": "escort", "symbol": "wagon", "seed": 77,
+		"title": "Die Kornstraße", "goal": "Bringe mindestens zwei Kornwagen ins Depot",
+		"brief": "52 v. Chr. Die Legionen hungern. Führe drei Kornwagen durch Feindesland. In den Wäldern an der Straße lauern Gallier.",
+		"hint": "Die Wagen fahren von selbst und halten, wenn Feinde nahe sind. Schicke deine Trupps voraus und durchsuche die Wälder.",
+		"start": Vector2(-88, 52), "river": Vector3(30, 9, 0.04),
+		"places": {
+			"Mühlbach": {"at": Vector2(-16, 40), "side": N, "folk": 52.0},
+			"Depot": {"at": Vector2(98, -72), "side": R, "folk": 20.0, "main": true},
+			"Krähenhorst": {"at": Vector2(-10, -84), "side": G, "folk": 40.0},
+		},
+		"plateaus": [
+			[Vector4(-64, 14, 10, 6.0), [Vector2(-1, 0)]],
+			[Vector4(56, -16, 11, 6.0), [Vector2(1, 0)]],
+			[Vector4(70, 40, 11, 6.0), [Vector2(1, 0)]],
+		],
+		"roads": [
+			[Vector2(-112, 62), Vector2(-70, 40), Vector2(-16, 40), Vector2(10, 22), Vector2(36, 14), Vector2(62, 14), Vector2(84, -10), Vector2(90, -44), Vector2(98, -72)],
+			[Vector2(-16, 40), Vector2(-26, 0), Vector2(-20, -40), Vector2(-10, -84)],
+		],
+		"groves": [Vector3(-48, 58, 10), Vector3(-44, 24, 8), Vector3(14, 40, 9), Vector3(10, 2, 9), Vector3(44, 32, 9), Vector3(72, -14, 7), Vector3(104, -28, 9), Vector3(72, -50, 11), Vector3(-70, -50, 15)],
+		"hills": [Vector4(-100, -100, 26, 8.0), Vector4(50, -106, 20, 6.0), Vector4(-60, 104, 22, 7.0), Vector4(40, 100, 24, 6.0), Vector4(-108, 0, 16, 6.0)],
+		"troops": [
+			["centurion", Vector2(-86, 53)], ["legion", Vector2(-78, 44)], ["legion", Vector2(-84, 42)], ["archer", Vector2(-92, 60)],
+			["gaul", Vector2(-48, 58)], ["gaul", Vector2(10, 2)], ["hunter", Vector2(14, 41)], ["gaul", Vector2(45, 32)],
+			["hunter", Vector2(56, -16)], ["gaul", Vector2(104, -28)], ["gaul", Vector2(72, -50)],
+		],
+		"raid": {"first": 80.0, "every": 60.0, "squads": 1, "cap": 12},
+	},
+]
+
+static var current := 0
+static var ask := true # beim Start zuerst die Missionsauswahl zeigen
+
+
+static func now() -> Dictionary:
+	return LIST[current]

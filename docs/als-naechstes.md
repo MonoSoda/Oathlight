@@ -3,6 +3,10 @@
 1. **Kapitel 7**: Salzebene im Gewitter, Rauna Grauwind gegen Urshka Breitnarbe.
 2. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
+## Gesammelt für 0.31
+
+Noch nichts. Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
+
 ## Fertig in 0.30
 
 - **Übung mit Falk**: eigener Knopf im Hauptmenü, 15 Schritte in 7 Abschnitten auf eigener Karte, etwa fünf Minuten. Pfeil und goldener Rahmen zeigen, was anzutippen ist. Jeder Schritt lässt sich überspringen, verlieren kann man nicht.

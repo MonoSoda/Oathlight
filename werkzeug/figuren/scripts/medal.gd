@@ -1,0 +1,154 @@
+class_name Medal
+extends Button
+## Runde Schaltflaeche wie eine Bronzemuenze, mit selbst gezeichnetem Symbol.
+
+const R := 27.0
+const DARK := Color("2b1a14")
+const RED := Color("7c2219")
+const LIT := Color("b23a28")
+const BRONZE := Color("c8964a")
+const SHINE := Color("f0cf86")
+const PALE := Color("f6e7c1")
+
+var symbol := ""
+var caption := "": set = _set_caption
+var badge := ""
+
+
+func _init(what := "", label := "") -> void:
+	symbol = what
+	caption = label
+	focus_mode = Control.FOCUS_NONE
+	custom_minimum_size = Vector2(72, 76)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+
+func _set_caption(to: String) -> void:
+	caption = to
+	queue_redraw()
+
+
+func _draw() -> void:
+	var on := button_pressed or get_draw_mode() in [DRAW_PRESSED, DRAW_HOVER_PRESSED]
+	var c := Vector2(size.x / 2.0, R + 3.0)
+	var ink := PALE
+	draw_circle(c + Vector2(0, 2.5), R + 1.0, Color(0, 0, 0, 0.4), true, -1.0, true)
+	draw_circle(c, R, SHINE if on else BRONZE, true, -1.0, true)
+	draw_circle(c, R - 3.0, DARK, true, -1.0, true)
+	draw_circle(c, R - 4.5, LIT if on else RED, true, -1.0, true)
+	draw_arc(c, R - 1.5, PI * 1.05, PI * 1.6, 16, PALE, 1.4, true)
+	for i in 24:
+		draw_circle(c + Vector2.from_angle(i * TAU / 24.0) * (R - 7.0), 0.8, BRONZE)
+	draw_set_transform(c)
+	_symbol(ink)
+	draw_set_transform(Vector2.ZERO)
+	if disabled:
+		draw_circle(c, R, Color(0.1, 0.09, 0.07, 0.62), true, -1.0, true)
+	var font := get_theme_default_font()
+	if badge != "":
+		var b := c + Vector2(R - 6.0, -R + 8.0)
+		draw_circle(b, 11.0, DARK, true, -1.0, true)
+		draw_circle(b, 9.8, PALE, true, -1.0, true)
+		draw_string(font, b + Vector2(-11, 4.5), badge, HORIZONTAL_ALIGNMENT_CENTER, 22, 12, DARK)
+	var at := Vector2(-10, size.y - 3.0)
+	# Der Sprachknopf nennt die Sprache, zu der er wechselt
+	var text := ("Deutsch" if Lang.english() else "English") if symbol == "tongue" else tr(caption)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, 13, 5, Color("20281a"))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 20, 13, Color("a59c86") if disabled else PALE)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()
+
+
+func _symbol(ink: Color) -> void:
+	match symbol:
+		"all":
+			for x: float in [-9.0, 9.0, 0.0]:
+				var y := 2.0 if x == 0.0 else -2.0
+				draw_rect(Rect2(x - 5.5, y - 9.5, 11, 19), DARK)
+				draw_rect(Rect2(x - 4.5, y - 8.5, 9, 17), ink)
+				draw_circle(Vector2(x, y), 2.2, RED)
+		"hold":
+			var lid := PackedVector2Array()
+			for i in 13:
+				lid.append(Vector2(-13.0 + i * 26.0 / 12.0, -8.0 * sin(i * PI / 12.0)))
+			for i in range(11, 0, -1):
+				lid.append(Vector2(-13.0 + i * 26.0 / 12.0, 8.0 * sin(i * PI / 12.0)))
+			draw_colored_polygon(lid, ink)
+			draw_circle(Vector2.ZERO, 5.6, DARK, true, -1.0, true)
+			draw_circle(Vector2(1.6, -1.8), 1.7, ink)
+		"centurion":
+			var plume := PackedVector2Array()
+			for i in 13:
+				plume.append(Vector2.from_angle(PI + i * PI / 12.0) * Vector2(14, 14) + Vector2(0, -1))
+			for i in range(12, -1, -1):
+				plume.append(Vector2.from_angle(PI + i * PI / 12.0) * Vector2(9.5, 9.5) + Vector2(0, -1))
+			draw_colored_polygon(plume, SHINE)
+			var dome := PackedVector2Array()
+			for i in 13:
+				dome.append(Vector2.from_angle(PI + i * PI / 12.0) * 8.5)
+			dome.append_array([Vector2(8.5, 5), Vector2(6, 12), Vector2(3, 12), Vector2(3, 3), Vector2(-3, 3), Vector2(-3, 12), Vector2(-6, 12), Vector2(-8.5, 5)])
+			draw_colored_polygon(dome, ink)
+			draw_line(Vector2(-9.5, 0), Vector2(9.5, 0), DARK, 1.6)
+		"sun":
+			draw_circle(Vector2.ZERO, 6.0, ink, true, -1.0, true)
+			for i in 8:
+				var d := Vector2.from_angle(i * TAU / 8.0)
+				draw_line(d * 9.0, d * 14.0, ink, 2.6, true)
+		"again":
+			draw_arc(Vector2.ZERO, 9.5, -PI * 0.3, PI * 1.35, 24, ink, 3.2, true)
+			var tip := Vector2.from_angle(-PI * 0.3) * 9.5
+			draw_colored_polygon(PackedVector2Array([tip + Vector2(-7.5, -1), tip + Vector2(3.5, -6.5), tip + Vector2(3, 5.5)]), ink)
+		"legion":
+			draw_line(Vector2(11, -14), Vector2(11, 14), ink, 2.0, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(8.5, -11), Vector2(11, -17), Vector2(13.5, -11)]), SHINE)
+			draw_rect(Rect2(-11, -12, 17, 24), SHINE)
+			draw_rect(Rect2(-9.5, -10.5, 14, 21), LIT)
+			draw_line(Vector2(-2.5, -10), Vector2(-2.5, 10), SHINE, 1.6)
+			draw_circle(Vector2(-2.5, 0), 3.6, ink, true, -1.0, true)
+		"archer":
+			draw_arc(Vector2(-6, 0), 14.0, -PI * 0.4, PI * 0.4, 20, SHINE, 3.0, true)
+			var a := Vector2(-6, 0) + Vector2.from_angle(-PI * 0.4) * 14.0
+			draw_polyline(PackedVector2Array([a, Vector2(-8, 0), Vector2(a.x, -a.y)]), ink, 1.2, true)
+			draw_line(Vector2(-10, 0), Vector2(12, 0), ink, 2.0, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(10, -4), Vector2(16, 0), Vector2(10, 4)]), ink)
+		"fort":
+			for i in 4:
+				var x := -10.5 + i * 7.0
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 3, 11), Vector2(x - 3, -7), Vector2(x, -13), Vector2(x + 3, -7), Vector2(x + 3, 11)]), ink)
+			draw_line(Vector2(-14, 4), Vector2(14, 4), BRONZE, 3.0)
+			draw_line(Vector2(-14, -3), Vector2(14, -3), BRONZE, 3.0)
+		"wagon":
+			draw_colored_polygon(PackedVector2Array([Vector2(-13, 3), Vector2(-13, -6), Vector2(-9, -11), Vector2(9, -11), Vector2(13, -6), Vector2(13, 3)]), ink)
+			for x: float in [-7.0, 7.0]:
+				draw_circle(Vector2(x, 6), 5.4, SHINE, true, -1.0, true)
+				draw_circle(Vector2(x, 6), 2.6, DARK, true, -1.0, true)
+		"map":
+			draw_colored_polygon(PackedVector2Array([Vector2(-13, -8), Vector2(-4, -11), Vector2(4, -8), Vector2(13, -11), Vector2(13, 8), Vector2(4, 11), Vector2(-4, 8), Vector2(-13, 11)]), ink)
+			draw_polyline(PackedVector2Array([Vector2(-9, 5), Vector2(-3, -2), Vector2(3, 3), Vector2(7, -4)]), LIT, 2.2, true)
+			draw_circle(Vector2(8, -5), 2.8, LIT, true, -1.0, true)
+		"tongue":
+			var font := get_theme_default_font()
+			draw_string(font, Vector2(-20, 7), "DE" if Lang.english() else "EN", HORIZONTAL_ALIGNMENT_CENTER, 40, 19, ink)
+		"close":
+			draw_polyline(PackedVector2Array([Vector2(-5, -9), Vector2(5, 0), Vector2(-5, 9)]), ink, 3.6, true)
+		"open":
+			for y: float in [-7.0, 0.0, 7.0]:
+				draw_line(Vector2(-9, y), Vector2(9, y), ink, 3.2, true)
+
+
+## Dunkle Tafel mit Bronzerand fuer Texte.
+static func plate(alpha := 0.72) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(DARK, alpha)
+	s.border_color = BRONZE
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(6)
+	s.content_margin_left = 10
+	s.content_margin_right = 10
+	s.content_margin_top = 6
+	s.content_margin_bottom = 6
+	return s
