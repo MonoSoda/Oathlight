@@ -16,4 +16,5 @@
 | 2 | Krummbach | Regen | Entscheidung über Pikk |
 | 3 | Die Kristallstraße | Nebelbänke | Vertrieben: ein Trupp Reiter zusätzlich |
 | 4 | Die Wacht am Raureifhügel | Schnee | Verschont: Pikks Goblins kommen beim Großangriff zu Hilfe |
-| 5 bis 9 | noch offen | | |
+| 5 | Haus Silberlaub | klare Nacht | Entscheidung über Ysmeth, Folge ab Kapitel 6 |
+| 6 bis 9 | noch offen | | |

@@ -26,6 +26,8 @@ const KINDS := {
 	"herald": {"name": "Falk (Bote)", "side": GOOD, "men": 1, "cols": 1, "size": 1.1, "hp": 130.0, "atk": 3.0, "speed": 9.0, "range": 0.0, "shot": 0.0, "mesh": "rider", "shy": true},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
+	"sileth": {"name": "Sileth (Haus Silberlaub)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 300.0, "atk": 7.0, "speed": 5.0, "range": 24.0, "shot": 3.6},
+	"ysmeth": {"name": "Ysmeth Halblicht (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.15, "hp": 1350.0, "atk": 10.0, "speed": 4.8, "range": 23.0, "shot": 5.0},
 	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"catapult": {"name": "Katapult", "side": GOOD, "men": 1, "cols": 1, "hp": 230.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0, "machine": true},
 	"ram": {"name": "Rammbock", "side": GOOD, "men": 1, "cols": 1, "hp": 380.0, "atk": 6.0, "speed": 3.4, "range": 0.0, "shot": 0.0, "machine": true, "siege": 22.0},
@@ -46,6 +48,7 @@ const BULK := 1.18 # Truppen etwas groesser als ihre Modelle, damit man sie gut 
 const WIND := 9.0 # so viele Sekunden kann ein Trupp am Stueck rennen
 const DASH := 1.6 # so viel schneller
 const LEAD := 18.0 # so weit reicht das Eidfeuer des Hauptmanns
+const HEROES: Array[String] = ["captain", "sileth"] # fallen sie, ist das Kapitel verloren
 const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und bilden dort aus
 
 # Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden.
@@ -57,6 +60,7 @@ const SKILLS := {
 	"dwarf": {"name": "Ambossstand", "stay": true, "wait": 3.0, "text": "Ambossstand: Der Trupp steht fest und nimmt nur halben Schaden. Ein Marschbefehl löst ihn auf."},
 	"archer": {"name": "Hinknien", "stay": true, "wait": 3.0, "text": "Hinknien: Die Schützen bleiben an ihrem Platz und schießen ein Drittel weiter. Ein Marschbefehl löst es auf."},
 	"captain": {"name": "Eidflamme", "time": 8.0, "wait": 45.0, "text": "Eidflamme: Feinde rund um Tarin fangen Feuer. 8 Sekunden lang schlägt er doppelt so hart zu, und Trupps in der Nähe laufen schneller."},
+	"sileth": {"name": "Silberlicht", "time": 12.0, "wait": 45.0, "text": "Silberlicht: 12 Sekunden lang ist es rund um Sileth hell. Nichts bleibt dort versteckt, und die Horde verliert im Dunkeln ihre Stärke."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
 	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Der Heiler bleibt stehen und heilt alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
 	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
@@ -72,6 +76,9 @@ static var _disc: Mesh
 static var _covers := {} # Einfaerbungen im Wald
 static var _paint: ShaderMaterial
 
+var floor_hp := 0.0 # darunter faellt niemand: Generaele entkommen vorher oder geben auf
+var douse := -1 # Feuerschale, die dieser Trupp loeschen soll
+var lair := Vector2.ZERO # dorthin kehrt er danach zurueck
 var terrain: Terrain
 var kind := ""
 var stats := {}
@@ -147,6 +154,7 @@ var work := "" # was die Pioniere gerade tun, fuer die Anzeige
 var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
 var skill_wait := 0.0
 var led := false # steht im Eidfeuer des Hauptmanns
+var halo: MeshInstance3D # Ring am Boden unter den Helden
 var _wave: MeshInstance3D # Ring, der sich bei der Eidflamme ausbreitet
 var charge_t := 0.0 # Aufprall der Reiter
 var stand_yaw := NAN # Blickrichtung, die der Spieler vorgegeben hat
@@ -227,12 +235,13 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_disc_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_disc_node.visible = false
 	add_child(_disc_node)
-	_banner.mesh = _banners[2 if type == "captain" else side]
-	_banner.visible = type != "wagon" and not stats.has("machine")
+	_banner.mesh = _banners[GOOD]
+	_banner.visible = type == "herald" # nur der Bote traegt eine Flagge, alle anderen erkennt man am Zeichen
 	add_child(_banner)
-	if type == "captain":
-		add_child(_aura())
-		_wave = _aura(true)
+	if type in HEROES:
+		halo = _aura(false, type == "sileth")
+		add_child(halo)
+		_wave = _aura(true, type == "sileth")
 		_wave.visible = false
 		add_child(_wave)
 	_place(0.0)
@@ -369,7 +378,7 @@ func set_cover(in_wood: bool) -> void:
 
 
 ## Goldener Ring am Boden, damit man den Hauptmann sofort findet.
-static func _aura(blaze := false) -> MeshInstance3D:
+static func _aura(blaze := false, silver := false) -> MeshInstance3D:
 	var kit := MeshKit.new()
 	for i in 24:
 		var a := Vector3(sin(i * TAU / 24.0), 0, cos(i * TAU / 24.0))
@@ -382,7 +391,7 @@ static func _aura(blaze := false) -> MeshInstance3D:
 			kit.tri(a * 1.85 - side, a * 2.5, a * 1.85 + side, Color.WHITE)
 	var gold := StandardMaterial3D.new()
 	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gold.albedo_color = Color("ff8a2a") if blaze else Color("ffd45c")
+	gold.albedo_color = (Color("e8f4ff") if blaze else Color("b9dcff")) if silver else (Color("ff8a2a") if blaze else Color("ffd45c"))
 	gold.cull_mode = BaseMaterial3D.CULL_DISABLED
 	gold.no_depth_test = true
 	var node := MeshInstance3D.new()
@@ -525,7 +534,7 @@ func face(target: Vector2, delta: float) -> void:
 ## fallen Leute, und zwar gerade so viele, dass die uebrigen an seinem oberen Rand stehen.
 func hurt(damage: float) -> PackedVector2Array:
 	var fallen := PackedVector2Array()
-	hp -= damage
+	hp = maxf(hp - damage, floor_hp)
 	combat_t = 3.0
 	var left := maxi(0, ceili(hp / (float(stats["hp"]) * RED) - 0.0001))
 	while men > left:
@@ -930,35 +939,16 @@ static func _make_meshes() -> void:
 		cover.set_shader_parameter("fade_in", c[2])
 		_covers[c[0]] = cover
 
-	var royal := MeshKit.new()
-	royal.box(Vector3(0, 2.3, 0), Vector3(0.12, 4.6, 0.12), gold)
-	royal.box(Vector3(0, 4.35, 0), Vector3(1.3, 0.12, 0.12), gold)
-	royal.box(Vector3(0, 3.6, 0.03), Vector3(1.1, 1.4, 0.06), Color("c02a36"))
-	for x: float in [-0.36, 0.36]:
-		royal.box(Vector3(x, 2.75, 0.03), Vector3(0.36, 0.5, 0.06), Color("c02a36"))
-	# Flamme des Eids
-	for z: float in [-0.02, 0.08]:
-		royal.cone(Vector3(0, 3.55, z), 0.34, 0.0, 1.0, 4, Color("ffd45c"))
-	royal.cone(Vector3(0, 4.85, 0), 0.22, 0.0, 0.6, 4, gold)
-	_banners[2] = royal.build(MeshKit.paint_material())
-	for s in 2:
-		var b := MeshKit.new()
-		b.box(Vector3(0, 1.7, 0), Vector3(0.08, 3.4, 0.08), wood)
-		if s == GOOD:
-			# Langes Banner mit goldener Raute
-			b.box(Vector3(0, 3.2, 0), Vector3(1.0, 0.07, 0.07), gold)
-			b.box(Vector3(0, 2.62, 0.03), Vector3(0.85, 1.05, 0.05), blue)
-			var gem := BoxMesh.new()
-			gem.size = Vector3(0.36, 0.36, 0.09)
-			b.add(gem, Transform3D(Basis(Vector3.BACK, PI / 4.0), Vector3(0, 2.68, 0.03)), gold)
-		else:
-			# Zerfetztes Tuch und Hoerner
-			for i in 3:
-				b.box(Vector3(0.22 + i * 0.3, 2.95 - i * 0.05, 0), Vector3(0.28, 0.85 - i * 0.2, 0.05), Color("7a2f5c"))
-			for side_x: float in [-1.0, 1.0]:
-				b.box(Vector3(side_x * 0.22, 3.4, 0), Vector3(0.4, 0.09, 0.09), Color("ede3c8"))
-		b.cone(Vector3(0, 3.55, 0), 0.13, 0.0, 0.35, 4, gold if s == GOOD else Color("ede3c8"))
-		_banners[s] = b.build(MeshKit.paint_material())
+	# Flagge des Boten: langes Tuch mit goldener Raute
+	var b := MeshKit.new()
+	b.box(Vector3(0, 1.7, 0), Vector3(0.08, 3.4, 0.08), wood)
+	b.box(Vector3(0, 3.2, 0), Vector3(1.0, 0.07, 0.07), gold)
+	b.box(Vector3(0, 2.62, 0.03), Vector3(0.85, 1.05, 0.05), blue)
+	var gem := BoxMesh.new()
+	gem.size = Vector3(0.36, 0.36, 0.09)
+	b.add(gem, Transform3D(Basis(Vector3.BACK, PI / 4.0), Vector3(0, 2.68, 0.03)), gold)
+	b.cone(Vector3(0, 3.55, 0), 0.13, 0.0, 0.35, 4, gold)
+	_banners[GOOD] = b.build(MeshKit.paint_material())
 
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.4

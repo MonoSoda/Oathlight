@@ -17,6 +17,8 @@ const WHO := {
 	"soldat": ["Bote des Bundes", "guard"],
 	"bote": ["Falk (Bote)", "rider"],
 	"tier": ["Fennik Langspur (Späher)", "hare"],
+	"sileth": ["Sileth vom Haus Silberlaub", "sileth"],
+	"ysmeth": ["Ysmeth Halblicht (Generalin)", "ysmeth"],
 	"zwerg": ["Dagna (Grubenmeisterin)", "dwarf"],
 }
 
@@ -43,6 +45,7 @@ var _face := TextureRect.new()
 var _mark := Control.new()
 var _title := Control.new()
 var _open := 0.0
+var _home := Vector4.ZERO # dorthin kehrt die Kamera zurueck
 
 
 func _ready() -> void:
@@ -79,8 +82,10 @@ func _ready() -> void:
 
 ## Szenen aus Story.opening. from und to: Ort, Abstand, Schwenk. follow: Kamera haengt am ersten
 ## Darsteller. Ohne text laeuft der letzte Satz ueber den Schnitt weiter.
+## Ohne Kapitelkarte ist es eine Szene mitten im Spiel, danach geht es an derselben Stelle weiter.
 func play(card: Dictionary, shots: Array) -> void:
 	_clear()
+	_home = Vector4(terrain.start.x, terrain.start.y, 50.0, 0.0) if not card.is_empty() else Vector4(cam.target.x, cam.target.z, cam.dist, 0.0)
 	_card = card
 	_shots = shots
 	step = -1
@@ -94,8 +99,8 @@ func play(card: Dictionary, shots: Array) -> void:
 	for s: Node in get_tree().get_nodes_in_group("squads"):
 		if s is Squad and s.side == Squad.EVIL:
 			s.visible = false # die echte Horde verraet sich noch nicht
-		elif s is Squad and s.kind == "herald":
-			s.visible = not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == "herald")) # sonst waere er doppelt da
+		elif s is Squad and s.kind in ["herald", "sileth"]:
+			s.visible = not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == s.kind)) # sonst waere er doppelt da
 	for i in shots.size():
 		_cast[i] = []
 		if not shots[i].get("follow", false):
@@ -110,6 +115,8 @@ func play(card: Dictionary, shots: Array) -> void:
 				s.hp = s.cap()
 				s.restored()
 			s.seen = true
+			if s.halo:
+				s.halo.visible = false # im Film stoert der Ring
 			sight.shown.append(Vector3(s.pos.x, s.pos.y, 64.0))
 			s.hidden = c.get("lurk", false)
 			s.fighting = c.get("fight", false)
@@ -122,6 +129,8 @@ func play(card: Dictionary, shots: Array) -> void:
 			actors.append(s)
 			_cast[i].append(s)
 	_aim(0, 0.0)
+	if card.is_empty():
+		_next()
 
 
 func _clear() -> void:
@@ -139,13 +148,13 @@ func finish() -> void:
 	says.emit("", "", "")
 	_clear()
 	for s: Node in get_tree().get_nodes_in_group("squads"):
-		if s is Squad and s.kind == "herald":
+		if s is Squad and s.kind in ["herald", "sileth"]:
 			s.visible = true
 	sight.shown.clear()
 	cam.swing = 0.0
 	cam.lean = 0.0
-	cam.dist = 50.0
-	cam.look_to(terrain.start)
+	cam.dist = _home.z
+	cam.look_to(Vector2(_home.x, _home.y))
 	finished.emit()
 
 
@@ -181,7 +190,7 @@ func _leave() -> void:
 	_leaving = true
 	step = _shots.size() - 1
 	_from = Vector4(cam.target.x, cam.target.z, cam.dist, cam.swing)
-	_to = Vector4(terrain.start.x, terrain.start.y, 50.0, 0.0)
+	_to = _home
 	_t = 0.0
 	says.emit("", "", "")
 

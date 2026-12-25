@@ -11,8 +11,10 @@ var gates: Array[Gate] = []
 var bridges: Array[Bridge] = []
 var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
+var fires: Array[Brazier] = []
+var hunt: Hunt
 ## Zeichen auf dem Banner je Truppenart
-const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
+const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
 const CLOTH := Vector2(30, 27)
 var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
 var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
@@ -48,8 +50,11 @@ func _draw() -> void:
 	for s in sites:
 		_draw_site(s, font)
 	_draw_towers(font)
+	for f in fires:
+		_draw_fire(f, font)
 	if paused:
 		_draw_orders()
+	_draw_boss(font)
 	_tags.clear()
 	var alone := squads.filter(func(s: Squad) -> bool: return s.selected).size() == 1
 	for s in squads:
@@ -59,6 +64,8 @@ func _draw() -> void:
 		if cam.is_position_behind(w):
 			continue
 		var p := cam.unproject_position(w)
+		if s.kind == "ysmeth":
+			_text(font, Vector2(p.x, p.y + 24), tr("Ysmeth Halblicht"), 17, Color("bfe4ff"))
 		if s.kind == "ogre":
 			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
 		if s.side == Squad.EVIL and (s.stats.has("machine") or s.kind == "sapper"):
@@ -81,7 +88,7 @@ func _draw() -> void:
 				var q: float = f[0]
 				var c := Vector2(p.x - 33, p.y + 5)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -13) * q, c + Vector2(5.5, -3) * q, c + Vector2(6, 2) * q, c + Vector2(0, 7) * q, c + Vector2(-6, 2) * q, c + Vector2(-4.5, -4) * q]), f[1])
-		if s.kind == "captain":
+		if s.kind in Squad.HEROES:
 			_text(font, Vector2(p.x, p.y + 24), tr(s.stats["name"]), 17, Color("ffd45c"))
 		elif (s.selected and alone) or s.calls():
 			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffd45c"))
@@ -123,7 +130,7 @@ func _draw() -> void:
 func _draw_cloth(s: Squad, p: Vector2) -> void:
 	var tint := Color("8c2036")
 	if s.side == Squad.GOOD:
-		tint = Color("3f8f52") if s.ally else (Color("c98a22") if s.leads() else Color("2f62d8"))
+		tint = Color("3f8f52") if s.ally else (Color("c98a22") if s.leads() or s.kind in Squad.HEROES else Color("2f62d8"))
 	var box := Rect2(p.x - CLOTH.x / 2.0, p.y - CLOTH.y - 4.0, CLOTH.x, CLOTH.y)
 	_tags.append([box.grow_individual(8, 5, 8, 10), s])
 	for a: Array in [[2.0, Color("171022")], [0.5, Color("ffe08a") if s.selected else tint.lightened(0.35)], [-1.5, tint]]:
@@ -144,7 +151,7 @@ static func tone(s: Squad) -> Color:
 ## Gruen, gelb, rot: Erst im roten Bereich fallen Leute. Wo die Leiste leer und dunkel schraffiert ist,
 ## fehlen Gefallene. Der Rahmen zeigt die Seite: blau eigene, gruen Verbuendete, dunkelrot die Horde.
 func _draw_health(s: Squad, p: Vector2) -> void:
-	var rim := (Color("8fe07a") if s.ally else (Color("ffd45c") if s.kind == "captain" else Color("6fb8ff"))) if s.side == Squad.GOOD else Color("b3283c")
+	var rim := (Color("8fe07a") if s.ally else (Color("ffd45c") if s.kind in Squad.HEROES else Color("6fb8ff"))) if s.side == Squad.GOOD else Color("b3283c")
 	var box := Rect2(p.x - 26, p.y, 52, 6)
 	draw_rect(box.grow(2.5), Color("171022"))
 	draw_rect(box.grow(1.5), rim)
@@ -173,6 +180,33 @@ func _draw_towers(font: Font) -> void:
 		draw_rect(Rect2(p.x - 31, p.y - 1, 62, 8), Color("20281acc"))
 		draw_rect(Rect2(p.x - 30, p.y, 60.0 * o.strength, 6), Color("5fb4f0") if o.strength > 0.5 else Color("ff9a4a"))
 		_text(font, Vector2(p.x, p.y - 5), tr("Schützenturm"), 13, Color("fff6dc"))
+
+
+func _draw_fire(f: Brazier, font: Font) -> void:
+	var w := f.position + Vector3(0, 6.6 if f.lit else 4.4, 0)
+	if cam.is_position_behind(w):
+		return
+	var p := cam.unproject_position(w)
+	_text(font, p, tr(f.title), 13, Color("ffc46a") if f.lit else Color("a9adc4"))
+	if f.work > 0.0:
+		draw_rect(Rect2(p.x - 31, p.y + 4, 62, 8), Color("20281acc"))
+		draw_rect(Rect2(p.x - 30, p.y + 5, 60.0 * (1.0 - f.work if f.lit else f.work), 6), Color("ff9a4a") if f.lit else Color("ffd45c"))
+
+
+## Grosse Lebensleiste der Generalin. Die Kerben zeigen, wann sie entkommt.
+func _draw_boss(font: Font) -> void:
+	if hunt == null or not hunt.met or not is_instance_valid(hunt.boss) or hunt.boss.dead:
+		return
+	var wide := minf(size.x * 0.32, 300.0)
+	var at := Vector2((size.x - wide) / 2.0, 62.0)
+	var box := Rect2(at, Vector2(wide, 11))
+	draw_rect(box.grow(4.0), Color("171022"))
+	draw_rect(box.grow(2.5), Color("bfe4ff"))
+	draw_rect(box, Color("20283c"))
+	draw_rect(Rect2(at, Vector2(wide * hunt.boss.hp / float(hunt.boss.stats["hp"]), 11)), Color("7f6cf0"))
+	for i in range(1, Hunt.ROUNDS):
+		draw_rect(Rect2(at.x + wide * i / Hunt.ROUNDS - 1.5, at.y - 2, 3, 15), Color("171022"))
+	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Ysmeth Halblicht"), 15, Color("dfeaff"))
 
 
 ## Name und Ausdauer der Spaehtiere.

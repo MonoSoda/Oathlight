@@ -9,6 +9,8 @@ const SIGHT := 30.0
 const FAR_EYES := {"hare": 42.0} # Spaeher sehen von Natur aus weiter
 const HIGH := 4.5 # ab hier gilt der Boden als Anhoehe
 const SPOT_HIDDEN := 7.5 # so nah muss man an einen versteckten Trupp heran
+const DARK := 0.66 # Anteil der Sicht, der nachts ohne Feuer bleibt
+const PROWL := 1.2 # so viel haerter schlaegt die Horde im Dunkeln zu
 const MIST := 14.0 # Sicht, sobald einer von beiden im Nebel steht
 const PACE := 0.8
 const UP := 2.0 # ab diesem Unterschied schiesst man von oben weiter
@@ -35,6 +37,9 @@ var chief: Squad # der Hauptmann, auch wenn er in einem Dorf ist
 var roam := Roam.new() # Hasen auf eigene Faust
 var wits := Wits.new() # Selbsterhaltung der Horde
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
+var fires: Array[Brazier] = [] # Feuerschalen
+var muse: Squad # Sileth: Schuetzen in ihrer Naehe treffen haerter
+var dark := false # Nacht mit Wirkung
 var ward := 34.0 # so weit reicht der Dornenverhau
 const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
 
@@ -298,6 +303,7 @@ func clear() -> void:
 		b.set_left(Bridge.TIME)
 	boons.clear()
 	chief = null
+	muse = null
 	for c in critters:
 		c.queue_free()
 	critters.clear()
@@ -354,11 +360,28 @@ func nearby(at: Vector2, radius: float, side: int) -> int:
 	return n
 
 
+## Steht hier jemand im Schein einer brennenden Feuerschale?
+func in_light(p: Vector2) -> bool:
+	if is_instance_valid(muse) and not muse.dead and muse.skill_t > 0.0 and muse.pos.distance_to(p) < Squad.LEAD:
+		return true
+	return fires.any(func(b: Brazier) -> bool: return b.lit and b.at.distance_to(p) < Brazier.LIGHT)
+
+
+## Steht dieser Schuetzentrupp bei Sileth?
+func tuned(s: Squad) -> bool:
+	return s.side == Squad.GOOD and s != muse and float(s.stats["range"]) > 0.0 and is_instance_valid(muse) and not muse.dead and muse.pos.distance_to(s.pos) < Squad.LEAD
+
+
+## Dunkel ist es nachts ueberall, wo weder ein Feuer noch ein eigenes Dorf leuchtet.
+func gloom(p: Vector2) -> bool:
+	return dark and not in_light(p) and not posts.any(func(q: Vector2) -> bool: return q.distance_to(p) < Sight.POST)
+
+
 ## Sichtweite eines Trupps. Genau so weit ist auch die Karte um ihn herum hell.
 func view(s: Squad) -> float:
 	if s.misty:
 		return MIST
-	return FAR_EYES.get(s.kind, SIGHT) + (10.0 if ground(s) > HIGH else 0.0)
+	return (FAR_EYES.get(s.kind, SIGHT) + (10.0 if ground(s) > HIGH else 0.0)) * (DARK if gloom(s.pos) else 1.0)
 
 
 ## Schussweite auf gleicher Hoehe.
@@ -452,7 +475,7 @@ func _look() -> void:
 	for s in squads:
 		var wood := terrain.in_forest(s.pos)
 		var shadow := s.kind == "cat" and s.skill_t > 0.0
-		s.hidden = ((wood and not s.mounted()) or shadow) and s.combat_t <= 0.0
+		s.hidden = ((wood and not s.mounted()) or shadow or (s.kind == "ysmeth" and gloom(s.pos))) and s.combat_t <= 0.0 and not in_light(s.pos)
 		s.behind = eye != Vector3.INF and s.visible and terrain.blocks_view(eye, Vector3(s.pos.x, ground(s) + 1.2, s.pos.y))
 		s.set_cover(wood or shadow)
 		s.seen = s.spotted_t > 0.0 # Schuesse verraten den Schuetzen
@@ -468,7 +491,7 @@ func _look() -> void:
 				b.seen = true
 	for b in squads:
 		if b.side == Squad.EVIL and (not b.seen or b.faint):
-			var spotted: bool = critters.any(func(c: Critter) -> bool: return c.sees(b)) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
+			var spotted: bool = critters.any(func(c: Critter) -> bool: return c.sees(b)) or in_light(b.pos) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
 			b.seen = b.seen or spotted
 			b.faint = b.faint and not spotted
 	for s in squads:
@@ -477,7 +500,7 @@ func _look() -> void:
 
 func _think(s: Squad, delta: float) -> void:
 	s.led = s.side == Squad.GOOD and s.kind != "captain" and is_instance_valid(chief) and not chief.dead and chief.inside == null and chief.pos.distance_to(s.pos) < Squad.LEAD
-	if s.kind == "captain" and s.combat_t <= 0.0:
+	if s.kind in Squad.HEROES and s.combat_t <= 0.0:
 		s.heal(1.5 * delta) # erholt sich nach dem Kampf langsam
 	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < ward else 1.0
@@ -675,7 +698,7 @@ func _spirit(s: Squad) -> float:
 	if s.side == Squad.EVIL:
 		if squads.any(func(c: Squad) -> bool: return c.trait_name == "roar" and not c.dead and c != s and c.pos.distance_to(s.pos) < 18.0):
 			f = 1.3
-		return f
+		return f * PROWL if gloom(s.pos) else f
 	if s.kind in ["guard", "dwarf"]:
 		f += 0.25 * boon("oath")
 	if boon("last") > 0 and s.strength() < 0.5:
@@ -684,6 +707,8 @@ func _spirit(s: Squad) -> float:
 		f += 0.15 * boon("signal")
 	if s.led:
 		f += 0.15
+	if tuned(s):
+		f += 0.2
 	if s.kind == "captain" and s.skill_t > 0.0:
 		f *= 2.0
 	if s.raging():

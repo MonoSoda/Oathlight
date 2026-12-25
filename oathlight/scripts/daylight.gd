@@ -1,7 +1,8 @@
 class_name Daylight
 extends Node3D
 ## Ruhiger Wechsel von Tag und Nacht. Die Nacht ist violett und tuerkis statt schwarz:
-## Kristalle und Pilze leuchten, Gluehwuermchen ziehen umher. Auf die Regeln hat das keinen Einfluss.
+## Kristalle und Pilze leuchten, Gluehwuermchen ziehen umher. Auf die Regeln hat das keinen Einfluss,
+## ausser in Missionen mit "night": Dort bleibt es Nacht, siehe Battle.gloom.
 
 const DAY := 330.0 # Sekunden fuer einen ganzen Tag
 
@@ -9,6 +10,7 @@ var clock := 0.0
 var night := 0.0
 var sun: DirectionalLight3D
 var env: Environment
+var fixed := false # es bleibt Nacht
 var snow := false
 var rain := false
 var fancy := 0.0 # Hoch und Ultra: kraeftigere Sonne, kuehlere Schatten, schwebende Pollen
@@ -22,6 +24,7 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	sun.rotation_degrees = Vector3(-50, -38, 0)
 	env = world
 	snow = cold
+	fixed = Levels.now().get("night", false)
 	rain = Levels.now().get("rain", false)
 	var dot := QuadMesh.new()
 	dot.size = Vector2(0.24, 0.24)
@@ -68,7 +71,7 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 
 
 func reset() -> void:
-	clock = 20.0
+	clock = DAY * 0.8 if fixed else 20.0
 	_paint()
 
 
@@ -80,7 +83,8 @@ func follow(at: Vector3, running: bool) -> void:
 
 
 func step(delta: float) -> void:
-	clock += delta
+	if not fixed:
+		clock += delta
 	_paint()
 
 

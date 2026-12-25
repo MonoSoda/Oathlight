@@ -11,6 +11,8 @@ var alarms: Array[Dictionary] = [] # Angriffsrichtungen im Wellenmodus
 var critters: Array[Critter] = []
 var doors: Array[Gate] = []
 var bridges: Array[Bridge] = []
+var fires: Array[Brazier] = []
+var hunt: Hunt
 var _held := false
 
 
@@ -72,13 +74,24 @@ func _draw() -> void:
 			draw_circle(_spot(v.at), 3.0, Color("ffd45c"))
 	for s in squads:
 		if s.visible and not s.dead:
-			var big := 3.6 if s.kind == "captain" else 2.6
+			var big := 3.6 if s.kind in Squad.HEROES else 2.6
 			draw_circle(_spot(s.pos), big + 1.0, Color("20281a"))
-			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind == "captain" else (Color("8fe07a") if s.ally else Color("7cc8ff") if s.side == Squad.GOOD else Color("ff6a4a")))
+			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind in Squad.HEROES else (Color("8fe07a") if s.ally else Color("7cc8ff") if s.side == Squad.GOOD else Color("ff6a4a")))
 	for c in critters:
 		if c.visible:
 			draw_circle(_spot(c.pos), 3.0, Color("20281a"))
 			draw_circle(_spot(c.pos), 2.0, Color("ffb14a"))
+	for f in fires:
+		draw_circle(_spot(f.at), 4.6, Color("20281a"))
+		draw_circle(_spot(f.at), 3.4, Color("ffa030") if f.lit else Color("6a6880"))
+		if f.lit:
+			draw_circle(_spot(f.at), 1.6, Color("fff2b0"))
+	if hunt and is_instance_valid(hunt.boss) and not hunt.boss.dead:
+		# Halbmond an ihrem Versteck
+		var moon := _spot(hunt.place())
+		draw_circle(moon, 6.5, Color("171022"))
+		draw_circle(moon, 5.2, Color("bfe4ff"))
+		draw_circle(moon + Vector2(2.4, -1.6), 4.0, Color("171022"))
 	for g in alarms:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
 		draw_circle(_spot(g["at"]), 7.0 + 3.0 * beat, Color(0.95, 0.2, 0.12, 0.45))

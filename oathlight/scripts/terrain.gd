@@ -696,6 +696,8 @@ func _build_loners() -> void:
 		var patch := _noise.get_noise_2d(p.x * 2.0 - 400.0, p.y * 2.0)
 		if rng.randf() > (0.75 if patch > 0.2 else (0.30 if near_road(p, 9.0) else 0.07)):
 			continue
+		if (level.get("dens", []) + level.get("bowls", {}).values()).any(func(v: Vector2) -> bool: return p.distance_to(v) < 13.0 or p.distance_to(v + Vector2(0, 11)) < 10.0):
+			continue # Lager und Feuerschalen bleiben frei
 		if in_forest(p) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0) or spots.any(func(q: Vector2) -> bool: return p.distance_squared_to(q) < 24.0):
 			continue
 		var apart := true
@@ -1012,6 +1014,8 @@ func _plan_forest() -> void:
 			var i := z * N + x
 			var p := cell_pos(Vector2i(x, z))
 			var bare := _road[z * (N + 1) + x] < 5.5 or to_bridge(p) < 8.0 or p.distance_to(start) < 14.0 or _in_field(p) or _peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + 1.0) or on_plateau(p, 4.0) or (on_plateau(p, RAMP) and trail_dist(p) < 6.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
+			# Ysmeths Lager liegen auf kleinen Lichtungen mitten im Wald
+			bare = bare or level.get("dens", []).any(func(v: Vector2) -> bool: return p.distance_to(v) < 10.0 or p.distance_to(v + Vector2(0, 9)) < 9.0) or level.get("bowls", {}).values().any(func(v: Vector2) -> bool: return p.distance_to(v) < 7.0)
 			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)):
 				never[i] = 1
 				continue
@@ -1120,7 +1124,7 @@ func _build_trees() -> void:
 				deep = deep and o.x >= 0 and o.y >= 0 and o.x < N and o.y < N and _forest[o.y * N + o.x] == 1
 			if x % 2 == 0 and z % 2 == 0 and h > -0.2 and not grid.is_point_solid(cell):
 				var q := p + Vector2(rng.randf_range(-0.45, 0.45), rng.randf_range(-0.45, 0.45))
-				var s := rng.randf_range(1.3, 1.85) * (1.12 if deep else 1.0)
+				var s := rng.randf_range(1.3, 1.85) * (1.12 if deep else 1.0) * float(level.get("giant", 1.0))
 				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(1.0, 1.3), s))
 				# Jede Landschaft hat ihre eigenen Baeume
 				var land := biome(q, rng.randf())

@@ -13,10 +13,12 @@ const SKIP := {
 	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants", "_towers", "_look"],
 	"Outpost": ["at", "_t"],
 	"Critter": ["kind", "_wings"],
-	"Mission": ["level", "villages"],
+	"Mission": ["level", "villages", "hunt"],
 	"Gate": ["at", "out", "across", "title", "_leaves", "_cracks", "_wreck", "_pool", "_flames", "_shake"],
+	"Hunt": ["mission", "bowls", "_puff"],
+	"Brazier": ["at", "title", "_flames", "_glow", "_t"],
 	"Site": ["at", "gate", "node", "arm", "field", "rise"],
-	"Battle": ["_arrows", "critters", "eye"],
+	"Battle": ["_arrows", "critters", "eye", "fires", "dark"],
 }
 
 static var pending := {} # wird nach dem Wechsel der Karte eingespielt
@@ -104,6 +106,8 @@ static func _collect(m: Node) -> Dictionary:
 		"gates": gates.map(func(g: Gate) -> Dictionary: return {"f": _fields(g, "Gate")}),
 		"sites": sites.map(func(s: Works.Site) -> Dictionary: return {"f": _fields(s, "Site")}),
 		"bridges": m.terrain.bridges.map(func(b: Bridge) -> float: return b.left),
+		"hunt": _fields(m.mission.hunt, "Hunt") if m.mission.hunt else {},
+		"bowls": battle.fires.map(func(b: Brazier) -> Dictionary: return _fields(b, "Brazier")),
 		"mission": _fields(m.mission, "Mission"),
 		"battle": _fields(battle, "Battle"),
 		"groups": _pack(m.groups),
@@ -218,6 +222,11 @@ static func apply(m: Node, body: Dictionary) -> void:
 				_restore(_ids[set[0] + str(i)], body[set[1]][i]["f"])
 	_restore(mission, body["mission"])
 	_restore(battle, body["battle"])
+	if mission.hunt:
+		_restore(mission.hunt, body["hunt"])
+		for i in battle.fires.size():
+			_restore(battle.fires[i], body["bowls"][i])
+		mission.hunt.restored()
 	for s: Squad in m.squads:
 		s.restored()
 		Squad._bands = maxi(Squad._bands, s.band)

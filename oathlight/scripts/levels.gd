@@ -206,6 +206,54 @@ const LIST: Array[Dictionary] = [
 		],
 		"raid": {"first": 120.0, "every": 75.0, "squads": 1, "cap": 17},
 	},
+	{
+		"sky": "Nacht: Im Dunkeln sehen alle weniger weit, und die Horde schlägt härter zu. Feuerschalen vertreiben beides.", "kind": "hunt", "symbol": "flame", "seed": 58, "night": true, "giant": 1.22,
+		"first": ["Moosgrund"], "title": "Haus Silberlaub", "goal": "Stelle Ysmeth Halblicht dreimal im Riesenwald",
+		"brief": "Jemand hat der Horde eure Wege verraten, und jede Spur endet im Riesenwald der Elfen. Dort jagt Ysmeth Halblicht, die erste Generalin der Horde. Sie kämpft nur, wo es dunkel ist. Sileth vom Haus Silberlaub führt euch hinein.",
+		"hint": "Schicke einen Trupp oder Tarin zur Feuerschale am Wegkreuz. Im Feuerschein seht ihr weit, nichts bleibt versteckt, und die Horde verliert ihre Stärke. Ysmeth flieht nur an Orte, an denen kein Feuer brennt.",
+		"start": Vector2(-98, 88), "river": Vector3(999, 0, 0),
+		"places": {
+			"Moosgrund": {"style": "mound", "at": Vector2(-58, 60), "side": N, "folk": 50.0, "beastfolk": true},
+			"Silberlaub": {"style": "tree", "at": Vector2(6, 2), "side": N, "folk": 56.0, "main": true},
+			"Eulenrast": {"style": "tree", "at": Vector2(82, 58), "side": G, "folk": 44.0},
+			"Dornhag": {"style": "ruin", "at": Vector2(-76, -66), "side": G, "folk": 44.0},
+		},
+		# Die ersten fuenf Schalen liegen je neben einem Versteck, die am Wegkreuz nicht
+		"bowls": {"Silberquell": Vector2(62, -74), "Alte Eiche": Vector2(-20, -86), "Mondlichtung": Vector2(28, 76), "Nebelsenke": Vector2(-78, -8), "Eulenstein": Vector2(80, -14), "Wegkreuz": Vector2(-28, 34)},
+		"dens": [Vector2(73, -81), Vector2(-9, -94), Vector2(18, 86), Vector2(-91, -10), Vector2(93, -17)],
+		"plateaus": [
+			[Vector4(40, -8, 10, 6.0), [Vector2(-1, 0), Vector2(0, 1)]],
+		],
+		"trails": [
+			[Vector2(-28, 28), Vector2(-52, 26), Vector2(-66, 12), Vector2(-78, -8)],
+			[Vector2(6, 2), Vector2(12, -30), Vector2(4, -62), Vector2(-20, -86)],
+		],
+		"roads": [
+			[Vector2(-112, 92), Vector2(-82, 74), Vector2(-58, 60), Vector2(-26, 28), Vector2(6, 2), Vector2(34, -30), Vector2(56, -52), Vector2(62, -70)],
+			[Vector2(6, 2), Vector2(42, 28), Vector2(82, 58)],
+			[Vector2(42, 28), Vector2(30, 50), Vector2(28, 72)],
+			[Vector2(6, 2), Vector2(-34, -24), Vector2(-76, -66)],
+			[Vector2(-34, -24), Vector2(-60, -14), Vector2(-74, -8)],
+			[Vector2(34, -30), Vector2(60, -24), Vector2(78, -18)],
+			[Vector2(-76, -66), Vector2(-50, -84), Vector2(-24, -86)],
+		],
+		"groves": [Vector3(76, -84, 12), Vector3(-6, -98, 12), Vector3(14, 90, 12), Vector3(-95, -12, 12), Vector3(97, -18, 12), Vector3(30, -62, 12), Vector3(-52, -44, 11), Vector3(62, 6, 11), Vector3(-8, 46, 12), Vector3(-90, 34, 13), Vector3(-104, -84, 12), Vector3(104, 20, 11), Vector3(56, 92, 12), Vector3(-34, -62, 11), Vector3(-10, -36, 8), Vector3(-46, 88, 12), Vector3(-34, 4, 9), Vector3(100, -56, 11), Vector3(14, 30, 7), Vector3(40, -100, 11)],
+		"hills": [Vector4(-110, -110, 20, 6.0), Vector4(110, 104, 22, 7.0), Vector4(-14, 114, 16, 5.0), Vector4(112, -100, 16, 6.0)],
+		# Silberlaubs letzte Schuetzen halten eine Lichtung im Osten
+		"friends": [["archer", Vector2(56, -24), 330.0]],
+		"troops": [
+			["captain", Vector2(-98, 88)], ["sileth", Vector2(-102, 82)], ["guard", Vector2(-90, 82)], ["archer", Vector2(-98, 98)], ["dwarf", Vector2(-90, 94)], ["engineer", Vector2(-106, 90)], ["spear", Vector2(-84, 86)],
+			# Wegkreuz und Silberlaub
+			["goblin", Vector2(-24, 24)], ["orc", Vector2(-4, 14)], ["darkelf", Vector2(16, 14)], ["undead", Vector2(12, -14)],
+			# An den Feuerschalen
+			["goblin", Vector2(30, 68)], ["darkelf", Vector2(24, 80)], ["orc", Vector2(-70, -12)], ["goblin", Vector2(-24, -80)], ["undead", Vector2(74, -20)], ["orc", Vector2(58, -64)],
+			# Posten an den Schleichwegen
+			["goblin", Vector2(-58, 20)], ["darkelf", Vector2(6, -58)],
+			# Eulenrast und Dornhag
+			["orc", Vector2(72, 50)], ["goblin", Vector2(86, 68)], ["undead", Vector2(-66, -58)], ["goblin", Vector2(-80, -74)],
+		],
+		"raid": {"first": 170.0, "every": 125.0, "squads": 1, "cap": 19},
+	},
 ]
 
 static var current := 0
@@ -262,6 +310,10 @@ static func _grow(raw: Dictionary) -> Dictionary:
 	for i in l.get("fog", []).size():
 		var f: Vector3 = l["fog"][i]
 		l["fog"][i] = Vector3(f.x * GROW, f.y * GROW, f.z * 1.25)
+	for name_: String in l.get("bowls", {}):
+		l["bowls"][name_] *= GROW
+	if "dens" in l:
+		l["dens"] = l["dens"].map(func(p: Vector2) -> Vector2: return p * GROW)
 	for t: Array in l["troops"] + l.get("friends", []):
 		t[1] *= GROW
 	for g: Dictionary in l.get("gates", []):

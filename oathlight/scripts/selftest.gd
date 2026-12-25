@@ -85,6 +85,8 @@ func _run() -> void:
 		await _told(m)
 	elif "--dorf" in OS.get_cmdline_user_args():
 		await _claims(m)
+	elif "--jagd" in OS.get_cmdline_user_args():
+		await _chase(m)
 	elif "--posten" in OS.get_cmdline_user_args():
 		await _posts(m)
 	elif "--bot" in OS.get_cmdline_user_args():
@@ -122,6 +124,185 @@ func _sim(m: Node, secs: float) -> void:
 		m.advance(0.05)
 	m.hud.bars.squads = m.battle.squads
 	m.hud.map.squads = m.battle.squads
+
+
+## Kapitel 5: Nacht, Feuerschalen und die Jagd auf Ysmeth
+func _chase(m: Node) -> void:
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	var h: Hunt = ms.hunt
+	var t: Terrain = m.terrain
+	m.manual = true
+	var c := ms.captain()
+	_check("Es ist und bleibt Nacht", m.daylight.night > 0.99 and b.dark)
+	for i in h.bowls.size():
+		var way := t.find_path(t.start, h._beside(h.bowls[i], t.start), false)
+		_check("Weg zur Feuerschale " + h.bowls[i].title, not way.is_empty() and way[-1].distance_to(h.bowls[i].at) < Brazier.NEAR and t.places.all(func(p: Vector2) -> bool: return p.distance_to(h.bowls[i].at) > 24.0), "%.1f" % (way[-1].distance_to(h.bowls[i].at) if not way.is_empty() else -1.0))
+	for i in ms.level["dens"].size():
+		var den: Vector2 = ms.level["dens"][i]
+		var way := t.find_path(t.start, den)
+		_check("Versteck %d auf einer Lichtung im Wald, neben seiner Schale und erreichbar" % (i + 1), not t.in_forest(den) and range(12).filter(func(k: int) -> bool: return t.in_forest(den + Vector2.from_angle(k * TAU / 12.0) * 15.0)).size() >= 6 and den.distance_to(h.bowls[i].at) < Brazier.LIGHT - 4.0 and not way.is_empty() and way[-1].distance_to(den) < 3.0, "%.1f" % den.distance_to(h.bowls[i].at))
+	_check("Ysmeth wartet mit Leibwache", h.boss.kind == "ysmeth" and b.nearby(h.boss.pos, 14.0, Squad.EVIL) >= 4, str(b.nearby(h.boss.pos, 14.0, Squad.EVIL)))
+	_sim(m, 0.3)
+	await _look(m, t.start, 50.0, "jagd_start")
+	# Sileth an Tarins Seite
+	var muse := ms.friend()
+	_check("Sileth ist dabei und muss ueberleben", muse != null and b.muse == muse and ms.goals().any(func(g: Array) -> bool: return g[0] == tr("Tarin und Sileth müssen überleben")))
+	var bow: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "archer" and not s.ally)[0]
+	var stood := muse.pos
+	muse.pos = bow.pos + Vector2(8, 0)
+	var plain := b._spirit(bow)
+	muse.pos += Vector2(60, 0)
+	_check("Schuetzen bei Sileth treffen haerter", plain > b._spirit(bow) + 0.15)
+	muse.pos = stood
+	_check("Ohne ihr Licht ist es dunkel", b.gloom(muse.pos) and b.use_skill(muse) and not b.gloom(muse.pos + Vector2(12, 0)))
+	_sim(m, 0.3)
+	await _look(m, muse.pos, 30.0, "jagd_licht")
+	_sim(m, 12.5)
+	_check("Silberlicht erlischt", b.gloom(muse.pos) and muse.skill_wait > 20.0)
+	# Sicht und Staerke im Dunkeln
+	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
+	var gob: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "goblin")[0]
+	_check("Im Dunkeln sieht man weniger weit", absf(b.view(guard) - Battle.SIGHT * Battle.DARK) < 0.1, "%.1f" % b.view(guard))
+	_check("Horde ist im Dunkeln staerker", b._spirit(gob) > 1.15 and b._spirit(guard) <= 1.15)
+	# Nur der Spieler und sein Lager, damit nichts dazwischenkommt
+	var cross := h.bowls[5]
+	for s in b.squads:
+		if s.side == Squad.EVIL and s != h.boss and s.pos.distance_to(cross.at) < 70.0:
+			s.hurt(9999.0)
+	_sim(m, 0.5)
+	_drop(guard, h._beside(cross, t.start))
+	_sim(m, 2.0)
+	var half := cross.work
+	_sim(m, 3.0)
+	_check("Ein Trupp zuendet in vier Sekunden an", half > 0.3 and half < 0.7 and cross.lit, "%.2f" % half)
+	_check("Im Feuerschein sieht man normal weit", absf(b.view(guard) - Battle.SIGHT) < 0.1)
+	_check("Der Feuerschein macht die Karte hell", m.sight.at(cross.at + Vector2(20, 0)) > 0.9)
+	gob = m._spawn("goblin", cross.at + Vector2(0, -22), 0.0)
+	b.squads = m.squads.filter(func(s: Squad) -> bool: return not s.dead)
+	_drop(guard, t.start)
+	b._look()
+	_check("Im Feuerschein ist jeder Feind zu sehen", gob.visible and not gob.hidden and b._spirit(gob) < 1.1)
+	# Loeschen
+	_drop(gob, h._beside(cross, gob.pos))
+	_sim(m, 8.0)
+	_check("Die Horde loescht das Feuer", not cross.lit)
+	_drop(guard, h._beside(cross, t.start))
+	_sim(m, 1.0)
+	_check("Solange Feinde da sind, brennt nichts an", not cross.lit and cross.work == 0.0)
+	gob.hurt(9999.0)
+	_drop(c, h._beside(cross, t.start))
+	_drop(guard, t.start)
+	_sim(m, 0.3)
+	_check("Tarin entzuendet sofort", cross.lit)
+	_sim(m, 0.4)
+	await _look(m, cross.at, 46.0, "jagd_feuer")
+	# Ein Trupp zieht zum Loeschen los und kehrt zurueck
+	h._douse_t = 0.0
+	_sim(m, 0.2)
+	var sent := b.squads.filter(func(s: Squad) -> bool: return s.douse >= 0)
+	_check("Ein Trupp zieht zum Loeschen los", sent.size() == 1, str(sent.map(func(s: Squad) -> String: return s.kind)))
+	_drop(c, t.start)
+	if not sent.is_empty():
+		var far := 0
+		while cross.lit and far < 90:
+			_sim(m, 1.0)
+			far += 1
+		_check("und loescht das Feuer", not cross.lit, "%d s" % far)
+		_sim(m, 0.3)
+		_check("und kehrt danach um", sent[0].dead or (sent[0].douse == -1 and sent[0].home.distance_to(sent[0].lair) < 1.0))
+	# Jagd
+	var first := h.boss.pos
+	h.bowls[1].lit = true
+	h.bowls[2].lit = true
+	var free := h.dark_dens()
+	_check("Verstecke im Licht fallen aus", free.size() == 2 and 1 not in free and 2 not in free and 0 not in free, str(free))
+	for s in b.squads:
+		if s.side == Squad.EVIL and s != h.boss:
+			s.hurt(9999.0)
+	_sim(m, 0.2)
+	_drop(guard, h.boss.pos + Vector2(-5, 5))
+	m.manual = false
+	for i in 20:
+		if not m.intro.visible:
+			m.advance(0.05)
+	_check("Die Begegnung beginnt mit einer Szene", m.intro.visible and h.met)
+	for i in 3:
+		await _wait(1.6)
+		await _shot("jagd_szene_%d" % (i + 1))
+		m.intro._t = 9.0
+		m.intro._hold = 0.0
+		await _wait(0.1)
+	m.intro.finish()
+	_check("Danach geht es weiter", not m.intro.visible and m.intro.actors.is_empty())
+	m.manual = true
+	_sim(m, 0.4)
+	await _look(m, h.boss.pos, 34.0, "jagd_ysmeth")
+	h.boss.hurt(5000.0)
+	_check("Sie faellt nicht vor der Zeit", not h.boss.dead and h.boss.hp > 800.0, "%.0f" % h.boss.hp)
+	guard.foe = h.boss
+	_sim(m, 0.1)
+	_check("Erste Flucht ins Dunkel", h.stage == 2 and h.boss.pos.distance_to(first) > 60.0 and h.den in free and guard.foe == null, h.where())
+	_check("Dort wartet Verstaerkung", b.nearby(h.boss.pos, 16.0, Squad.EVIL) >= 4, str(b.nearby(h.boss.pos, 16.0, Squad.EVIL)))
+	var body := SaveGame._collect(m)
+	h.bowls[1].reset()
+	h.stage = 1
+	SaveGame.apply(m, body)
+	h = ms.hunt
+	_check("Laden behaelt Feuer, Runde und Versteck", h.stage == 2 and h.bowls[1].lit and h.bowls[1]._flames[0].visible and h.boss != null and h.boss in b.squads and h.boss.pos.distance_to(h.place()) < 1.0 and h.boss.floor_hp > 400.0)
+	h.boss.hurt(5000.0)
+	_sim(m, 0.1)
+	_check("Zweite Flucht", h.stage == 3, h.where())
+	_check("Zielliste nennt Runde und Ort", h.where() in ms.goals()[1][0] and "3 von 3" in ms.goals()[1][0], str(ms.goals()[1][0]))
+	h.boss.hurt(5000.0)
+	_sim(m, 0.1)
+	m.manual = false
+	ms.parley.emit("sileth")
+	for i in 2:
+		await _wait(1.6)
+		await _shot("jagd_ende_%d" % (i + 1))
+		m.intro._t = 9.0
+		m.intro._hold = 0.0
+		await _wait(0.1)
+	m.intro.finish()
+	await _wait(0.3)
+	_check("Nach der Szene spricht Sileth", m.hud.story.visible)
+	Sound.hush()
+	await _shot("jagd_sileth")
+	ms.parley.emit("ysmeth")
+	await _wait(0.3)
+	Sound.hush()
+	await _wait(0.1)
+	await _shot("jagd_wahl")
+	m.hud.story.hide()
+	m.manual = true
+	_check("Beim dritten Mal ist sie gestellt", ms.phase == "parley" and ms.topic == "sileth" and not ms.over)
+	ms.decide("weiter")
+	await get_tree().process_frame
+	_check("Nach Sileth redet Ysmeth", ms.topic == "ysmeth" and not ms.over)
+	ms.decide("frei")
+	_check("Die Entscheidung beendet das Kapitel", ms.over and ms.won and Story.choice("ysmeth") == "frei")
+	# Brennt es ueberall, kann sie nicht mehr fliehen
+	m.start()
+	h = ms.hunt
+	_check("Neustart loescht alle Feuer", h.burning() == 0 and h.stage == 1 and b.squads.filter(func(s: Squad) -> bool: return s.kind == "ysmeth").size() == 1)
+	for f in h.bowls:
+		f.lit = true
+	h.boss.hurt(5000.0)
+	_sim(m, 0.1)
+	_check("Ohne dunkles Versteck muss sie bleiben", h.stage == 3 and h.den == 0 and h.boss.floor_hp == 1.0)
+
+
+## Stellt einen Trupp ohne Marsch an einen Ort.
+func _drop(s: Squad, at: Vector2) -> void:
+	s.pos = at
+	s.home = at
+	s.path.clear()
+	s.foe = null
+	s.chasing = false
+	s.combat_t = 0.0
+	for i in s._men.size():
+		s._men[i] = at
 
 
 ## Kamerafahrt vor der Mission: laeuft, haelt das Spiel an, laesst sich weitertippen und ueberspringen.
@@ -1649,7 +1830,9 @@ func _bot(m: Node) -> void:
 		return
 	while not ms.over and ms.clock < 1500.0:
 		if ms.phase == "parley":
-			ms.decide(answer)
+			ms.decide("weiter" if ms.topic == "sileth" else "frei" if ms.topic == "ysmeth" else answer)
+			await get_tree().process_frame
+			continue
 		for i in 40:
 			var u := Time.get_ticks_usec()
 			m.advance(0.05)
@@ -1679,6 +1862,7 @@ func _bot(m: Node) -> void:
 
 
 var _trained := 0
+var _hunting := false
 var _first_t := 0.0 # wann das erste und das zweite Dorf fielen
 var _second_t := 0.0
 var _hop := Vector2.INF # naechster Halt der Armee
@@ -1686,7 +1870,7 @@ var _hop_t := 0.0
 
 
 func _army(b: Battle) -> Array:
-	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald"])
+	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "sileth"])
 
 
 ## Entscheidet alle zwei Sekunden fuer die Missionen mit Karte und Doerfern.
@@ -1732,6 +1916,29 @@ func _command(m: Node, trial: int, never: bool) -> void:
 		order = order.filter(func(v: Village) -> bool: return v.title != "Zählposten")
 	elif trial >= 0 and kind != "capture":
 		order = [ms.villages[{"hold": 1, "escort": 0 if own.is_empty() else 2}[kind]]]
+	if kind == "hunt":
+		order = order.filter(func(v: Village) -> bool: return v.known != Squad.EVIL and v.side == Village.NONE)
+		if own.size() >= 2 or order.is_empty():
+			# Mit genug Trupps zum Versteck, geschwaecht zurueck ins naechste Dorf
+			_hunting = army.size() >= (4 if _hunting else 8)
+			var h := ms.hunt
+			var to: Vector2 = h.boss.pos if _hunting else own[-1].at if not own.is_empty() else m.terrain.start
+			if _hunting and "--feuer" in OS.get_cmdline_user_args() and not h.bowls[h.den].lit:
+				to = h.bowls[h.den].at
+			if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
+				print("  jagd %d s: Runde %d %s, Leben %d, Armee %d, Feinde %d, Feuer %d, jagt %s" % [ms.clock, h.stage, h.where(), h.boss.hp, army.size(), ms.squads_of(Squad.EVIL), h.burning(), _hunting])
+			_march(m, army, to)
+			var muse := ms.friend()
+			if muse and muse.foe == null:
+				var mid := Vector2.ZERO
+				for s: Squad in army:
+					mid += s.pos / army.size()
+				var rear: Vector2 = m.terrain.start if army.is_empty() else mid + (m.terrain.start - mid).normalized() * 10.0
+				if muse.home.distance_to(rear) > 6.0:
+					muse.order(rear)
+			if c.inside == null and not own.is_empty() and own[-1].leader == null and c.home.distance_to(own[-1].at) > 1.0:
+				c.order(own[-1].at)
+			return
 	if order.is_empty():
 		return
 	var next: Village = order[0]

@@ -4,10 +4,10 @@ extends RefCounted
 ## Direkt mit wenigen Dreiecken geformt, keine Nachreduktion. Blick +z, rechte Hand bei -x, Fuesse y = 0.
 
 const SIZE := {guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
-	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15}
+	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15, ysmeth = 1.3, sileth = 1.09}
 ## Leitfarben, auch fuer die Knoepfe
 const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
-	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98"}
+	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0"}
 
 const WHITE := Color("fbf7ea")
 const GOLD := Color("f2b62c")
@@ -312,7 +312,7 @@ func _dwarf() -> void:
 
 
 ## Blattgruen, Spitzkapuze, heller Langbogen
-func _archer() -> void:
+func _archer(hair := Color("ffd84a"), named := false) -> void:
 	var green := Color("1cbc48")
 	var deep := Color("0c7a3a")
 	var lime := Color("b8f060")
@@ -344,8 +344,14 @@ func _archer() -> void:
 		var c := green if i % 2 else ivory
 		both([V(q.x * 0.1, 1.55, q.z * 0.1), V(q.x * 0.26, 1.44, q.z * 0.26) + x, V(q.x * 0.47, 1.23, q.z * 0.47), V(q.x * 0.26, 1.44, q.z * 0.26) - x], (q + V(0, 0.9, 0)).normalized(), c, deep)
 	var h := V(0, 1.7, 0.03)
-	var hair := Color("ffd84a")
-	head(h, 0.145, SKIN.lightened(0.18), Color("1d6a38"))
+	head(h, 0.145, SKIN.lightened(0.18), SKIN.lightened(0.18) if named else Color("1d6a38"))
+	if named:
+		for q: Array in [[0.034, 0.038, 0.0, Color("fdfdff")], [0.022, 0.034, 0.004, Color("1f8a6a")], [0.01, 0.018, 0.008, Color("10261c")]]:
+			for x: float in [-1.0, 1.0]:
+				m.disc(h + V(x * 0.054, 0.008, 0.142 + q[2]), V(x * 0.3, 0.05, 1), q[0], q[1], q[3], 6)
+		for x: float in [-1.0, 1.0]: # besorgte Brauen
+			m._flat([h + V(x * 0.018, 0.066, 0.152), h + V(x * 0.09, 0.05, 0.134), h + V(x * 0.09, 0.036, 0.135), h + V(x * 0.018, 0.052, 0.154)], V(0, 0, 1), Color("8a93a8"))
+		m._flat([h + V(-0.022, -0.078, 0.142), h + V(0.022, -0.078, 0.142), h + V(0.014, -0.09, 0.14), h + V(-0.014, -0.09, 0.14)], V(0, 0, 1), Color("a8564e"))
 	hood(h, 0.145, hair, [[h + V(0, -0.25, -0.04), 0.18, 0.18, hair], [h + V(0, -0.75, -0.2), 0.1, 0.2, hair.darkened(0.15), 0, 0.12]], 0.8)
 	for s: float in [-1.0, 1.0]:
 		# lange spitze Ohren
@@ -572,6 +578,11 @@ func _captain() -> void:
 
 ## Tarin, die Hauptfigur: Klingenmeister mit Pferdeschwanz, schwerer Schulter an der Schwerthand,
 ## halbem rotem Umhang und Eidfeuer am Schwert. Flammen haben UV.x = 9, damit der Shader sie flackern laesst.
+## Sileth vom Haus Silberlaub, nur fuer das Portraet: silbernes Haar, waches Gesicht
+func _sileth() -> void:
+	_archer(Color("dfe6f4"), true)
+
+
 func _hero(wild := 1.0) -> void:
 	var red := Color("e2303c")
 	var wine := Color("96182c")
@@ -873,6 +884,60 @@ func _darkelf() -> void:
 		var a := (i - 2) * 0.55
 		var c := h + V(sin(a) * 0.15, 0.08, cos(a) * 0.15)
 		lock(c, c + V(sin(a) * 0.09, 0.24 - absf(i - 2) * 0.05, cos(a) * 0.04), 0.045, NIGHT, Color("b040ff"))
+
+
+## Ysmeth Halblicht: Nachtblau und Silber, der halbe Mond hinter dem Kopf, langes weisses Haar
+func _ysmeth() -> void:
+	var blue := Color("23308c")
+	var deep := Color("141a4e")
+	var silver := Color("e6ecff")
+	var moon := glow(Color("bfe4ff"))
+	var skin := Color("a58ad8")
+	var rose := Color("ff4ab8")
+	hip = 0.86
+	leg(-1, 0.1, 0.085, NIGHT, silver, 0.07)
+	leg(1, 0.1, 0.085, NIGHT, silver, -0.05)
+	up([[0.42, 0.33, 0.28, silver, 0, 0.12], [0.47, 0.32, 0.27, silver, 0, 0.12], [0.471, 0.32, 0.27, blue, 0, 0.12], [1.0, 0.155, 0.13, blue], [1.01, 0.18, 0.155, silver], [1.07, 0.18, 0.155, silver], [1.071, 0.155, 0.13, deep], [1.28, 0.215, 0.16, deep], [1.42, 0.165, 0.12, deep], [1.52, 0.08, 0.08, skin]], 8)
+	m.disc(V(0, 1.04, 0.165), V(0, 0, 1), 0.05, 0.05, rose, 4)
+	cape(1.54, 0.12, 0.3, 0.62, 0.95, deep, silver, 0.56, 9, 0.0, 0.2)
+	arm(-1, V(-0.23, 1.36, 0), V(-0.4, 1.16, -0.04), V(-0.34, 1.16, 0.24), 0.07, deep, silver, skin, true)
+	var ad := V(0.1, 0.9, 0.42).normalized()
+	pole(V(-0.34, 1.16, 0.26) - ad * 0.3, V(-0.34, 1.16, 0.26) + ad * 0.55, 0.018, silver)
+	leaf(V(-0.34, 1.16, 0.26) + ad * 0.5, ad, 0.22, 0.07, moon)
+	off()
+	arm(1, V(0.23, 1.36, 0), V(0.4, 1.22, 0.06), V(0.5, 1.18, 0.32), 0.07, deep, silver, skin)
+	bow(V(0.51, 1.18, 0.35), V(0.42, 0.86, 0.28).normalized(), V(0.55, -0.45, 0.6).normalized(), 1.25, silver, moon, moon, 0.06)
+	pads(0.26, 1.45, V(0.16, 0.12, 0.16), silver, Color("7f8fd8"), 0.45)
+	var h := V(0, 1.7, 0.03)
+	head(h, 0.15, skin, skin)
+	for q: Array in [[0.034, 0.036, 0.0, Color("fdfdff")], [0.022, 0.032, 0.004, rose], [0.01, 0.018, 0.008, Color("1c1030")]]:
+		for x: float in [-1.0, 1.0]:
+			m.disc(h + V(x * 0.054, 0.01, 0.147 + q[2]), V(x * 0.3, 0.05, 1), q[0], q[1], q[3], 6)
+	for x: float in [-1.0, 1.0]:
+		m._flat([h + V(x * 0.015, 0.038, 0.16), h + V(x * 0.095, 0.066, 0.138), h + V(x * 0.095, 0.05, 0.139), h + V(x * 0.015, 0.024, 0.162)], V(0, 0, 1), deep)
+	m._flat([h + V(-0.03, -0.076, 0.146), h + V(0.036, -0.066, 0.144), h + V(0.024, -0.09, 0.144), h + V(-0.02, -0.088, 0.145)], V(0, 0, 1), Color("6a2870"))
+	var hair := Color("fbf8ff")
+	hood(h, 0.15, hair, [[h + V(0, -0.25, -0.05), 0.2, 0.2, hair], [h + V(0.02, -0.95, -0.22), 0.15, 0.24, Color("b8c4f0"), 0, 0.14]], 0.85)
+	for q: Array in [[-0.1, 0.14, 0.1, -0.17, -0.22, 0.13], [0.09, 0.15, 0.11, 0.15, 0.0, 0.16], [0.13, 0.1, 0.06, 0.19, -0.28, 0.11]]:
+		lock(h + V(q[0], q[1], q[2]), h + V(q[3], q[4], q[5]), 0.055, hair, Color("b8c4f0"))
+	for x: float in [-1.0, 1.0]:
+		m.loft([[h + V(x * 0.12, -0.01, 0.03), 0.038, 0.05, skin], [h + V(x * 0.44, 0.15, -0.06), 0, 0, skin.lightened(0.15)]], 4, false, Vector3.BACK, 0, TAU, 0, false)
+	# Der halbe Mond: offen nach rechts oben, aus flachen Stuecken
+	var mid := h + V(0, 0.16, -0.2)
+	for i in 9:
+		var a := deg_to_rad(100.0 + i * 25.0)
+		var b := deg_to_rad(125.0 + i * 25.0)
+		var wa := 0.13 * sin(i / 9.0 * PI)
+		var wb := 0.13 * sin((i + 1) / 9.0 * PI)
+		var pa := V(cos(a), sin(a), 0)
+		var pb := V(cos(b), sin(b), 0)
+		var c: Color = moon if i % 2 else silver
+		if i == 0:
+			both([mid + pa * 0.42, mid + pb * 0.42, mid + pb * (0.42 - wb)], V(0, 0, 1), c, silver)
+		elif i == 8:
+			both([mid + pa * 0.42, mid + pb * 0.42, mid + pa * (0.42 - wa)], V(0, 0, 1), c, silver)
+		else:
+			both([mid + pa * 0.42, mid + pb * 0.42, mid + pb * (0.42 - wb), mid + pa * (0.42 - wa)], V(0, 0, 1), c, silver)
 
 
 ## Rostrot, massig, Eisenschultern, lila Schurz, breite Axt

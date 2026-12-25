@@ -89,6 +89,11 @@ func _look(battle: Battle, mission: Mission) -> void:
 			eyes.append(Vector4(c.pos.x, c.pos.y, Critter.KINDS[c.kind]["sight"], INF))
 	for o in battle.outposts:
 		eyes.append(Vector4(o.at.x, o.at.y, POST, o.position.y + Outpost.LIFT))
+	if is_instance_valid(battle.muse) and not battle.muse.dead and battle.muse.skill_t > 0.0:
+		eyes.append(Vector4(battle.muse.pos.x, battle.muse.pos.y, Squad.LEAD, INF))
+	for f in battle.fires:
+		if f.lit:
+			eyes.append(Vector4(f.at.x, f.at.y, Brazier.LIGHT, INF))
 	for v in mission.villages:
 		if v.side == Squad.GOOD:
 			eyes.append(Vector4(v.at.x, v.at.y, v.light(), INF))

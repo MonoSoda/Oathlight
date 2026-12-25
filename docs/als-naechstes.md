@@ -14,6 +14,21 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Heldengruppe, entschieden
+
+- Vier Generäle, vier Helden mit Tarin. Bis zum Endkampf sind alle Völker des Lichts dabei: Mensch (Tarin), Elfe (Sileth, seit Kapitel 5), dazu ein Zwerg und ein Tiermensch.
+- Jeder Held kommt in einem Kapitel mit einem General dazu, stärkt Trupps in seiner Nähe, hat eine eigene Fähigkeit und muss dort überleben.
+- Im Endkampf stehen alle vier gemeinsam gegen Vharoth, mit dem Heer dahinter.
+- Vorschlag, noch nicht bestätigt: Brumdar oder Odrun Kettengrund als Zwerg, Rauna Grauwind oder Fennik Langspur als Tiermensch.
+
+## Fertig in 0.28
+
+- **Kapitel 5, Haus Silberlaub** (`hunt.gd`, `brazier.gd`): Jagd auf Ysmeth Halblicht in drei Runden, mit Lebensbalken und Leibwache. Danach die Entscheidung: gefangen nehmen oder laufen lassen. Die Wahl wird gespeichert, ihre Folge kommt erst ab Kapitel 6.
+- **Nacht mit Wirkung**: Im Dunkeln sehen alle weniger weit, und die Horde ist ein Fünftel stärker. Sechs Feuerschalen heben das auf: Tarin entzündet sie sofort, Trupps in vier Sekunden, die Horde löscht sie in sieben. Ysmeth flieht nur an dunkle Orte.
+- **Sileth als Heldin**: Schützen in ihrer Nähe treffen ein Fünftel härter. Silberlicht macht zwölf Sekunden lang alles um sie hell. Fällt sie, ist das Kapitel verloren.
+- **Filmszenen** mitten im Kapitel, bei der ersten Begegnung und wenn Ysmeth gestellt ist.
+- **Flaggen** trägt nur noch der Bote.
+
 ## Fertig in 0.27
 
 - **Falk (Bote)** bleibt nach dem Vorspann auf der Karte und ist spielbar, aber nicht ausbildbar. Dabei in Kapitel 1 und 3.
@@ -25,14 +40,6 @@
 - **Bis 120 Bilder** auf Sparsam und Mittel, abschaltbar in den Optionen. Reicht es dafür nicht, läuft es ruhig mit 60. Hoch und Ultra zielen auf 60.
 - **Weit oben** weniger Gras und einfachere Schatten in Ecken, spart vor allem auf Mittel und Ultra.
 - **Lichtkreis um eigene Dörfer** gedämpft und nachts orange statt weiß.
-
-## Kapitel 5, entschieden
-
-- General: Ysmeth Halblicht, Dunkelelfe. Ort: Riesenwald des Hauses Silberlaub, nachts.
-- Kampf: Jagd in drei Phasen mit Lebensbalken und Leibwache. Zweimal zieht sie sich zurück, einzige Ausnahme von der Regel, dass Feinde nicht fliehen.
-- Ausgang: eine der vier Entscheidungen, gefangen nehmen oder laufen lassen.
-- Nacht wirkt: weniger Sicht, Horde im Dunkeln etwas stärker, Feuer heben das auf.
-- Vorschlag zu den Feuern (noch nicht bestätigt): fünf bis sechs Schalen zum Anzünden, Tarin sofort, Trupps in einigen Sekunden. Die Horde löscht sie wieder. Ysmeth flieht nur ins Dunkle.
 
 ## Fertig in 0.26
 

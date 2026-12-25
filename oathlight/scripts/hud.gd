@@ -42,7 +42,7 @@ var save_button: Plank
 var horn: Medal
 var pause_button: Medal
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
-const SIGNS := {"guard": "wall", "spear": "wall", "hunter": "volley", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "wolf": "claw", "cat": "paw"}
+const SIGNS := {"guard": "wall", "spear": "wall", "hunter": "volley", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "sileth": "spark", "wolf": "claw", "cat": "paw"}
 var unfolded := true
 var slim := false # Handy im Querformat: niedriger Bildschirm, nur das Noetigste bleibt stehen
 var goals_open := false # in der Handy-Ansicht die ganze Zielliste, sonst nur eine Zeile

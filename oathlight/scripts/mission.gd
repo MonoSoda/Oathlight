@@ -8,6 +8,7 @@ signal news(text: String)
 signal entered(s: Squad, v: Village) # Anfuehrer ist ins Dorf gegangen
 signal mustered(s: Squad) # Ausbildung beendet
 signal parley(id: String) # Gespraech, das Spiel wartet auf eine Antwort
+signal scene(id: String) # kurze Filmszene mitten im Kapitel
 signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
@@ -29,6 +30,9 @@ const CALL := 34.0 # aus dieser Naehe kommen Pioniere von selbst zum Turmplatz
 const SALLY := 70.0 # Pause zwischen zwei Ausfaellen eines Hordendorfs
 const SIEGE := 0.8 # Schaden an Gebaeuden im Vergleich zum Nahkampf
 
+var _frail := false
+var hunt: Hunt # nur im Kapitel mit Ysmeth
+var topic := "" # mit wem gerade geredet wird
 var bote: Squad # Falk, solange er dabei ist
 var joined := 0 # abgeholte Verbuendete
 var level := {}
@@ -79,6 +83,12 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		v.setup(terrain, title, level["places"][title])
 		villages.append(v)
 	terrain.seal()
+	if level["kind"] == "hunt":
+		hunt = Hunt.new()
+		add_child(hunt)
+		hunt.setup(self)
+		battle.fires.assign(hunt.bowls)
+	battle.dark = level.get("night", false)
 
 
 func start() -> void:
@@ -120,8 +130,11 @@ func start() -> void:
 		f.home = f.pos
 		f.spot = f.pos
 		f.siege_t = g[2] if g.size() > 2 else INF
+	if hunt:
+		hunt.start()
 	wave = 0
 	phase = ""
+	topic = ""
 	gates.clear()
 	battle.camp = fort().at
 	battle.ward = 80.0 if terrain.castle else 34.0
@@ -179,6 +192,14 @@ func offers(kind: String) -> bool:
 ## Antwort auf das Gespraech in Krummbach.
 func decide(answer: String) -> void:
 	if phase != "parley":
+		return
+	if topic == "sileth":
+		topic = "ysmeth"
+		parley.emit.call_deferred(topic)
+		return
+	if topic == "ysmeth":
+		Story.choose("ysmeth", answer)
+		_end(true, tr("Sieg! Ysmeth ist gefangen. Was sie über die Lager der Horde weiß, gehört jetzt dem Bund.") if answer == "gefangen" else tr("Sieg! Ysmeth verschwindet im Morgengrauen. An der Schale liegt ihr zerbrochener Halbmond."))
 		return
 	Story.choose("pikk", answer)
 	var v := fort()
@@ -338,6 +359,8 @@ func status() -> String:
 		return tr("Welle %d in %d s aus: %s") % [wave + 1, ceili(timer), ", ".join(names)]
 	if phase == "defend":
 		return tr("Angreifer: %d Trupps") % _storm_left()
+	if hunt:
+		return tr("Ysmeth: %s · Feuer: %d von %d") % [tr(hunt.where()), hunt.burning(), hunt.bowls.size()]
 	if level["kind"] == "escort":
 		return tr("Kristallwagen: %d von 3") % wagons.size()
 	return ""
@@ -353,11 +376,13 @@ func goals() -> Array:
 		out.append([tr("Verteidige Krummbach mit Pikks Goblins"), over and won])
 	else:
 		out.append([tr(level["goal"]), (over and won) or (level["kind"] == "waves" and wave >= level["waves"])])
+	if hunt:
+		out[-1][0] = tr("Stelle Ysmeth Halblicht (%d von 3): %s") % [hunt.stage, tr(hunt.where())]
 	if level["kind"] == "hold":
 		out.append([tr("Das Lager darf nicht fallen"), false])
 	elif level["kind"] == "waves":
 		out.append([tr("Die Eidwacht darf nicht fallen"), false])
-	out.append([tr("Tarin (Hauptmann) muss überleben"), false])
+	out.append([tr("Tarin und Sileth müssen überleben") if _paired() else tr("Tarin (Hauptmann) muss überleben"), false])
 	var posts: int = level.get("friends", []).size()
 	var lost := posts - joined - battle.squads.filter(func(s: Squad) -> bool: return s.vigil and not s.dead).size()
 	if posts > 0:
@@ -366,6 +391,19 @@ func goals() -> Array:
 			line += tr(", %d gefallen") % lost
 		out.append([line, joined >= posts])
 	return out
+
+
+## Die Heldin, die Tarin in diesem Kapitel begleitet.
+func friend() -> Squad:
+	for s in battle.squads:
+		if s.kind == "sileth" and not s.dead:
+			return s
+	return null
+
+
+## Mit Begleiterin: Sie muss wie Tarin ueberleben.
+func _paired() -> bool:
+	return level.get("troops", []).any(func(g: Array) -> bool: return g[0] == "sileth")
 
 
 ## Der Hauptmann, auf der Karte oder in einem Dorf.
@@ -465,7 +503,7 @@ func _gate(v: Village) -> Vector2:
 
 
 func squads_of(side: int) -> int:
-	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind != "herald" and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
+	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind not in ["herald", "sileth"] and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
 
 
 ## Gebautes Geraet zaehlt nicht mit. Haben sich die Pioniere ganz aufgeteilt, belegt es zusammen
@@ -646,6 +684,13 @@ func step(delta: float) -> void:
 		if over or phase == "boon":
 			return
 	battle.chief = captain()
+	battle.muse = friend()
+	if battle.muse:
+		if battle.muse.health() < 0.35 and not _frail:
+			_frail = true
+			news.emit(tr("Sileth ist schwer verletzt. Zieh sie zurück!"))
+		elif battle.muse.health() > 0.6:
+			_frail = false
 	if battle.chief:
 		if battle.chief.health() < 0.35 and not _hurt:
 			_hurt = true
@@ -657,6 +702,10 @@ func step(delta: float) -> void:
 	if bote and bote.dead:
 		bote = null
 		news.emit(tr("Falk ist schwer verletzt und reitet ins Lager zurück."))
+	if hunt:
+		hunt.step(delta)
+		if phase == "parley":
+			return
 	_open_doors()
 	for s in battle.squads:
 		if s.left and s.pos.distance_to(s.left.at) > s.left.yard + 45.0:
@@ -806,6 +855,9 @@ func _judge(c: Squad) -> void:
 		else:
 			_end(false, tr("Niederlage. Tarin Wehrfeld ist gefallen."))
 		return
+	if _paired() and friend() == null:
+		_end(false, tr("Niederlage. Sileth vom Haus Silberlaub ist gefallen."))
+		return
 	if level["kind"] == "hold":
 		if clock >= level["time"]:
 			_end(true, tr("Sieg! Der Bund ist da, die Wacht ist gerettet."))
@@ -887,7 +939,8 @@ func _occupy(v: Village, delta: float) -> void:
 	v.progress = 0.0
 	if talk:
 		phase = "parley"
-		parley.emit("pikk")
+		topic = "pikk"
+		parley.emit(topic)
 		return
 	v.lost = false
 	v.damage = 0.0

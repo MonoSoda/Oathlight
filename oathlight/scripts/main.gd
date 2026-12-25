@@ -115,8 +115,25 @@ func _ready() -> void:
 	hud.choice.home.connect(func() -> void:
 		hud.choice.hide()
 		hud.title.open())
-	mission.parley.connect(func(_id: String) -> void:
+	mission.scene.connect(func(id: String) -> void:
 		if not manual:
+			hud.visible = false
+			intro.play({}, Story.scene(id, mission)))
+	mission.parley.connect(func(id: String) -> void:
+		if manual:
+			return
+		if id == "sileth":
+			hud.visible = false
+			intro.play({}, Story.scene("gestellt", mission))
+			await intro.finished
+			if mission.phase != "parley":
+				return
+			hud.story.open("res://art/sileth.png", "Sileth vom Haus Silberlaub", "„Halt! Bitte. Die Karten, die Wege, die Furten ... das war ich, nicht sie. Ysmeth ist meine Schwester. Als unser Haus sie verstieß, habe ich geschwiegen. Ich wollte nur, dass ihr sie nie findet.“", {"weiter": "Tarin senkt das Schwert und sieht Ysmeth an."})
+			Sound.voice("sileth", hud.story._text.text, "seufzend")
+		elif id == "ysmeth":
+			hud.story.open("res://art/ysmeth.png", "Ysmeth Halblicht (Generalin)", "„Hörst du das, Hauptmann? Zweihundert Jahre Elfenstolz, und am Ende weint sie um mich. Na los. In Ketten bin ich euch nützlich. Und frei ... wer weiß das schon.“", {"gefangen": "Gefangen nehmen: „Du sagst uns, wo die Horde lagert.“", "frei": "Laufen lassen: „Geh. Und such dir ein besseres Feuer.“"})
+			Sound.voice("ysmeth", hud.story._text.text, "fragend")
+		else:
 			hud.story.open("res://art/pikk.jpg", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 			Sound.voice("pikk", hud.story._text.text, "fragend"))
 	hud.story.picked.connect(mission.decide)
@@ -438,7 +455,7 @@ func _apply(body: Dictionary) -> void:
 		return
 	# Ein offenes Gespraech oder eine offene Belohnung wieder zeigen
 	if mission.phase == "parley":
-		mission.parley.emit("pikk")
+		mission.parley.emit(mission.topic if mission.topic != "" else "pikk")
 	elif mission.phase == "boon":
 		mission.reward.emit(mission.offered)
 
@@ -721,6 +738,8 @@ func _on_tap(at: Vector2) -> void:
 			return
 	if terrain.castle and _tap_gate(terrain.castle.gate_at(q)):
 		return
+	if _tap_bowl(q):
+		return
 	if _tap_wreck(terrain.wreck_at(q)):
 		return
 	for o in battle.outposts:
@@ -749,6 +768,21 @@ func _tap_gate(g: Gate) -> bool:
 	else:
 		hud.hint.text = state + " · " + tr("Das Tor öffnet sich von selbst, wenn du Trupps nach draußen schickst.")
 	return true
+
+
+## Eine Feuerschale antippen: Die ausgewaehlten Trupps stellen sich daneben und zuenden sie an.
+func _tap_bowl(q: Vector2) -> bool:
+	for b in battle.fires:
+		if q.distance_to(b.at) > 4.0:
+			continue
+		if chosen.is_empty():
+			hud.hint.text = tr("%s: Das Feuer brennt. Hier bleibt nichts versteckt.") % tr(b.title) if b.lit else tr("%s: Schicke einen Trupp hierher, er zündet die Schale in ein paar Sekunden an. Tarin schafft es sofort.") % tr(b.title)
+			return true
+		_send(mission.hunt._beside(b, chosen[0].pos))
+		if not b.lit:
+			hud.hint.text = tr("Unterwegs zur Feuerschale. Solange Feinde in der Nähe sind, lässt sie sich nicht anzünden.")
+		return true
+	return false
 
 
 ## Eine eingestuerzte Bruecke antippen: Pioniere gehen hin und bauen sie wieder auf.
@@ -857,7 +891,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2, "herald": 2}
+const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2, "herald": 2, "sileth": 2}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -1105,6 +1139,10 @@ func _process(delta: float) -> void:
 		hud.bars.gates = terrain.castle.gates
 		hud.bars.sites = terrain.castle.works.sites
 		hud.map.doors = terrain.castle.gates
+	hud.bars.fires = battle.fires
+	hud.map.fires = battle.fires
+	hud.bars.hunt = mission.hunt
+	hud.map.hunt = mission.hunt
 	hud.bars.outposts = battle.outposts
 	hud.bars.mission_fort = mission.fort() if mission.level["kind"] == "parley" else null
 	hud.map.critters = battle.critters

@@ -26,12 +26,12 @@ const LEAD := 0.2 # Sekunden, bevor der Text einlaeuft
 const EVERY := 3 # alle so viel Zeichen ein Textton
 # Tempo in Zeichen je Sekunde. Der Erzaehler ruft nie, er hat nur den Textton.
 const WHO := {
-	"horde": 16.0, "chronik": 17.0, "zwerg": 18.5, "tarin": 19.0, "soldat": 21.0, "elf": 18.5, "pikk": 22.0, "tier": 21.5,
+	"horde": 16.0, "chronik": 17.0, "zwerg": 18.5, "tarin": 19.0, "soldat": 21.0, "elf": 18.5, "sileth": 18.5, "ysmeth": 17.0, "pikk": 22.0, "tier": 21.5,
 }
 # Trupps: Stimme und Tonhoehe. Woelfe, Raubkatzen und Wagen haben nur ihr Geraeusch.
 const CALLS := {
 	"guard": ["soldat", 1.0], "spear": ["soldat", 1.06], "hunter": ["soldat", 0.96], "rider": ["soldat", 1.04], "engineer": ["soldat", 1.08], "officer": ["soldat", 0.93], "herald": ["soldat", 1.04], "captain": ["tarin", 1.0],
-	"dwarf": ["zwerg", 1.0], "archer": ["elf", 1.0], "healer": ["elf", 0.95], "reviver": ["elf", 1.05], "hare": ["tier", 1.0], "pikk": ["pikk", 1.0],
+	"sileth": ["sileth", 1.0], "dwarf": ["zwerg", 1.0], "archer": ["elf", 1.0], "healer": ["elf", 0.95], "reviver": ["elf", 1.05], "hare": ["tier", 1.0], "pikk": ["pikk", 1.0],
 }
 const ORDERS := {"wahl": "fragend", "befehl": "entschlossen", "angriff": "schrei"}
 const AS := {"catapult": "wagen", "ram": "wagen", "wagon": "wagen", "pikk": "engineer"}
