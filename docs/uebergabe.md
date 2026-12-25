@@ -1,8 +1,8 @@
 # Übergabe
 
-Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Sie liegt auf `main`. Die Übung wurde auf dem Handy gespielt und für gut befunden. Nächster großer Schritt: **Kapitel 9**, der Endkampf.
+Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Sie liegt auf `main`. Die Übung wurde auf dem Handy gespielt und für gut befunden. Der Feldzug ist mit Kapitel 9 vollständig. Nächster Schritt: Kapitel 7 bis 9 auf dem Handy spielen, sobald eine neue Version gewünscht ist.
 
-Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälligere Zielmarken, **Kapitel 7** und **Kapitel 8**. Das liegt auf dem Zweig `claude/loving-allen-tt1ht2`. Fehlt im eigenen Zweig unter „Gesammelt für 0.31“ das Kapitel 8, zuerst `git fetch origin claude/loving-allen-tt1ht2 && git merge --ff-only FETCH_HEAD` ausführen.
+Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälligere Zielmarken, **Kapitel 7**, **Kapitel 8** und **Kapitel 9**. Das liegt auf dem Zweig `claude/loving-allen-tt1ht2`. Fehlt im eigenen Zweig unter „Gesammelt für 0.31“ das Kapitel 9, zuerst `git fetch origin claude/loving-allen-tt1ht2 && git merge --ff-only FETCH_HEAD` ausführen.
 
 ## So arbeiten wir
 
@@ -25,7 +25,7 @@ Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälliger
 | `oathlight/scripts/mission.gd` | Ablauf einer Mission, Sieg und Niederlage |
 | `oathlight/scripts/selftest.gd` | alle Prüfungen und der Testspieler |
 
-Nummern in `Levels.LIST` sind nicht die Kapitelnummern: `Story.PATH = [0, 4, 2, 1, 5, 6, 8]`, 3 ist die Wellenburg, 7 die Übung.
+Nummern in `Levels.LIST` sind nicht die Kapitelnummern: `Story.PATH = [0, 4, 2, 1, 5, 6, 8, 9, 10]`, 3 ist die Wellenburg, 7 die Übung.
 
 ## Entschieden für die Heldengruppe
 
@@ -38,13 +38,13 @@ Vier Generäle, vier Helden, alle Völker des Lichts. Am Ende stehen alle vier g
 | 6, fertig | Merrowin der Zähler | Odrun (Zwergin) |
 | 7, fertig | Urshka Breitnarbe | **Rauna Grauwind** (Wölfin) |
 | 8, fertig | Qarrith, in Vharoths altem Turm | Begleitung nach Wahl |
-| 9 | Vharoth, Endkampf | |
+| 9, fertig | Vharoth, Endkampf | alle vier |
 
 Jeder Held stärkt Trupps in seiner Nähe, hat eine eigene Fähigkeit und muss in seinem Kapitel überleben. Vharoth verdient am Ende Mitleid.
 
 ## Kapitel 9
 
-Der Endkampf. Zuerst die offenen Fragen mit Auswahl stellen. Fest steht schon: Alle vier Helden stehen gemeinsam gegen Vharoth. Seit Kapitel 8 weiß Tarin, dass Vharoth vergessen wurde und alle Eide auslöschen will. Dass man ihn ablösen kann, ist noch nicht ausgesprochen. Die Entscheidungen über Ysmeth, Brumdar und Urshka wirken hier nach.
+Der Endkampf steht in `relief.gd` und weicht vom Muster ab: Sileth, Odrun und Rauna führt der Computer (`Relief.leads`), der Spieler steuert Tarin und eigene Trupps. Nur Tarin muss überleben. Prüfungen: `--feste --level 10`, mit `--allein` das zweite Ende. Der Testspieler hilft mit, mit `--faul` hilft er nie. Offen ist, wie es sich auf dem Handy anfühlt: Zahl der Hilferufe, Frist und Härte des letzten Teils sind bisher nur mit dem Testspieler abgestimmt.
 
 ## Muster für ein Kapitel mit General
 

@@ -1,20 +1,22 @@
 # Als Nächstes
 
-1. **Kapitel 9, Endkampf gegen Vharoth**. Vorher die offenen Fragen stellen, dann bauen. Zu bauen sind auch die Folgen der Entscheidungen, siehe unten.
+1. **Version 0.31**, sobald sie ausdrücklich gewünscht ist. Kapitel 7, 8 und 9 sind auf dem Handy noch nicht gespielt.
 2. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Gesammelt für 0.31
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Kapitel 9, Die dunkle Feste** (`relief.gd`): Tarin führt eigene Trupps (höchstens sieben mit ihm), Sileth, Odrun und Rauna halten selbstständig je ein Eidfeuer. Drei brennende Feuer schmelzen das Eistor in 340 Sekunden, jede geschaffte Hilfe spart etwas. Hilferufe haben 70 Sekunden Frist, ein Schild zeigt Weg und Zeit und lässt sich antippen. Danach löscht Vharoth vier Eide nacheinander, zuletzt Tarins. Zwei Enden. Der Testspieler gewinnt in 10 bis 12 Minuten, auch wenn er nie hilft (dann dauert es länger). In zwei von acht Läufen fiel Tarin im letzten Teil.
+- **Eisige Böen** (`Relief._wind`): Etwa jede Minute, acht Sekunden vorher angekündigt. Im Freien verlieren Trupps bis zu einem Fünftel Kraft und werden langsamer, auch die Horde.
+- **Entscheidungen im Endkampf** (`Relief._old_friends`, `Relief.trust`): Wer vertraut, kommt, wenn Tarin seinen Eid verliert. Die anderen Wahlen helfen von Anfang an: mehr Zeit bei Hilferufen, Reiter, Zwerge, Orks.
 - **Kapitel 7, Die Salzebene** (`duel.gd`, `thunder.gd`): Zwei Außenlager einnehmen, dann der Zweikampf Tarin gegen Urshka. Leuchtet der Boden rot, holt sie aus. Weicht Tarin aus, steht sie kurz offen. Danach die Entscheidung Bündnis oder Heimkehr und drei Angriffe von Qarrith. Der Testspieler gewinnt in 15 bis 17 Minuten.
 - **Kapitel 8, Der vergessene Turm** (`moor.gd`): Drei Wachlaternen in freier Reihenfolge, dann Tarin zum Turm, dann drei Runden gegen Qarrith. Seine Sprüche verraten, welcher von vieren echt ist und wohin die Dunkelheit fällt. Danach die Szene mit dem Wachbuch. Der Testspieler gewinnt mit jeder Begleitung in 11 bis 13 Minuten, wer nur rät, verlor in beiden Versuchen (vor der letzten Milderung).
 - **Wandernder Nebel** (`terrain.drift`): Pfeile am Boden und auf der kleinen Karte zeigen die Richtung. Wer darin steckt, ist unsichtbar und sieht nur 9 m weit, auf beiden Seiten.
 - **Heldenwahl** (`Roster.mate()`): Vor Kapitel 8 wählt man Sileth, Odrun oder Rauna. Die Einleitung passt sich an.
 - **Gewitter**: Etwa alle 21 Sekunden leuchtet eine Salzsäule, gut vier Sekunden später schlägt der Blitz ein. Er kostet Trupps knapp ein Drittel ihrer Kraft und zeigt vier Sekunden lang alle Feinde. Während Qarriths Angriffen kommt er etwa alle 12 Sekunden.
 - **Rauna als Heldin**: Trupps in ihrer Nähe sind etwas schneller. Wolfsform hält 12 Sekunden, ohne Tarin oder einen Trupp in der Nähe verliert sie die Kontrolle.
-- **Folge im Endkampf, noch zu bauen**: `Story.choice("urshka")` ist `buendnis` oder `heimkehr`. Nur bei `heimkehr` kommt Urshka unangekündigt zu Hilfe.
-- **Stimmen**: Rauna, Urshka und Qarrith leihen sich vorhandene Stimmen (`LIKE` in `sound.gd`).
+- **Stimmen**: Rauna, Urshka, Qarrith und Vharoth leihen sich vorhandene Stimmen (`LIKE` in `sound.gd`).
 - **Zielmarken unauffälliger** (`_draw_leads` in `bars.gd`): Die Linien zum Ziel sind dünn, nach dem Befehl knapp zwei Sekunden zu sehen und danach nur noch angedeutet. Sie liegen unter den Bannern und fallen weg, sobald ein Trupp am Ziel kämpft. Roter Kreis und Schwerter sind kleiner, die Klammern verblassen.
 
 ## Fertig in 0.30

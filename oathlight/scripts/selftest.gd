@@ -1059,6 +1059,7 @@ func _claims(m: Node) -> void:
 		ms.relief.probe_t = INF
 		ms.relief.rest_t = INF
 		ms.relief.gust_t = INF
+		v.sally_t = 60.0 # den Ausfall prueft diese Gruppe spaeter
 	var crew: Squad = null
 	var bow: Squad = null
 	for s: Squad in b.squads:
@@ -1068,7 +1069,7 @@ func _claims(m: Node) -> void:
 			bow = s
 	_check("Pioniere sind von Anfang an dabei", crew != null)
 	for s: Squad in b.squads.duplicate():
-		if s.side == Squad.EVIL and s.pos.distance_to(v.at) < (150.0 if ms.relief else 100.0):
+		if s.side == Squad.EVIL and s.pos.distance_to(v.at) < 100.0:
 			s.hurt(99999.0)
 	_sim(m, 0.2)
 	if c.inside:
