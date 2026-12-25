@@ -25,5 +25,7 @@ if [ "$1" = apk ]; then
 	J=$(dirname "$(dirname "$(readlink -f "$(command -v javac || command -v java)")")"); C=$HOME/.config/godot/editor_settings-4.8.tres
 	mkdir -p "$(dirname "$C")"
 	[ -f "$C" ] || printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$J" "$A" > "$C"
+	# Godot legt die Datei beim ersten Start selbst an, dann stehen dort falsche Pfade
+	sed -i "s#^export/android/java_sdk_path = .*#export/android/java_sdk_path = \"$J\"#; s#^export/android/android_sdk_path = .*#export/android/android_sdk_path = \"$A\"#" "$C"
 fi
 echo "Bereit: $("$G" --version 2>/dev/null)"

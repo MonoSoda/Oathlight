@@ -1,13 +1,11 @@
 # Übergabe
 
-Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Sie liegt auf `main`. Die Übung wurde auf dem Handy gespielt und für gut befunden. Der Feldzug ist mit Kapitel 9 vollständig. Nächster Schritt: Kapitel 7 bis 9 auf dem Handy spielen, sobald eine neue Version gewünscht ist.
-
-Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälligere Zielmarken, **Kapitel 7**, **Kapitel 8** und **Kapitel 9**. Das liegt auf dem Zweig `claude/loving-allen-tt1ht2`. Fehlt im eigenen Zweig unter „Gesammelt für 0.31“ das Kapitel 9, zuerst `git fetch origin claude/loving-allen-tt1ht2 && git merge --ff-only FETCH_HEAD` ausführen.
+Stand: Version **0.31** (Code 33) ist fertig, alle Prüfungen fehlerfrei. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Kapitel 7 bis 9 auf dem Handy spielen, Schwierigkeit und Flüssigkeit beurteilen.
 
 ## So arbeiten wir
 
 - Erst planen und mehrere Neuerungen sammeln, dann **eine größere Version** bauen. Keine APK zwischendurch. Wer etwas zeigen will, schickt ein Bild oder ein kurzes Video.
-- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.31“ in `docs/als-naechstes.md` eintragen.
+- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.32“ in `docs/als-naechstes.md` eintragen.
 - Während des Bauens gezielt prüfen, was sich geändert hat. Alle Prüfungen laufen vor jeder Version.
 - Bei Musik, Figuren und Oberflächen kurz zwei bis drei Varianten zeigen. Bei klaren Aufträgen direkt bauen.
 - Knöpfe, Tafeln und Schrift (Jersey 15) sind entschieden. Neues folgt diesem Stil.
