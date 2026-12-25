@@ -106,7 +106,7 @@ func play(card: Dictionary, shots: Array) -> void:
 			s.halo.visible = false # im Film stoert der Ring
 		if s is Squad and s.side == Squad.EVIL:
 			s.visible = false # die echte Horde verraet sich noch nicht
-		elif s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind == "urshka"):
+		elif s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]):
 			s.visible = not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == s.kind)) # sonst waere er doppelt da
 	for i in shots.size():
 		_cast[i] = []
@@ -160,7 +160,7 @@ func finish() -> void:
 	for s: Node in get_tree().get_nodes_in_group("squads"):
 		if s is Squad and s.halo:
 			s.halo.visible = true
-		if s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind == "urshka"):
+		if s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]):
 			s.visible = true
 	sight.shown.clear()
 	cam.swing = 0.0

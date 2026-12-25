@@ -2282,7 +2282,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	var fresh := ms.villages.any(func(v: Village) -> bool: return v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "officer"))
 	for v: Village in own:
 		if v.leader and v.queue.size() < 2 and not never:
-			var due := army.size() + ms.in_training() >= 4 and kind in ["capture", "duel"] if trial < 0 else trial > 0 and _trained + ms.in_training() >= trial and kind != "parley"
+			var due := (kind == "duel" or army.size() + ms.in_training() >= 4 and kind == "capture") if trial < 0 else trial > 0 and _trained + ms.in_training() >= trial and kind != "parley"
 			if officer == null and not fresh and due:
 				ms.recruit(v, "officer")
 			elif trial < 0 or _trained + ms.in_training() < trial or (officer and kind != "capture"):
@@ -2338,7 +2338,8 @@ func _command(m: Node, trial: int, never: bool) -> void:
 			_duel_bot(m, army, own, c)
 			return
 		# Zwei Trupps bleiben bei Tarin, sobald er in einem Dorf sitzt
-		if army.size() >= 8 and c and c.inside:
+		if army.size() >= 7 and c and c.inside:
+			army.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(c.pos) < y.pos.distance_to(c.pos))
 			for i in 2:
 				var place: Vector2 = m.terrain.outside(c.inside.post + Vector2.from_angle(i * PI) * 7.0)
 				if army[i].foe == null and army[i].combat_t <= 0.0 and army[i].home.distance_to(place) > 9.0:
@@ -2390,10 +2391,13 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	for s: Squad in army:
 		mid += s.pos / army.size()
 	for v: Village in own:
-		if b.nearby(v.at, 40.0, Squad.EVIL) > 0 and home.is_empty() and mid.distance_to(next.post) > 45.0 and mid.distance_to(v.at) < mid.distance_to(next.post) and trial != 0:
+		if b.nearby(v.at, 26.0 if kind == "duel" else 40.0, Squad.EVIL) > 0 and home.is_empty() and mid.distance_to(next.post) > 45.0 and mid.distance_to(v.at) < mid.distance_to(next.post) and trial != 0:
 			goal = v.post
 	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
 		print("  spur %d s: Ziel %s (%s), Mitte %s, Halt %s, bereit %s, Armee %s" % [ms.clock, goal, next.title, mid, _hop, ready, army.map(func(s: Squad) -> String: return "%s%d %s %s" % [s.kind, s.men, Vector2i(s.pos), "K" if s.combat_t > 0.0 else ("F" if s.foe else str(s.path.size()))])])
+	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 60 < 2:
+		print("  feinde: ", b.squads.filter(func(q: Squad) -> bool: return q.side == Squad.EVIL and not q.dead).map(func(q: Squad) -> String: return "%s%d %s->%s%s %s" % [q.kind, q.men, Vector2i(q.pos), Vector2i(q.home), "W" if q.wave else "", q.truce]), " bereit ", ready, " ziel ", Vector2i(goal))
+		print("  fuehrer: ", ms.leaders().map(func(l: Squad) -> String: return "%s %s nach %s in %s" % [l.kind, Vector2i(l.pos), Vector2i(l.home), l.inside.title if l.inside else "-"]), " nah ", b.nearby(next.at, 26.0, Squad.EVIL), " Doerfer ", own.map(func(v: Village) -> String: return "%s %d %d" % [v.title, v.folk, v.queue.size()]), army.map(func(q: Squad) -> String: return "%s %s" % [q.kind, Vector2i(q.pos)]))
 	_march(m, army, goal)
 	# Wer nimmt das Dorf ein? Im ersten und fuer das Gespraech der Hauptmann, sonst der Unterhauptmann
 	var taker := officer
@@ -2402,7 +2406,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	for lead: Squad in ms.leaders():
 		var go := Vector2.INF
 		if lead == taker and ready and goal == (next.at if talk else next.post):
-			go = next.at if b.nearby(next.at, 26.0, Squad.EVIL) == 0 and (army.is_empty() or mid.distance_to(next.at) < 40.0) else mid + (mid - next.at).normalized() * 13.0
+			go = next.at if b.nearby(next.at, 26.0, Squad.EVIL) == 0 and (army.is_empty() or mid.distance_to(next.at) < 40.0 or (kind == "duel" and b.nearby(next.at, 40.0, Squad.GOOD) >= 3)) else mid + (mid - next.at).normalized() * 13.0
 			if go != next.at and not m.terrain.walkable(go):
 				go = mid
 		elif lead.inside == null:
