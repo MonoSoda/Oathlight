@@ -31,6 +31,12 @@
 
 ## Fertig in 0.29
 
+- **Kapitel 6, Die kalte Esse** (`tally.gd`, `lava.gd`, `sluice.gd`, `cage.gd`): Odrun befreien, dann gemeinsam Merrowin den Zähler stellen. Danach die Entscheidung über Brumdars Risse: schweigen oder die Wahrheit sagen. Die Wahl wird gespeichert, ihre Folge kommt im Endkampf.
+- **Lava mit zwei Schleusen**: Ein Arm erkaltet und wird zum Weg, der andere füllt sich. Etwa 140 Sekunden nach dem Umlegen schickt die Horde jemanden, der sie zurückstellt.
+- **Merrowins Buch**: Je 100 Gefallene beider Seiten (ohne Untote) steht bei ihm ein Trupp Untote auf. Seine Angriffe gehen auf das am schwächsten besetzte Dorf und werden angesagt. Ohne glühende Waffen trifft man ihn nur halb so hart.
+- **Odrun als Heldin**: Trupps in ihrer Nähe nehmen ein Viertel weniger Schaden. Glühende Waffen treffen zehn Sekunden lang ein Viertel härter und setzen Feinde in Brand.
+- **Folge von Kapitel 5**: Ist Ysmeth gefangen, zeigt die Minikarte die Lager der Horde. Lief sie frei, geht der Kerker doppelt so schnell auf.
+- **Prologmusik** Nummer 3 (Spieluhr).
 - **Zielmarken**: Was eigene Trupps angreifen, bekommt einen roten Kreis und gekreuzte Schwerter. Von ausgewählten Trupps führen Linien zum Ziel. Gilt für Trupps und Türme.
 - **Alle** wählt nur noch Trupps, die im Bild sind, und lässt Anführer auf dem Weg ins Dorf in Ruhe.
 

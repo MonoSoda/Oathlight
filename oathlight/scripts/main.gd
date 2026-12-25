@@ -130,6 +130,17 @@ func _ready() -> void:
 				return
 			hud.story.open("res://art/sileth.png", "Sileth vom Haus Silberlaub", "„Halt! Bitte. Die Karten, die Wege, die Furten ... das war ich, nicht sie. Ysmeth ist meine Schwester. Als unser Haus sie verstieß, habe ich geschwiegen. Ich wollte nur, dass ihr sie nie findet.“", {"weiter": "Tarin senkt das Schwert und sieht Ysmeth an."})
 			Sound.voice("sileth", hud.story._text.text, "seufzend")
+		elif id == "merrowin":
+			hud.visible = false
+			intro.play({}, Story.scene("buchende", mission))
+			await intro.finished
+			if mission.phase != "parley":
+				return
+			hud.story.open("res://art/merrowin.png", "Merrowin der Zähler (General)", "„Ein sauberer Abschluss. Erlaubt mir noch die erste Zeile vorzulesen, dort steht der Schmied, der uns jede Klinge gemacht hat: Brumdar Kettengrund. Fragt seine Tochter. Und dann, bitte, seid so gut und schreibt meinen Namen dazu.“", {"weiter": "Tarin nimmt ihm das Buch aus der Hand."})
+			Sound.voice("merrowin", hud.story._text.text, "seufzend")
+		elif id == "brumdar":
+			hud.story.open("res://art/odrun.png", "Odrun Kettengrund", "„Ja, er hat sie geschmiedet. Wegen mir. Aber in jeder Klinge ist ein Riss, gleich unter dem Heft. Man sieht ihn nur, wenn man weiß, wo. Eines Tages brechen sie alle auf einmal. Was sagen wir den anderen?“", {"schweigen": "Schweigen: „Dann soll die Horde es auch nicht erfahren.“", "offen": "Die Wahrheit sagen: „Kettengrund muss das wissen.“"})
+			Sound.voice("odrun", hud.story._text.text, "entschlossen")
 		elif id == "ysmeth":
 			hud.story.open("res://art/ysmeth.png", "Ysmeth Halblicht (Generalin)", "„Hörst du das, Hauptmann? Zweihundert Jahre Elfenstolz, und am Ende weint sie um mich. Na los. In Ketten bin ich euch nützlich. Und frei ... wer weiß das schon.“", {"gefangen": "Gefangen nehmen: „Du sagst uns, wo die Horde lagert.“", "frei": "Laufen lassen: „Geh. Und such dir ein besseres Feuer.“"})
 			Sound.voice("ysmeth", hud.story._text.text, "fragend")
@@ -760,6 +771,8 @@ func _on_tap(at: Vector2) -> void:
 		return
 	if _tap_bowl(q):
 		return
+	if _tap_sluice(q):
+		return
 	if _tap_wreck(terrain.wreck_at(q)):
 		return
 	for o in battle.outposts:
@@ -801,6 +814,29 @@ func _tap_bowl(q: Vector2) -> bool:
 		_send(mission.hunt._beside(b, chosen[0].pos))
 		if not b.lit:
 			hud.hint.text = tr("Unterwegs zur Feuerschale. Solange Feinde in der Nähe sind, lässt sie sich nicht anzünden.")
+		return true
+	return false
+
+
+## Eine Schleuse antippen: Der naechste ausgewaehlte Trupp dreht das Rad, die anderen warten daneben.
+func _tap_sluice(q: Vector2) -> bool:
+	if terrain.lava == null:
+		return false
+	for i in terrain.lava.sluices.size():
+		var gate := terrain.lava.sluices[i]
+		if q.distance_to(gate.at) > 5.5:
+			continue
+		if chosen.is_empty():
+			hud.hint.text = tr("%s: Schicke einen Trupp hin, er lenkt die Lava in den anderen Arm. Tarin und Odrun sind dabei am schnellsten.") % tr(gate.title)
+			return true
+		var spot := gate.bench(chosen[0].pos)
+		if spot == Vector2.INF:
+			hud.hint.text = tr("Von hier kommt der Trupp nicht an die Schleuse. Dazwischen fließt Lava.")
+			return true
+		_send(spot)
+		for s in chosen:
+			s.crank = i
+		hud.hint.text = tr("Unterwegs zur Schleuse. Solange Feinde in der Nähe sind, lässt sie sich nicht umlegen.")
 		return true
 	return false
 
@@ -911,7 +947,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2, "herald": 2, "sileth": 2}
+const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2, "herald": 2, "sileth": 2, "odrun": 1}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -1162,6 +1198,8 @@ func _process(delta: float) -> void:
 	hud.bars.fires = battle.fires
 	hud.map.fires = battle.fires
 	hud.bars.hunt = mission.hunt
+	hud.bars.tally = mission.tally
+	hud.map.tally = mission.tally
 	hud.map.hunt = mission.hunt
 	hud.bars.outposts = battle.outposts
 	hud.bars.mission_fort = mission.fort() if mission.level["kind"] == "parley" else null

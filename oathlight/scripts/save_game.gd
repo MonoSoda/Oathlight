@@ -13,12 +13,15 @@ const SKIP := {
 	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants", "_towers", "_look"],
 	"Outpost": ["at", "_t"],
 	"Critter": ["kind", "_wings"],
-	"Mission": ["level", "villages", "hunt"],
+	"Mission": ["level", "villages", "hunt", "tally"],
 	"Gate": ["at", "out", "across", "title", "_leaves", "_cracks", "_wreck", "_pool", "_flames", "_shake"],
 	"Hunt": ["mission", "bowls", "_puff"],
+	"Tally": ["mission", "cage"],
+	"Sluice": ["at", "title", "arms", "says", "first", "_t", "_wheel", "_spin"],
+	"Cage": ["at", "_bars"],
 	"Brazier": ["at", "title", "_flames", "_glow", "_t"],
 	"Site": ["at", "gate", "node", "arm", "field", "rise"],
-	"Battle": ["_arrows", "critters", "eye", "fires", "dark"],
+	"Battle": ["_arrows", "critters", "eye", "fires", "dark", "smith", "muse"],
 }
 
 static var pending := {} # wird nach dem Wechsel der Karte eingespielt
@@ -107,6 +110,9 @@ static func _collect(m: Node) -> Dictionary:
 		"sites": sites.map(func(s: Works.Site) -> Dictionary: return {"f": _fields(s, "Site")}),
 		"bridges": m.terrain.bridges.map(func(b: Bridge) -> float: return b.left),
 		"hunt": _fields(m.mission.hunt, "Hunt") if m.mission.hunt else {},
+		"tally": _fields(m.mission.tally, "Tally") if m.mission.tally else {},
+		"cage": _fields(m.mission.tally.cage, "Cage") if m.mission.tally else {},
+		"sluices": m.terrain.lava.sluices.map(func(s: Sluice) -> Dictionary: return _fields(s, "Sluice")) if m.terrain.lava else [],
 		"bowls": battle.fires.map(func(b: Brazier) -> Dictionary: return _fields(b, "Brazier")),
 		"mission": _fields(m.mission, "Mission"),
 		"battle": _fields(battle, "Battle"),
@@ -227,6 +233,12 @@ static func apply(m: Node, body: Dictionary) -> void:
 		for i in battle.fires.size():
 			_restore(battle.fires[i], body["bowls"][i])
 		mission.hunt.restored()
+	if mission.tally:
+		_restore(mission.tally, body["tally"])
+		_restore(mission.tally.cage, body["cage"])
+		for i in m.terrain.lava.sluices.size():
+			_restore(m.terrain.lava.sluices[i], body["sluices"][i])
+		mission.tally.restored()
 	for s: Squad in m.squads:
 		s.restored()
 		Squad._bands = maxi(Squad._bands, s.band)

@@ -219,7 +219,7 @@ void fragment() {
 	}
 	// Eine Boee zieht als heller Schimmer ueber die Wiesen
 	c *= 1.0 + 0.10 * breeze(at) * smoothstep(0.0, 0.08, c.g - c.r);
-	c = veil(c, lit(at));
+	c = veil(cinder(c), lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ROUGHNESS = 1.0;
 }

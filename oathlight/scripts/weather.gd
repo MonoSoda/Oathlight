@@ -41,6 +41,8 @@ func setup(t: Terrain) -> void:
 	if t.snow:
 		_make_prints()
 		_make_flakes()
+	elif t.ash:
+		_make_flakes(true)
 	elif t.rain:
 		_make_rain()
 
@@ -96,17 +98,20 @@ func _make_prints() -> void:
 	add_child(node)
 
 
-func _make_flakes() -> void:
+func _make_flakes(ash := false) -> void:
 	var flake := QuadMesh.new()
 	flake.size = Vector2(0.16, 0.16)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.albedo_color = Color.WHITE
+	if ash:
+		mat.albedo_color = Color("b9a6a8")
+		flake.size = Vector2(0.13, 0.13)
 	flake.material = mat
 	_flakes = CPUParticles3D.new()
 	_flakes.mesh = flake
-	_flakes.amount = 220
+	_flakes.amount = 150 if ash else 220
 	_flakes.lifetime = 7.0
 	_flakes.preprocess = 7.0
 	_flakes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

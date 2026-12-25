@@ -21,6 +21,8 @@ const GREENS := 37000 # Bueschel auf der hoechsten Grafikstufe
 
 
 var level := {}
+var lava: Lava # Lavarinnen mit Schleusen
+var ash := false # Vulkanland: grau, verbrannt, Ascheregen
 var snow := false
 var rain := false
 var start := Vector2.ZERO
@@ -56,6 +58,8 @@ func _ready() -> void:
 	start = level["start"]
 	snow = level.get("snow", false)
 	rain = level.get("rain", false)
+	ash = level.get("ash", false)
+	RenderingServer.global_shader_parameter_set("ash", float(ash))
 	for place: Dictionary in level["places"].values():
 		places.append(place["at"])
 		if place.has("style"):
@@ -103,7 +107,88 @@ func _ready() -> void:
 		add_child(b)
 		b.setup(self, z)
 		bridges.append(b)
+	if level.has("lava"):
+		_build_volcano()
+		lava = Lava.new(self)
+		add_child(lava)
+		lava.build()
 	_build_halos()
+
+
+## Kann man von a nach b gehen, oder liegt Lava dazwischen?
+func linked(a: Vector2, b: Vector2) -> bool:
+	return lava == null or lava.land(a) == lava.land(b)
+
+
+func lava_dist(p: Vector2) -> float:
+	return _line_dist(p, Lava.lines(level["lava"])) if level.has("lava") else INF
+
+
+## Der Vulkan am Kartenrand. Aus seinem Krater laeuft der Stamm der Lava.
+func _build_volcano() -> void:
+	var v: Vector3 = level["volcano"]
+	var kit := MeshKit.new()
+	var rock := Color("4c4149")
+	var base := Vector3(v.x, -1.0, v.y)
+	_fell(Vector2(v.x, v.y), v.z + 3.0)
+	for ring: Array in [[1.0, 0.80, 0.0, 0.22], [0.82, 0.60, 0.2, 0.26], [0.62, 0.42, 0.44, 0.26], [0.44, 0.30, 0.68, 0.24]]:
+		var tall := v.z * 1.0
+		kit.cone(base + Vector3(sin(ring[2] * 9.0) * 1.2, tall * (ring[2] + ring[3] / 2.0), 0), v.z * ring[0], v.z * ring[1], tall * ring[3], 11, rock.lightened(ring[2] * 0.12))
+	for i in 9:
+		var a := i * TAU / 9.0 + 0.3
+		var side := Vector3(cos(a), 0, sin(a))
+		var wide := v.z * (0.16 + 0.05 * (i % 3))
+		if absf(side.x) > 0.35 or side.z < 0.0: # vorn bleibt Platz fuer die Lava
+			kit.cone(base + side * v.z * 0.86 + Vector3(0, v.z * 0.2, 0), wide, 0.0, v.z * (0.4 + 0.1 * (i % 2)), 6, rock.darkened(0.12))
+	var body := MeshInstance3D.new()
+	body.mesh = kit.build(MeshKit.paint_material())
+	add_child(body)
+	# Krater und Lavastrom an der Vorderseite
+	var fire := MeshKit.new()
+	fire.cone(base + Vector3(0.8, v.z * 0.925, 0), v.z * 0.26, v.z * 0.26, 0.4, 11, Color("ffb038"))
+	# Lavastrom: Hoehe, Abstand vom Krater und halbe Breite, alles im Verhaeltnis zur Groesse des Bergs
+	var path := [[0.945, 0.20, 0.07], [0.93, 0.30, 0.10], [0.70, 0.45, 0.08], [0.46, 0.63, 0.11], [0.22, 0.83, 0.10], [0.03, 1.02, 0.16]]
+	var stream := SurfaceTool.new()
+	stream.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 0
+	for i in path.size() - 1:
+		for k in 5:
+			var u := k / 5.0
+			var tall := lerpf(path[i][0], path[i + 1][0], u)
+			var out := lerpf(path[i][1], path[i + 1][1], u)
+			var half := lerpf(path[i][2], path[i + 1][2], smoothstep(0.0, 1.0, u)) + 0.012 * sin(rows * 2.1)
+			var mid := 0.05 * sin(rows * 0.45)
+			for x: float in [-1.0, 1.0]:
+				stream.set_uv(Vector2(x * 0.5 + 0.5, out * v.z * 1.3))
+				stream.set_normal(Vector3.UP)
+				stream.add_vertex(base + Vector3((mid + x * half) * v.z, tall * v.z + 0.35, out * v.z + 0.9))
+			rows += 1
+	for i in rows - 1:
+		for q: int in [0, 1, 2, 1, 3, 2]:
+			stream.add_index(i * 2 + q)
+	var molten := ShaderMaterial.new()
+	molten.shader = load("res://scripts/lava.gdshader")
+	var fall := MeshInstance3D.new()
+	fall.mesh = stream.commit()
+	fall.material_override = molten
+	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(fall)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.vertex_color_use_as_albedo = true
+	glow.vertex_color_is_srgb = true
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	node.mesh = fire.build(glow)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	var reach := ceili(v.z / CELL)
+	for z in range(-reach, reach + 1):
+		for x in range(-reach, reach + 1):
+			var off := Vector2(x, z) * CELL
+			var c := cell_of(Vector2(v.x, v.y) + off)
+			if off.length() < v.z:
+				grid.set_point_solid(c)
 
 
 ## Eingestuerzte Bruecke an diesem Ort oder null.
@@ -251,6 +336,8 @@ func _shape(x: float, z: float, to_road: float) -> float:
 	var bed := lerpf(-1.0, -2.8, smoothstep(4.0, 7.0, ford))
 	h = lerpf(bed, h, smoothstep(2.5, 9.0, near))
 	h = _wade(p, h, to_road)
+	if level.has("lava"):
+		h = lerpf(Lava.FLOOR, h, smoothstep(4.6, 9.5, lava_dist(p)))
 	for plateau: Array in level["plateaus"]:
 		h = lerpf(h, plateau[0].w, _lift(p, plateau))
 	return castle.height(p, h, to_road) if castle else h
@@ -297,6 +384,8 @@ func soaked(p: Vector2) -> bool:
 
 ## Zu jedem Dorf gehoeren zwei Felder abseits der Wege.
 func _lay_fields() -> void:
+	if level.get("ash", false):
+		return # in der Asche waechst kein Korn
 	for at in places:
 		var found := 0
 		for i in 12:
@@ -624,6 +713,9 @@ func _build_ground() -> void:
 					# Wege malt der Shader glatt darueber
 					flat.set_pixel(x, z, _tint(a, b, c, road and castle != null) if (c - a).cross(b - a).normalized().y > 0.9 else _tint(a, Vector3(b.x, a.y, b.z), Vector3(c.x, a.y, c.z), road and castle != null))
 					var spot := Color("4a8396") if a.y < WATER else col
+					if ash:
+						var grey := spot.get_luminance()
+						spot = spot.lerp(Color(grey * 0.78, grey * 0.62, grey * 0.64), 0.8)
 					if in_fog(Vector2(a.x, a.z)):
 						spot = spot.lerp(Color("e6f0f3"), 0.6)
 					map_image.set_pixel(x, z, spot)
@@ -690,7 +782,7 @@ func _build_loners() -> void:
 			break
 		var p := Vector2(rng.randf_range(8.0 - HALF, HALF - 8.0), rng.randf_range(8.0 - HALF, HALF - 8.0))
 		var h := height(p.x, p.y)
-		if h < 0.25 or not walkable(p) or near_road(p, 4.6) or road_dist(p) < 4.6 or trail_dist(p) < 3.0 or _in_field(p) or near_cliff(p) or p.distance_to(start) < 10.0:
+		if h < 0.25 or lava_dist(p) < 8.0 or not walkable(p) or near_road(p, 4.6) or road_dist(p) < 4.6 or trail_dist(p) < 3.0 or _in_field(p) or near_cliff(p) or p.distance_to(start) < 10.0:
 			continue
 		# Am Wegrand und in Gruppen haeufiger, auf der offenen Wiese selten
 		var patch := _noise.get_noise_2d(p.x * 2.0 - 400.0, p.y * 2.0)
@@ -770,7 +862,8 @@ func clear_view(eye: Vector2, look: Vector2) -> void:
 func _fell(p: Vector2, far: float) -> void:
 	for i in range(_loners.size() - 1, -1, -1):
 		if p.distance_to(_loners[i][2]) < far:
-			_loners[i][0].set_instance_transform(_loners[i][1], Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -50, 0)))
+			for mm: MultiMesh in [_loners[i][0], _loners[i][4]]: # Baum und sein Schatten
+				mm.set_instance_transform(_loners[i][1], Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -50, 0)))
 			_loners.remove_at(i)
 
 
@@ -849,6 +942,8 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 		col = Color("bda878") if p.y > -1.3 else Color("6d7a5c")
 	if castle:
 		col = castle.tint(p, col, road)
+	if ash and p.y < -0.12:
+		col = Color("3a3038")
 	return col.darkened(speck * 0.09)
 
 
@@ -966,7 +1061,7 @@ func _scatter(chunks: Dictionary, rng: RandomNumberGenerator, w: float) -> void:
 		var h := height(p.x, p.y)
 		var c := cell_of(p)
 		var way := _worn[c.y * (N + 1) + c.x]
-		if way < 4.8 or h < WATER - 0.45 or _in_field(p) or is_cliff(p) or in_forest(p) or (castle and castle.dist(p) < 6.0) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
+		if way < 4.8 or h < WATER - 0.45 or (ash and h < 0.1) or _in_field(p) or is_cliff(p) or in_forest(p) or (castle and castle.dist(p) < 6.0) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
 			continue
 		var what := -1
 		var clump := _noise.get_noise_2d(p.x * 5.0 - 200.0, p.y * 5.0)
@@ -1016,6 +1111,7 @@ func _plan_forest() -> void:
 			var bare := _road[z * (N + 1) + x] < 5.5 or to_bridge(p) < 8.0 or p.distance_to(start) < 14.0 or _in_field(p) or _peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + 1.0) or on_plateau(p, 4.0) or (on_plateau(p, RAMP) and trail_dist(p) < 6.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
 			# Ysmeths Lager liegen auf kleinen Lichtungen mitten im Wald
 			bare = bare or level.get("dens", []).any(func(v: Vector2) -> bool: return p.distance_to(v) < 10.0 or p.distance_to(v + Vector2(0, 9)) < 9.0) or level.get("bowls", {}).values().any(func(v: Vector2) -> bool: return p.distance_to(v) < 7.0)
+			bare = bare or level.get("glades", []).any(func(g: Vector3) -> bool: return p.distance_to(Vector2(g.x, g.y)) < g.z) or lava_dist(p) < 8.0
 			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)):
 				never[i] = 1
 				continue
@@ -1441,7 +1537,7 @@ func _mood(solid: MeshKit, glow: MeshKit) -> void:
 			break
 		var p := Vector2(rng.randf_range(10.0 - HALF, HALF - 10.0), rng.randf_range(10.0 - HALF, HALF - 10.0))
 		var kind := biome(p, rng.randf())
-		if kind < 0 or road_dist(p) < 6.5 or trail_dist(p) < 5.0 or _in_field(p) or in_forest(p) or near_cliff(p) or p.distance_to(start) < 15.0:
+		if kind < 0 or road_dist(p) < 6.5 or lava_dist(p) < 9.0 or trail_dist(p) < 5.0 or _in_field(p) or in_forest(p) or near_cliff(p) or p.distance_to(start) < 15.0:
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 25.0) or used.any(func(q: Vector2) -> bool: return p.distance_squared_to(q) < 20.0):
 			continue

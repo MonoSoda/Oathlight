@@ -27,6 +27,8 @@ const KINDS := {
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"sileth": {"name": "Sileth (Haus Silberlaub)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 300.0, "atk": 7.0, "speed": 5.0, "range": 24.0, "shot": 3.6},
+	"odrun": {"name": "Odrun Kettengrund", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 380.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
+	"merrowin": {"name": "Merrowin der Zähler (General)", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1200.0, "atk": 11.0, "speed": 3.8, "range": 20.0, "shot": 5.0},
 	"ysmeth": {"name": "Ysmeth Halblicht (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.15, "hp": 1350.0, "atk": 10.0, "speed": 4.8, "range": 23.0, "shot": 5.0},
 	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"catapult": {"name": "Katapult", "side": GOOD, "men": 1, "cols": 1, "hp": 230.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0, "machine": true},
@@ -48,7 +50,7 @@ const BULK := 1.18 # Truppen etwas groesser als ihre Modelle, damit man sie gut 
 const WIND := 9.0 # so viele Sekunden kann ein Trupp am Stueck rennen
 const DASH := 1.6 # so viel schneller
 const LEAD := 18.0 # so weit reicht das Eidfeuer des Hauptmanns
-const HEROES: Array[String] = ["captain", "sileth"] # fallen sie, ist das Kapitel verloren
+const HEROES: Array[String] = ["captain", "sileth", "odrun"] # fallen sie, ist das Kapitel verloren
 const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und bilden dort aus
 
 # Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden.
@@ -61,6 +63,7 @@ const SKILLS := {
 	"archer": {"name": "Hinknien", "stay": true, "wait": 3.0, "text": "Hinknien: Die Schützen bleiben an ihrem Platz und schießen ein Drittel weiter. Ein Marschbefehl löst es auf."},
 	"captain": {"name": "Eidflamme", "time": 8.0, "wait": 45.0, "text": "Eidflamme: Feinde rund um Tarin fangen Feuer. 8 Sekunden lang schlägt er doppelt so hart zu, und Trupps in der Nähe laufen schneller."},
 	"sileth": {"name": "Silberlicht", "time": 12.0, "wait": 45.0, "text": "Silberlicht: 12 Sekunden lang ist es rund um Sileth hell. Nichts bleibt dort versteckt, und die Horde verliert im Dunkeln ihre Stärke."},
+	"odrun": {"name": "Glühende Waffen", "time": 10.0, "wait": 45.0, "text": "Glühende Waffen: 10 Sekunden lang glühen die Waffen aller Trupps rund um Odrun. Sie treffen härter und setzen Feinde in Brand."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
 	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Der Heiler bleibt stehen und heilt alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
 	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
@@ -78,6 +81,8 @@ static var _paint: ShaderMaterial
 
 var floor_hp := 0.0 # darunter faellt niemand: Generaele entkommen vorher oder geben auf
 var douse := -1 # Feuerschale, die dieser Trupp loeschen soll
+var crank := -1 # Schleuse, die dieser Trupp umlegen soll
+var ember_t := 0.0 # Waffen gluehen noch so lange, siehe Odrun
 var lair := Vector2.ZERO # dorthin kehrt er danach zurueck
 var terrain: Terrain
 var kind := ""
@@ -258,6 +263,7 @@ func order(target: Vector2) -> bool:
 	if skill_t > 0.0 and standing():
 		end_skill()
 	raze = null
+	crank = -1
 	craft = {}
 	firm = false
 	running = false

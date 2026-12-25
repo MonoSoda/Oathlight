@@ -13,8 +13,9 @@ var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
 var fires: Array[Brazier] = []
 var hunt: Hunt
+var tally: Tally
 ## Zeichen auf dem Banner je Truppenart
-const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
+const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "merrowin": "crown", "odrun": "anvil", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
 const CLOTH := Vector2(30, 27)
 var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
 var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
@@ -56,6 +57,8 @@ func _draw() -> void:
 	_draw_towers(font)
 	for f in fires:
 		_draw_fire(f, font)
+	if tally:
+		_draw_forge(font)
 	if paused:
 		_draw_orders()
 	_draw_boss(font)
@@ -70,6 +73,8 @@ func _draw() -> void:
 		var p := cam.unproject_position(w)
 		if s.kind == "ysmeth":
 			_text(font, Vector2(p.x, p.y + 24), tr("Ysmeth Halblicht"), 17, Color("bfe4ff"))
+		if s.kind == "merrowin":
+			_text(font, Vector2(p.x, p.y + 24), tr("Merrowin der Zähler"), 17, Color("9ffff0"))
 		if s.kind == "ogre":
 			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
 		if s.side == Squad.EVIL and (s.stats.has("machine") or s.kind == "sapper"):
@@ -109,6 +114,8 @@ func _draw() -> void:
 			note = tr(s.work)
 		elif s.burn_t > 0.0:
 			note = tr("brennt")
+		elif s.ember_t > 0.0:
+			note = tr("glühende Waffen")
 		elif s.shaken_t > 0.0:
 			note = tr("überrumpelt")
 		elif s.vigil:
@@ -285,20 +292,44 @@ func _draw_fire(f: Brazier, font: Font) -> void:
 		draw_rect(Rect2(p.x - 30, p.y + 5, 60.0 * (1.0 - f.work if f.lit else f.work), 6), Color("ff9a4a") if f.lit else Color("ffd45c"))
 
 
+## Schleusen und Kerker mit Namen und Fortschritt, dazu das Dorf, auf das Merrowin gerade sieht.
+func _draw_forge(font: Font) -> void:
+	var spots: Array = [] # [Ort, Hoehe, Name, Fortschritt]
+	for g in tally.lava().sluices:
+		spots.append([g.position, 9.0, tr(g.title), g.work])
+	if not tally.cage.open:
+		spots.append([tally.cage.position, 7.2, tr("Odruns Kerker"), tally.cage.work])
+	for a: Array in spots:
+		var w: Vector3 = a[0] + Vector3(0, a[1], 0)
+		if cam.is_position_behind(w):
+			continue
+		var p := cam.unproject_position(w)
+		_text(font, p, a[2], 14, Color("ffc46a"))
+		if a[3] > 0.0:
+			draw_rect(Rect2(p.x - 31, p.y + 4, 62, 8), Color("20281acc"))
+			draw_rect(Rect2(p.x - 30, p.y + 5, 60.0 * a[3], 6), Color("ffd45c"))
+
+
 ## Grosse Lebensleiste der Generalin. Die Kerben zeigen, wann sie entkommt.
 func _draw_boss(font: Font) -> void:
-	if hunt == null or not hunt.met or not is_instance_valid(hunt.boss) or hunt.boss.dead:
+	var boss: Squad = null
+	if hunt and hunt.met:
+		boss = hunt.boss
+	elif tally and tally.met:
+		boss = tally.boss
+	if not is_instance_valid(boss) or boss.dead:
 		return
+	var parts := Hunt.ROUNDS if hunt else 2
 	var wide := minf(size.x * 0.32, 300.0)
 	var at := Vector2((size.x - wide) / 2.0, 62.0)
 	var box := Rect2(at, Vector2(wide, 11))
 	draw_rect(box.grow(4.0), Color("171022"))
 	draw_rect(box.grow(2.5), Color("bfe4ff"))
 	draw_rect(box, Color("20283c"))
-	draw_rect(Rect2(at, Vector2(wide * hunt.boss.hp / float(hunt.boss.stats["hp"]), 11)), Color("7f6cf0"))
-	for i in range(1, Hunt.ROUNDS):
-		draw_rect(Rect2(at.x + wide * i / Hunt.ROUNDS - 1.5, at.y - 2, 3, 15), Color("171022"))
-	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Ysmeth Halblicht"), 15, Color("dfeaff"))
+	draw_rect(Rect2(at, Vector2(wide * boss.hp / float(boss.stats["hp"]), 11)), Color("7f6cf0") if hunt else Color("18c8b4"))
+	for i in range(1, parts):
+		draw_rect(Rect2(at.x + wide * i / parts - 1.5, at.y - 2, 3, 15), Color("171022"))
+	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Ysmeth Halblicht") if hunt else tr("Merrowin der Zähler"), 15, Color("dfeaff"))
 
 
 ## Name und Ausdauer der Spaehtiere.

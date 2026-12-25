@@ -4,6 +4,14 @@ global uniform sampler2D sight_b : filter_linear, repeat_disable;
 global uniform float sight_mix;
 global uniform float night;
 
+global uniform float ash;
+
+// Vulkanland: Gruen verbrennt zu grauer, warmer Asche
+vec3 cinder(vec3 c) {
+	float g = dot(c, vec3(0.3, 0.59, 0.11));
+	return mix(c, vec3(0.86, 0.68, 0.70) * g, ash * 0.80);
+}
+
 float lit(vec2 at) {
 	vec2 uv = at / 403.2 + 0.5;
 	return mix(texture(sight_a, uv).r, texture(sight_b, uv).r, sight_mix);
@@ -14,6 +22,6 @@ vec3 vivid(vec3 c) {
 }
 
 vec3 veil(vec3 c, float light) {
-	vec3 dim = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.5) * vec3(0.30, 0.34, 0.48);
+	vec3 dim = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.5) * mix(vec3(0.30, 0.34, 0.48), vec3(0.66, 0.56, 0.62), ash);
 	return mix(dim, c, light);
 }

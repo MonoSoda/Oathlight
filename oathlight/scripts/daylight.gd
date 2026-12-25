@@ -13,6 +13,7 @@ var env: Environment
 var fixed := false # es bleibt Nacht
 var snow := false
 var rain := false
+var ash := false # unter der Aschewolke bleibt es ein roter Abend
 var fancy := 0.0 # Hoch und Ultra: kraeftigere Sonne, kuehlere Schatten, schwebende Pollen
 var _flies := CPUParticles3D.new()
 var _motes := CPUParticles3D.new()
@@ -24,7 +25,8 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	sun.rotation_degrees = Vector3(-50, -38, 0)
 	env = world
 	snow = cold
-	fixed = Levels.now().get("night", false)
+	fixed = Levels.now().get("night", false) or Levels.now().get("ash", false)
+	ash = Levels.now().get("ash", false)
 	rain = Levels.now().get("rain", false)
 	var dot := QuadMesh.new()
 	dot.size = Vector2(0.24, 0.24)
@@ -71,7 +73,7 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 
 
 func reset() -> void:
-	clock = DAY * 0.8 if fixed else 20.0
+	clock = 20.0 if ash or not fixed else DAY * 0.8
 	_paint()
 
 
@@ -102,7 +104,12 @@ func _paint() -> void:
 		sun.light_energy *= lerpf(1.13, 1.05, night)
 		env.ambient_light_color = env.ambient_light_color.lerp(Color("8fb0f0"), 0.45 * (1.0 - night))
 		env.ambient_light_energy *= 0.94
-	_motes.emitting = fancy > 1.5 and night < 0.3 and not snow and not rain
+	if ash:
+		sun.light_color = Color("ffb98c")
+		sun.light_energy = 0.95
+		env.ambient_light_color = Color("c08a90")
+		env.ambient_light_energy = 0.62
+	_motes.emitting = not ash and fancy > 1.5 and night < 0.3 and not snow and not rain
 	env.background_color = Color("2b3640").lerp(Color("191636"), night) # Rand der Welt, so dunkel wie Unerkundetes
 	_flies.emitting = night > 0.45 and not snow
 	RenderingServer.global_shader_parameter_set("night", night)

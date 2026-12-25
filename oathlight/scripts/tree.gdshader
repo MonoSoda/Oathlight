@@ -81,7 +81,7 @@ void fragment() {
 			shine *= mix(2.6, 0.5, shade);
 		}
 	}
-	c = veil(vivid(c), lit(at));
+	c = veil(cinder(vivid(c)), lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	EMISSION = shine;
 	ROUGHNESS = 1.0;

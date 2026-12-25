@@ -4,7 +4,8 @@ import numpy as np
 from PIL import Image,ImageEnhance
 SRC,ART,ICONS=sys.argv[1:4]; N=80; rng=np.random.default_rng(4)
 yy,xx=np.mgrid[0:N,0:N]
-for name,src,top,low,rim in (("ysmeth","ysmeth",(22,20,58),(70,52,128),(191,228,255)),("sileth","sileth",(18,40,52),(58,110,92),(255,214,120))):
+for name,src,top,low,rim in (("ysmeth","ysmeth",(22,20,58),(70,52,128),(191,228,255)),("sileth","sileth",(18,40,52),(58,110,92),(255,214,120)),("odrun","odrun",(44,18,26),(150,54,30),(255,190,70)),("merrowin","merrowin",(22,18,32),(66,60,84),(24,232,208))):
+    if len(sys.argv)>4 and name not in sys.argv[4:]: continue
     im=Image.open(f"{SRC}/px_{src}.png").convert("RGBA").resize((N,N),Image.BOX); a=np.asarray(im).astype(float)
     m=a[...,3]>120
     t=np.clip(yy/N+((xx+yy)%2)*.06,0,1); band=np.digitize(t,[.2,.4,.6,.8])/4

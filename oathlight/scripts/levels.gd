@@ -254,6 +254,69 @@ const LIST: Array[Dictionary] = [
 		],
 		"raid": {"first": 170.0, "every": 125.0, "squads": 1, "cap": 19},
 	},
+	{
+		"sky": "Vulkan: Glühende Lava versperrt Wege. An den Schleusen lenkt ihr sie um: Ein Arm erkaltet, der andere füllt sich.", "kind": "forge", "symbol": "anvil", "seed": 83, "ash": true,
+		"first": ["Kettengrund"], "title": "Die kalte Esse", "goal": "Stellt gemeinsam Merrowin bei der Großen Esse",
+		"brief": "In der Zwergenstadt am Vulkan ist die Große Esse erloschen. Dort sitzt Merrowin der Zähler und schreibt jeden Toten in sein Buch. Im Kerker im Westen hält er Odrun Kettengrund gefangen, die Tochter des besten Schmieds im Bund.",
+		"hint": "Lava trennt euch vom Westen, wo Odrun gefangen ist. Schicke einen Trupp oder Tarin zur Stammschleuse in der Mitte: Dann erkaltet der linke Arm, und der rechte versperrt der Horde den Weg.",
+		"start": Vector2(-14, 110), "river": Vector3(999, 0, 0), "volcano": Vector3(0, -116, 24),
+		"cage": Vector2(-46, -84), "forge": Vector2(92, -88),
+		"lava": {
+			"stem": [
+				[Vector2(0, -104), Vector2(4, -84), Vector2(-2, -62), Vector2(2, -42), Vector2(0, -20)],
+				[Vector2(-2, -62), Vector2(12, -66), Vector2(26, -62)],
+			],
+			"gates": [
+				{"title": "Stammschleuse", "at": Vector2(0, -20), "hot": 0,
+					"says": ["Die Lava fließt nach links. Rechts erkaltet sie, dort könnt ihr gleich hinüber. Aber auch die Horde!", "Die Lava fließt nach rechts und sperrt die Horde aus. Links erkaltet sie, der Weg zu Odruns Kerker ist gleich frei."],
+					"arms": [[Vector2(0, -20), Vector2(-22, -12), Vector2(-50, -18), Vector2(-84, -8), Vector2(-128, -14)], [Vector2(0, -20), Vector2(24, -10), Vector2(54, -16), Vector2(88, -6), Vector2(128, -12)]]},
+				{"title": "Essenschleuse", "at": Vector2(26, -62), "hot": 0,
+					"says": ["Die Lava versperrt jetzt den Weg zur Großen Esse.", "Die Lava fließt nach Norden ab. Der Weg zur Großen Esse ist gleich frei!"],
+					"arms": [[Vector2(26, -62), Vector2(44, -48), Vector2(72, -44), Vector2(100, -50), Vector2(128, -46)], [Vector2(26, -62), Vector2(42, -78), Vector2(54, -100), Vector2(50, -128)]]},
+			],
+		},
+		"places": {
+			"Kettengrund": {"style": "terrace", "at": Vector2(-66, 52), "side": N, "folk": 54.0, "dwarven": true},
+			"Rußwinkel": {"style": "ruin", "at": Vector2(60, 46), "side": G, "folk": 42.0},
+			"Ambossheim": {"style": "terrace", "at": Vector2(-90, -46), "side": N, "folk": 48.0, "dwarven": true},
+			"Schlackenhof": {"style": "ruin", "at": Vector2(98, -29), "side": G, "folk": 48.0, "main": true},
+		},
+		"plateaus": [
+			[Vector4(104, 92, 9, 6.0), [Vector2(-1, 0), Vector2(0, -1)]],
+			[Vector4(-104, 14, 8, 5.5), [Vector2(1, 0), Vector2(0, 1)]],
+		],
+		"trails": [
+			[Vector2(-66, 52), Vector2(-84, 32), Vector2(-76, 8), Vector2(-62, -12)],
+			[Vector2(60, 46), Vector2(100, 36), Vector2(108, 8), Vector2(104, -10)],
+		],
+		"roads": [
+			[Vector2(-14, 114), Vector2(-10, 84), Vector2(-40, 66), Vector2(-66, 52)],
+			[Vector2(-10, 84), Vector2(20, 64), Vector2(60, 46)],
+			[Vector2(-10, 84), Vector2(-6, 40), Vector2(0, 4)],
+			[Vector2(-6, 40), Vector2(-32, 14), Vector2(-46, -16), Vector2(-60, -36), Vector2(-90, -46)],
+			[Vector2(-60, -36), Vector2(-52, -62), Vector2(-46, -76)],
+			[Vector2(60, 46), Vector2(58, 14), Vector2(64, -16), Vector2(98, -29)],
+			[Vector2(0, 4), Vector2(30, 12), Vector2(58, 14)],
+			[Vector2(64, -16), Vector2(56, -34), Vector2(74, -46), Vector2(88, -64), Vector2(92, -80)],
+			[Vector2(56, -34), Vector2(34, -44)],
+		],
+		"groves": [Vector3(-34, 40, 11), Vector3(28, 38, 10), Vector3(-104, 78, 13), Vector3(34, 100, 13), Vector3(86, 70, 11), Vector3(-60, 90, 12), Vector3(-26, -44, 12), Vector3(-80, -78, 12), Vector3(-112, -104, 12), Vector3(22, -34, 8), Vector3(116, -66, 9), Vector3(70, -78, 10), Vector3(84, 14, 11), Vector3(-56, 14, 10), Vector3(-26, 26, 8), Vector3(116, -104, 9)],
+		"hills": [Vector4(-112, -112, 18, 6.0), Vector4(114, 112, 18, 6.0), Vector4(-116, 104, 16, 6.0), Vector4(116, -118, 16, 6.0), Vector4(40, 122, 16, 5.0)],
+		"troops": [
+			["captain", Vector2(-14, 110)], ["guard", Vector2(-4, 102)], ["archer", Vector2(-24, 112)], ["dwarf", Vector2(-22, 100)], ["engineer", Vector2(-30, 106)], ["spear", Vector2(4, 110)], ["healer", Vector2(-12, 118)],
+			# Vor der Stammschleuse
+			["goblin", Vector2(-10, 30)], ["undead", Vector2(4, 0)], ["darkelf", Vector2(14, 8)],
+			# Rußwinkel und die Strasse dahin
+			["orc", Vector2(52, 58)],
+			# Auf den Schleichwegen
+			["goblin", Vector2(-79, 18)], ["undead", Vector2(107, 14)],
+			# Im Westen: Wachen am Weg und am Kerker
+			["orc", Vector2(-52, -30)], ["undead", Vector2(-50, -56)], ["orc", Vector2(-54, -78)], ["undead", Vector2(-38, -78)], ["darkelf", Vector2(-46, -72)],
+			# Im Osten: Schlackenhof und der Weg zur Esse
+			["goblin", Vector2(86, -34)], ["orc", Vector2(60, -26)], ["undead", Vector2(38, -44)], ["ogre", Vector2(86, -64)],
+		],
+		"raid": {"first": 200.0, "every": 140.0, "squads": 1, "cap": 20},
+	},
 ]
 
 static var current := 0
@@ -312,6 +375,19 @@ static func _grow(raw: Dictionary) -> Dictionary:
 		l["fog"][i] = Vector3(f.x * GROW, f.y * GROW, f.z * 1.25)
 	for name_: String in l.get("bowls", {}):
 		l["bowls"][name_] *= GROW
+	if "lava" in l:
+		for line: Array in Lava.lines(l["lava"]):
+			for i in line.size():
+				line[i] *= GROW
+		for g: Dictionary in l["lava"]["gates"]:
+			g["at"] *= GROW
+		l["volcano"] = Vector3(raw["volcano"].x, raw["volcano"].y, raw["volcano"].z) * GROW
+		l["cage"] *= GROW
+		l["forge"] *= GROW
+		# Lichtungen um Kerker, Esse und Schleusen
+		l["glades"] = [Vector3(l["cage"].x, l["cage"].y + 4.0, 17.0), Vector3(l["forge"].x, l["forge"].y - 2.0, 24.0)]
+		for g: Dictionary in l["lava"]["gates"]:
+			l["glades"].append(Vector3(g["at"].x, g["at"].y + 3.0, 19.0))
 	if "dens" in l:
 		l["dens"] = l["dens"].map(func(p: Vector2) -> Vector2: return p * GROW)
 	for t: Array in l["troops"] + l.get("friends", []):

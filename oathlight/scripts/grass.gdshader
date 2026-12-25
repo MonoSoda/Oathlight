@@ -29,7 +29,7 @@ void fragment() {
 		c *= 0.92 + 0.16 * puff(at * 0.25);
 	}
 	c *= 1.0 + 0.24 * blow * smoothstep(0.0, 0.4, tip); // umgelegte Halme schimmern
-	c = veil(vivid(c), lit(at));
+	c = veil(cinder(vivid(c)), lit(at));
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ALPHA = 1.0;

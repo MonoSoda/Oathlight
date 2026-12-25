@@ -4,10 +4,10 @@ extends RefCounted
 ## Direkt mit wenigen Dreiecken geformt, keine Nachreduktion. Blick +z, rechte Hand bei -x, Fuesse y = 0.
 
 const SIZE := {guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
-	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15, ysmeth = 1.3, sileth = 1.09}
+	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15, ysmeth = 1.3, sileth = 1.09, odrun = 1.06, merrowin = 1.34}
 ## Leitfarben, auch fuer die Knoepfe
 const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
-	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0"}
+	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8"}
 
 const WHITE := Color("fbf7ea")
 const GOLD := Color("f2b62c")
@@ -938,6 +938,129 @@ func _ysmeth() -> void:
 			both([mid + pa * 0.42, mid + pb * 0.42, mid + pa * (0.42 - wa)], V(0, 0, 1), c, silver)
 		else:
 			both([mid + pa * 0.42, mid + pb * 0.42, mid + pb * (0.42 - wb), mid + pa * (0.42 - wa)], V(0, 0, 1), c, silver)
+
+
+## Odrun Kettengrund: Schmiedin mit gluehendem Hammer, kupferne Zoepfe, Lederschuerze, gesprengte Kette am Handgelenk
+func _odrun() -> void:
+	var red := Color("b8382a")
+	var copper := Color("d8662a")
+	var hide_ := Color("7a4826")
+	var hair := Color("ff7a24")
+	var deep := Color("c4481a")
+	var ember := glow(Color("ffb038"))
+	var skin := SKIN.lerp(Color("d87a4a"), 0.25)
+	hip = 0.56
+	sho = 1.12
+	leg(-1, 0.17, 0.13, Color("4a2c3a"), LEATHER, 0.06, 0.23)
+	leg(1, 0.17, 0.13, Color("4a2c3a"), LEATHER, -0.04, 0.23)
+	up([[0.36, 0.38, 0.31, GOLD], [0.42, 0.37, 0.3, GOLD], [0.421, 0.37, 0.3, red], [0.68, 0.29, 0.24, red], [0.69, 0.32, 0.27, GOLD], [0.77, 0.32, 0.27, GOLD], [0.771, 0.28, 0.24, red], [1.02, 0.34, 0.26, red], [1.16, 0.27, 0.2, red], [1.24, 0.11, 0.11, skin]], 9)
+	# Lederschuerze vorn, mit Brustlatz
+	m.panel([[V(0, 1.12, 0.02), 0.27, 0.22, hide_], [V(0, 0.8, 0.02), 0.34, 0.28, hide_], [V(0, 0.32, 0.02), 0.42, 0.36, hide_.darkened(0.12)]], -0.85, 0.85, 5, 0.03)
+	m.disc(V(0, 0.74, 0.40), V(0, 0, 1), 0.08, 0.08, GOLD, 6)
+	# Schwerer Schmiedehammer, der Kopf glueht
+	var g := V(-0.5, 0.92, 0.36)
+	var d := V(-0.25, 0.95, 0.12).normalized()
+	arm(-1, V(-0.33, 1.08, 0), V(-0.54, 0.92, 0.08), g, 0.12, copper, LEATHER, skin, true)
+	pole(g - d * 0.42, g + d * 0.78, 0.045, WOOD)
+	var top := g + d * 0.82
+	var out := V(0.75, 0.1, 0.62).normalized()
+	m.tube([top - out * 0.2, top + out * 0.2], [0.15, 0.15], IRON, 6)
+	for x: float in [-1.0, 1.0]:
+		m.tube([top + out * x * 0.19, top + out * x * 0.33], [0.185, 0.175], ember, 6)
+	off()
+	arm(1, V(0.33, 1.08, 0), V(0.56, 0.9, 0.06), V(0.48, 0.72, 0.3), 0.12, copper, LEATHER, skin)
+	# Gesprengte Kette
+	m.tube([V(0.47, 0.76, 0.24), V(0.5, 0.76, 0.32)], [0.115, 0.115], IRON, 6)
+	for i in 4:
+		m.ball(V(0.5 + 0.02 * (i % 2), 0.62 - i * 0.1, 0.33), V(0.045, 0.06, 0.03), EDGE if i % 2 else IRON, 5, 3)
+	pads(0.36, 1.15, V(0.17, 0.13, 0.17), STEEL.darkened(0.1), GOLD)
+	var h := V(0, 1.41, 0.05)
+	head(h, 0.185, skin, skin)
+	for q: Array in [[0.042, 0.044, 0.0, Color("fdfdff")], [0.028, 0.04, 0.004, Color("c4681c")], [0.013, 0.022, 0.008, Color("2a1410")]]:
+		for x: float in [-1.0, 1.0]:
+			m.disc(h + V(x * 0.068, 0.012, 0.18 + q[2]), V(x * 0.3, 0.05, 1), q[0], q[1], q[3], 6)
+	for x: float in [-1.0, 1.0]: # feste Brauen
+		m._flat([h + V(x * 0.022, 0.055, 0.196), h + V(x * 0.115, 0.085, 0.168), h + V(x * 0.115, 0.062, 0.17), h + V(x * 0.022, 0.034, 0.198)], V(0, 0, 1), deep)
+	m.ball(h + V(0, -0.03, 0.195), V(0.035, 0.032, 0.035), skin.darkened(0.06), 5, 3)
+	m._flat([h + V(-0.045, -0.088, 0.178), h + V(0.05, -0.078, 0.176), h + V(0.036, -0.102, 0.175), h + V(-0.034, -0.104, 0.176)], V(0, 0, 1), Color("8a3a2e"))
+	for x: float in [-1.0, 1.0]: # Russ auf der Wange
+		m.disc(h + V(x * 0.11, -0.055, 0.155), V(x * 0.6, 0, 1), 0.03, 0.018, Color("9a6248"), 5)
+	hood(h, 0.185, hair, [[h + V(0, -0.2, -0.05), 0.22, 0.2, hair], [h + V(0, -0.42, -0.1), 0.17, 0.16, deep]], 0.88)
+	for q: Array in [[-0.12, 0.17, 0.11, -0.2, -0.02, 0.15], [0.1, 0.18, 0.12, 0.19, 0.03, 0.17], [0.0, 0.2, 0.12, -0.08, 0.1, 0.21]]:
+		lock(h + V(q[0], q[1], q[2]), h + V(q[3], q[4], q[5]), 0.07, hair, deep)
+	# Zwei dicke Zoepfe mit Goldringen
+	for x: float in [-1.0, 1.0]:
+		var c := h + V(x * 0.19, -0.12, 0.08)
+		for i in 5:
+			m.ball(c + V(x * 0.03 * i, -0.115 * i, 0.075 + 0.012 * i), V(0.075 - 0.006 * i, 0.08, 0.07 - 0.006 * i), hair if i % 2 == 0 else deep, 5, 4)
+		m.tube([c + V(x * 0.13, -0.5, 0.13), c + V(x * 0.135, -0.57, 0.13)], [0.06, 0.06], GOLD, 5)
+		lock(c + V(x * 0.135, -0.56, 0.13), c + V(x * 0.15, -0.7, 0.13), 0.055, hair, deep)
+	# Schutzbrille auf der Stirn
+	m.tube([h + V(-0.2, 0.13, 0.06), h + V(-0.1, 0.16, 0.19), h + V(0.1, 0.16, 0.19), h + V(0.2, 0.13, 0.06)], [0.022, 0.022, 0.022, 0.022], LEATHER, 4, false)
+	for x: float in [-1.0, 1.0]:
+		m.disc(h + V(x * 0.075, 0.155, 0.212), V(x * 0.25, 0.25, 1), 0.062, 0.055, GOLD, 7)
+		m.disc(h + V(x * 0.075, 0.155, 0.22), V(x * 0.25, 0.25, 1), 0.042, 0.037, ember, 6)
+
+
+## Merrowin der Zaehler: hagerer Toter in edler Schreiberrobe, hoher Kragen, Zwicker mit Seelenlicht,
+## aufgeschlagenes Buch in der Linken, lange Schreibfeder in der Rechten
+func _merrowin() -> void:
+	var robe := Color("1f5a5c")
+	var deep := Color("123840")
+	var trim := Color("d8b45a")
+	var soul := glow(Color("18e8d0"))
+	var hot := glow(Color("c8fff4"))
+	var page := Color("fff4d2")
+	hip = 0.86
+	leg(-1, 0.1, 0.08, deep, NIGHT, 0.06)
+	leg(1, 0.1, 0.08, deep, NIGHT, -0.05)
+	up([[0.1, 0.42, 0.36, trim, 0, 0.1], [0.17, 0.41, 0.35, trim, 0, 0.1], [0.171, 0.41, 0.35, robe, 0, 0.1], [0.98, 0.17, 0.145, robe], [0.99, 0.2, 0.17, PURPLE], [1.1, 0.2, 0.17, PURPLE], [1.101, 0.17, 0.145, robe], [1.36, 0.23, 0.165, robe], [1.48, 0.16, 0.12, robe], [1.58, 0.06, 0.06, BONE]], 9)
+	# Offener Mantel mit Goldkante, darunter Seitenstreifen
+	m.panel([[V(0, 1.36, 0.01), 0.1, 0.18, page.darkened(0.12)], [V(0, 1.12, 0.01), 0.09, 0.17, page.darkened(0.12)]], -0.5, 0.5, 3, 0.02)
+	m.panel([[V(0, 0.98, 0.01), 0.2, 0.17, deep], [V(0, 0.18, 0.02), 0.44, 0.39, deep]], -0.42, 0.42, 4, 0.02)
+	cape(1.52, 0.14, 0.27, 0.56, 0.9, deep, trim, 0.62, 9, -0.02, 0.12)
+	# Hoher Kragen
+	m.panel([[V(0, 1.46, -0.02), 0.17, 0.16, trim], [V(0, 1.84, -0.1), 0.3, 0.24, robe], [V(0, 1.88, -0.11), 0.31, 0.25, trim]], PI * 0.36, TAU - PI * 0.36, 7, 0.03)
+	# Rechte: Schreibfeder, so lang wie ein Speer
+	var g := V(-0.42, 1.14, 0.3)
+	arm(-1, V(-0.24, 1.4, 0), V(-0.44, 1.2, -0.02), g, 0.075, robe, trim, BONE, true)
+	var d := V(-0.12, 0.97, 0.12).normalized()
+	pole(g - d * 0.75, g + d * 0.35, 0.024, EDGE)
+	leaf(g - d * 0.72, -d, 0.22, 0.05, soul)
+	m._flat([g + d * 0.3, g + d * 0.55 + V(-0.17, 0, 0.02), g + d * 1.1 + V(-0.13, 0, 0.02), g + d * 1.42], V(0, 0.1, 1), hot)
+	m._flat([g + d * 0.3, g + d * 1.42, g + d * 1.05 + V(0.12, 0, 0.02), g + d * 0.5 + V(0.1, 0, 0.02)], V(0, 0.1, 1), soul)
+	m._flat([g + d * 0.3, g + d * 1.42, g + d * 1.1 + V(-0.13, 0, -0.02), g + d * 0.55 + V(-0.17, 0, -0.02)], V(0, 0.1, -1), soul)
+	m._flat([g + d * 0.3, g + d * 0.5 + V(0.1, 0, -0.02), g + d * 1.05 + V(0.12, 0, -0.02), g + d * 1.42], V(0, 0.1, -1), hot)
+	off()
+	# Linke: das Buch, aufgeschlagen, die Seiten leuchten
+	var b := V(0.32, 1.12, 0.4)
+	arm(1, V(0.24, 1.4, 0), V(0.42, 1.16, 0.04), b + V(0, -0.05, -0.03), 0.075, robe, trim, BONE)
+	for x: float in [-1.0, 1.0]:
+		var o := V(x * 0.3, 0.09, 0.0)
+		var a := V(0, 0.17, 0.0) + V(0, 0, -0.2)
+		both([b - a, b - a + o, b + a + o, b + a], V(-x * 0.2, 0.8, 0.5).normalized(), PURPLE, PURPLE.darkened(0.2))
+		var lift := V(0, 0.025, 0.02)
+		var o2 := o * 0.9
+		var a2 := a * 0.9
+		both([b - a2 + lift, b - a2 + o2 + lift, b + a2 + o2 + lift, b + a2 + lift], V(-x * 0.2, 0.8, 0.5).normalized(), page, page)
+		for i in 3:
+			var q := b + lift * 1.6 + a2 * (0.6 - i * 0.55)
+			both([q + o2 * 0.18 - a2 * 0.09, q + o2 * 0.82 - a2 * 0.09, q + o2 * 0.82 + a2 * 0.09, q + o2 * 0.18 + a2 * 0.09], V(0, 0.8, 0.5).normalized(), soul, soul)
+	var h := V(0, 1.78, 0.05)
+	var r := 0.19
+	m.loft([[h + V(0, -1.05, 0.35) * r, 0.36 * r, 0.4 * r, BONE.darkened(0.12)], [h + V(0, -0.45, 0.2) * r, 0.6 * r, 0.68 * r, BONE], [h + V(0, 0.15, 0.02) * r, 0.92 * r, 0.96 * r, BONE], [h + V(0, 0.75, -0.05) * r, 0.78 * r, 0.82 * r, BONE], [h + V(0, 1.06, -0.05) * r, 0, 0, BONE]], 9, true)
+	for x: float in [-1.0, 1.0]:
+		m.disc(h + V(x * 0.36, 0.12, 0.93) * r, V(x * 0.35, 0, 1), 0.3 * r, 0.27 * r, NIGHT, 7)
+		m.disc(h + V(x * 0.36, 0.12, 0.99) * r, V(x * 0.35, 0, 1), 0.15 * r, 0.17 * r, hot, 6)
+		m._flat([h + V(x * 0.1, 0.52, 0.93) * r, h + V(x * 0.66, 0.66, 0.74) * r, h + V(x * 0.66, 0.52, 0.76) * r, h + V(x * 0.1, 0.42, 0.95) * r], V(0, 0, 1), BONE.darkened(0.3))
+	# Zwicker nur links, mit Kette
+	m.tube([h + V(0.36 + 0.36, 0.12, 0.96) * r, h + V(0.36, 0.46, 1.06) * r, h + V(0.02, 0.12, 1.1) * r, h + V(0.36, -0.22, 1.06) * r, h + V(0.72, 0.12, 0.96) * r], [0.014, 0.014, 0.014, 0.014, 0.014], GOLD, 4, false)
+	m.tube([h + V(0.72, 0.1, 0.94) * r, h + V(0.95, -0.7, 0.6) * r, h + V(0.8, -1.5, 0.7) * r], [0.009, 0.009, 0.009], GOLD, 3, false)
+	m._flat([h + V(-0.34, -0.6, 0.88) * r, h + V(0.34, -0.6, 0.88) * r, h + V(0.24, -0.74, 0.86) * r, h + V(-0.24, -0.74, 0.86) * r], V(0, 0, 1), NIGHT)
+	# Streng zurueckgekaemmtes Silberhaar, dahinter kleine Seelenflamme
+	hood(h, r * 0.98, Color("dfe8ea"), [[h + V(0, -0.3, -0.45) * r, 0.92 * r, 0.7 * r, Color("dfe8ea")], [h + V(0, -1.3, -0.7) * r, 0.5 * r, 0.4 * r, Color("a8bcc4")]], 0.98)
+	for x: float in [-1.0, 0.0, 1.0]:
+		lock(h + V(x * 0.4, 1.0, -0.5) * r, h + V(x * 0.75, 1.75 + 0.35 * (1.0 - absf(x)), -1.2) * r, 0.07, soul, hot)
 
 
 ## Rostrot, massig, Eisenschultern, lila Schurz, breite Axt

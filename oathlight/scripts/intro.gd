@@ -19,6 +19,8 @@ const WHO := {
 	"tier": ["Fennik Langspur (Späher)", "hare"],
 	"sileth": ["Sileth vom Haus Silberlaub", "sileth"],
 	"ysmeth": ["Ysmeth Halblicht (Generalin)", "ysmeth"],
+	"odrun": ["Odrun Kettengrund", "odrun"],
+	"merrowin": ["Merrowin der Zähler (General)", "merrowin"],
 	"zwerg": ["Dagna (Grubenmeisterin)", "dwarf"],
 }
 
@@ -99,7 +101,7 @@ func play(card: Dictionary, shots: Array) -> void:
 	for s: Node in get_tree().get_nodes_in_group("squads"):
 		if s is Squad and s.side == Squad.EVIL:
 			s.visible = false # die echte Horde verraet sich noch nicht
-		elif s is Squad and s.kind in ["herald", "sileth"]:
+		elif s is Squad and s.kind in ["herald", "sileth", "odrun"]:
 			s.visible = not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == s.kind)) # sonst waere er doppelt da
 	for i in shots.size():
 		_cast[i] = []
@@ -148,7 +150,7 @@ func finish() -> void:
 	says.emit("", "", "")
 	_clear()
 	for s: Node in get_tree().get_nodes_in_group("squads"):
-		if s is Squad and s.kind in ["herald", "sileth"]:
+		if s is Squad and s.kind in ["herald", "sileth", "odrun"]:
 			s.visible = true
 	sight.shown.clear()
 	cam.swing = 0.0

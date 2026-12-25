@@ -87,6 +87,8 @@ func _run() -> void:
 		await _claims(m)
 	elif "--jagd" in OS.get_cmdline_user_args():
 		await _chase(m)
+	elif "--esse" in OS.get_cmdline_user_args():
+		await _smithy(m)
 	elif "--ziele" in OS.get_cmdline_user_args():
 		await _aims(m)
 	elif "--posten" in OS.get_cmdline_user_args():
@@ -293,6 +295,173 @@ func _chase(m: Node) -> void:
 	h.boss.hurt(5000.0)
 	_sim(m, 0.1)
 	_check("Ohne dunkles Versteck muss sie bleiben", h.stage == 3 and h.den == 0 and h.boss.floor_hp == 1.0)
+
+
+## Kapitel 6: Lava, Schleusen, Odruns Kerker und Merrowins Buch.
+func _smithy(m: Node) -> void:
+	m.manual = true
+	Story._now["ysmeth"] = "gefangen"
+	m.start()
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var t: Terrain = m.terrain
+	var y := ms.tally
+	var stem := t.lava.sluices[0]
+	var forge := t.lava.sluices[1]
+	var home: Vector2 = ms.level["start"]
+	_sim(m, 0.3)
+	await _look(m, Vector2(0, -20), 150.0, "esse_karte")
+	await _look(m, Vector2(0, -150), 95.0, "esse_vulkan")
+	await _look(m, stem.at, 46.0, "esse_schleuse")
+	await _look(m, y.cage.at, 40.0, "esse_kerker")
+	await _look(m, y.boss.pos, 50.0, "esse_general")
+	_check("Kerker und Esse liegen anfangs hinter Lava", not t.linked(home, y.cage.at) and not t.linked(home, y.boss.pos) and not t.linked(y.cage.at, y.boss.pos))
+	_check("Der Westen ist nicht zu erreichen", not t.linked(home, t.find_path(home, y.cage.at)[-1] if not t.find_path(home, y.cage.at).is_empty() else y.cage.at) or t.find_path(home, y.cage.at)[-1].distance_to(y.cage.at) > 20.0)
+	for v in ms.villages:
+		print("  Dorf ", v.title, " verbunden mit dem Start: ", t.linked(home, v.post))
+	_check("Kettengrund und Russwinkel sind frei erreichbar", t.linked(home, ms.villages[0].post) and t.linked(home, ms.villages[1].post))
+	var own := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind != "captain")
+	var guard: Squad = own[0]
+	for s in b.squads:
+		if s.side == Squad.EVIL and s.pos.distance_to(stem.at) < 70.0:
+			s.hurt(9999.0)
+	_sim(m, 0.2)
+	m.chosen.assign([guard])
+	_check("Schleuse antippen gibt den Befehl", m._tap_sluice(stem.at) and guard.crank == 0 and not guard.path.is_empty())
+	_drop(guard, stem.bench(home))
+	guard.path.clear()
+	var over: Squad = ms.spawn.call("orc", stem.bench(y.cage.at), 0.0)
+	over.home = over.pos
+	_check("Drueben steht ein Feind an der Schleuse", over.pos.distance_to(stem.at) < Sluice.FREE and not t.linked(over.pos, guard.pos))
+	var secs := 0
+	while stem.hot == 0 and secs < 20:
+		_sim(m, 1.0)
+		secs += 1
+	_check("Ein Trupp legt die Schleuse um", stem.hot == 1 and y.turns == 1, "%d s" % secs)
+	over.hurt(9999.0)
+	_sim(m, 2.0)
+	await _look(m, stem.at, 90.0, "esse_umlenken")
+	_sim(m, 16.0)
+	await _look(m, stem.at, 90.0, "esse_umgelenkt")
+	_check("Links ist jetzt der Weg frei, rechts zu", t.linked(home, y.cage.at) and not t.linked(home, ms.villages[3].post))
+	var way := t.find_path(home, y.cage.at + Vector2(0, 8))
+	_check("Der Weg fuehrt bis zum Kerker", not way.is_empty() and way[-1].distance_to(y.cage.at) < 14.0, str(way[-1] if not way.is_empty() else "leer"))
+	# Odrun befreien
+	for s in b.squads:
+		if s.side == Squad.EVIL and s.pos.distance_to(y.cage.at) < 60.0:
+			s.hurt(9999.0)
+	_sim(m, 0.2)
+	_drop(guard, t.nearest_open(y.cage.at + Vector2(0, 7)) if t.has_method("nearest_open") else y.cage.at + Vector2(0, 7))
+	m.manual = false
+	secs = 0
+	while not m.intro.visible and secs < 500:
+		m.advance(0.05)
+		secs += 1
+	_check("Der Kerker geht auf, mit Szene", y.freed and m.intro.visible, "%.1f s" % (secs * 0.05))
+	for i in 3:
+		await _wait(1.6)
+		await _shot("esse_frei_%d" % (i + 1))
+		m.intro._t = 9.0
+		m.intro._hold = 0.0
+		await _wait(0.1)
+	m.intro.finish()
+	m.manual = true
+	_sim(m, 0.2)
+	var o := ms.friend()
+	_check("Odrun kaempft mit und zaehlt nicht als Trupp", o != null and o.kind == "odrun" and b.smith == o and "Odrun" in str(ms.goals()))
+	_drop(o, guard.pos + Vector2(5, 0))
+	guard.hp = guard.cap()
+	var full := guard.hp
+	b._wound(guard, 20.0)
+	_check("Neben Odrun tut es weniger weh", absf(full - guard.hp - 15.0) < 0.1, "%.1f" % (full - guard.hp))
+	_check("Odrun laesst die Waffen gluehen", b.use_skill(o))
+	_sim(m, 0.2)
+	_check("und die Trupps neben ihr auch", guard.ember_t > 0.0)
+	await _look(m, o.pos, 30.0, "esse_odrun")
+	var normal := b._ledger(own[1], y.boss)
+	_check("Nur gluehende Waffen treffen Merrowin voll", normal == 0.5 and b._ledger(guard, y.boss) == 1.0)
+	# Das Buch
+	var dead := b.squads.filter(func(s: Squad) -> bool: return s.kind == "undead" and s.side == Squad.EVIL).size()
+	b.fallen = Tally.DEBT * (y.raised + 1)
+	_sim(m, 0.1)
+	_check("Eine volle Seite weckt Untote", b.squads.filter(func(s: Squad) -> bool: return s.kind == "undead" and s.side == Squad.EVIL).size() == dead + 1 and y.debt() < Tally.DEBT)
+	# Die Horde legt zurueck
+	y._crew_t = 0.0
+	_drop(guard, home)
+	var near: Squad = ms.spawn.call("goblin", stem.bench(y.cage.at), 0.0)
+	near.home = near.pos
+	_sim(m, 0.1)
+	var crew := b.squads.filter(func(s: Squad) -> bool: return s.crank >= 0 and s.side == Squad.EVIL)
+	_check("Die Horde schickt jemanden zur Schleuse", crew.size() == 1)
+	secs = 0
+	while stem.hot == 1 and secs < 60:
+		_sim(m, 1.0)
+		secs += 1
+	_check("und lenkt die Lava zurueck", stem.hot == 0, "%d s" % secs)
+	# Speichern
+	t.lava.turn(forge, 1, true)
+	var body := SaveGame._collect(m)
+	t.lava.turn(forge, 0, true)
+	y.cage.open = false
+	m.chosen.clear()
+	SaveGame.apply(m, body)
+	y = ms.tally
+	_check("Laden behaelt Schleusen, Kerker und General", forge.hot == 1 and stem.hot == 0 and y.freed and y.cage.open and y.boss in b.squads and ms.friend() != null and t.linked(ms.villages[3].post, y.boss.pos))
+	# Merrowin
+	guard = b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind == "guard")[0]
+	for s in b.squads:
+		if s.side == Squad.EVIL and s != y.boss:
+			s.hurt(9999.0)
+	_drop(guard, y.boss.pos + Vector2(-5, 6))
+	m.manual = false
+	secs = 0
+	while not m.intro.visible and secs < 40:
+		m.advance(0.05)
+		secs += 1
+	_check("Merrowin begruesst euch", m.intro.visible and y.met)
+	for i in 2:
+		await _wait(1.6)
+		await _shot("esse_zaehler_%d" % (i + 1))
+		m.intro._t = 9.0
+		m.intro._hold = 0.0
+		await _wait(0.1)
+	m.intro.finish()
+	m.manual = true
+	y.boss.hurt(5000.0)
+	_check("Er faellt nicht vor der Zeit", not y.boss.dead and y.boss.hp > 550.0)
+	_sim(m, 0.2)
+	_check("Bei halber Kraft schliesst er das Buch", y.shut and forge.hot == 0 and b.nearby(y.boss.pos, 20.0, Squad.EVIL) >= 3)
+	await _look(m, y.boss.pos, 44.0, "esse_buch")
+	y.boss.hurt(5000.0)
+	m.manual = false
+	for i in 5:
+		if ms.phase != "parley":
+			m.advance(0.05)
+	_check("Dann gibt er auf", ms.phase == "parley" and ms.topic == "merrowin" and not ms.over)
+	await _wait(1.8)
+	await _shot("esse_ende")
+	m.intro.finish()
+	await _wait(0.3)
+	Sound.hush()
+	await _shot("esse_merrowin")
+	m.hud.story.hide()
+	ms.decide("weiter")
+	await _wait(0.4)
+	Sound.hush()
+	await _shot("esse_wahl")
+	_check("Danach geht es um Brumdar", ms.topic == "brumdar" and not ms.over and m.hud.story.visible)
+	m.hud.story.hide()
+	m.manual = true
+	ms.decide("schweigen")
+	_check("Die Entscheidung beendet das Kapitel", ms.over and ms.won and Story.choice("brumdar") == "schweigen")
+	Story._now["ysmeth"] = "frei"
+	m.start()
+	_check("Neustart setzt alles zurueck", not ms.tally.freed and stem.hot == 0 and ms.friend() == null and ms.tally.cage.time == 4.0 and not ms.over)
+	ms.tally._free()
+	_sim(m, 0.1)
+	ms.friend().hurt(9999.0)
+	_sim(m, 0.3)
+	_check("Faellt Odrun, ist das Kapitel verloren", ms.over and not ms.won)
 
 
 ## Stellt einen Trupp ohne Marsch an einen Ort.
@@ -561,6 +730,12 @@ func _map(m: Node) -> void:
 	_woods(m.terrain)
 	var ms: Mission = m.mission
 	var t: Terrain = m.terrain
+	if t.lava:
+		# Mit allen Armen erkaltet muss alles zu erreichen sein. Ob die Lava sperrt, prueft --esse
+		for s in t.lava.sluices:
+			for a in s.arms:
+				t.lava._gate(a, false)
+		t.lava._count()
 	var from: Vector2 = t.start
 	_check("Start ist frei", t.walkable(from))
 	for v in ms.villages:
@@ -1832,7 +2007,7 @@ func _bot(m: Node) -> void:
 		return
 	while not ms.over and ms.clock < 1500.0:
 		if ms.phase == "parley":
-			ms.decide("weiter" if ms.topic == "sileth" else "frei" if ms.topic == "ysmeth" else answer)
+			ms.decide({"sileth": "weiter", "merrowin": "weiter", "ysmeth": "frei", "brumdar": "schweigen"}.get(ms.topic, answer))
 			await get_tree().process_frame
 			continue
 		for i in 40:
@@ -1872,7 +2047,7 @@ var _hop_t := 0.0
 
 
 func _army(b: Battle) -> Array:
-	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "sileth"])
+	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "sileth", "odrun"])
 
 
 ## Entscheidet alle zwei Sekunden fuer die Missionen mit Karte und Doerfern.
@@ -1941,6 +2116,20 @@ func _command(m: Node, trial: int, never: bool) -> void:
 			if c.inside == null and not own.is_empty() and own[-1].leader == null and c.home.distance_to(own[-1].at) > 1.0:
 				c.order(own[-1].at)
 			return
+	if kind == "forge":
+		order = order.filter(func(v: Village) -> bool: return v.title == "Kettengrund" or (v.title == "Ambossheim" and ms.tally.freed))
+		# Zwei Trupps bewachen Kettengrund
+		if army.size() >= 7 and ms.villages[0] in own:
+			for i in 2:
+				var s: Squad = army[i]
+				var place: Vector2 = m.terrain.outside(ms.villages[0].post + Vector2.from_angle(i * PI) * 7.0)
+				if s.foe == null and s.combat_t <= 0.0 and s.crank < 0 and s.home.distance_to(place) > 9.0 and m.terrain.linked(s.pos, place):
+					s.order(place)
+			army = army.slice(2)
+		var away: bool = not order.is_empty() and not army.is_empty() and not m.terrain.linked(army[0].pos, order[0].post)
+		if away or own.size() >= 2 or order.is_empty() or (own.size() == 1 and not ms.tally.freed):
+			_forge_bot(m, army, own, c, away and order[0] == ms.villages[0])
+			return
 	if order.is_empty():
 		return
 	var next: Village = order[0]
@@ -2004,6 +2193,67 @@ func _command(m: Node, trial: int, never: bool) -> void:
 		lead.hold = true
 		if lead.home.distance_to(go) > (1.0 if go == next.at else 8.0):
 			lead.order(go)
+
+
+## Kapitel 6: Schleuse, Kerker, zweite Schleuse, General. Geschwaecht geht es zurueck ins Dorf.
+func _forge_bot(m: Node, army: Array, own: Array, c: Squad, back := false) -> void:
+	var ms: Mission = m.mission
+	var y := ms.tally
+	var t: Terrain = m.terrain
+	var stem := t.lava.sluices[0]
+	var gate := t.lava.sluices[1]
+	_hunting = back or army.size() >= (3 if _hunting else 7 if y.freed else 5)
+	var goal := y.boss.pos
+	var turn: Sluice = null
+	if not y.freed:
+		goal = y.cage.at + Vector2(0, 7)
+		turn = stem if stem.hot == 0 else null
+	elif not army.is_empty() and not t.linked(army[0].pos, y.boss.pos):
+		if stem.hot == 1:
+			# Erst alle nach Sueden bringen, dann umlegen
+			var late := army.any(func(s: Squad) -> bool: return s.pos.y < stem.at.y + 6.0 and s.pos.distance_to(stem.at) > Sluice.NEAR)
+			turn = null if late else stem
+			goal = stem.at + Vector2(4, 34)
+		elif gate.hot == 0:
+			turn = gate if gate.bench(army[0].pos) != Vector2.INF else stem
+	if back:
+		turn = stem
+	if turn:
+		goal = turn.at
+	if not _hunting:
+		goal = own[-1].at if not own.is_empty() else t.start
+	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
+		print("  esse %d s: frei %s, Schleusen %d %d, Leben %d, Buch %d (%d), Armee %d, Feinde %d, zieht %s nach %s" % [ms.clock, y.freed, stem.hot, gate.hot, y.boss.hp, y.debt(), y.raised, army.size(), ms.squads_of(Squad.EVIL), _hunting, goal])
+	var mid := Vector2.ZERO
+	for s: Squad in army:
+		mid += s.pos / army.size()
+	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 60 < 2:
+		print("    Trupps: ", army.map(func(s: Squad) -> String: return "%s %s c%d w%d %s" % [s.kind, Vector2i(s.pos), s.crank, s.path.size(), "K" if s.combat_t > 0.0 else s.foe.kind if s.foe else ""]))
+		if turn:
+			print("    Feinde an der Schleuse: ", m.battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead and s.pos.distance_to(turn.at) < 24.0).map(func(s: Squad) -> String: return "%s %s sichtbar %s verbunden %s Weg %d" % [s.kind, Vector2i(s.pos), s.seen, t.linked(s.pos, army[0].pos) if not army.is_empty() else false, s.path.size()]), " Arbeit %.2f" % turn.work)
+	if turn and _hunting:
+		var near: Squad = army[0]
+		for s: Squad in army:
+			if s.pos.distance_to(turn.at) < near.pos.distance_to(turn.at):
+				near = s
+		if near.pos.distance_to(turn.at) < 30.0 and near.crank < 0 and near.foe == null and near.combat_t <= 0.0:
+			var spot := turn.bench(near.pos)
+			if spot != Vector2.INF:
+				near.order(spot)
+				near.crank = t.lava.sluices.find(turn)
+		if near.crank < 0:
+			_march(m, army, goal)
+	else:
+		_march(m, army, goal)
+	var pal := ms.friend()
+	if pal and not army.is_empty():
+		var rear := mid + (t.start - mid).normalized() * 6.0
+		if pal.home.distance_to(rear) > 6.0:
+			pal.order(rear)
+		if army.any(func(s: Squad) -> bool: return s.fighting):
+			m.battle.use_skill(pal)
+	if c.inside == null and not own.is_empty() and own[0].leader == null and c.home.distance_to(own[0].at) > 1.0:
+		c.order(own[0].at)
 
 
 ## Die Armee rueckt geschlossen in Etappen vor und kaempft unterwegs alles nieder.

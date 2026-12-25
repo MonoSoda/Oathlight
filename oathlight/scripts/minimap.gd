@@ -13,6 +13,7 @@ var doors: Array[Gate] = []
 var bridges: Array[Bridge] = []
 var fires: Array[Brazier] = []
 var hunt: Hunt
+var tally: Tally
 var _held := false
 
 
@@ -58,6 +59,8 @@ func _spot(p: Vector2) -> Vector2:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2(-3, -3), size + Vector2(6, 6)), Slab.INK, false, 6.0)
 	draw_rect(Rect2(Vector2(-2.5, -2.5), size + Vector2(5, 5)), Slab.HUES["panel"][2], false, 2.5)
+	if tally:
+		_draw_lava()
 	for v in villages:
 		draw_rect(Rect2(_spot(v.at) - Vector2(5, 5), Vector2(10, 10)), Color("20281a"))
 		draw_rect(Rect2(_spot(v.at) - Vector2(4, 4), Vector2(8, 8)), Village.COLORS[v.known])
@@ -92,6 +95,25 @@ func _draw() -> void:
 		draw_circle(moon, 6.5, Color("171022"))
 		draw_circle(moon, 5.2, Color("bfe4ff"))
 		draw_circle(moon + Vector2(2.4, -1.6), 4.0, Color("171022"))
+	if tally:
+		if Story.choice("ysmeth") == "gefangen":
+			for s in squads:
+				if s.side == Squad.EVIL and not s.visible and not s.dead and not s.wave:
+					draw_circle(_spot(s.home), 2.2, Color(0.95, 0.3, 0.22, 0.55))
+		var marks: Array = []
+		if not tally.cage.open:
+			marks.append([tally.cage.at, Color("ffd45c")])
+		if is_instance_valid(tally.boss) and not tally.boss.dead:
+			marks.append([tally.boss.home, Color("18e8d0")])
+		for g in tally.lava().sluices:
+			marks.append([g.at, Color("ffffff")])
+		for a: Array in marks:
+			var q := _spot(a[0])
+			for r: Array in [[6.0, Color("171022")], [4.0, a[1]]]:
+				draw_colored_polygon(PackedVector2Array([q + Vector2(0, -r[0]), q + Vector2(r[0], 0), q + Vector2(0, r[0]), q + Vector2(-r[0], 0)]), r[1])
+		if tally.eyed_at() != Vector2.INF:
+			# Hierhin schickt Merrowin seine Trupps
+			draw_arc(_spot(tally.eyed_at()), 9.0 + sin(Time.get_ticks_msec() * 0.005), 0, TAU, 20, Color("18e8d0"), 2.0)
 	for g in alarms:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
 		draw_circle(_spot(g["at"]), 7.0 + 3.0 * beat, Color(0.95, 0.2, 0.12, 0.45))
@@ -100,3 +122,18 @@ func _draw() -> void:
 		var half := Vector2(cam.dist, cam.dist) * 0.44 / Terrain.SIZE * size
 		var mid := _spot(Vector2(cam.target.x, cam.target.z))
 		draw_rect(Rect2(mid - half, half * 2.0).intersection(Rect2(Vector2.ZERO, size)), Color("fff6dc"), false, 1.5)
+
+
+## Gluehende Arme rot, erkaltete grau.
+func _draw_lava() -> void:
+	for a in tally.lava().stem:
+		_draw_arm(a, true)
+	for g in tally.lava().sluices:
+		for a in g.arms:
+			_draw_arm(a, a.shut)
+
+
+func _draw_arm(a: Lava.Arm, hot: bool) -> void:
+	var line := PackedVector2Array(a.line.map(_spot))
+	draw_polyline(line, Color("20141a"), 4.5)
+	draw_polyline(line, Color("ff6a1c") if hot else Color("8a7f88"), 2.5)

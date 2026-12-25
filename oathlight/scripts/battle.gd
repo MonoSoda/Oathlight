@@ -38,6 +38,8 @@ var roam := Roam.new() # Hasen auf eigene Faust
 var wits := Wits.new() # Selbsterhaltung der Horde
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
 var fires: Array[Brazier] = [] # Feuerschalen
+var fallen := 0 # alle Gefallenen ausser Untoten, fuer Merrowins Buch
+var smith: Squad # Odrun: Trupps in ihrer Naehe halten mehr aus
 var muse: Squad # Sileth: Schuetzen in ihrer Naehe treffen haerter
 var dark := false # Nacht mit Wirkung
 var ward := 34.0 # so weit reicht der Dornenverhau
@@ -166,6 +168,8 @@ func _step_outposts(delta: float) -> void:
 
 ## Trennt die Burgmauer die beiden? Dann laeuft niemand von selbst hinaus.
 func _walled(s: Squad, b: Squad) -> bool:
+	if terrain.lava and s.pos.distance_to(b.pos) > CONTACT and not terrain.linked(s.pos, b.pos):
+		return true # dazwischen fliesst Lava
 	return s.side == Squad.GOOD and not s.forced and s.within != b.within and s.pos.distance_to(b.pos) > CONTACT + 0.4
 
 
@@ -413,7 +417,7 @@ func use_skill(s: Squad) -> bool:
 		s.set_meta("site", _site(s))
 	if not s.use_skill():
 		return false
-	Sound.play({"captain": "mut", "wolf": "raserei", "rider": "sturm", "hunter": "mut", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
+	Sound.play({"captain": "mut", "odrun": "mut", "wolf": "raserei", "rider": "sturm", "hunter": "mut", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
 	if s.kind == "captain":
 		for b in squads:
 			var d := b.pos.distance_to(s.pos)
@@ -511,6 +515,10 @@ func _think(s: Squad, delta: float) -> void:
 		s.skill_wait = 6.0
 		building = false
 	s.tick_skill(delta)
+	if s.kind == "odrun" and s.skill_t > 0.0:
+		for b in squads:
+			if b.side == s.side and b.pos.distance_to(s.pos) < Squad.LEAD:
+				b.ember_t = maxf(b.ember_t, 1.2)
 	if building:
 		s.drag = 0.0
 		s.work = "baut"
@@ -540,6 +548,9 @@ func _think(s: Squad, delta: float) -> void:
 		_wound(s, s.burn * delta)
 		if s.dead:
 			return
+	s.ember_t -= delta
+	if s.ember_t > 0.0 and s.fighting and s.foe and not s.foe.dead:
+		_scorch(s.foe)
 	s.flee_t -= delta
 	s.spotted_t -= delta
 	s.ambush_t -= delta
@@ -607,7 +618,7 @@ func _think(s: Squad, delta: float) -> void:
 				s.stand_yaw = facing
 		if s.advance and s.path.is_empty():
 			s.carry_on(delta)
-		if s.side == Squad.EVIL and s.path.is_empty() and s.rout_t <= 0.0 and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
+		if s.side == Squad.EVIL and s.path.is_empty() and s.rout_t <= 0.0 and s.repath_t <= 0.0 and s.crank < 0 and s.pos.distance_to(s.home) > 5.0 and terrain.linked(s.pos, s.home):
 			s.repath_t = 1.0
 			s.pace = 0.7
 			s.go(s.home)
@@ -689,7 +700,7 @@ func _factor(a: Squad, b: Squad) -> float:
 			f *= 1.5
 		if b.stats["men"] == 1 and not b.stats.has("machine"):
 			f *= 2.0
-	return minf(f * _spirit(a), TOP_FACTOR) * Crafts.versus(a, b)
+	return minf(f * _spirit(a), TOP_FACTOR) * Crafts.versus(a, b) * _ledger(a, b)
 
 
 ## Boons und Oger, die einen Trupp haerter zuschlagen lassen.
@@ -709,6 +720,8 @@ func _spirit(s: Squad) -> float:
 		f += 0.15
 	if tuned(s):
 		f += 0.2
+	if s.ember_t > 0.0:
+		f += 0.25
 	if s.kind == "captain" and s.skill_t > 0.0:
 		f *= 2.0
 	if s.raging():
@@ -718,7 +731,24 @@ func _spirit(s: Squad) -> float:
 	return f
 
 
+## Merrowin spuert nur gluehende Waffen richtig.
+func _ledger(a: Squad, b: Squad) -> float:
+	return 0.5 if b.kind == "merrowin" and a.ember_t <= 0.0 else 1.0
+
+
+func _scorch(t: Squad) -> void:
+	t.burn_t = maxf(t.burn_t, 4.0)
+	t.burn = maxf(t.burn, 5.0)
+
+
+## Steht dieser Trupp bei Odrun?
+func shielded(s: Squad) -> bool:
+	return s.side == Squad.GOOD and is_instance_valid(smith) and not smith.dead and s != smith and smith.pos.distance_to(s.pos) < Squad.LEAD
+
+
 func _wound(t: Squad, damage: float, arrow := false) -> void:
+	if shielded(t):
+		damage *= 0.75
 	if t.kind in ["guard", "dwarf"] and t.path.is_empty():
 		damage *= 1.0 - 0.18 * boon("wall")
 	if t.skill_t > 0.0:
@@ -733,6 +763,8 @@ func _wound(t: Squad, damage: float, arrow := false) -> void:
 	if arrow and t.stats.has("machine"):
 		damage *= 0.3
 	for p in t.hurt(damage):
+		if t.kind != "undead":
+			fallen += 1
 		if _bodies.size() >= BODIES:
 			_bodies.pop_front()
 		_bodies.append({"p": p, "yaw": randf() * TAU, "t": 0.0, "side": t.side})
@@ -742,7 +774,7 @@ func _shoot(s: Squad, t: Squad) -> void:
 	var f := 2.0 if s.ambush_t > 0.0 else 1.0
 	if t.post:
 		f *= 0.5 # Bruestung
-	f = minf(f * _spirit(s), TOP_FACTOR)
+	f = minf(f * _spirit(s), TOP_FACTOR) * _ledger(s, t)
 	if terrain.in_forest(t.pos):
 		f *= 0.5
 	if t.side == Squad.GOOD and outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(t.pos) < Outpost.COVER):
@@ -758,7 +790,7 @@ func _shoot(s: Squad, t: Squad) -> void:
 		_arrows.append({
 			"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (Outpost.LIFT if s.post else 0.0), a.y),
 			"b": Vector3(b.x, terrain.height(b.x, b.y) + 0.8 + (Outpost.LIFT if t.post else 0.0), b.y),
-			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "fire": s.kind == "hunter" and s.skill_t > 0.0, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
+			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "fire": s.kind == "hunter" and s.skill_t > 0.0 or s.ember_t > 0.0, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
 		})
 
 

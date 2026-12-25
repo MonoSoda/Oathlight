@@ -2,10 +2,10 @@ class_name Story
 extends RefCounted
 ## Feldzug: Reihenfolge der Missionen, Entscheidungen und ihre Folgen.
 
-const PATH: Array[int] = [0, 4, 2, 1, 5] # Feuerkette, Nummern aus Levels.LIST
+const PATH: Array[int] = [0, 4, 2, 1, 5, 6] # Feuerkette, Nummern aus Levels.LIST
 const BEACONS := 9 # so viele Tuerme hat die Kette, wenn der Feldzug fertig ist
 const WAVES := 3
-const GENERALS: Array[int] = [5] # Missionen, in denen ein General besiegt wird
+const GENERALS: Array[int] = [5, 6] # Missionen, in denen ein General besiegt wird
 const FINAL := -1 # Mission gegen Vharoth. Noch nicht gebaut
 
 static var _now := {}
@@ -61,6 +61,7 @@ static func card(level: int) -> Dictionary:
 		2: {"chapter": "Drittes Kapitel", "title": "Die Kristallstraße", "place": "Auf dem Weg zum Wachturm", "time": "Spätherbst im Jahr 201 des Eids"},
 		1: {"chapter": "Viertes Kapitel", "title": "Die Wacht am Raureifhügel", "place": "Raureifwacht, am Fuß der Berge", "time": "Die Nacht des ersten Frosts"},
 		5: {"chapter": "Fünftes Kapitel", "title": "Haus Silberlaub", "place": "Im Riesenwald der Elfen", "time": "Neumond, elf Tage nach dem Frost"},
+		6: {"chapter": "Sechstes Kapitel", "title": "Die kalte Esse", "place": "Zwergenstadt am Vulkan Aschenhorn", "time": "Wintersonnenwende im Jahr 201 des Eids"},
 	}.get(level, {"chapter": "Wellenmodus", "title": "Die Eidwacht", "place": "Älteste Burg des Bundes", "time": "Drei Tore, zehn Wellen"})
 
 
@@ -100,8 +101,7 @@ static func opening(level: int, terrain: Terrain, mission: Mission) -> Array:
 
 ## Szenen mitten im Kapitel, gleiche Form wie opening, aber schon mit Orten der Karte.
 static func scene(id: String, mission: Mission) -> Array:
-	var h := mission.hunt
-	var p := h.boss.pos
+	var p := mission.hunt.boss.pos if mission.hunt else mission.tally.boss.pos
 	var c := mission.captain()
 	var hero := c.pos if c else p + Vector2(0, 14)
 	var out: Array = []
@@ -121,6 +121,28 @@ static func scene(id: String, mission: Mission) -> Array:
 				"cast": [{"kind": "ysmeth", "at": p, "face": 0.0, "stay": true}], "text": "Zum dritten Mal steht sie vor euch, und diesmal ist kein Schatten mehr übrig."},
 			{"follow": true, "from": Vector4(-1, -1, 18, 0.15), "to": Vector4(-1, -1, 15, 0.0),
 				"cast": [{"kind": "sileth", "at": p + Vector2(9, 5), "way": [p + Vector2(3, 1)], "face": PI, "stay": true}], "who": "sileth", "mood": "schrei", "text": "Wartet! Senkt die Bögen! Sie ist nicht die Einzige, die euch belogen hat."},
+		]
+	elif id == "frei":
+		var g := mission.tally.cage.at
+		var o := mission.friend()
+		var q := o.pos if o else g + Vector2(0, 6)
+		out = [
+			{"from": Vector4(g.x, g.y, 26, -0.3), "to": Vector4(g.x, g.y, 20, -0.1), "secs": 3.0, "text": "Das Gitter fällt. Dahinter ist es dunkel, und jemand räuspert sich."},
+			{"from": Vector4(q.x, q.y - 1, 18, 0.25), "to": Vector4(q.x, q.y - 1, 13, 0.0),
+				"cast": [{"kind": "odrun", "at": q, "face": 0.0, "stay": true}], "who": "odrun", "mood": "entschlossen", "text": "Na endlich. Vier Monate habe ich auf diese Tür geschimpft. Gebt mir meinen Hammer, dann glüht hier gleich mehr als nur der Berg."},
+			{"from": Vector4(hero.x, hero.y, 20, -0.2), "to": Vector4(hero.x, hero.y, 16, 0.0), "who": "tarin", "mood": "lachend", "text": "Odrun Kettengrund, nehme ich an. Bleib in unserer Nähe. Den Rest der Rechnung stellen wir Merrowin gemeinsam."},
+		]
+	elif id == "zaehler":
+		out = [
+			{"from": Vector4(p.x, p.y - 1, 26, -0.25), "to": Vector4(p.x, p.y - 1, 17, -0.05), "secs": 4.0,
+				"cast": [{"kind": "merrowin", "at": p, "face": 0.0, "stay": true}], "who": "merrowin", "mood": "fragend", "text": "Ah, der Hauptmann. Einen Augenblick bitte, ich schreibe noch den letzten Namen zu Ende. So. Mit wem darf ich weitermachen?"},
+			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mood": "schrei", "text": "Mit deinem eigenen!"},
+		]
+	elif id == "buchende":
+		out = [
+			{"from": Vector4(p.x, p.y - 1, 26, 0.25), "to": Vector4(p.x, p.y - 1, 16, 0.0), "secs": 5.0,
+				"cast": [{"kind": "merrowin", "at": p, "face": 0.0, "stay": true}, {"kind": "odrun", "at": p + Vector2(8, 6), "way": [p + Vector2(4.5, 3)], "face": PI, "stay": true}],
+				"text": "Die Feder fällt ihm aus der Hand. Zum ersten Mal seit hundert Jahren bleibt eine Seite leer."},
 		]
 	return out
 
@@ -196,6 +218,22 @@ static func _tale(level: int) -> Array:
 				{"from": [Vector2(73, -80), 34.0, -0.4], "to": [Vector2(73, -81), 24.0, 0.0], "mark": "Silberquell", "mark_at": Vector2(73, -81), "foe": true, "who": "ysmeth", "mood": "fragend", "text": "Ein Hauptmann mit brennendem Schwert, wie reizend. Kommt nur näher. Ich sehe euch schon die ganze Zeit."},
 				{"from": [Vector2(-28, 34), 40.0, 0.3], "to": [Vector2(-28, 34), 28.0, 0.05], "mark": "Wegkreuz", "mark_at": Vector2(-28, 34), "text": "Sechs Feuerschalen stehen im Wald. Wo eine brennt, seht ihr weit, und Ysmeth kann sich dort nicht verstecken. Tarin entzündet sie mit einem Schwerthieb."},
 				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Dann machen wir Licht. Feuer für Feuer, bis ihr der Schatten ausgeht!"},
+			]
+		6:
+			var tip := "Merrowin führt über jeden Gefallenen Buch, und er zählt auch euch. Wo eure Linie am dünnsten ist, dorthin schickt er seine Trupps."
+			var lock := "Hier sitzt Odrun Kettengrund gefangen, Schmiedin wie ihr Vater. Bringt einen Trupp an den Kerker, und er bricht das Gitter auf."
+			if choice("ysmeth") == "frei":
+				lock = "Hier sitzt Odrun Kettengrund gefangen. Im Schloss steckt schon ein Pfeil mit silbernen Federn, halb durchgebrochen. Jemand war vor euch da."
+			elif choice("ysmeth") == "gefangen":
+				tip = "Ysmeth hat im Verhör geredet: Merrowin schickt seine Trupps immer dorthin, wo eure Linie am dünnsten ist. Ihre Karte zeigt auch, wo die Horde lagert."
+			return [
+				{"from": [Vector2(0, -78), 84.0, 0.35], "to": [Vector2(0, -66), 66.0, 0.1], "text": "Seit tausend Jahren brennt unter dem Aschenhorn die Große Esse der Zwerge. In diesem Winter ist sie zum ersten Mal kalt."},
+				{"from": [Vector2(-46, -78), 40.0, -0.4], "to": [Vector2(-46, -80), 28.0, -0.1], "mark": "Odruns Kerker", "mark_at": Vector2(-46, -84), "text": lock},
+				{"from": [Vector2(92, -84), 36.0, 0.4], "to": [Vector2(92, -87), 20.0, 0.05], "mark": "Große Esse", "mark_at": Vector2(92, -88), "foe": true,
+					"cast": [{"kind": "merrowin", "at": Vector2(92, -88), "face": 0.0, "stay": true}], "who": "merrowin", "mood": "seufzend", "text": "Vierhundertzwölf. Vierhundertdreizehn. Verzeihung, der hier atmet noch. Ich warte gern."},
+				{"from": ["Kettengrund", 58.0, 0.3], "to": ["Kettengrund", 46.0, 0.1], "mark": "Kettengrund", "text": tip},
+				{"from": [Vector2(0, -12), 50.0, -0.35], "to": [Vector2(0, -18), 36.0, -0.05], "mark": "Stammschleuse", "mark_at": Vector2(0, -20), "text": "Die Lava teilt die Stadt. An den Schleusen lenkt ihr sie um: Ein Arm erkaltet und wird zum Weg, der andere füllt sich mit Glut."},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Erst holen wir Odrun heraus. Dann reden wir mit dem, der so gern zählt."},
 			]
 	return [
 		{"from": [Vector2(0, 10), 120.0, 0.6], "to": [Vector2(0, 0), 84.0, 0.2], "mark": "Eidwacht", "text": "Die Eidwacht ist die älteste Burg des Bundes. Noch nie hat jemand ihre Tore aufgebrochen."},

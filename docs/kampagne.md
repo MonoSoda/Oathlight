@@ -17,4 +17,5 @@
 | 3 | Die Kristallstraße | Nebelbänke | Vertrieben: ein Trupp Reiter zusätzlich |
 | 4 | Die Wacht am Raureifhügel | Schnee | Verschont: Pikks Goblins kommen beim Großangriff zu Hilfe |
 | 5 | Haus Silberlaub | klare Nacht | Entscheidung über Ysmeth, Folge ab Kapitel 6 |
-| 6 bis 9 | noch offen | | |
+| 6 | Die kalte Esse | Vulkan, Ascheregen | Ysmeth gefangen: Lager der Horde auf der Minikarte. Laufen gelassen: Kerker öffnet doppelt so schnell. Entscheidung über Brumdar, Folge im Endkampf |
+| 7 bis 9 | noch offen | | |
