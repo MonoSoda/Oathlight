@@ -9,6 +9,8 @@ const GOOD := 0
 const EVIL := 1
 const KINDS := {
 	"guard": {"name": "Menschen-Schildträger", "side": GOOD, "men": 24, "cols": 8, "hp": 12.0, "atk": 0.62, "speed": 4.2, "range": 0.0, "shot": 0.0},
+	"spear": {"name": "Menschen-Speerträger", "side": GOOD, "men": 20, "cols": 7, "hp": 10.5, "atk": 0.72, "speed": 4.4, "range": 0.0, "shot": 0.0},
+	"hunter": {"name": "Menschen-Jäger", "side": GOOD, "men": 16, "cols": 8, "hp": 6.5, "atk": 0.35, "speed": 5.0, "range": 18.0, "shot": 0.34},
 	"dwarf": {"name": "Zwergen-Axtkämpfer", "side": GOOD, "men": 20, "cols": 7, "hp": 14.0, "atk": 0.8, "speed": 3.6, "range": 0.0, "shot": 0.0},
 	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 2, "cols": 2, "gap": 2.6, "size": 1.3, "hp": 40.0, "atk": 1.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
 	"wolf": {"name": "Wolfs-Berserker", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
@@ -40,6 +42,8 @@ const YELLOW := 0.7
 const GLOW := 20.0 # so viele Gefallene holt ein Erwecker zurueck, bevor er Kraft sammeln muss
 
 const BULK := 1.18 # Truppen etwas groesser als ihre Modelle, damit man sie gut sieht
+const WIND := 9.0 # so viele Sekunden kann ein Trupp am Stueck rennen
+const DASH := 1.6 # so viel schneller
 const LEAD := 18.0 # so weit reicht das Eidfeuer des Hauptmanns
 const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und bilden dort aus
 
@@ -47,6 +51,8 @@ const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und b
 # "stay" ist eine Haltung: Sie gilt, bis der Trupp einen neuen Befehl bekommt oder man sie abschaltet.
 const SKILLS := {
 	"guard": {"name": "Schildwall", "stay": true, "wait": 3.0, "text": "Schildwall: Der Trupp steht fest und nimmt viel weniger Schaden, vor allem durch Pfeile. Ein Marschbefehl löst ihn auf."},
+	"spear": {"name": "Speerwall", "stay": true, "wait": 3.0, "text": "Speerwall: Der Trupp steht fest, trifft viel härter und nimmt weniger Schaden. Ein Marschbefehl löst ihn auf."},
+	"hunter": {"name": "Brandpfeile", "time": 8.0, "wait": 40.0, "text": "Brandpfeile: 8 Sekunden lang setzen die Pfeile der Jäger Feinde in Brand."},
 	"dwarf": {"name": "Ambossstand", "stay": true, "wait": 3.0, "text": "Ambossstand: Der Trupp steht fest und nimmt nur halben Schaden. Ein Marschbefehl löst ihn auf."},
 	"archer": {"name": "Hinknien", "stay": true, "wait": 3.0, "text": "Hinknien: Die Schützen bleiben an ihrem Platz und schießen ein Drittel weiter. Ein Marschbefehl löst es auf."},
 	"captain": {"name": "Eidflamme", "time": 8.0, "wait": 45.0, "text": "Eidflamme: Feinde rund um Tarin fangen Feuer. 8 Sekunden lang schlägt er doppelt so hart zu, und Trupps in der Nähe laufen schneller."},
@@ -89,10 +95,8 @@ var tend_t := 0.0
 var glow := GLOW # Kraft des Erweckers
 var spotted_t := 0.0 # hat geschossen und ist dadurch zu sehen
 # Selbsterhaltung der Horde
-var rout_t := 0.0 # laeuft davon
-var rest_t := 0.0 # sammelt sich nach der Flucht
+var rout_t := 0.0 # geht aus der Schussbahn
 var react_t := 0.0 # hat gerade auf Beschuss reagiert
-var fled := 0
 
 # Kampfzustand, wird von Battle gepflegt
 var men := 0
@@ -144,6 +148,9 @@ var behind := false # hinter einem Berg, scheint durch
 var _gap := GAP
 var haste_t := 0.0 # schneller durch den Ruf des Hauptmanns
 var tired_t := 0.0 # erschoepft nach der Raserei
+
+var wind := WIND # Puste zum Rennen, kommt im Stehen und langsam auch im Gehen zurueck
+var running := false
 
 var pets: Array[String] = [] # Spaehtiere, je Hase eines, in der Reihenfolge der Leute
 var _size := 1.0
@@ -238,6 +245,7 @@ func order(target: Vector2) -> bool:
 	raze = null
 	craft = {}
 	firm = false
+	running = false
 	advance = false
 	beat.clear()
 	forced = false
@@ -258,6 +266,14 @@ func order(target: Vector2) -> bool:
 		if combat_t > 0.0:
 			flee_t = 3.0
 	return marching
+
+
+## Rennt auf dem Weg, den er gerade geht, bis die Puste ausgeht.
+func dash() -> bool:
+	if path.is_empty() and foe == null or wind < 1.0 or fighting or raging() or kind == "wagon" or stats.has("machine"):
+		return false
+	running = true
+	return true
 
 
 ## Vorruecken: wie ein Marsch, aber unterwegs wird gekaempft. Danach geht es weiter zum Ziel.
@@ -641,12 +657,15 @@ func step(delta: float) -> void:
 		if path.is_empty():
 			home = terrain.outside(home)
 		_settled = false
+	if running and (wind <= 0.0 or fighting or path.is_empty() and foe == null):
+		running = false
+	wind = clampf(wind + (-delta if running else delta * (0.36 if path.is_empty() and not fighting else 0.15)), 0.0, WIND)
 	# Wegpunkte, an denen der Trupp schon vorbeigeschoben wurde, nicht noch einmal anlaufen
 	while path.size() > 1 and pos.distance_to(path[1]) < path[0].distance_to(path[1]) and terrain.open((pos + path[1]) / 2.0, enters(path[-1])):
 		path.remove_at(0)
 	if not path.is_empty():
 		var to := path[0] - pos
-		var go := minf(_speed, limit) * pace * drag * delta
+		var go := minf(_speed, limit) * pace * drag * delta * (DASH if running else 1.0)
 		if terrain.in_forest(pos):
 			go *= 0.65
 		if terrain.snow and not terrain.on_road(pos):
@@ -706,14 +725,14 @@ func _place(delta: float) -> void:
 		var d := to.length()
 		var speed := 0.0
 		if d > 0.03:
-			var move := minf(d, minf(_speed * 1.7, d * 5.0 + 0.4) * delta)
+			var move := minf(d, minf(_speed * (1.7 * DASH if running else 1.7), d * 5.0 + 0.4) * delta)
 			var q := p + to / d * move
 			if tight and terrain.is_cliff(q):
 				# Um die Felskante herum statt hindurch
 				q = p.move_toward(pos, move * 1.5)
 			p = q
 			_men[i] = p
-			speed = clampf(move / maxf(delta, 0.0001) / _speed, 0.0, 1.0)
+			speed = clampf(move / maxf(delta, 0.0001) / _speed, 0.0, 1.35 if running else 1.0)
 		var rest := yaw if fighting or post else yaw + Formation.glance(kind, _spot[i])
 		var want := atan2(to.x, to.y) if d > 0.9 else rest
 		_yaws[i] = rotate_toward(_yaws[i], want, 6.0 * delta)

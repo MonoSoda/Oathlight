@@ -23,6 +23,8 @@ var progress := 0.0 # Fortschritt der Ausbildung
 var badge := ""
 var small := false # ohne Truppennamen, wenn viele Faehigkeiten nebeneinander stehen
 var tiny := false # kleiner Knopf nur mit Ziffer, fuer die Gruppen
+var short := false # Truppe ohne ihr Volk
+var tick := false # Haken: ausgewaehlt
 var bare := false: set = _set_bare # nur das Zeichen ohne Beschriftung, fuer die Handy-Ansicht
 var picture: Texture2D # rundes Truppenbild statt Symbol
 var _art: Texture2D # muss gehalten werden, sonst bleibt die Flaeche weiss
@@ -100,12 +102,19 @@ func _draw() -> void:
 		draw_rect(Rect2(bar.position + Vector2(1.5, 1.5), Vector2((bar.size.x - 3.0) * progress, 5)), Color("8fe07a"))
 	if badge != "":
 		_draw_badge(Vector2(rect.end.x - 5.0, 10.0), 11.0, 14, font)
+	if tick:
+		var c := Vector2(rect.position.x + 6.0, 11.0)
+		draw_circle(c, 12.0, DARK, true, -1.0, true)
+		draw_circle(c, 10.0, Color("58c04a"), true, -1.0, true)
+		draw_polyline(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(-1, 4), c + Vector2(5, -4)]), Color.WHITE, 3.0, true)
 	if bare:
 		return
 	var text := tr(caption)
 	var top := tr(who)
 	if small:
 		top = ""
+	elif short:
+		text = trade(text)
 	elif who != "":
 		top = trade(top)
 	elif split and ("-" in text or " " in text):

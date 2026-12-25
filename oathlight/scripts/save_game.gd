@@ -180,6 +180,8 @@ static func _restore(o: Object, data: Dictionary) -> void:
 static func apply(m: Node, body: Dictionary) -> void:
 	var battle: Battle = m.battle
 	var mission: Mission = m.mission
+	if not body["mission"].has("picks"):
+		mission.picks.clear() # Stand aus der Zeit vor der Truppenwahl
 	for s: Squad in m.squads:
 		s.queue_free()
 	m.squads.clear()

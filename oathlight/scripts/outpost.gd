@@ -54,7 +54,7 @@ func step(delta: float) -> void:
 
 ## Nur Schuetzen passen hinauf, und nur ein Trupp.
 func fits(s: Squad) -> bool:
-	return crew == null and s.kind == "archer" and not s.ally
+	return crew == null and s.kind in ["archer", "hunter"] and not s.ally
 
 
 func climb(s: Squad) -> void:

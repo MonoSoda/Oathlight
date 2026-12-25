@@ -9,10 +9,18 @@ signal fetch
 signal reset
 signal quit
 
+const SHADE := Color(0.05, 0.06, 0.14, 0.72)
+
 var go_button := TitleButton.new("Weiter", 24, "green", "play")
 var save_button := TitleButton.new("Speichern", 19, "blue", "save")
 var load_button := TitleButton.new("Laden", 19, "blue", "book")
 var reset_button := TitleButton.new("Neustart", 19, "amber", "again")
+var options_button := TitleButton.new("Optionen", 19, "green", "gear")
+var title: Title: set = _set_title
+var _opts := CenterContainer.new() # hierhin ziehen die Optionen des Startbildschirms um
+var _pages := VBoxContainer.new()
+var _dim := ColorRect.new()
+var _homes := {} # Seite -> wo sie sonst haengt
 var quit_button := TitleButton.new("Verlassen", 19, "stop", "door")
 var _head := Label.new()
 var _name := Label.new()
@@ -26,11 +34,15 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	var dim := ColorRect.new()
-	dim.color = Color(0.05, 0.06, 0.14, 0.72)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
+	_dim.color = SHADE
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dim)
+	_opts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_opts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_opts.visible = false
+	_opts.add_child(_pages)
+	add_child(_opts)
 	var mid := CenterContainer.new()
 	mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -65,6 +77,9 @@ func _ready() -> void:
 	for b: Plank in [save_button, load_button, reset_button, quit_button]:
 		b.custom_minimum_size = Vector2(210, 54)
 		grid.add_child(b)
+	options_button.custom_minimum_size = Vector2(430, 54)
+	right.add_child(options_button)
+	options_button.pressed.connect(_open_options)
 	go_button.pressed.connect(func() -> void: go_on.emit())
 	save_button.pressed.connect(func() -> void: keep.emit())
 	load_button.pressed.connect(func() -> void: fetch.emit())
@@ -77,6 +92,40 @@ func _ready() -> void:
 ## Schmal und hoch: untereinander. Breit: nebeneinander.
 func _fit() -> void:
 	_split.vertical = size.x < 860.0 and size.y > 560.0
+
+
+func _set_title(to: Title) -> void:
+	title = to
+	title.folded.connect(_close_options)
+
+
+## Dieselben Optionen wie im Startbildschirm. Das Spiel dahinter wird heller, damit man die Wirkung sieht.
+func _open_options() -> void:
+	for page: Control in [title.options, title.sounds]:
+		_homes[page] = page.get_parent()
+		page.reparent(_pages, false)
+	title.unlock.visible = false
+	title._show(true)
+	_split.visible = false
+	_opts.visible = true
+	_dim.color.a = 0.25
+
+
+func _close_options() -> void:
+	if _homes.is_empty():
+		return
+	for page: Control in _homes:
+		page.reparent(_homes[page], false)
+	_homes.clear()
+	title.unlock.visible = true
+	_split.visible = true
+	_opts.visible = false
+	_dim.color = SHADE
+
+
+## Zurueck-Taste: erst die Optionen schliessen
+func back() -> bool:
+	return not _homes.is_empty() and title.back()
 
 
 func fresh() -> void:
@@ -93,6 +142,8 @@ func _ask_reset() -> void:
 
 
 func show_for(on: bool, m: Mission) -> void:
+	if not on and not _homes.is_empty():
+		title._show(false)
 	if on:
 		_name.text = Story.named(Levels.current)
 		_state.text = m.status()

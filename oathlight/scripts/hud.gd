@@ -42,7 +42,7 @@ var save_button: Plank
 var horn: Medal
 var pause_button: Medal
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
-const SIGNS := {"guard": "wall", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "wolf": "claw", "cat": "paw"}
+const SIGNS := {"guard": "wall", "spear": "wall", "hunter": "volley", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "wolf": "claw", "cat": "paw"}
 var unfolded := true
 var slim := false # Handy im Querformat: niedriger Bildschirm, nur das Noetigste bleibt stehen
 var goals_open := false # in der Handy-Ansicht die ganze Zielliste, sonst nur eine Zeile
@@ -55,6 +55,7 @@ var skills := {} # Truppenart -> Knopf ihrer Faehigkeit
 var skill_row := HFlowContainer.new() # ausklappbares Faehigkeitenmenue
 var light: Medal # Eidlicht im Wellenmodus
 var forge := ForgeMenu.new()
+var roster := RosterMenu.new()
 var skill_button: Medal
 var captain_button: Medal
 var skills_open := true
@@ -171,7 +172,7 @@ func _ready() -> void:
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 2)
 	sheet.add_child(trades)
-	for kind: String in ["guard", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "reviver", "engineer", "officer"]:
+	for kind: String in ["guard", "spear", "hunter", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "reviver", "engineer", "officer"]:
 		var b := _button(trades, kind, "Unter-Hauptmann" if kind == "officer" else Squad.KINDS[kind]["name"])
 		b.custom_minimum_size = Vector2(84, 86)
 		b.split = true
@@ -285,6 +286,8 @@ func _ready() -> void:
 	add_child(boons)
 	choice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(choice)
+	roster.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(roster)
 	add_child(story)
 	add_child(title)
 	forge.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -352,6 +355,7 @@ func _make_pause_menu() -> void:
 	pause_menu.keep.connect(func() -> void: keep.emit())
 	pause_menu.fetch.connect(func() -> void: fetch.emit())
 	pause_menu.reset.connect(func() -> void: reset.emit())
+	pause_menu.title = title
 	pause_menu.quit.connect(func() -> void: quit_mission.emit())
 
 
@@ -597,6 +601,7 @@ func show_camp(v: Village, m: Mission) -> void:
 	elif v.leader == null:
 		camp_title.text += "\n" + tr("Zum Ausbilden muss ein Anführer im Dorf sein")
 	for kind: String in camp_buttons:
+		camp_buttons[kind].visible = m.offers(kind)
 		camp_buttons[kind].badge = str(m.cost(kind))
 		camp_buttons[kind].progress = 0.0
 		camp_buttons[kind].queue_redraw()

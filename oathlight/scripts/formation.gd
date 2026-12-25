@@ -5,6 +5,7 @@ class_name Formation
 const KINDS := {
 	"wolf": "rudel", # Leitwolf vorn, der Rest in einem lockeren Oval
 	"cat": "bogen", # Jaeger im Halbkreis, die Enden nach vorn
+	"hunter": "kette", # Waldlaeufer, keine Soldaten
 	"engineer": "gruppe", # Handwerker, die zusammen unterwegs sind
 	"sapper": "gruppe",
 	"goblin": "haufen", # breit und durcheinander

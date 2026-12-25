@@ -12,7 +12,7 @@ var bridges: Array[Bridge] = []
 var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
 ## Zeichen auf dem Banner je Truppenart
-const SIGNS := {"guard": "wall", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
+const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
 const CLOTH := Vector2(30, 27)
 var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
 var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
@@ -88,8 +88,8 @@ func _draw() -> void:
 		_draw_cloth(s, p)
 		_draw_health(s, p)
 		var note := ""
-		if s.rout_t > 0.0 and s.fled > 0:
-			note = tr("flieht")
+		if s.running and s.side == Squad.GOOD:
+			note = tr("rennt")
 		elif s.ambush_t > 0.0:
 			note = tr("Hinterhalt!")
 		elif s.skill_t > 0.0:
@@ -151,6 +151,11 @@ func _draw_health(s: Squad, p: Vector2) -> void:
 	if s.men < s._full:
 		var x := box.position.x + 52.0 * s.men / s._full
 		draw_rect(Rect2(x, box.position.y, box.end.x - x, 6), Color("4a4458"))
+	if s.side == Squad.GOOD and s.wind < Squad.WIND - 0.2:
+		# Puste: gelb beim Rennen, blass solange sie zurueckkommt
+		var low := p.y + (15 if s.kind == "reviver" else 9)
+		draw_rect(Rect2(p.x - 27, low - 1, 54, 5), Color("171022"))
+		draw_rect(Rect2(p.x - 26, low, 52.0 * s.wind / Squad.WIND, 3), Color("ffd45c") if s.running else Color("c9d6f2"))
 	if s.kind == "reviver":
 		draw_rect(Rect2(p.x - 26, p.y + 9, 52, 4), Color("171022"))
 		draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * s.glow / Squad.GLOW, 4), Color("8dffc8"))

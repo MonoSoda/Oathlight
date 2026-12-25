@@ -3,6 +3,7 @@ extends Control
 ## Deckblatt und Hauptmenue. Das Spiel steht, solange es offen ist.
 
 signal campaign
+signal folded # Optionen zu
 signal waves
 signal language
 signal fetch # Spielstand laden
@@ -219,7 +220,7 @@ func _knob() -> ImageTexture:
 
 ## Blendet Titelbild und Bedienung aus, damit man die Wirkung am Spiel sieht.
 func _set_peek(on: bool) -> void:
-	if peek == on:
+	if peek == on or on and not is_visible_in_tree(): # aus der Pause heraus sieht man das Spiel ohnehin
 		return
 	peek = on
 	_dark.visible = not on
@@ -284,6 +285,8 @@ func _show(more: bool) -> void:
 	_main.visible = not more
 	load_button.disabled = not SaveGame.any()
 	_label()
+	if not more:
+		folded.emit()
 
 
 func _label() -> void:

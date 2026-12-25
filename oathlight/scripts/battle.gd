@@ -389,7 +389,7 @@ func use_skill(s: Squad) -> bool:
 		s.set_meta("site", _site(s))
 	if not s.use_skill():
 		return false
-	Sound.play({"captain": "mut", "wolf": "raserei", "rider": "sturm", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
+	Sound.play({"captain": "mut", "wolf": "raserei", "rider": "sturm", "hunter": "mut", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
 	if s.kind == "captain":
 		for b in squads:
 			var d := b.pos.distance_to(s.pos)
@@ -585,7 +585,7 @@ func _think(s: Squad, delta: float) -> void:
 	s.pace = 1.0
 	s.limit = INF
 	s.chasing = true
-	if t.post and d <= CONTACT and s.post == null and s.kind != "archer":
+	if t.post and d <= CONTACT and s.post == null and float(s.stats["range"]) <= 0.0:
 		# Schuetzen im Turm erreicht man nicht, aber der Turm brennt
 		s.path.clear()
 		s.fighting = true
@@ -653,6 +653,11 @@ func _factor(a: Squad, b: Squad) -> float:
 		f *= 0.35
 	if a.charge_t > 0.0:
 		f *= 2.0
+	if a.kind == "spear":
+		if a.skill_t > 0.0:
+			f *= 1.5
+		if b.stats["men"] == 1 and not b.stats.has("machine"):
+			f *= 2.0
 	return minf(f * _spirit(a), TOP_FACTOR) * Crafts.versus(a, b)
 
 
@@ -688,6 +693,8 @@ func _wound(t: Squad, damage: float, arrow := false) -> void:
 			damage *= 0.3 if arrow else 0.65
 		elif t.kind == "dwarf":
 			damage *= 0.5
+		elif t.kind == "spear":
+			damage *= 0.75
 	if arrow and t.trait_name == "iron":
 		damage *= 0.4
 	if arrow and t.stats.has("machine"):
@@ -718,7 +725,7 @@ func _shoot(s: Squad, t: Squad) -> void:
 		_arrows.append({
 			"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (Outpost.LIFT if s.post else 0.0), a.y),
 			"b": Vector3(b.x, terrain.height(b.x, b.y) + 0.8 + (Outpost.LIFT if t.post else 0.0), b.y),
-			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
+			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "fire": s.kind == "hunter" and s.skill_t > 0.0, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
 		})
 
 
@@ -735,6 +742,9 @@ func _fly(delta: float) -> void:
 			if foe.side == Squad.EVIL and boon("fire") > 0:
 				foe.burn_t = 4.0
 				foe.burn = 2.5 * boon("fire")
+			if w.get("fire", false):
+				foe.burn_t = maxf(foe.burn_t, 4.0)
+				foe.burn = maxf(foe.burn, 5.0)
 			# Wer beschossen wird und nichts zu tun hat, geht auf den Schuetzen los
 			if foe.side == Squad.EVIL:
 				if is_instance_valid(w["by"]) and not w["by"].dead:

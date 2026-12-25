@@ -869,8 +869,8 @@ func _fresh(m: Node) -> void:
 	_sim(m, 25.0)
 	_check("Trupps machen dem Wagen Platz", cart.pos.distance_to(at + Vector2(12, 0)) < 6.0, "noch %.1f m" % cart.pos.distance_to(at + Vector2(12, 0)))
 	clear.call()
-	# Beschuss: starke Trupps stuermen, schwache weichen aus
-	for case: Array in [["orc", 3, true], ["goblin", 1, false]]:
+	# Beschuss: Wer die Schuetzen erreicht, stuermt sie, auch wenn er schwaecher ist
+	for case: Array in [["orc", 3, true], ["goblin", 1, true]]:
 		var bow: Squad = ms.spawn.call("archer", at + Vector2(-15, 0), PI / 2)
 		var pals := []
 		if not case[2]:
@@ -899,7 +899,7 @@ func _fresh(m: Node) -> void:
 		m.advance(0.05)
 		if gob.dead:
 			break
-	_check("Aus dem Nahkampf flieht kein Goblin", gob.dead and gob.fled == 0, "Staerke %.2f, geflohen %d" % [gob.strength(), gob.fled])
+	_check("Aus dem Nahkampf flieht kein Goblin", gob.dead, "Staerke %.2f" % gob.strength())
 	# Wer auf der Flucht eingeholt wird, muss kaempfen
 	gob = ms.spawn.call("goblin", at, 0.0)
 	m.battle.wits._leave(gob, at + Vector2(0, 30), 14.0)
@@ -908,32 +908,170 @@ func _fresh(m: Node) -> void:
 	_sim(m, 1.5)
 	_check("Eingeholt heisst kaempfen", gob.rout_t <= 0.0 and gob.fighting, "%.1f" % gob.rout_t)
 	gob.hurt(9999.0)
-	# Nur unter Beschuss kann ein angeschlagener Trupp noch weichen
-	gob = ms.spawn.call("goblin", at, 0.0)
-	gob.hurt(gob.hp * 0.7)
-	one.pos = at + Vector2(14, 2)
-	two.pos = at + Vector2(14, -2)
-	for d: Squad in [one, two]:
-		d.stand()
-	gob.combat_t = 3.0
-	var ran := false
-	for i in 40:
-		m.advance(0.05)
-		ran = ran or gob.fled > 0
-	_check("Ohne Nahkampf darf er weichen", ran, "Staerke %.2f" % gob.strength())
-	one.hurt(9999.0)
-	two.hurt(9999.0)
-	_sim(m, 6.0)
-	_check("Und kommen davon", not gob.dead and gob.pos.distance_to(at) > 12.0, "%.1f m" % gob.pos.distance_to(at))
-	var weak := gob.hp
-	_sim(m, 20.0)
-	_check("Danach erholen sie sich", gob.hp > weak, "%.0f auf %.0f" % [weak, gob.hp])
-	var ogre: Squad = ms.spawn.call("undead", at, 0.0)
-	ogre.hurt(ogre.hp * 0.8)
-	ms.spawn.call("dwarf", at + Vector2(5, 0), 0.0)
-	_sim(m, 5.0)
-	_check("Untote fliehen nie", ogre.fled == 0)
+	# Auch schwer angeschlagen und allein kaempft die Horde bis zum Ende
 	clear.call()
+	for kind: String in ["goblin", "imp", "orc", "darkelf"]:
+		var weak: Squad = ms.spawn.call(kind, at, 0.0)
+		weak.hurt(weak.hp * 0.7)
+		weak.combat_t = 3.0
+		for d: Vector2 in [Vector2(8, 2), Vector2(8, -5)]:
+			ms.spawn.call("dwarf", at + d, 0.0)
+		var far := 0.0
+		for i in 600:
+			m.advance(0.05)
+			if weak.dead:
+				break
+			far = maxf(far, weak.pos.distance_to(at))
+		_check("Niemand flieht aus dem Kampf: " + kind, weak.dead and weak.rout_t <= 0.0 and far < 9.0, "%.1f m" % far)
+		clear.call()
+	await _running(m, at)
+	clear.call()
+
+
+## Rennen: schneller, aber nur, solange die Puste reicht. Dazu Speertraeger und Jaeger.
+func _running(m: Node, at: Vector2) -> void:
+	var ms: Mission = m.mission
+	var one: Squad = ms.spawn.call("guard", at, 0.0)
+	var far := Vector2.INF
+	for i in 400:
+		var p := at + Vector2.from_angle(i * 2.4) * (40.0 + i * 0.1)
+		if m.terrain.open(p) and one.way(p).size() > 0 and one.way(p)[-1].distance_to(p) < 1.0:
+			far = p
+			break
+	one.order(far)
+	_sim(m, 3.0)
+	var slow := one.pos.distance_to(at)
+	one.pos = at
+	one.order(far)
+	_check("Rennen beginnt", one.dash() and one.running)
+	_sim(m, 3.0)
+	var fast := one.pos.distance_to(at)
+	_check("Rennen ist schneller", fast > slow * 1.3, "%.1f statt %.1f m" % [fast, slow])
+	one.wind = 0.4
+	_sim(m, 1.0)
+	_check("Puste geht aus", not one.running and one.wind < 1.0 and not one.dash())
+	one.order(one.pos)
+	_sim(m, 40.0)
+	_check("Puste kommt zurueck", one.wind > Squad.WIND - 0.1, "%.1f" % one.wind)
+	one.order(at)
+	one.dash()
+	one.order(far)
+	_check("Neuer Befehl heisst wieder gehen", not one.running)
+	one.hurt(99999.0)
+	# Speertraeger gegen grosse Gegner
+	var b: Battle = m.battle
+	var spear: Squad = ms.spawn.call("spear", at, 0.0)
+	var big: Squad = ms.spawn.call("ogre", at + Vector2(30, 0), 0.0)
+	var mob: Squad = ms.spawn.call("goblin", at + Vector2(36, 0), 0.0)
+	_check("Speere treffen Oger doppelt", is_equal_approx(b._factor(spear, big), 2.0 * b._factor(spear, mob)))
+	var before := b._factor(spear, mob)
+	b.use_skill(spear)
+	_check("Speerwall", spear.standing() and is_equal_approx(b._factor(spear, mob), before * 1.5))
+	for s: Squad in [spear, big, mob]:
+		s.hurt(99999.0)
+	_sim(m, 0.2)
+	var hunt: Squad = ms.spawn.call("hunter", at, 0.0)
+	var prey: Squad = ms.spawn.call("undead", at + Vector2(0, 14), 0.0)
+	b.use_skill(hunt)
+	var hot := false
+	for i in 100:
+		m.advance(0.05)
+		hot = hot or prey.burn_t > 0.0
+	_check("Brandpfeile zuenden", hot)
+	hunt.hurt(99999.0)
+	prey.hurt(99999.0)
+	_sim(m, 0.2)
+
+
+## Truppenwahl: Plaetze, Freischalten, Aufstellung, Ausbildung und die Bedienung.
+func _roster(m: Node) -> void:
+	var ms: Mission = m.mission
+	var menu: RosterMenu = m.hud.roster
+	_check("Plaetze wachsen mit den Kapiteln", [0, 1, 2, 3].map(Roster.slots) == [3, 4, 5, 6])
+	_check("Voelker kommen nacheinander", not Roster.ready("archer", 0) and Roster.ready("archer", 1) and not Roster.ready("dwarf", 1) and Roster.ready("dwarf", 2) and not Roster.ready("wolf", 2) and Roster.ready("wolf", 3))
+	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
+		get_window().size = size
+		await _wait(0.3)
+		for step: int in [0, 3]:
+			menu.open(Story.PATH[step])
+			await _wait(0.3)
+			_check("Truppenwahl passt", menu.go.get_global_rect().end.y <= size.y - 2.0 and menu.head.get_global_rect().position.y >= 0.0, "%s %s" % [menu.go.get_global_rect(), menu.head.get_global_rect()])
+			_check("Vorschlag ist vollstaendig", menu.picks.size() == Roster.slots(step) and not menu.go.disabled)
+			await _shot("wahl_%d_%d" % [size.x, step])
+		menu.open(Story.PATH[0])
+		await _wait(0.2)
+		await _tap(menu.medals["archer"].get_global_rect().get_center())
+		_check("Gesperrte Truppe bleibt draussen", "archer" not in menu.picks and menu.picks.size() == 3)
+		await _wait(0.1)
+		await _shot("wahl_%d_gesperrt" % size.x)
+		await _tap(menu.medals["guard"].get_global_rect().get_center())
+		_check("Abgewaehlt", "guard" not in menu.picks and menu.go.disabled)
+		await _tap(menu.medals["rider"].get_global_rect().get_center())
+		_check("Ausgetauscht", "rider" in menu.picks and not menu.go.disabled)
+		menu.hide()
+	Roster.on = true
+	m.start()
+	var own := func() -> Array: return m.battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind in Roster.NEED).map(func(s: Squad) -> String: return s.kind)
+	_check("Kapitel 1 beginnt mit der Auswahl", own.call() == ["guard", "spear", "hunter"], str(own.call()))
+	var spots: Array = m.battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD)
+	var near := INF
+	for i in spots.size():
+		for j in i:
+			near = minf(near, spots[i].pos.distance_to(spots[j].pos))
+	_check("Alle haben Platz", near > 5.0, "%.1f m" % near)
+	var home: Village = ms.villages[0]
+	home.side = Squad.GOOD
+	home.folk = 90.0
+	home.leader = ms.captain()
+	_check("Nur Gewaehltes wird ausgebildet", ms.refusal(home, "spear") == "" and ms.refusal(home, "engineer") == "" and ms.refusal(home, "officer") == "" and ms.refusal(home, "dwarf") != "" and ms.refusal(home, "archer") != "")
+	m.camp = home
+	await _wait(0.3)
+	var shown: Array = m.hud.camp_buttons.keys().filter(func(k: String) -> bool: return m.hud.camp_buttons[k].visible)
+	_check("Das Dorf zeigt nur Gewaehltes", shown == ["guard", "spear", "hunter", "engineer", "officer"], str(shown))
+	await _shot("wahl_dorf")
+	m.camp = null
+	_check("Mehr Plaetze als Arten: Trupps doppelt", Roster.muster(["guard", "healer"] as Array[String], 4) == ["guard", "guard", "guard", "healer"])
+	Roster.on = false
+	m.start()
+	_check("Ohne Auswahl wie frueher", ms.picks.is_empty() and own.call() == ["guard", "archer"], str(own.call()))
+	# Optionen in der Pause
+	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
+		get_window().size = size
+		await _wait(0.3)
+		var pm: PauseMenu = m.hud.pause_menu
+		m.paused = true
+		await _wait(0.2)
+		await _shot("pause_%d" % size.x)
+		_check("Pause passt", pm.go_button.get_global_rect().position.y >= 4.0 and pm.quit_button.get_global_rect().end.y <= size.y - 4.0)
+		await _tap(pm.options_button.get_global_rect().get_center())
+		await _wait(0.2)
+		var t: Title = m.hud.title
+		_check("Pause zeigt die Optionen", t.options.is_visible_in_tree() and t.quality.is_visible_in_tree() and not t.visible and not pm.go_button.is_visible_in_tree())
+		_check("Optionen passen", pm._pages.get_global_rect().end.y <= size.y - 2.0 and pm._pages.get_global_rect().position.y >= 2.0, str(pm._pages.get_global_rect()))
+		await _shot("pause_%d_optionen" % size.x)
+		t.shade.pressed.emit()
+		t.quality.value_changed.emit(t.quality.value)
+		await _wait(0.2)
+		_check("Umstellen blendet nichts aus", not t.peek and is_equal_approx(pm.modulate.a, 1.0) and pm.visible)
+		t.shade.pressed.emit()
+		await _tap(t.sound_button.get_global_rect().get_center())
+		await _wait(0.2)
+		_check("Sound in der Pause", t.sounds.is_visible_in_tree())
+		await _shot("pause_%d_sound" % size.x)
+		m._back()
+		await _wait(0.1)
+		_check("Zurueck zu den Optionen", t.options.is_visible_in_tree() and m.paused)
+		m._back()
+		await _wait(0.1)
+		_check("Zurueck zur Pause", pm.go_button.is_visible_in_tree() and not t.options.is_visible_in_tree() and m.paused)
+		m.paused = false
+		await _wait(0.1)
+		t.open()
+		t._show(true)
+		await _wait(0.1)
+		_check("Optionen sind wieder im Startmenue", t.options.is_visible_in_tree() and not pm.visible)
+		t.back()
+		t.hide()
 
 
 ## Schuetzenturm der Pioniere und die Regeln der Anhoehen.
@@ -1431,6 +1569,11 @@ func _touching(m: Node) -> void:
 		var play: Plank = m.hud.choice.play
 		_check("Karte passt ins Bild", play.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y and m.hud.choice.home_button.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y)
 		await _tap(play.global_position + play.size / 2.0)
+		var team: RosterMenu = m.hud.roster
+		await _wait(0.1)
+		_check("Erst die Truppenwahl", team.visible and not m.intro.visible)
+		_check("Truppenwahl passt ins Bild", team.go.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y - 2.0 and team.head.get_global_rect().position.y >= 2.0)
+		await _tap(team.go.global_position + team.go.size / 2.0)
 		_check("Mission beginnt mit der Kamerafahrt", m.intro.visible and not m.hud.choice.visible and m.mission.clock < 1.0)
 		await _wait(0.8)
 		await _shot("%dx%d_fahrt" % [size.x, size.y])
@@ -1439,6 +1582,14 @@ func _touching(m: Node) -> void:
 		m.hud.goals_open = true
 		await _wait(0.1)
 		_check("Wieder Deutsch", m.hud.goal.text.begins_with("Das Tal"))
+
+
+## Was der einfache Spieler als Naechstes ausbildet: reihum aus seiner Auswahl
+func _wish(ms: Mission) -> String:
+	var list := ["guard", "archer", "dwarf", "archer", "healer", "guard", "wolf"]
+	if not ms.picks.is_empty():
+		list = ms.picks.filter(func(k: String) -> bool: return k in Roster.LINE)
+	return list[(_trained + ms.in_training()) % list.size()]
 
 
 ## Ein einfacher Spieler, der die Balance prueft. Der Hauptmann nimmt das erste Dorf ein und
@@ -1538,7 +1689,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 			if officer == null and not fresh and due:
 				ms.recruit(v, "officer")
 			elif trial < 0 or _trained + ms.in_training() < trial or (officer and kind != "capture"):
-				var want: String = ["guard", "archer", "dwarf", "archer", "healer", "guard", "wolf"][(_trained + ms.in_training()) % 7]
+				var want: String = _wish(ms)
 				if not army.any(func(s: Squad) -> bool: return s.kind == "engineer") and not v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "engineer"):
 					want = "engineer"
 				if ms.refusal(v, want) == "":
@@ -2650,6 +2801,7 @@ func _news(m: Node) -> void:
 		_check("Pixelgroesse auf dem Fold", rows > 560 and rows < 740, "%s, Pixel %.1f" % [m.pixels.view.size, m.pixels.grain()])
 		await _shot("fold_%d" % size.x)
 	await _scale(m)
+	await _roster(m)
 	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
 		get_window().size = size
 		var tall: float = size.y

@@ -3,10 +3,10 @@ extends RefCounted
 ## Spielfiguren im Stil K fuer den Handybildschirm: je Truppe eine Leitfarbe und ein uebergrosses Merkmal.
 ## Direkt mit wenigen Dreiecken geformt, keine Nachreduktion. Blick +z, rechte Hand bei -x, Fuesse y = 0.
 
-const SIZE := {guard = 1.0, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
+const SIZE := {guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
 	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15}
 ## Leitfarben, auch fuer die Knoepfe
-const LEAD := {guard = "2456e0", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
+const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
 	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98"}
 
 const WHITE := Color("fbf7ea")
@@ -200,6 +200,80 @@ func _guard() -> void:
 	m._flat([V(-0.08, 0.52, 0.04), V(0.08, 0.52, 0.04), V(0.08, -0.55, 0.04), V(-0.08, -0.55, 0.04)].map(func(p: Vector3) -> Vector3: return t * p), t.basis.z, WHITE)
 	m._flat([V(-0.385, 0.2, 0.041), V(0.385, 0.2, 0.041), V(0.385, 0.04, 0.041), V(-0.385, 0.04, 0.041)].map(func(p: Vector3) -> Vector3: return t * p), t.basis.z, WHITE)
 	m.dome(t * V(0, 0.12, 0.04), V(0.1, 0.07, 0.1), GOLD, 6, 2, t.basis * Basis(Vector3.RIGHT, PI / 2))
+
+
+## Himmelblau, uebermannshoher Speer nach vorn, runder Schild, Eisenhut
+func _spear() -> void:
+	var sky := Color("35b4f0")
+	var deep := Color("1b6fae")
+	hip = 0.82
+	leg(-1, 0.13, 0.095, deep, LEATHER, 0.1)
+	leg(1, 0.13, 0.095, deep, LEATHER, -0.1)
+	up([[0.54, 0.3, 0.25, WHITE], [0.6, 0.29, 0.24, WHITE], [0.601, 0.29, 0.24, sky], [0.92, 0.2, 0.165, sky], [0.94, 0.21, 0.175, LEATHER], [1.0, 0.21, 0.175, LEATHER], [1.001, 0.2, 0.165, sky], [1.25, 0.26, 0.19, sky], [1.42, 0.19, 0.15, sky], [1.51, 0.1, 0.1, WHITE]], 8)
+	# gelbe Schaerpe von der Schulter zur Huefte
+	m.tube([V(0.2, 1.42, 0.12), V(0.02, 1.2, 0.215), V(-0.18, 0.98, 0.15)], [0.05, 0.06, 0.05], GOLD, 4)
+	var hand := V(-0.36, 1.08, 0.28)
+	arm(-1, V(-0.28, 1.36, 0), V(-0.42, 1.12, 0.0), hand, 0.085, WHITE, LEATHER, SKIN, true)
+	var d := V(0.02, 0.82, 0.57).normalized()
+	pole(hand - d * 1.15, hand + d * 1.55, 0.034, WOOD)
+	leaf(hand + d * 1.5, d, 0.56, 0.13, WHITE, Vector3.RIGHT)
+	m.ball(hand + d * 1.5, V(0.07, 0.07, 0.07), GOLD, 5, 3)
+	# Wimpel unter der Spitze
+	var w := hand + d * 1.42
+	both([w, w - d * 0.34, w - d * 0.17 + V(-0.36, -0.06, -0.12)], Vector3.BACK, GOLD, GOLD)
+	off()
+	arm(1, V(0.28, 1.36, 0), V(0.42, 1.14, 0.02), V(0.36, 1.06, 0.24), 0.085, WHITE, LEATHER, SKIN)
+	# Rundschild
+	var n := V(0.28, 0.16, 1.0).normalized()
+	var at := V(0.4, 1.04, 0.32)
+	m.disc(at, n, 0.38, 0.38, WHITE, 10)
+	m.disc(at - n * 0.05, -n, 0.38, 0.38, deep, 10)
+	m.disc(at + n * 0.012, n, 0.31, 0.31, sky, 10)
+	m.disc(at + n * 0.022, n, 0.17, 0.17, GOLD, 8)
+	m.ball(at + n * 0.04, V(0.075, 0.075, 0.075), WHITE, 6, 3)
+	var h := V(0, 1.67, 0.02)
+	head(h, 0.155, SKIN)
+	m.panel([[h + V(0, 0.06, 0), 0.17, 0.175, Color("8a5328")], [h + V(0, -0.15, -0.02), 0.16, 0.17, Color("8a5328")]], 1.1, TAU - 1.1, 5, 0.006, false)
+	# breiter Eisenhut
+	up([[1.73, 0.33, 0.33, STEEL.darkened(0.2), 0.02], [1.76, 0.31, 0.31, STEEL, 0.02], [1.81, 0.19, 0.2, STEEL, 0.02], [1.9, 0.165, 0.175, STEEL, 0.02], [1.99, 0.08, 0.08, WHITE, 0.02], [2.02, 0, 0, WHITE, 0.02]], 9)
+
+
+## Moosgruen und Fell, Federhut, Kurzbogen
+func _hunter() -> void:
+	var moss := Color("93a52a")
+	var deep := Color("566018")
+	var fur := Color("a8682e")
+	var pale := Color("e9c98c")
+	hip = 0.8
+	leg(-1, 0.115, 0.095, Color("6b4a26"), Color("3f2a16"), 0.07)
+	leg(1, 0.115, 0.095, Color("6b4a26"), Color("3f2a16"), -0.05)
+	up([[0.58, 0.3, 0.25, deep], [0.64, 0.29, 0.24, deep], [0.641, 0.28, 0.23, moss], [0.95, 0.2, 0.17, moss], [0.96, 0.215, 0.18, LEATHER], [1.03, 0.215, 0.18, LEATHER], [1.031, 0.2, 0.17, moss], [1.27, 0.25, 0.18, moss], [1.42, 0.19, 0.15, moss], [1.5, 0.1, 0.1, moss]], 8)
+	cape(1.46, 0.78, 0.25, 0.33, 0.85, deep, fur, 0.6, 6)
+	arm(-1, V(-0.27, 1.35, 0), V(-0.4, 1.12, -0.02), V(-0.33, 1.08, 0.27), 0.08, moss, fur, SKIN, true)
+	var ad := V(0.1, 0.75, 0.55).normalized()
+	pole(V(-0.33, 1.08, 0.29) - ad * 0.28, V(-0.33, 1.08, 0.29) + ad * 0.46, 0.017, WOOD)
+	leaf(V(-0.33, 1.08, 0.29) + ad * 0.44, ad, 0.14, 0.045, STEEL)
+	off()
+	arm(1, V(0.27, 1.35, 0), V(0.42, 1.2, 0.06), V(0.46, 1.12, 0.32), 0.08, moss, fur, SKIN)
+	bow(V(0.47, 1.12, 0.35), V(0.3, 0.92, 0.2).normalized(), V(0.5, -0.35, 0.65).normalized(), 0.68, Color("7a431c"), pale, WHITE, 0.055)
+	# Fellkragen in Zotteln
+	for i in 9:
+		var a := (i + 0.5) * TAU / 9
+		var q := V(sin(a), 0, cos(a) * 0.8)
+		lock(V(0, 1.47, 0) + q * 0.14, V(0, 1.24, 0) + q * 0.36, 0.1, fur if i % 2 else pale, fur.darkened(0.2))
+	# Koecher an der Huefte
+	m.tube([V(0.2, 0.62, -0.2), V(0.28, 1.0, -0.14)], [0.065, 0.08], LEATHER, 5)
+	for i in 3:
+		var f := V(0.26 + 0.045 * (i - 1), 1.03, -0.14 + 0.03 * (i % 2))
+		lock(f + V(0.03, 0.17, 0), f, 0.04, WHITE, WHITE)
+	var h := V(0, 1.68, 0.03)
+	head(h, 0.155, SKIN.darkened(0.05))
+	var beard := Color("8a4a1c")
+	m.panel([[h + V(0, -0.23, 0.06), 0.06, 0.07, beard], [h + V(0, -0.07, 0.03), 0.152, 0.157, beard]], -1.3, 1.3, 4, 0.004, false)
+	m.panel([[h + V(0, 0.06, 0), 0.165, 0.17, beard], [h + V(0, -0.14, -0.02), 0.155, 0.165, beard]], 1.1, TAU - 1.1, 5, 0.006, false)
+	# Spitzhut nach vorn mit roter Feder
+	m.loft([[h + V(0, 0.07, 0.03), 0.23, 0.3, deep], [h + V(0, 0.1, 0.02), 0.22, 0.27, moss], [h + V(0, 0.13, -0.01), 0.17, 0.19, moss], [h + V(0, 0.27, -0.04), 0.11, 0.13, moss], [h + V(0, 0.36, -0.1), 0, 0, moss.lightened(0.15)]], 8, true)
+	lock(h + V(0.17, 0.1, 0.0), h + V(0.3, 0.56, -0.24), 0.07, Color("e8402c"), Color("ff7a4a"))
 
 
 ## Orange, breiter Bart, riesige Doppelaxt

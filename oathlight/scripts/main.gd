@@ -117,7 +117,8 @@ func _ready() -> void:
 			Sound.voice("pikk", hud.story._text.text, "fragend"))
 	hud.story.picked.connect(mission.decide)
 	hud.story.picked.connect(func(_answer: String) -> void: Sound.hush())
-	hud.choice.chosen.connect(_play)
+	hud.choice.chosen.connect(hud.roster.open)
+	hud.roster.begin.connect(_play)
 	hud.keep.connect(hud.saves.open_save)
 	hud.fetch.connect(hud.saves.open_load)
 	hud.quit_mission.connect(_ask_leave)
@@ -367,6 +368,8 @@ func _back() -> void:
 		intro.finish()
 	elif hud.saves.visible:
 		hud.saves.hide()
+	elif hud.roster.visible:
+		hud.roster.hide()
 	elif hud.forge.visible:
 		hud.forge.hide()
 		hud.title.open()
@@ -377,7 +380,9 @@ func _back() -> void:
 		hud.choice.hide()
 		hud.title.open()
 	elif not hud.story.visible and not hud.boons.visible:
-		if paused or mission.over:
+		if paused and hud.pause_menu.back():
+			pass
+		elif paused or mission.over:
 			_ask_leave()
 		else:
 			paused = true
@@ -593,7 +598,23 @@ func _roam() -> void:
 	hud.hint.text = tr("Die Hasen erkunden die Karte allein und machen einen Bogen um Feinde. Jeder Befehl beendet das.") if on else tr("Die Hasen warten wieder auf Befehle.")
 
 
+## Doppelt getippt: Die ausgewaehlten Trupps rennen zum Ziel des ersten Tippens.
+func _dash() -> bool:
+	var fast := chosen.filter(func(s: Squad) -> bool: return s.dash())
+	if fast.is_empty():
+		return false
+	hud.hint.text = tr("Im Laufschritt! Der Balken unter dem Trupp zeigt, wie lange die Puste reicht.")
+	Sound.troop("angriff", fast)
+	return true
+
+
 func _on_tap(at: Vector2) -> void:
+	var now := Time.get_ticks_msec()
+	var twice := now - _tap_ms < TWICE and at.distance_to(_tap_at) < 60.0
+	_tap_ms = -1000 if twice else now
+	_tap_at = at
+	if twice and aiming == "" and _dash():
+		return
 	var mode := aiming if aiming in ORDERS else ""
 	if mode != "":
 		aiming = ""
@@ -826,7 +847,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2}
+const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -945,6 +966,8 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 		hud.hint.text = tr("Von oben siehst und schießt du weiter. Von unten kann man dich nur am Rand sehen und treffen.")
 	elif chosen.size() == 1 and chosen[0].home.distance_to(target if chosen[0].leads() else field) > 2.0:
 		hud.hint.text = tr("Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran.")
+	elif chosen.any(func(s: Squad) -> bool: return s.wind > 3.0 and s.pos.distance_to(target) > 30.0):
+		hud.hint.text = tr("Tippe doppelt auf das Ziel, dann rennt der Trupp.")
 	else:
 		hud.hint.text = ""
 
@@ -953,6 +976,11 @@ func _mark(p: Vector2, color: Color) -> void:
 	_marker.position = Vector3(p.x, terrain.height(p.x, p.y) + 0.2, p.y)
 	(_marker.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
 	_marker_t = 0.8
+
+
+const TWICE := 380 # Millisekunden zwischen zwei Tippern
+var _tap_ms := -1000
+var _tap_at := Vector2.ZERO
 
 
 func advance(delta: float) -> void:

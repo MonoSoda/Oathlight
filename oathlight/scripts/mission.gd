@@ -13,8 +13,8 @@ signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
 const GUARD := 8.0 # Feinde so nah am Zaun verhindern die Einnahme, Angreifer beschaedigen das Dorf
 # Jeder Soldat ist ein Bewohner weniger. Der Hauptmann bringt sein Gefolge mit.
-const COST := {"guard": 24, "dwarf": 20, "archer": 16, "rider": 20, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "reviver": 14, "engineer": 16, "officer": 12}
-const TRAIN := {"guard": 11.0, "dwarf": 12.0, "archer": 11.0, "rider": 20.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 14.0, "reviver": 18.0, "engineer": 10.0, "officer": 14.0} # Sekunden
+const COST := {"guard": 24, "spear": 20, "hunter": 14, "dwarf": 20, "archer": 16, "rider": 20, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "reviver": 14, "engineer": 16, "officer": 12}
+const TRAIN := {"guard": 11.0, "spear": 10.0, "hunter": 10.0, "dwarf": 12.0, "archer": 11.0, "rider": 20.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 14.0, "reviver": 18.0, "engineer": 10.0, "officer": 14.0} # Sekunden
 const QUEUE := 3
 const MAX_OWN := 12
 const OFFICERS := 3 # so viele Unterhauptleute zugleich
@@ -27,6 +27,7 @@ const SALLY := 70.0 # Pause zwischen zwei Ausfaellen eines Hordendorfs
 const SIEGE := 0.8 # Schaden an Gebaeuden im Vergleich zum Nahkampf
 
 var level := {}
+var picks: Array[String] = [] # gewaehlte Truppen, leer heisst ohne Auswahl (Wellenmodus)
 var wagons: Array[Squad] = []
 var terrain: Terrain
 var battle: Battle
@@ -94,7 +95,10 @@ func start() -> void:
 		v.look()
 		v.flicker(0.0)
 	_open_doors()
-	for g: Array in level["troops"]:
+	picks.clear()
+	if Roster.on and level["kind"] != "waves":
+		picks.assign(Roster.picks(Story.PATH.find(Levels.current)))
+	for g: Array in _troops():
 		var at: Vector2 = g[1]
 		if not Squad.KINDS[g[0]].get("mesh", "") in ["hero", "captain"]:
 			at = _beside(at)
@@ -126,6 +130,34 @@ func start() -> void:
 			var w: Squad = spawn.call("wagon", at, atan2(road[1].x - road[0].x, road[1].y - road[0].y))
 			w.set_meta("next", 1)
 			wagons.append(w)
+
+
+## Trupps der Karte. Mit Auswahl stehen an den Plaetzen der eigenen Trupps die gewaehlten.
+func _troops() -> Array:
+	var all: Array = level["troops"]
+	if picks.is_empty():
+		return all
+	var own := func(g: Array) -> bool: return Squad.KINDS[g[0]]["side"] == Squad.GOOD and g[0] in Roster.NEED
+	var seats := all.filter(own)
+	seats.sort_custom(func(a: Array, b: Array) -> bool: return Roster.NEED.keys().find(a[0]) < Roster.NEED.keys().find(b[0]))
+	var out := all.filter(func(g: Array) -> bool: return not own.call(g))
+	var lead: Vector2 = out.filter(func(g: Array) -> bool: return g[0] == "captain")[0][1]
+	var team := Roster.muster(picks, seats.size())
+	for i in team.size():
+		var at: Vector2 = seats[i][1] if i < seats.size() else Vector2.INF
+		var turn := 0
+		while at == Vector2.INF: # mehr Truppen als Plaetze: Platz neben Tarin suchen
+			var p := lead + Vector2.from_angle(turn * 2.4) * (8.0 + turn * 0.35)
+			turn += 1
+			if turn > 90 or terrain.open(p) and terrain.yard(p) == Vector3.ZERO and not out.any(func(g: Array) -> bool: return g[1].distance_to(p) < 7.5) and not seats.any(func(g: Array) -> bool: return g[1].distance_to(p) < 7.5):
+				at = p
+		out.append([team[i], at])
+	return out
+
+
+## Kann diese Truppe hier ausgebildet werden?
+func offers(kind: String) -> bool:
+	return kind not in ["spear", "hunter"] if picks.is_empty() else kind in picks or kind in Roster.FIXED
 
 
 ## Antwort auf das Gespraech in Krummbach.
@@ -425,6 +457,8 @@ func refusal(v: Village, kind: String) -> String:
 		return tr("Das Dorf gehört dir nicht.")
 	if v.leader == null:
 		return tr("Schicke Tarin oder einen Unterhauptmann in dieses Dorf.")
+	if not picks.is_empty() and not offers(kind):
+		return tr("Diese Truppe hast du nicht mitgenommen.")
 	if kind == "officer":
 		var n := leaders().filter(func(s: Squad) -> bool: return s.kind == "officer").size()
 		for w in villages:
@@ -973,7 +1007,7 @@ func _raise_wave() -> void:
 
 func _lead_waves() -> void:
 	for s in battle.squads:
-		if not s.wave or s.dead or s.foe or s.rout_t > 0.0 or s.rest_t > 0.0 or s.chasing or s.combat_t > 0.0 or battle.crafts.lead(s):
+		if not s.wave or s.dead or s.foe or s.rout_t > 0.0 or s.chasing or s.combat_t > 0.0 or battle.crafts.lead(s):
 			continue
 		var best := Vector2.INF
 		for v in villages:

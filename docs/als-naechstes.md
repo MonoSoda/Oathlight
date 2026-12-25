@@ -1,7 +1,7 @@
 # Als Nächstes
 
 1. **Tutorial**: freiwillig, eigener Punkt im Hauptmenü. Der Knopf kommt zusammen mit dem Tutorial.
-2. **Truppenwahl vor der Mission** mit neuen Starttruppen (Speerträger, Jäger mit Bogen) und angepassten ersten Missionen.
+2. **Missionsmusik auswählen:** Sanfte Entwürfe mit viel Stille (`entwurf/ton/still9.py`), vorläufig ist „Weites Grasland“ im Spiel.
 3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Titelbild, Menü und Kampagnenkarte (Entwürfe)
@@ -14,6 +14,15 @@
 - Truppen: Schon die erste Mission braucht mehrere Truppenarten. Später freigeschaltete Völker bringen besondere Truppen, die mehr können, andere ersetzen oder aufwerten.
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
+
+## Fertig in 0.25
+
+- Truppenwahl vor jedem Kapitel (`roster.gd`, `roster_menu.gd`): drei Plätze am Anfang, nach jedem gewonnenen Kapitel einer mehr und ein neues Volk (Elfen, Zwerge, Tiervolk). Sobald es Generäle gibt, soll das Freischalten an ihnen hängen. Tarin, Unterhauptleute und Pioniere sind immer dabei. Der Wellenmodus bleibt ohne Auswahl.
+- Neue Truppen: Speerträger (doppelt so stark gegen große Gegner, Speerwall) und Jäger (kurze Reichweite, Brandpfeile).
+- Doppelt tippen heißt rennen (`Squad.dash`). Die Puste reicht 9 Sekunden und kommt im Stehen am schnellsten zurück.
+- Die Horde flieht nicht mehr aus Kämpfen (`wits.gd`). Nur wer Schützen nicht erreichen kann, geht aus der Schussbahn.
+- Optionen auch in der Pause. Es sind dieselben Tafeln wie im Startmenü, sie ziehen nur um.
+- Truppenbilder und Bauzeichen als Pixelbilder aus den Spielfiguren (`entwurf/stil_k/src_spiel/icons_pixel.py`).
 
 ## Fertig in 0.24
 
