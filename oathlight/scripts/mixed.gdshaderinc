@@ -22,13 +22,13 @@ bool wears(int mark, float who) {
 
 bool is_flesh(int mark) {
 	int tone = mark % 8;
-	return tone == 1 || tone == 2 || tone == 5;
+	return tone == 1 || tone == 2 || tone >= 5; // 6 = Haut und Fell der Helden, ohne Unterschiede
 }
 
 // Haut, Haar, Tuch und Metall jedes Mannes ein wenig anders. Die Leitfarbe bleibt.
 vec3 own_tone(vec3 c, int mark, float who) {
 	int tone = mark % 8;
-	if (tone == 0) {
+	if (tone == 0 || tone == 6) {
 		return c;
 	}
 	float t = luck(who, float(tone) + 5.0);
