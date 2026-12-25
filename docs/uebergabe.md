@@ -1,8 +1,8 @@
 # Übergabe
 
-Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Sie liegt auf `main`. Die Übung wurde auf dem Handy gespielt und für gut befunden. Nächster großer Schritt: **Kapitel 7**.
+Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Sie liegt auf `main`. Die Übung wurde auf dem Handy gespielt und für gut befunden. Nächster großer Schritt: **Kapitel 8**.
 
-Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälligere Zielmarken. Das liegt auf dem Zweig `main-s0f8rh`. Fehlt im eigenen Zweig der Abschnitt „Gesammelt für 0.31“ mit diesem Punkt, zuerst `git fetch origin main-s0f8rh && git merge --ff-only FETCH_HEAD` ausführen.
+Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälligere Zielmarken und **Kapitel 7**. Das liegt auf dem Zweig `claude/loving-allen-tt1ht2`. Fehlt im eigenen Zweig unter „Gesammelt für 0.31“ das Kapitel 7, zuerst `git fetch origin claude/loving-allen-tt1ht2 && git merge --ff-only FETCH_HEAD` ausführen.
 
 ## So arbeiten wir
 
@@ -25,7 +25,7 @@ Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälliger
 | `oathlight/scripts/mission.gd` | Ablauf einer Mission, Sieg und Niederlage |
 | `oathlight/scripts/selftest.gd` | alle Prüfungen und der Testspieler |
 
-Nummern in `Levels.LIST` sind nicht die Kapitelnummern: `Story.PATH = [0, 4, 2, 1, 5, 6]`, 3 ist die Wellenburg, 7 die Übung.
+Nummern in `Levels.LIST` sind nicht die Kapitelnummern: `Story.PATH = [0, 4, 2, 1, 5, 6, 8]`, 3 ist die Wellenburg, 7 die Übung.
 
 ## Entschieden für die Heldengruppe
 
@@ -36,21 +36,20 @@ Vier Generäle, vier Helden, alle Völker des Lichts. Am Ende stehen alle vier g
 | 1 bis 4 | keiner | Tarin (Mensch), von Anfang an |
 | 5, fertig | Ysmeth Halblicht | Sileth (Elfe) |
 | 6, fertig | Merrowin der Zähler | Odrun (Zwergin) |
-| 7 | Urshka Breitnarbe | **Rauna Grauwind** (Wölfin) |
+| 7, fertig | Urshka Breitnarbe | **Rauna Grauwind** (Wölfin) |
 | 8 | Qarrith, in Vharoths altem Turm | |
 | 9 | Vharoth, Endkampf | |
 
 Jeder Held stärkt Trupps in seiner Nähe, hat eine eigene Fähigkeit und muss in seinem Kapitel überleben. Vharoth verdient am Ende Mitleid.
 
-## Kapitel 7: vorher fragen
+## Kapitel 8: vorher fragen
 
-Fest steht: Salzebene im Gewitter, Rauna gegen Urshka. Urshka ist stolz, hält ihr Wort und greift nie von hinten an. Rauna fürchtet ihre eigene Tierform. Nicht entschieden, bitte zuerst mit Auswahl fragen:
+Fest steht: Vharoths alter Turm, General ist Qarrith, ein freundlicher Dämon, der immer einen Satz zu ehrlich ist. Er war in Kapitel 7 schon zu sehen. Eine Entscheidung gibt es nicht mehr, alle vier sind vergeben (Pikk, Ysmeth, Brumdar, Urshka). Nicht entschieden, bitte zuerst mit Auswahl fragen:
 
-1. **Ablauf:** In der Ideensammlung bittet Urshka nach der Hälfte um ein Gespräch, weil sie erfährt, dass Vharoth ihr Volk opfern will. So übernehmen? Merrowin, der dort beide Seiten angreift, ist seit Kapitel 6 besiegt. Wer übernimmt das?
-2. **Entscheidung:** die vierte und letzte. Mit Urshka kämpfen oder nicht? Folge im Endkampf.
-3. **Wie Rauna dazukommt**, und ihre Fähigkeit. Naheliegend ist eine Verwandlung, die stark, aber riskant ist.
-4. **Regel des Wetters:** Zum Beispiel zeigen Blitze kurz alles Versteckte. Offenes Feld, fast keine Verstecke.
-5. **Kampf gegen Urshka:** anders als die Jagd (5) und das Buch (6), zum Beispiel ein ehrlicher Zweikampf.
+1. **Ablauf** und Aufbau des Turms.
+2. **Regel des Wetters** oder des Ortes.
+3. **Kampf gegen Qarrith**: anders als Jagd (5), Buch (6) und Zweikampf (7).
+4. **Helden**: Wer ist dabei, bevor im Endkampf alle vier zusammenstehen?
 
 ## Muster für ein Kapitel mit General
 

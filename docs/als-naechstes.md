@@ -1,12 +1,17 @@
 # Als Nächstes
 
-1. **Kapitel 7**: Salzebene im Gewitter, Rauna Grauwind gegen Urshka Breitnarbe.
+1. **Kapitel 8**: Vharoths alter Turm, General ist Qarrith. Vorher die offenen Fragen stellen.
 2. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Gesammelt für 0.31
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Kapitel 7, Die Salzebene** (`duel.gd`, `thunder.gd`): Zwei Außenlager einnehmen, dann der Zweikampf Tarin gegen Urshka. Leuchtet der Boden rot, holt sie aus. Weicht Tarin aus, steht sie kurz offen. Danach die Entscheidung Bündnis oder Heimkehr und drei Angriffe von Qarrith. Der Testspieler gewinnt in 15 bis 17 Minuten.
+- **Gewitter**: Etwa alle 21 Sekunden leuchtet eine Salzsäule, gut vier Sekunden später schlägt der Blitz ein. Er kostet Trupps knapp ein Drittel ihrer Kraft und zeigt vier Sekunden lang alle Feinde. Während Qarriths Angriffen kommt er etwa alle 12 Sekunden.
+- **Rauna als Heldin**: Trupps in ihrer Nähe sind etwas schneller. Wolfsform hält 12 Sekunden, ohne Tarin oder einen Trupp in der Nähe verliert sie die Kontrolle.
+- **Folge im Endkampf, noch zu bauen**: `Story.choice("urshka")` ist `buendnis` oder `heimkehr`. Nur bei `heimkehr` kommt Urshka unangekündigt zu Hilfe.
+- **Stimmen**: Rauna, Urshka und Qarrith leihen sich vorhandene Stimmen (`LIKE` in `sound.gd`).
 - **Zielmarken unauffälliger** (`_draw_leads` in `bars.gd`): Die Linien zum Ziel sind dünn, nach dem Befehl knapp zwei Sekunden zu sehen und danach nur noch angedeutet. Sie liegen unter den Bannern und fallen weg, sobald ein Trupp am Ziel kämpft. Roter Kreis und Schwerter sind kleiner, die Klammern verblassen.
 
 ## Fertig in 0.30

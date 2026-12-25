@@ -299,6 +299,7 @@ func _fight(delta: float) -> void:
 		boss.path.clear()
 		boss.shaken_t = maxf(boss.shaken_t, 0.2)
 	if blow_left > 0.0:
+		boss.work = "holt aus"
 		boss.path.clear()
 		boss.shaken_t = maxf(boss.shaken_t, 0.2)
 		blow_left -= delta
@@ -309,7 +310,6 @@ func _fight(delta: float) -> void:
 	if blow_t <= 0.0 and boss.pos.distance_to(c.pos) < 8.0:
 		blow_at = c.pos
 		blow_left = WIND_UP
-		boss.work = "holt aus"
 		Sound.play("oger", boss.pos, 0.8)
 
 
