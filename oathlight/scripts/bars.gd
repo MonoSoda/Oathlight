@@ -20,6 +20,7 @@ const CLOTH := Vector2(30, 27)
 var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
 var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
 var _aimed := {} # angegriffener Trupp oder Dorf -> seit wann (ms), fuer das Aufblitzen
+var _sent := {} # ausgewaehlter Angreifer -> [Ziel, seit wann (ms)], fuer das Verblassen der Linie
 var paused := false # dann sind die Marschbefehle eingezeichnet
 
 
@@ -45,6 +46,7 @@ func _draw() -> void:
 	var aims := _targets()
 	for what: Node3D in aims:
 		_draw_ring(what, aims[what])
+	_draw_leads(aims)
 	for v in villages:
 		_draw_village(v, font)
 	_draw_critters(font)
@@ -187,38 +189,60 @@ func _draw_ring(what: Node3D, by: Array) -> void:
 		if cam.is_position_behind(q):
 			return
 		line.append(cam.unproject_position(q))
-	draw_polyline(line, Color("171022b0"), 6.5 if by else 4.5, true)
-	draw_polyline(line, Color("ff4a36") if by else Color("ff4a36a0"), 3.5 if by else 2.0, true)
+	draw_polyline(line, Color("17102280"), 4.0 if by else 3.5, true)
+	draw_polyline(line, Color("ff4a36c0") if by else Color("ff4a3690"), 2.0 if by else 1.5, true)
 
 
-## Ueber dem Ziel: gekreuzte Schwerter und Klammern um das Banner, dazu Linien von den Angreifern.
+## Duenne Linien von den Angreifern zum Ziel, unter allen Bannern. Nach einem neuen Befehl kurz
+## deutlich, danach kaum noch zu sehen. Wer schon am Ziel kaempft, bekommt keine.
+func _draw_leads(aims: Dictionary) -> void:
+	var now := Time.get_ticks_msec()
+	var kept := {}
+	for what: Node3D in aims:
+		var f := _foot(what)
+		for s: Squad in aims[what]:
+			var old: Array = _sent.get(s, [null, 0])
+			kept[s] = old if is_same(old[0], what) else [what, now]
+			var goal := Vector3(f.x, f.y + 0.3, f.z)
+			var way := goal - s.position
+			var far := Vector2(way.x, way.z).length()
+			var bare := far - f.w - 5.0 # frei zwischen Trupp und Kreis
+			if bare < 3.0:
+				continue
+			var from := s.position + way * (5.0 / far)
+			var to := goal - way * (f.w / far)
+			if cam.is_position_behind(from) or cam.is_position_behind(to):
+				continue
+			var fresh := 1.0 - smoothstep(900.0, 1800.0, float(now - int(kept[s][1])))
+			var tint := Color("ff7a5c")
+			tint.a = lerpf(0.22, 0.9, fresh) * clampf((bare - 3.0) / 4.0, 0.0, 1.0)
+			draw_dashed_line(cam.unproject_position(from), cam.unproject_position(to), tint, 2.0, 8.0)
+	_sent = kept
+
+
+## Ueber dem Ziel: gekreuzte Schwerter, dazu Klammern um das Banner, die nach dem Befehl verblassen.
 func _draw_aim(what: Node3D, by: Array) -> void:
 	var f := _foot(what)
 	var foot := Vector3(f.x, f.y + 0.6, f.z)
 	var tip := Vector3(f.x, f.y + (12.4 if what is Village else 4.6), f.z)
 	if cam.is_position_behind(foot) or cam.is_position_behind(tip):
 		return
-	var to := cam.unproject_position(foot)
-	for s: Squad in by:
-		if not cam.is_position_behind(s.position):
-			var a := cam.unproject_position(s.position)
-			draw_line(a, to, Color("171022a0"), 5.0, true)
-			draw_dashed_line(a, to, Color("ff6a4a"), 2.5, 11.0)
 	var p := cam.unproject_position(tip)
 	var pop := 1.0 + 0.9 * (1.0 - clampf((Time.get_ticks_msec() - int(_aimed[what])) / 300.0, 0.0, 1.0))
-	if what is Squad:
+	var fade := 1.0 - smoothstep(900.0, 1800.0, float(Time.get_ticks_msec() - int(_aimed[what])))
+	if what is Squad and fade > 0.0:
 		var box := Rect2(p.x - 34, p.y - CLOTH.y - 10, 68, CLOTH.y + 24)
 		box = box.grow(box.size.x * (pop - 1.0) * 0.4)
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			var at := box.position + box.size * c
 			var into := Vector2(1, 1) - c * 2.0
-			for pen: Array in [[Color("171022"), 6.0], [Color("ff4a36"), 3.0]]:
+			for pen: Array in [[Color("171022", fade), 6.0], [Color("ff4a36", fade), 3.0]]:
 				draw_polyline(PackedVector2Array([at + Vector2(11 * into.x, 0), at, at + Vector2(0, 11 * into.y)]), pen[0], pen[1])
 	if "swords" not in _signs:
 		_signs["swords"] = Medal.image("swords")
 	# Beim Trupp neben dem Banner, damit Hinweise wie "brennt" lesbar bleiben
 	var mid := p if what is Village else p + Vector2(48, -CLOTH.y / 2.0)
-	var r := (15.0 if by else 12.0) * pop
+	var r := (12.0 if by else 10.0) * pop
 	draw_circle(mid, r + 2.5, Color("171022"))
 	draw_circle(mid, r, Color("c8281e") if by else Color("8c2a26"))
 	if _signs["swords"]:

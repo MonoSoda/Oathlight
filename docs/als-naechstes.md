@@ -5,7 +5,9 @@
 
 ## Gesammelt für 0.31
 
-Noch nichts. Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
+Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
+
+- **Zielmarken unauffälliger** (`_draw_leads` in `bars.gd`): Die Linien zum Ziel sind dünn, nach dem Befehl knapp zwei Sekunden zu sehen und danach nur noch angedeutet. Sie liegen unter den Bannern und fallen weg, sobald ein Trupp am Ziel kämpft. Roter Kreis und Schwerter sind kleiner, die Klammern verblassen.
 
 ## Fertig in 0.30
 
