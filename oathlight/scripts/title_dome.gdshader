@@ -83,14 +83,19 @@ void sky() {
 	c = mix(c, skin, face);
 	c += orb * glare * (0.42 * exp(-d * 7.0) + 0.24 * exp(-d * 2.2)) * (1.0 - face);
 	// Hohe Schleierwolken
+	if (y > 0.16) {
 	vec2 u = e.xz / (y + 0.16);
 	float veil = puffs(vec2(u.x * 0.55 + clock * 0.006, u.y * 1.7) + 0.7 * n(u * 0.8));
 	c = mix(c, mix(hi, c1, 0.35), smoothstep(0.62 - cover * 0.10, 0.92, veil) * 0.62 * smoothstep(0.16, 0.40, y) * cover);
+	}
 	// Wolkentuerme in zwei Lagen: Licht kommt von der Sonne
 	vec2 way2 = normalize(vec2(m.x - e.x, m.y - e.y + 0.12)) * 0.12;
 	for (int i = 0; i < 2; i++) {
 		float far = i == 0 ? 1.0 : 0.0;
 		float top = bank * (i == 0 ? 1.0 : 0.62);
+		if (e.y > top * (1.9 + max(cover - 0.5, 0.0) * 0.8)) {
+			continue; // so hoch reicht kein Wolkenturm
+		}
 		vec2 p = vec2(atan(e.x, -e.z) * mix(2.6, 4.0, far) + clock * mix(0.007, 0.004, far) + far * 13.0, e.y * mix(5.0, 7.0, far) + far * 4.0);
 		float a = heap(p, e.y, top) + (cover - 0.5) * 0.5;
 		if (a > 0.0) {

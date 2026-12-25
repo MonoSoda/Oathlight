@@ -8,7 +8,9 @@ varying float tip;
 
 void vertex() {
 	tip = VERTEX.y;
-	at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	at = root.xz;
+	VERTEX *= smoothstep(132.0, 100.0, distance(root, CAMERA_POSITION_WORLD)); // in der Ferne wachsen die Halme sanft aus dem Boden
 	float t = TIME * 1.5 + at.x * 0.23 + at.y * 0.17;
 	float push = (sin(t) + 0.4 * sin(t * 2.7)) * 0.16 * VERTEX.y * gust;
 	VERTEX.x += push;

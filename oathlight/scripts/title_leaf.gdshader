@@ -50,7 +50,7 @@ void fragment() {
 		vec2 p = abs(n.y) > 0.6 ? own.xz : vec2(own.x + own.z, own.y);
 		float near = 1.0 - smoothstep(25.0, 70.0, -VERTEX.z);
 		c *= 0.82 + 0.24 * smoothstep(0.25, 0.75, puff(p * 1.9));
-		c *= crisp > 0.5 ? 0.88 + 0.26 * puff(p * 11.0) * near + 0.12 * (1.0 - near) : 1.0 + (rnd(floor(p / 0.10)) - 0.5) * 0.16 * near;
+		c *= crisp > 0.5 ? (near > 0.0 ? 0.88 + 0.26 * puff(p * 11.0) * near + 0.12 * (1.0 - near) : 1.0) : 1.0 + (rnd(floor(p / 0.10)) - 0.5) * 0.16 * near;
 		c *= mix(vec3(0.78, 0.90, 1.08), vec3(1.06, 1.0, 0.84), smoothstep(-0.4, 0.8, dot(n, sun)));
 		vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.6);

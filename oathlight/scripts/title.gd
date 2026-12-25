@@ -375,6 +375,7 @@ func _process(delta: float) -> void:
 		_rich = int(quality.value)
 		if g != scene.stage:
 			_live.modulate.a = 0.0
+		scene.unseen = _live.modulate.a == 0.0
 		scene.show_stage(g, _rich)
 	# Beim Umbau auf eine andere Grafikstufe bleibt das letzte Bild stehen, bis das neue fertig ist
 	_wake()
@@ -389,13 +390,16 @@ func _process(delta: float) -> void:
 	if scene.crisp == dotted:
 		scene.crisp = not dotted
 	scene.shade(_shadow_on)
+	if not dotted: # sehr feine Bildschirme brauchen nicht jeden Punkt
+		grain = maxf(grain, sqrt(win.x * win.y / TitleScene.DOTS[maxi(_rich, 0)]))
 	var want := Vector2i((Vector2(win) / grain).ceil())
 	if scene.size != want:
 		scene.size = want
 	(_live.material as ShaderMaterial).set_shader_parameter("dots", float(dotted))
 	scene.step(delta)
+	scene.unseen = _live.modulate.a == 0.0
 	scene.dress_show(_live.material)
-	if scene.stage == g:
+	if scene.stage == g and scene.warm == 0:
 		_live.modulate.a = move_toward(_live.modulate.a, 1.0, minf(delta, 0.05) * 2.5)
 
 

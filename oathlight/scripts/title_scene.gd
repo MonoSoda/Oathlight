@@ -11,6 +11,7 @@ const LUSH := [0.22, 0.42, 0.72, 1.4] # Bewuchs je Grafikstufe
 const WOODS := [420, 800, 1200, 2200] # so viele Versuche, im Tal einen Baum zu setzen
 const DENSE := [7.4, 5.2, 4.1, 3.5] # Abstand der Baeume im Fernwald in Metern
 const TUFTS := [300, 2400, 6000, 9500] # Gras, Blumen und Buesche entlang des Rundflugs
+const HALM := 132.0 # so weit reichen Gras und Blumen, vorher schrumpfen sie sanft
 const DOOM_AT := Vector2(150.0, -225.0)
 const STONE := Color("a9a5b2")
 const ROOF := Color("2f69b3")
@@ -31,6 +32,9 @@ var _run := 0
 var _until := 0
 var _clock := 0.0
 var _ride := 0.0 # Zeit des Rundflugs, beginnt erst mit dem Menue
+const DOTS := [0.9e6, 1.4e6, 2.2e6, 3.2e6] # so viele Bildpunkte hoechstens, je Grafikstufe
+var unseen := false # das Bild ist noch dunkel, wir duerfen vorwaermen
+var warm := 0 # Bilder, die noch unsichtbar vorgezeichnet werden
 var lift := 0.0 # 1: Blick in den Himmel, 0: das Titelbild
 var _root: Node3D
 var _lamp: DirectionalLight3D
@@ -117,7 +121,7 @@ func _init() -> void:
 
 func _set_crisp(on: bool) -> void:
 	crisp = on
-	msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_4X][int(level > 0)] if on else Viewport.MSAA_DISABLED
+	msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_4X][int(level > 2)] if on else Viewport.MSAA_DISABLED
 	_ink.set_shader_parameter("power", 0.0 if on else 0.75) # keine schwarzen Raender
 	for m: ShaderMaterial in [_body, _built, _raw, _leaf, _blade, _ground]:
 		if m:
@@ -298,6 +302,7 @@ func show_stage(g: int, rich := Gfx.stored()) -> void:
 		return
 	crisp = crisp # Kantenglaettung haengt an der Grafikstufe
 	stage = g
+	warm = 4 if unseen else 0
 	step(0.0)
 	built.emit()
 
@@ -321,7 +326,13 @@ func step(delta: float) -> void:
 	if lift <= 0.0:
 		_ride += delta
 	_drive(_ride)
-	if lift > 0.0:
+	if warm > 0: # einmal alles zeichnen, sonst stockt der Schwenk, wenn etwas zum ersten Mal ins Bild kommt
+		warm -= 1
+		if warm % 2:
+			eye.position = Vector3(20.0, 120.0, 20.0)
+			eye.look_at(Vector3(20.0, -20.0, -120.0))
+			eye.fov = 110.0
+	elif lift > 0.0:
 		eye.position.y += 9.0 * lift
 		eye.rotate_object_local(Vector3.RIGHT, deg_to_rad(eye.fov * RISE) * lift)
 	for i in _halos.size():
@@ -606,14 +617,30 @@ func _land(run: int, mat: ShaderMaterial, x0: float, z0: float, near := 2.0, far
 			uv.append(Vector2(soil[1], soil[2]))
 		if not await _pause(run):
 			return false
-	var idx := PackedInt32Array()
-	for r in rows:
-		for k in cols:
-			var i := r * w + k
-			idx.append_array([i, i + w, i + 1, i + 1, i + w, i + w + 1])
-	var node := _mesh(v, n, c, uv, idx, mat)
-	if level < 2: # der Boden wirft kaum sichtbare Schatten
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# In Kacheln: Was die Kamera nicht sieht, wird gar nicht erst gezeichnet
+	var tall := ceili(rows / 6.0)
+	var broad := ceili(cols / 5.0)
+	for r0 in range(0, rows, tall):
+		for k0 in range(0, cols, broad):
+			var r1 := mini(r0 + tall, rows)
+			var k1 := mini(k0 + broad, cols)
+			var own := k1 - k0 + 1
+			var part := [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedInt32Array()]
+			for r in range(r0, r1 + 1):
+				var from := r * w + k0
+				part[0].append_array(v.slice(from, from + own))
+				part[1].append_array(n.slice(from, from + own))
+				part[2].append_array(c.slice(from, from + own))
+				part[3].append_array(uv.slice(from, from + own))
+			for r in r1 - r0:
+				for k in own - 1:
+					var i := r * own + k
+					part[4].append_array([i, i + own, i + 1, i + 1, i + own, i + own + 1])
+			var node := _mesh(part[0], part[1], part[2], part[3], part[4], mat)
+			if level < 2: # der Boden wirft kaum sichtbare Schatten
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not await _pause(run):
+			return false
 	return true
 
 
@@ -773,24 +800,13 @@ func _plant(kind: int, at: Vector3, s: float, color := Color.WHITE) -> void:
 ## Stellt alles Gesammelte auf: je Art ein Netz mit vielen Kopien.
 func _grow(run: int) -> bool:
 	if not _spots.is_empty():
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
 		var flat := PlaneMesh.new()
 		flat.size = Vector2.ONE
 		flat.material = _shader("title_spot")
-		mm.mesh = flat
-		_fill(mm, _spots, true).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not await _tiles(run, flat, _spots, true, 44.0, false):
+			return false
 	for kind: String in _woods:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.use_colors = true # sonst rechnet der Kompatibilitaetsmodus mit Schwarz
-		mm.mesh = _tree_mesh(kind)
-		_fill(mm, _woods[kind], false)
-		if kind.begins_with("far"):
-			_root.get_child(-1).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not await _pause(run):
+		if not await _tiles(run, _tree_mesh(kind), _woods[kind], false, 44.0, not kind.begins_with("far")):
 			return false
 	for kind: int in _plants:
 		if kind not in _shapes:
@@ -806,13 +822,31 @@ func _grow(run: int) -> bool:
 				Clutter.TOADS: _shapes[kind] = Clutter._toads(_built)
 				Clutter.LOG: _shapes[kind] = Clutter._log(_built)
 				Clutter.STUMP: _shapes[kind] = Clutter._stump(_built)
+		var solid := kind in [Clutter.ROCK, Clutter.LOG, Clutter.STUMP]
+		if not await _tiles(run, _shapes[kind], _plants[kind], true, 33.0, solid, 0.0 if solid or kind in [Clutter.PEBBLES, Clutter.TOADS] else HALM):
+			return false
+	return true
+
+
+## Verteilt die Kopien auf Kacheln. Nur Kacheln im Blickfeld und knapp daneben werden gezeichnet.
+## reach: dahinter sind Halme auf null geschrumpft (title_blade.gdshader), die Kachel kann weg.
+func _tiles(run: int, mesh: Mesh, list: Array, colors: bool, cell: float, shadow: bool, reach := 0.0) -> bool:
+	var plots := {}
+	for one: Array in list:
+		var at: Vector3 = one[0].origin
+		plots.get_or_add(Vector2i(floori(at.x / cell), floori(at.z / cell)), []).append(one)
+	for plot: Vector2i in plots:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = _shapes[kind]
-		_fill(mm, _plants[kind], true)
-		if kind not in [Clutter.ROCK, Clutter.LOG, Clutter.STUMP]:
-			_root.get_child(-1).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mm.use_custom_data = not colors
+		mm.use_colors = true # sonst rechnet der Kompatibilitaetsmodus mit Schwarz
+		mm.mesh = mesh
+		var node := _fill(mm, plots[plot], colors)
+		node.extra_cull_margin = 1.5 # Wind
+		if reach > 0.0:
+			node.visibility_range_end = reach + cell
+		if not shadow:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not await _pause(run):
 			return false
 	return true

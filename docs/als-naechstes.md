@@ -9,6 +9,7 @@
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
 - **Titelanfang:** Beim Start des Spiels sieht man nur Himmel, der Name erscheint, darunter „Als die Eidfeuer erloschen, blieb nur ein Schwur.“ und „Zum Starten tippen“. Ein Tipp schwenkt die Kamera in 5 Sekunden hinunter, dann kommen die Knöpfe nacheinander, erst danach zählt die Ruhezeit bis zur Kamerafahrt. Ein zweiter Tipp kürzt ab. Nur einmal je Spielstart (`greet()` in `title.gd`, `lift` in `title_scene.gd`).
+- **Titelbild leichter:** Boden, Wald und Gras liegen in Kacheln (`_tiles`, `_land`), gezeichnet wird nur, was im Blickfeld oder knapp daneben liegt. Halme schrumpfen in der Ferne sanft weg statt aufzuploppen (`HALM`). Wolken werden nur dort berechnet, wo welche sein können. Höchstzahl an Bildpunkten je Grafikstufe (`DOTS`). Bevor der Himmel erscheint, wird alles einmal unsichtbar gezeichnet (`warm`), damit der Schwenk nicht stockt.
 - **Menü als Viereck:** Kampagne und Wellenmodus groß untereinander, darunter vier kleine Knöpfe.
 - **Burghügel im Titelbild:** Kuppe bis `KEEP_FLAT` eben, die Burg steht ganz auf. Der Fluss macht dort einen Bogen, ein Dorf ist umgezogen.
 - **Falk in Kapitel 1:** reitet um die Wachen herum und hält gut sechs Meter vor Tarin, ihm zugewandt. Wer weitertippt, sieht Darsteller mit `stay` trotzdem schon an ihrem Platz (`_arrive` in `intro.gd`).
