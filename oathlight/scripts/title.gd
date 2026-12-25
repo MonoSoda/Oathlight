@@ -336,7 +336,7 @@ func _arrange() -> void:
 	_motto.modulate.a = fade if _down else smoothstep(1.7, 2.6, _t)
 	_touch.size = _motto.size
 	_touch.position = Vector2(40.0, size.y * 0.84)
-	_touch.modulate.a = clampf(1.0 - _t * 3.0, 0.0, 1.0) if _down else smoothstep(2.8, 3.4, _t) * (0.72 + 0.28 * cos(maxf(_t - 3.4, 0.0) * 3.2))
+	_touch.modulate.a = clampf(1.0 - _t * 3.0, 0.0, 1.0) if _down else smoothstep(2.8, 3.4, _t) * (0.84 + 0.16 * cos(maxf(_t - 3.4, 0.0) * 3.2))
 
 
 ## Name und Knoepfe kommen kurz nacheinander.
