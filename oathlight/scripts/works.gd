@@ -13,6 +13,10 @@ const LIST := {
 }
 
 
+# Je Tor zwei Plaetze, danach je Tor der dritte, der erst mit einer Belohnung kommt
+const SPOTS: Array[Vector2] = [Vector2(-15, 40), Vector2(15, 40), Vector2(-45, -22), Vector2(-45, 6), Vector2(45, 0.4), Vector2(45, 28.4), Vector2(-27, 37), Vector2(-39, -30), Vector2(39, -9)]
+
+
 class Site:
 	var at := Vector2.ZERO
 	var gate: Gate
@@ -40,7 +44,7 @@ var _t: Terrain
 func setup(t: Terrain, gates: Array[Gate]) -> void:
 	_t = t
 	for i in gates.size():
-		for p: Vector2 in [[Vector2(-15, 40), Vector2(15, 40)], [Vector2(-45, -22), Vector2(-45, 6)], [Vector2(45, 0.4), Vector2(45, 28.4)]][i]:
+		for p in SPOTS.slice(i * 2, i * 2 + 2):
 			var s := Site.new()
 			s.at = p
 			s.gate = gates[i]
@@ -53,7 +57,7 @@ func setup(t: Terrain, gates: Array[Gate]) -> void:
 	# Hinten angehaengt, damit aeltere Spielstaende ihre Plaetze wiederfinden
 	for i in gates.size():
 		var s := Site.new()
-		s.at = [Vector2(-27, 37), Vector2(-39, -30), Vector2(39, -9)][i]
+		s.at = SPOTS[6 + i]
 		s.gate = gates[i]
 		s.open = false
 		add_child(s.node)

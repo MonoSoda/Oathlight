@@ -47,7 +47,7 @@ func _free(p: Vector2, h: float, kind: int) -> bool:
 		return false
 	if h < (-1.0 if kind == REED else -0.12) or _t.is_cliff(p) or _t._in_field(p):
 		return false
-	if _t.near_road(p, 3.7 if kind in [GRASS, PEBBLES, DAISY] else 4.9) or (_t.castle and _t.castle.inside(p)):
+	if _t.near_road(p, 3.7 if kind in [GRASS, PEBBLES, DAISY] else 4.9) or (_t.castle and (_t.castle.bare(p) or kind not in [GRASS, TALL, DAISY, FERN, BUSH] and _t.castle.inside(p))):
 		return false
 	for v in _t.places:
 		if p.distance_squared_to(v) < (225.0 if kind in [GRASS, DAISY, PEBBLES] else 324.0):

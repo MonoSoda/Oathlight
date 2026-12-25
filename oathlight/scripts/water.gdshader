@@ -4,12 +4,10 @@ render_mode diffuse_lambert, specular_disabled, shadows_disabled;
 #include "res://scripts/noise.gdshaderinc"
 global uniform float rich;
 uniform sampler2D bed : filter_linear, repeat_disable; // 0 = tief, 1 = Ufer
-varying vec2 at;
 varying vec3 spot;
 
 void vertex() {
 	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	at = spot.xz;
 }
 
 float swell(vec2 p) {
@@ -17,6 +15,7 @@ float swell(vec2 p) {
 }
 
 void fragment() {
+	vec2 at = fold(spot.xz);
 	float ripple = sin(at.x * 1.3 + TIME * 0.8) * sin(at.y * 1.1 - TIME * 0.6) * sin((at.x + at.y) * 0.45 + TIME * 0.3);
 	vec3 c = vec3(0.08, 0.62, 0.74) + smoothstep(0.55, 0.9, ripple) * mix(vec3(0.16), vec3(0.35, 0.5, 0.75), night);
 	float thick = 0.78;
