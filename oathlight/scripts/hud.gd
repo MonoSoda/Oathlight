@@ -79,6 +79,11 @@ var _worst := 0.0
 var _clock := 0.0
 
 
+var board := PanelContainer.new() # Auftrag oben links
+var offer := StoryCard.new() # Falks Frage vor dem ersten Feldzug
+var lesson := LessonView.new() # Falks Tafel, nur in der Uebung
+
+
 func _ready() -> void:
 	bars.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -86,6 +91,8 @@ func _ready() -> void:
 	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)
+	lesson.visible = false
+	add_child(lesson)
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.add_child(col)
@@ -94,7 +101,6 @@ func _ready() -> void:
 	col.add_child(top)
 	var info := VBoxContainer.new()
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var board := PanelContainer.new()
 	board.gui_input.connect(_tap_goals)
 	board.add_theme_stylebox_override("panel", Slab.panel(0.55))
 	board.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -290,6 +296,7 @@ func _ready() -> void:
 	add_child(roster)
 	add_child(story)
 	add_child(title)
+	add_child(offer)
 	forge.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(forge)
 	add_child(saves)

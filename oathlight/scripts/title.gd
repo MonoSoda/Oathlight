@@ -5,6 +5,7 @@ extends Control
 signal campaign
 signal folded # Optionen zu
 signal waves
+signal lesson # Uebung
 signal language
 signal fetch # Spielstand laden
 signal shadows(on: bool)
@@ -15,6 +16,7 @@ signal faster # Bildrate geaendert
 
 var start_button := TitleButton.new("Kampagne", 23, "red", "camp")
 var wave_button := TitleButton.new("Wellenmodus", 23, "violet", "swords")
+var lesson_button := TitleButton.new("Übung", 23, "amber", "horn")
 var load_button := TitleButton.new("Laden", 23, "blue", "book")
 var options_button := TitleButton.new("Optionen", 23, "green", "gear")
 var exit_button := TitleButton.new("Beenden", 23, "grey", "door")
@@ -87,6 +89,7 @@ func _ready() -> void:
 		gap.visible = size.x < size.y * 1.8
 		var low := size.y < 430.0 # zugeklappt: drei Spalten, sonst ragt das Menue unten hinaus
 		options.columns = 3 if low else 2
+		_rest.columns = 3 if low else 2
 		for b: Control in options.get_children():
 			b.custom_minimum_size.x = 272 if low else 340
 	resized.connect(fold)
@@ -109,7 +112,7 @@ func _ready() -> void:
 	_main.add_child(start_button)
 	_rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.add_child(_rest)
-	for b: TitleButton in [load_button, wave_button, options_button, exit_button]:
+	for b: TitleButton in [lesson_button, wave_button, load_button, options_button, exit_button]:
 		b.custom_minimum_size = Vector2(164, 52)
 		b.add_theme_font_size_override("font_size", 19)
 		_rest.add_child(b)
@@ -133,6 +136,7 @@ func _ready() -> void:
 	_note.size_flags_vertical = Control.SIZE_SHRINK_END
 	edge.add_child(_note)
 	start_button.pressed.connect(func() -> void: campaign.emit())
+	lesson_button.pressed.connect(func() -> void: lesson.emit())
 	wave_button.pressed.connect(func() -> void: waves.emit())
 	load_button.pressed.connect(func() -> void: fetch.emit())
 	options_button.pressed.connect(_show.bind(true))

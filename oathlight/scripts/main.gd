@@ -73,6 +73,12 @@ func _ready() -> void:
 	hud.bars.villages = mission.villages
 	hud.map.cam = cam
 	hud.map.villages = mission.villages
+	if mission.lesson:
+		mission.lesson.main = self
+		hud.lesson.lesson = mission.lesson
+		hud.lesson.cam = cam
+		hud.lesson.terrain = terrain
+		hud.all_squads.connect(mission.lesson.pressed_all)
 	hud.map.show_map(ImageTexture.create_from_image(terrain.map_image), sight.tex)
 	hud.map.jump.connect(func(to: Vector2) -> void: cam.look_to(to))
 	_make_marker()
@@ -99,11 +105,18 @@ func _ready() -> void:
 		Lang.toggle()
 		hud.hint.text = "")
 	hud.title.campaign.connect(func() -> void:
-		hud.title.hide()
-		if Prologue.due():
-			prologue.play()
+		# Wer zum ersten Mal hier ist, wird einmal gefragt
+		if not Lang.read("uebung_gefragt", false) and not Lang.won(Story.PATH[0]):
+			Lang._store("uebung_gefragt", true)
+			hud.offer.open("res://icons/rider.png", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa fünf Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
 		else:
-			_open_menu())
+			_campaign())
+	hud.title.lesson.connect(func() -> void: _play(Story.LESSON))
+	hud.offer.picked.connect(func(answer: String) -> void:
+		if answer == "ja":
+			_play(Story.LESSON)
+		else:
+			_campaign())
 	hud.choice.tale.connect(prologue.play)
 	prologue.finished.connect(func() -> void:
 		if not hud.choice.visible:
@@ -206,7 +219,9 @@ func _ready() -> void:
 	mission.news.connect(func(text: String) -> void: hud.hint.text = text)
 	mission.ended.connect(func(win: bool, text: String) -> void:
 		hud.hint.text = text
-		if win and mission.level["kind"] != "waves":
+		if mission.lesson:
+			Lang._store("uebung_gefragt", true)
+		elif win and mission.level["kind"] != "waves":
 			Lang.mark_won(Levels.current)
 		_result = text
 		_result_t = 3.0
@@ -304,6 +319,14 @@ func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
 	return s
 
 
+func _campaign() -> void:
+	hud.title.hide()
+	if Prologue.due():
+		prologue.play()
+	else:
+		_open_menu()
+
+
 func _open_menu() -> void:
 	if Levels.current == Story.WAVES and mission.over:
 		hud.forge.open(_result)
@@ -327,6 +350,8 @@ func _play(index: int) -> void:
 ## Kamerafahrt vor der Mission. Im Wellenmodus nur beim ersten Mal, dort spielt man viele Runden.
 func _tell() -> void:
 	Levels.tell = false
+	if mission.lesson:
+		return # Falk redet waehrend des Spiels
 	if mission.level["kind"] == "waves":
 		if Lang.read("burg_erzaehlt", false):
 			return
@@ -411,6 +436,8 @@ func _back() -> void:
 	elif hud.forge.visible:
 		hud.forge.hide()
 		hud.title.open()
+	elif hud.offer.visible:
+		hud.offer.hide()
 	elif hud.title.visible:
 		if not hud.title.back():
 			get_tree().quit()
@@ -427,7 +454,7 @@ func _back() -> void:
 
 
 func _can_save() -> bool:
-	return not mission.over and mission.clock > 0.0
+	return not mission.over and mission.clock > 0.0 and mission.lesson == null
 
 
 func _save(slot: String, leaving: bool) -> void:
@@ -1156,7 +1183,10 @@ func _process(delta: float) -> void:
 		if _result_t > 0.0:
 			_result_t -= delta
 			if _result_t <= 0.0:
-				_open_menu()
+				if mission.lesson:
+					_campaign() # vor dem ersten Kapitel kommt noch der Prolog
+				else:
+					_open_menu()
 	var men := 0
 	for s in squads:
 		men += s.men if s.side == Squad.GOOD and not s.ally and s.kind != "wagon" else 0
@@ -1175,6 +1205,12 @@ func _process(delta: float) -> void:
 	hud.show_skills(chosen)
 	ring.show_for(chosen, delta)
 	builder.tick()
+	hud.board.visible = mission.lesson == null
+	if mission.lesson and hud._box.visible and hud.visible and not mission.over and not hud.title.visible:
+		var win := hud._box
+		hud.lesson.tick(delta, Vector2(win.get_theme_constant("margin_left"), win.get_theme_constant("margin_top")), hud.slim)
+	else:
+		hud.lesson.visible = false
 	hud.show_goals(mission, camp != null or builder.menu.visible)
 	if aiming in ORDERS and chosen.is_empty():
 		aiming = ""

@@ -317,6 +317,19 @@ const LIST: Array[Dictionary] = [
 		],
 		"raid": {"first": 200.0, "every": 140.0, "squads": 1, "cap": 20},
 	},
+	{
+		# Uebung aus dem Hauptmenue. Den Ablauf und die Gegner steuert Lesson
+		"kind": "lesson", "symbol": "guard", "seed": 23, "title": "Die Übung", "goal": "Lerne, den Bund zu führen",
+		"brief": "Falk zeigt dir in fünf Minuten, wie du Truppen führst, Dörfer einnimmst und aus dem Wald zuschlägst.",
+		"hint": "", "start": Vector2(0, 60), "river": Vector3(999, 0, 0),
+		"places": {"Haselfeld": {"at": Vector2(2, -34), "side": N, "folk": 60.0, "main": true}},
+		"plateaus": [],
+		"roads": [[Vector2(0, 118), Vector2(0, 60), Vector2(4, 30), Vector2(4, 4), Vector2(2, -34)], [Vector2(2, -34), Vector2(0, -70), Vector2(8, -118)]],
+		"groves": [Vector3(-26, 16, 13), Vector3(34, 40, 13), Vector3(-44, 62, 14), Vector3(44, 2, 13), Vector3(-44, -30, 14), Vector3(46, -52, 14), Vector3(-34, -84, 13), Vector3(40, 88, 13), Vector3(-80, 10, 14), Vector3(86, -20, 14), Vector3(-90, 90, 14), Vector3(90, 60, 14), Vector3(-90, -80, 14)],
+		"hills": [Vector4(-100, 50, 22, 6.0), Vector4(98, 30, 20, 6.0), Vector4(70, -96, 22, 6.0), Vector4(-70, -110, 20, 5.0), Vector4(60, 116, 18, 5.0)],
+		"troops": [["captain", Vector2(0, 65)], ["guard", Vector2(-5, 58)], ["hunter", Vector2(6, 60)]],
+		"raid": {"first": INF, "every": INF, "squads": 0, "cap": 0},
+	},
 ]
 
 static var current := 0

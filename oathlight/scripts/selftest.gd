@@ -91,6 +91,8 @@ func _run() -> void:
 		await _smithy(m)
 	elif "--ziele" in OS.get_cmdline_user_args():
 		await _aims(m)
+	elif "--uebung" in OS.get_cmdline_user_args():
+		await _taught(m)
 	elif "--posten" in OS.get_cmdline_user_args():
 		await _posts(m)
 	elif "--bot" in OS.get_cmdline_user_args():
@@ -3315,6 +3317,9 @@ func _news(m: Node) -> void:
 		_check("Zurueck-Taste schliesst Optionen", m.hud.title.visible and not m.hud.title.options.visible)
 		await _tap(m.hud.title.start_button.get_global_rect().get_center())
 		await _wait(0.2)
+		if m.hud.offer.visible: # Falks Frage beim ersten Mal
+			await _tap(m.hud.offer.answers[1].get_global_rect().get_center())
+			await _wait(0.2)
 		if size.x == 930:
 			var probe := WorldMap.new()
 			var t0 := Time.get_ticks_msec()
@@ -3921,3 +3926,172 @@ func _aims(m: Node3D) -> void:
 	foe.hurt(99999.0)
 	await _wait(0.2)
 	_check("Marke verschwindet mit dem Ziel", bars._aimed.is_empty(), str(bars._aimed.size()))
+
+
+## Tippt auf einen Ort der Karte, die Kamera faehrt vorher hin.
+func _tap_at(m: Node3D, p: Vector2) -> void:
+	m.cam.look_to(p)
+	await _wait(0.5) # sonst gilt es als Doppeltipp
+	await _tap(m.cam.unproject_position(Vector3(p.x, maxf(m.terrain.height(p.x, p.y), 0.0) + 0.3, p.y)))
+
+
+func _press(b: Control) -> void:
+	await _tap(b.get_global_rect().get_center())
+	await _wait(0.1)
+
+
+## Spielt die Uebung mit echten Tippern durch, danach noch einmal nur mit "Überspringen".
+func _taught(m: Node3D) -> void:
+	var ms: Mission = m.mission
+	var l := ms.lesson
+	var hud: Hud = m.hud
+	var args := OS.get_cmdline_user_args()
+	var fast := "--bilder" not in args
+	var reached := func(id: String, secs := 60.0) -> bool:
+		var t := 0.0
+		while not ms.over and l.id() != id and t < secs:
+			await _wait(0.1)
+			t += 0.1
+		return l.id() == id
+	var tell := func(id: String) -> void:
+		_check("Schritt %s kommt dran" % id, await reached.call(id), "%.0f s, jetzt %s" % [ms.clock, l.id()])
+		await _wait(0.4)
+		if not fast:
+			await _shot("uebung_" + id)
+	if "--englisch" in args:
+		TranslationServer.set_locale("en")
+	_check("Falk erklaert", hud.lesson.visible and not hud.board.visible and ms.battle.squads.size() == 3)
+	_check("Kein Speichern in der Uebung", not m._can_save())
+	if "--spaet" in args:
+		# Zweite Haelfte: bis zum Hinterhalt ueberspringen und die Trupps in den Wald stellen
+		while l.id() != "ambush":
+			l.skip()
+			for kind: String in ["guard", "hunter", "captain"]:
+				_put(l.own(kind), Lesson.WOOD + Vector2({"guard": -8, "hunter": 8, "captain": 0}[kind], 0))
+		await _wait(0.3)
+	else:
+		await _taught_early(m, tell, reached)
+		if "--frueh" in args:
+			return
+	await tell.call("ambush")
+	var before := ms.battle.ambushes
+	var idle := 0.0
+	while l.foe() and not l.foe().path.is_empty() and idle < 40.0:
+		await _wait(0.2)
+		idle += 0.2
+	_check("Die Orks kommen bis an den Wald", l.foe() == null or l.foe().path.is_empty(), "%.0f s" % idle)
+	_check("Noch unentdeckt", l.foe() != null and l.own("guard").hidden and l.foe().visible, "Abstand %.0f" % l.foe().pos.distance_to(l.own("guard").pos) if l.foe() else "")
+	if l.foe():
+		m.cam.look_to(l.own("guard").pos)
+		await _wait(0.3)
+		await _press(hud.all_button)
+		if not fast:
+			await _shot("uebung_nah")
+		await _tap_at(m, l.foe().pos)
+	_check("Schritt claim kommt dran", await reached.call("claim"), l.id())
+	_check("Der Hinterhalt zaehlt", ms.battle.ambushes > before, "%d" % ms.battle.ambushes)
+	if not fast:
+		await _shot("uebung_claim")
+	m.cam.look_to(l.own("engineer").pos)
+	m.cam.dist = 70.0
+	await _wait(0.5)
+	await _press(hud.all_button)
+	_check("Pioniere sind dabei", l.own("engineer") in m.chosen)
+	await _tap_at(m, l.home().at)
+	await tell.call("enter")
+	if l.home().leader == null:
+		await _press(hud.captain_button)
+		await _tap_at(m, l.home().at)
+	await tell.call("open")
+	await _tap_at(m, l.home().at)
+	await tell.call("train")
+	_check("Nur die drei Truppen der Uebung", hud.camp_buttons.values().filter(func(b: Medal) -> bool: return b.visible).size() == 5)
+	await _press(hud.camp_buttons["spear"])
+	await tell.call("leave")
+	await _press(hud.leave_button)
+	await tell.call("wall")
+	await _tap_at(m, l.own("guard").pos)
+	await _wait(0.4)
+	if not fast:
+		await _shot("uebung_wall_2")
+	await _press(hud.skills["guard"])
+	await tell.call("storm")
+	var won := [""]
+	ms.ended.connect(func(win: bool, text: String) -> void: won[0] = "gewonnen " + text if win else "verloren " + text)
+	for s: Squad in ms.battle.squads:
+		if s.side == Squad.GOOD and not s.leads():
+			s.attack(l.foe())
+	for i in 1200:
+		if ms.over:
+			break
+		await _wait(0.1)
+	_check("Uebung gewonnen", ms.won, "%s nach %.0f s" % [won[0], ms.clock])
+	await _wait(3.6)
+	_check("Danach geht es in den Feldzug", m.prologue.visible or hud.choice.visible)
+	m.prologue.finish()
+	hud.choice.hide()
+	# Nur ueberspringen
+	m.start()
+	await _wait(0.3)
+	for i in Lesson.STEPS.size():
+		_check("Ueberspringen %s" % l.id(), l.step == i)
+		await _press(hud.lesson.skip_button)
+		await _wait(0.15)
+	_check("Auch uebersprungen endet sie gut", ms.won and l.home().side == Squad.GOOD)
+	# Tarin kann hier nicht verlieren
+	m._result_t = 0.0
+	m.start()
+	await _wait(0.2)
+	for s: Squad in ms.battle.squads.duplicate():
+		s.hurt(99999.0)
+	await _wait(0.5)
+	_check("Ohne Niederlage", not ms.over and ms.captain() != null and l.own("guard") != null)
+	# Hauptmenue und Falks Frage
+	hud.title.open()
+	await _wait(1.5 if fast else 6.0)
+	_check("Uebung hat einen Knopf", hud.title.lesson_button.is_visible_in_tree() and get_viewport().get_visible_rect().encloses(hud.title.exit_button.get_global_rect()), str(hud.title.exit_button.get_global_rect()))
+	await _shot("uebung_menue")
+	await _press(hud.title.start_button)
+	_check("Falk fragt beim ersten Mal", hud.offer.visible or Lang.won(0))
+	await _shot("uebung_frage")
+	m._back()
+	_check("Zurueck schliesst die Frage", not hud.offer.visible and hud.title.visible)
+
+
+## Erste Haelfte der Uebung: umsehen, marschieren, angreifen, in den Wald.
+func _taught_early(m: Node3D, tell: Callable, reached: Callable) -> void:
+	var l: Lesson = m.mission.lesson
+	var hud: Hud = m.hud
+	await tell.call("look")
+	var mid := get_viewport().get_visible_rect().size / 2.0
+	await _touch(mid, true)
+	for i in 8:
+		await _drag(mid + Vector2(0, 25.0 * (i + 1)))
+	await _touch(mid + Vector2(0, 200), false)
+	if not await reached.call("zoom", 6.0):
+		_check("Karte laesst sich schieben", false)
+		return
+	await tell.call("zoom")
+	await _touch(mid - Vector2(60, 0), true, 0)
+	await _touch(mid + Vector2(60, 0), true, 1)
+	for i in 6:
+		await _drag(mid + Vector2(60 - 6 * i, 0), 1)
+	await _touch(mid + Vector2(30, 0), false, 1)
+	await _touch(mid - Vector2(60, 0), false, 0)
+	await tell.call("pick")
+	await _tap_at(m, l.own("guard").pos)
+	await tell.call("march")
+	await _tap_at(m, Lesson.FLAG)
+	await tell.call("all")
+	m.cam.look_to(l.own("guard").pos)
+	await _wait(0.3)
+	await _press(hud.all_button)
+	await tell.call("strike")
+	await _wait(0.5)
+	await _tap_at(m, l.foe().pos)
+	await tell.call("hide")
+	m.cam.look_to(l.own("guard").pos)
+	await _wait(0.3)
+	await _press(hud.all_button)
+	_check("Alle fuer den Wald", m.chosen.size() == 3, str(m.chosen.size()))
+	await _tap_at(m, Lesson.WOOD)

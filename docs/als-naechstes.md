@@ -1,7 +1,13 @@
 # Als Nächstes
 
-1. **Tutorial, direkt nach Kapitel 6**: Spieletester tun sich am Anfang noch schwer. Freiwillig, eigener Punkt im Hauptmenü. Der Knopf kommt zusammen mit dem Tutorial.
+1. **Kapitel 7**: Salzebene im Gewitter, Rauna Grauwind gegen Urshka Breitnarbe.
 2. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
+
+## Fertig in 0.30
+
+- **Übung mit Falk**: eigener Knopf im Hauptmenü, 15 Schritte in 7 Abschnitten auf eigener Karte, etwa fünf Minuten. Pfeil und goldener Rahmen zeigen, was anzutippen ist. Jeder Schritt lässt sich überspringen, verlieren kann man nicht.
+- Vor dem ersten Feldzug fragt Falk einmal, ob man die Übung machen möchte.
+- Gespeichert wird in der Übung nicht. Danach geht es mit Prolog und Kapitel 1 weiter.
 
 ## Titelbild, Menü und Kampagnenkarte (Entwürfe)
 

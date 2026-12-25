@@ -33,6 +33,7 @@ const SIEGE := 0.8 # Schaden an Gebaeuden im Vergleich zum Nahkampf
 var _frail := false
 var hunt: Hunt # nur im Kapitel mit Ysmeth
 var tally: Tally # nur im Kapitel mit Merrowin und Odrun
+var lesson: Lesson # nur in der Uebung
 var topic := "" # mit wem gerade geredet wird
 var bote: Squad # Falk, solange er dabei ist
 var joined := 0 # abgeholte Verbuendete
@@ -93,6 +94,10 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		tally = Tally.new()
 		add_child(tally)
 		tally.setup(self)
+	if level["kind"] == "lesson":
+		lesson = Lesson.new()
+		add_child(lesson)
+		lesson.setup(self)
 	if terrain.lava:
 		terrain.lava.settle()
 	battle.dark = level.get("night", false)
@@ -118,7 +123,7 @@ func start() -> void:
 		v.flicker(0.0)
 	_open_doors()
 	picks.clear()
-	if Roster.on and level["kind"] != "waves":
+	if Roster.on and level["kind"] not in ["waves", "lesson"]:
 		picks.assign(Roster.picks(Story.PATH.find(Levels.current)))
 	for g: Array in _troops():
 		var at: Vector2 = g[1]
@@ -137,6 +142,8 @@ func start() -> void:
 		f.home = f.pos
 		f.spot = f.pos
 		f.siege_t = g[2] if g.size() > 2 else INF
+	if lesson:
+		picks.assign(Lesson.TEAM)
 	if hunt:
 		hunt.start()
 	if tally:
@@ -168,6 +175,8 @@ func start() -> void:
 			var w: Squad = spawn.call("wagon", at, atan2(road[1].x - road[0].x, road[1].y - road[0].y))
 			w.set_meta("next", 1)
 			wagons.append(w)
+	if lesson:
+		lesson.start()
 
 
 ## Trupps der Karte. Mit Auswahl stehen an den Plaetzen der eigenen Trupps die gewaehlten.
@@ -389,6 +398,8 @@ func status() -> String:
 
 ## Zielliste: [Text, erledigt]. Das Hauptziel steht immer an der Stelle, die main_goal nennt.
 func goals() -> Array:
+	if lesson:
+		return lesson.goals()
 	var out := []
 	for v in villages:
 		if v.title in level.get("first", []):
@@ -784,7 +795,9 @@ func step(delta: float) -> void:
 				enter(s, v)
 			elif s == null:
 				_move_in(v)
-	if not over:
+	if lesson and not over:
+		lesson.step_by(delta)
+	elif not over:
 		_judge(captain())
 
 

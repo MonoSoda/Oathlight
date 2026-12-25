@@ -5,6 +5,7 @@ extends RefCounted
 const PATH: Array[int] = [0, 4, 2, 1, 5, 6] # Feuerkette, Nummern aus Levels.LIST
 const BEACONS := 9 # so viele Tuerme hat die Kette, wenn der Feldzug fertig ist
 const WAVES := 3
+const LESSON := 7 # die Uebung, gehoert nicht zum Feldzug
 const GENERALS: Array[int] = [5, 6] # Missionen, in denen ein General besiegt wird
 const FINAL := -1 # Mission gegen Vharoth. Noch nicht gebaut
 

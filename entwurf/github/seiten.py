@@ -109,6 +109,7 @@ readme = (
  + slab('features', '<h2>What is in it</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Campaign:', 'a prologue and six of nine chapters so far, with weather, day and night, narrated camera flights and choices that matter'),
    ('Generals of the horde:', 'hunt Ysmeth Halflight through a forest at night, light fire bowls and decide her fate'),
+   ('Tutorial:', 'Falk the messenger shows you the ropes in five minutes'),
    ('Wave mode:', 'ten attacks on Oathwatch castle with breakable gates, siege engines, rewards and lasting upgrades'),
    ('Pick your troops:', 'three kinds to start with, then one more slot and a new people for each chapter you win'),
    ('Twelve kinds of troops:', 'from shieldbearers and elf archers to wolf berserkers, cat stalkers and hare scouts'),
@@ -135,7 +136,7 @@ readme = (
  + cut('end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Light the fires.</p>', 'height:380px'))
 
 diary = (
- hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 25, 2026 &nbsp;·&nbsp; Version 0.29', 760)
+ hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 25, 2026 &nbsp;·&nbsp; Version 0.30', 760)
  + slab('02_playtest', '<h2>A small playtest</h2><p>It all began with one question: can an old-school tactics game feel good on a phone? Small armies, real terrain, ambushes in the woods, and all of it steered with a thumb.</p><p>The first playtest was tiny: a ford, a forest and a handful of squads. It ran smoothly, but the forest was only scenery. So it became a <b>hiding place</b>. Attack from it and you catch the enemy off guard. That is still one of the most important rules today.</p>' + f'<img class=pic src="{pic("docs/bilder/wald.jpg")}">')
  + slab('03_world', '<h2>A world of its own</h2><p>Then came the story. Humans, elves, dwarves and beastfolk swore each other an oath, and as long as it holds, nine fires burn above the land. One night they all go out. That gave the game its name: <b>Oathlight</b>, the light of the oath.</p>' + two((raw('p0.png'), 'Nine fires above the land', 'object-position:top'), (raw('p5.png'), 'Vharoth and the horde', 'object-position:top')))
  + slab('04_look', '<h2>Pixels, but in 3D</h2><p>After many drafts the choice fell on bold 3D figures in a pixel grid. You decide how fine the pixels are. High and Ultra add leafy trees, flowers, rocks and undergrowth, and Ultra lets the light play across it all.</p>' + f'<img class=pic src="{raw("ultra.png")}" style="height:470px;object-fit:cover">')
@@ -145,13 +146,16 @@ diary = (
  + slab('08_tarin', '<h2>Tarin</h2><p>For a long time the captain was just a figure with a crown. Now he has a face, a name and a burning sword: <b>Tarin Wehrfeld</b>. Squads near him hit harder, and his Oathflame sets the enemies around him on fire. Leaving him in camp is safe. Taking him along is worth it.</p>' + f'<img class=pic src="{raw("troops.png")}">')
  + slab('09_formations', '<h2>Not everyone was in the army</h2><p>Shieldbearers, elves and dwarves learned to march and stand in neat rows. A wolf pack did not. So every people has its own formation: wolves follow their leader, cats hunt in a half circle, goblins run as a mob, orcs push forward as a wedge, and the undead shuffle along as they please.</p>' + f'<img class=pic src="{pic("docs/bilder/kampf.jpg")}">')
  + cut('09b_troops', '<div class=btn style="background:#7a3fa0">Meet the troops: open the skill sheets</div>')
+ + slab('09b_lesson', '<h2>New in 0.30</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('A tutorial with Falk:', 'fifteen short steps in about five minutes, from the first swipe to defending a village'),
+   ('You cannot lose it:', 'an arrow shows what to tap next, every step can be skipped, and the button sits in the main menu')]) + '</div>' + f'<img class=pic src="{raw("lesson_scene.png")}">')
  + slab('10_new', '<h2>New in 0.29</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Chapter 6, The Cold Forge:', 'a dwarven city by the volcano, and Merrowin the Tallier, who writes every fallen soul into his ledger'),
    ('Lava you can steer:', 'turn it at the sluices. One arm cools into a path, the other fills with fire. The horde can do it too'),
    ('Odrun joins the companions:', 'free her from her prison, and she makes the weapons of your army glow'),
    ('Clear targets:', 'whatever your squads attack now carries a red ring and crossed swords'),
    ('Your last decision matters:', 'what you did with the first general changes how this chapter begins')]) + '</div>' + f'<img class=pic src="{raw("lava_scene.png")}">' + two((raw('odrun_scene.png'), 'Odrun is free', ''), (raw('merrowin_scene.png'), 'Merrowin at the Great Forge', '')))
- + slab('11_next', '<h2>What comes next</h2><div class=list><div>A tutorial for new players</div><div>Two more generals, and one of the beastfolk who joins Tarin</div><div>Stone slingers</div><div>Troops on the castle walls</div></div>')
+ + slab('11_next', '<h2>What comes next</h2><div class=list><div>Two more generals, and one of the beastfolk who joins Tarin</div><div>Stone slingers</div><div>Troops on the castle walls</div></div>')
  + cut('12_end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Thank you for reading. Light the fires.</p>', 'height:380px'))
 
 import re
