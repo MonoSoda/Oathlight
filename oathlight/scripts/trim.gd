@@ -3,7 +3,7 @@ extends RefCounted
 ## Kleine Zutaten fuer die Truppen: Schnallen, Nieten, Taschen und Steine. Gestalt, Farben und Umriss bleiben gleich.
 ## Jede Zutat sitzt auf der Oberflaeche: Von vorn (1) oder hinten (-1) wird bei x, y die vorderste Flaeche gesucht.
 ## Sie uebernimmt deren Gelenkwerte und bewegt sich deshalb mit Armen und Beinen mit.
-## Fein gebaute Truppen (KGame.FINE) haben ihre Zutaten schon im eigenen Netz und stehen hier nicht.
+## Fein gebaute Truppen (KGame.FINE) haben ihre Zutaten schon im eigenen Netz, die Eintraege hier gelten dann nur fuer die klassischen.
 
 const GOLD := Color("ffcf4a")
 const IRON := Color("8d95a6")
@@ -12,6 +12,8 @@ const HIDE := Color("7a4a26")
 const BONE := Color("f2ead0")
 
 const PARTS := {
+	"guard": [[1, -0.10, 1.40, "rivet", 0.05, GOLD], [1, 0.27, 1.47, "rivet", 0.05, GOLD], [1, 0.63, 1.40, "rivet", 0.05, GOLD], [1, 0.63, 1.02, "rivet", 0.05, GOLD], [1, -0.10, 1.0, "rivet", 0.05, GOLD], [1, 0.08, 0.66, "rivet", 0.05, GOLD], [1, 0.52, 0.66, "rivet", 0.05, GOLD], [1, 0.27, 1.12, "gem", 0.09, Color("fff3c4")],
+		[1, -0.14, 0.24, "band", 0.2, IRON], [1, 0.14, 0.24, "band", 0.2, IRON], [-1, 0.0, 1.0, "band", 0.42, HIDE], [-1, -0.14, 0.86, "pouch", 0.17, HIDE], [-1, 0.0, 1.35, "gem", 0.1, GOLD]],
 	"archer": [[1, 0.0, 1.12, "buckle", 0.15, GOLD], [1, 0.0, 1.42, "gem", 0.08, Color("8dffc8")], [1, 0.16, 1.0, "pouch", 0.13, HIDE], [1, -0.1, 0.36, "band", 0.16, GOLD], [1, 0.1, 0.36, "band", 0.16, GOLD], [-1, 0.0, 0.75, "gem", 0.14, GOLD], [-1, 0.0, 1.35, "gem", 0.09, Color("8dffc8")]],
 	"dwarf": [[1, 0.02, 0.42, "buckle", 0.17, GOLD], [1, -0.18, 0.5, "pouch", 0.14, HIDE], [1, -0.4, 1.05, "rivet", 0.05, IRON], [1, 0.4, 1.05, "rivet", 0.05, IRON], [1, 0.0, 1.38, "gem", 0.07, Color("ff6a4a")], [1, -0.17, 0.14, "band", 0.2, GOLD], [1, 0.17, 0.14, "band", 0.2, GOLD], [-1, 0.0, 0.9, "gem", 0.14, GOLD], [-1, 0.0, 0.62, "band", 0.5, DARK]],
 	"captain": [[1, 0.0, 1.5, "buckle", 0.22, GOLD], [1, -0.32, 2.2, "rivet", 0.06, IRON], [1, 0.32, 2.2, "rivet", 0.06, IRON], [1, 0.0, 2.6, "gem", 0.1, Color("6fb0ff")], [1, -0.2, 1.05, "gem", 0.09, GOLD], [1, 0.0, 1.05, "gem", 0.09, GOLD], [1, 0.2, 1.05, "gem", 0.09, GOLD], [-1, 0.0, 1.5, "gem", 0.3, GOLD], [-1, -0.35, 0.36, "gem", 0.1, BONE], [-1, 0.35, 0.36, "gem", 0.1, BONE], [-1, 0.0, 0.36, "gem", 0.1, BONE]],
@@ -22,6 +24,7 @@ const PARTS := {
 	"cat": [[1, 0.0, 0.86, "buckle", 0.13, GOLD], [1, 0.0, 1.2, "gem", 0.08, Color("a0fff0")], [1, 0.14, 0.76, "pouch", 0.12, HIDE], [-1, 0.0, 1.0, "gem", 0.12, Color("48ebd8")]],
 	"hare": [[1, 0.0, 0.9, "buckle", 0.13, GOLD], [1, -0.13, 0.8, "pouch", 0.12, HIDE], [1, 0.0, 1.15, "gem", 0.07, BONE], [-1, 0.0, 0.9, "band", 0.3, HIDE]],
 	"goblin": [[1, 0.0, 0.66, "buckle", 0.14, IRON], [1, -0.1, 0.95, "rivet", 0.045, IRON], [1, 0.12, 0.95, "rivet", 0.045, IRON], [1, -0.62, 1.1, "rivet", 0.06, IRON], [1, 0.13, 0.55, "pouch", 0.12, HIDE], [-1, 0.0, 0.9, "gem", 0.1, BONE], [-1, 0.0, 0.66, "band", 0.3, DARK]],
+	"orc": [[1, 0.0, 1.0, "skull", 0.17, BONE], [1, -0.25, 1.02, "rivet", 0.05, IRON], [1, 0.25, 1.02, "rivet", 0.05, IRON], [1, -0.2, 0.42, "rivet", 0.05, IRON], [1, 0.0, 0.42, "rivet", 0.05, IRON], [1, 0.2, 0.42, "rivet", 0.05, IRON], [1, -0.5, 1.72, "rivet", 0.06, IRON], [1, 0.5, 1.72, "rivet", 0.06, IRON], [-1, 0.0, 1.45, "band", 0.7, DARK], [-1, 0.0, 1.0, "rivet", 0.08, IRON]],
 	"darkelf": [[1, 0.0, 1.1, "gem", 0.12, Color("ff8af0")], [1, 0.0, 1.45, "gem", 0.08, Color("ff8af0")], [1, -0.14, 0.62, "rivet", 0.045, IRON], [1, 0.14, 0.62, "rivet", 0.045, IRON], [-1, 0.0, 0.9, "gem", 0.16, Color("c070ff")], [-1, 0.0, 1.35, "gem", 0.09, IRON]],
 	"undead": [[1, 0.0, 0.95, "buckle", 0.14, IRON], [1, -0.27, 1.5, "rivet", 0.045, IRON], [1, 0.27, 1.5, "rivet", 0.045, IRON], [-1, 0.0, 1.3, "band", 0.2, Color("7e29b7")]],
 	"imp": [[1, 0.0, 0.62, "band", 0.26, DARK], [1, 0.0, 0.62, "gem", 0.07, GOLD]],
@@ -30,7 +33,7 @@ const PARTS := {
 
 
 static func dress(base: ArrayMesh, kind: String, mat: Material) -> ArrayMesh:
-	if not PARTS.has(kind):
+	if not PARTS.has(kind) or KGame.varied(kind):
 		return base
 	var arr := base.surface_get_arrays(0)
 	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]

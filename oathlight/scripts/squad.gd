@@ -821,7 +821,7 @@ func _place(delta: float) -> void:
 	if _crouch != low:
 		busy = true
 	var tight := terrain.near_cliff(pos) and post == null
-	var mixed: bool = _full > 1 and stats.get("mesh", kind) in KGame.FINE
+	var mixed: bool = _full > 1 and KGame.varied(stats.get("mesh", kind))
 	for i in men:
 		var p := _men[i]
 		var to := (terrain.keep(pos, _slot(i)) if tight else _slot(i)) - p
@@ -963,12 +963,13 @@ static func figure(kind: String) -> ArrayMesh:
 
 ## Verzierte Figuren fuer die Grafikstufen Hoch und Ultra. Vorhandene Trupps wechseln sofort.
 static func adorn(on: bool, tree: SceneTree) -> void:
-	if on == _ornate:
+	if on == _ornate and KGame.classic == _classic:
 		return
 	_ornate = on
+	_classic = KGame.classic
 	var before := _meshes
-	if _sets.has(on):
-		_meshes = _sets[on]
+	if _sets.has(_set_of()):
+		_meshes = _sets[_set_of()]
 	else:
 		_meshes = {}
 		_make_meshes()
@@ -976,11 +977,24 @@ static func adorn(on: bool, tree: SceneTree) -> void:
 		for figure: String in before:
 			if s._mm.mesh == before[figure]:
 				s._mm.mesh = _meshes[figure]
+				s._settled = false
+				break
+	for node: MultiMeshInstance3D in tree.get_nodes_in_group("figures"):
+		for figure: String in before:
+			if node.multimesh.mesh == before[figure]:
+				node.multimesh.mesh = _meshes[figure]
 				break
 
 
+static var _classic: bool = KGame.classic
+
+
+static func _set_of() -> int:
+	return int(_ornate) + 2 * int(_classic)
+
+
 static func _make_meshes() -> void:
-	_sets[_ornate] = _meshes
+	_sets[_set_of()] = _meshes
 	var blue := Color("2f69b3")
 	var gold := Color("e0b85a")
 	var wood := Color("7a5a38")

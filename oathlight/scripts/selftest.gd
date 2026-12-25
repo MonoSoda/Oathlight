@@ -4275,6 +4275,14 @@ func _scale(m: Node) -> void:
 	_check("Hoch: eigene Baeume", ground._leafage == 1 and troop._mm.mesh != simple)
 	Gfx.apply(0, ground, m.pixels)
 	_check("Sparsam: wieder schlicht", ground._groves[0][0].mesh == crown and troop._mm.mesh == simple and not ground._clutter.visible)
+	# Klassische Figuren: sofort umgeschaltet, auf jeder Stufe, und wieder zurueck
+	t.models.pressed.emit()
+	_check("Figuren: klassisch gewaehlt", KGame.classic and troop._mm.mesh != simple)
+	Gfx.apply(3, ground, m.pixels)
+	_check("Figuren: klassisch auch auf Ultra", troop._mm.mesh == Squad.figure(troop.stats.get("mesh", troop.kind)))
+	t.models.pressed.emit()
+	Gfx.apply(0, ground, m.pixels)
+	_check("Figuren: wieder neu", not KGame.classic and troop._mm.mesh == simple)
 	_check("Grafik versperrt keinen Weg", ground.grid.is_point_solid(Vector2i(40, 40)) == solid)
 	Gfx.apply(Gfx.stored(), ground, m.pixels)
 	t.grade.value = before

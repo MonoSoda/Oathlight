@@ -117,6 +117,7 @@ func _crew(g: Gate) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.visible = false
+	node.add_to_group("figures")
 	add_child(node)
 	return node
 
