@@ -19,4 +19,5 @@
 | 5 | Haus Silberlaub | klare Nacht | Entscheidung über Ysmeth, Folge ab Kapitel 6 |
 | 6 | Die kalte Esse | Vulkan, Ascheregen | Ysmeth gefangen: Lager der Horde auf der Minikarte. Laufen gelassen: Kerker öffnet doppelt so schnell. Entscheidung über Brumdar, Folge im Endkampf |
 | 7 | Die Salzebene | Gewitter | Entscheidung über Urshka. Bündnis: Ihre Orks kämpfen sofort mit. Heimkehr: Sie kommt im Endkampf zu Hilfe (noch zu bauen) |
-| 8 und 9 | noch offen | | |
+| 8 | Der vergessene Turm | Nacht, wandernder Nebel | Begleitung selbst wählen. Keine Entscheidung, Qarrith erzählt die Wahrheit über Vharoth |
+| 9 | noch offen | | |

@@ -1,6 +1,6 @@
 # Als Nächstes
 
-1. **Kapitel 8**: Vharoths alter Turm, General ist Qarrith. Alle Fragen sind beantwortet, siehe „Kapitel 8, entschieden“.
+1. **Kapitel 9, Endkampf gegen Vharoth**. Vorher die offenen Fragen stellen, dann bauen. Zu bauen sind auch die Folgen der Entscheidungen, siehe unten.
 2. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Gesammelt für 0.31
@@ -8,6 +8,9 @@
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
 - **Kapitel 7, Die Salzebene** (`duel.gd`, `thunder.gd`): Zwei Außenlager einnehmen, dann der Zweikampf Tarin gegen Urshka. Leuchtet der Boden rot, holt sie aus. Weicht Tarin aus, steht sie kurz offen. Danach die Entscheidung Bündnis oder Heimkehr und drei Angriffe von Qarrith. Der Testspieler gewinnt in 15 bis 17 Minuten.
+- **Kapitel 8, Der vergessene Turm** (`moor.gd`): Drei Wachlaternen in freier Reihenfolge, dann Tarin zum Turm, dann drei Runden gegen Qarrith. Seine Sprüche verraten, welcher von vieren echt ist und wohin die Dunkelheit fällt. Danach die Szene mit dem Wachbuch. Der Testspieler gewinnt mit jeder Begleitung in 11 bis 13 Minuten, wer nur rät, verlor in beiden Versuchen (vor der letzten Milderung).
+- **Wandernder Nebel** (`terrain.drift`): Pfeile am Boden und auf der kleinen Karte zeigen die Richtung. Wer darin steckt, ist unsichtbar und sieht nur 9 m weit, auf beiden Seiten.
+- **Heldenwahl** (`Roster.mate()`): Vor Kapitel 8 wählt man Sileth, Odrun oder Rauna. Die Einleitung passt sich an.
 - **Gewitter**: Etwa alle 21 Sekunden leuchtet eine Salzsäule, gut vier Sekunden später schlägt der Blitz ein. Er kostet Trupps knapp ein Drittel ihrer Kraft und zeigt vier Sekunden lang alle Feinde. Während Qarriths Angriffen kommt er etwa alle 12 Sekunden.
 - **Rauna als Heldin**: Trupps in ihrer Nähe sind etwas schneller. Wolfsform hält 12 Sekunden, ohne Tarin oder einen Trupp in der Nähe verliert sie die Kontrolle.
 - **Folge im Endkampf, noch zu bauen**: `Story.choice("urshka")` ist `buendnis` oder `heimkehr`. Nur bei `heimkehr` kommt Urshka unangekündigt zu Hilfe.

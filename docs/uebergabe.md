@@ -1,8 +1,8 @@
 # Übergabe
 
-Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Sie liegt auf `main`. Die Übung wurde auf dem Handy gespielt und für gut befunden. Nächster großer Schritt: **Kapitel 8**.
+Stand: Version **0.30** (Code 32) ist fertig, alle Prüfungen fehlerfrei. Sie liegt auf `main`. Die Übung wurde auf dem Handy gespielt und für gut befunden. Nächster großer Schritt: **Kapitel 9**, der Endkampf.
 
-Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälligere Zielmarken und **Kapitel 7**. Das liegt auf dem Zweig `claude/loving-allen-tt1ht2`. Fehlt im eigenen Zweig unter „Gesammelt für 0.31“ das Kapitel 7, zuerst `git fetch origin claude/loving-allen-tt1ht2 && git merge --ff-only FETCH_HEAD` ausführen.
+Seit 0.30 gesammelt, noch ohne Version und noch nicht auf `main`: unauffälligere Zielmarken, **Kapitel 7** und **Kapitel 8**. Das liegt auf dem Zweig `claude/loving-allen-tt1ht2`. Fehlt im eigenen Zweig unter „Gesammelt für 0.31“ das Kapitel 8, zuerst `git fetch origin claude/loving-allen-tt1ht2 && git merge --ff-only FETCH_HEAD` ausführen.
 
 ## So arbeiten wir
 
@@ -37,14 +37,14 @@ Vier Generäle, vier Helden, alle Völker des Lichts. Am Ende stehen alle vier g
 | 5, fertig | Ysmeth Halblicht | Sileth (Elfe) |
 | 6, fertig | Merrowin der Zähler | Odrun (Zwergin) |
 | 7, fertig | Urshka Breitnarbe | **Rauna Grauwind** (Wölfin) |
-| 8 | Qarrith, in Vharoths altem Turm | |
+| 8, fertig | Qarrith, in Vharoths altem Turm | Begleitung nach Wahl |
 | 9 | Vharoth, Endkampf | |
 
 Jeder Held stärkt Trupps in seiner Nähe, hat eine eigene Fähigkeit und muss in seinem Kapitel überleben. Vharoth verdient am Ende Mitleid.
 
-## Kapitel 8
+## Kapitel 9
 
-Alle Fragen sind beantwortet, siehe „Kapitel 8, entschieden“ in `docs/als-naechstes.md`. Nichts davon neu fragen, direkt bauen.
+Der Endkampf. Zuerst die offenen Fragen mit Auswahl stellen. Fest steht schon: Alle vier Helden stehen gemeinsam gegen Vharoth. Seit Kapitel 8 weiß Tarin, dass Vharoth vergessen wurde und alle Eide auslöschen will. Dass man ihn ablösen kann, ist noch nicht ausgesprochen. Die Entscheidungen über Ysmeth, Brumdar und Urshka wirken hier nach.
 
 ## Muster für ein Kapitel mit General
 
