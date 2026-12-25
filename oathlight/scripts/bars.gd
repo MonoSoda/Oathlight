@@ -369,9 +369,9 @@ func _draw_plea(font: Font) -> void:
 	if relief == null:
 		return
 	if relief.warn_t > 0.0:
-		_text(font, Vector2(size.x / 2.0, 104), tr("Eisige Böe in %d s") % ceili(relief.warn_t), 19, Color("bfe8ff"), 420.0)
+		_text(font, Vector2(size.x / 2.0, 176), tr("Eisige Böe in %d s") % ceili(relief.warn_t), 19, Color("bfe8ff"), 420.0)
 	elif relief.blowing():
-		_text(font, Vector2(size.x / 2.0, 104), tr("Eisige Böe! Schnell ins Warme!"), 19, Color("bfe8ff"), 420.0)
+		_text(font, Vector2(size.x / 2.0, 176), tr("Eisige Böe! Schnell ins Warme!"), 19, Color("bfe8ff"), 420.0)
 	var call := relief.beacon()
 	if call.is_empty():
 		return

@@ -1059,7 +1059,8 @@ func _claims(m: Node) -> void:
 		ms.relief.probe_t = INF
 		ms.relief.rest_t = INF
 		ms.relief.gust_t = INF
-		v.sally_t = 60.0 # den Ausfall prueft diese Gruppe spaeter
+		v.side = Village.NONE # hier gehoeren alle Doerfer von Anfang an der Horde
+		v.look()
 	var crew: Squad = null
 	var bow: Squad = null
 	for s: Squad in b.squads:
