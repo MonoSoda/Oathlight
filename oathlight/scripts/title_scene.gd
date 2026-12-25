@@ -914,7 +914,7 @@ func _figure(kind: String) -> Mesh:
 		if kind == "hero":
 			base = Squad.figure("hero")
 		else:
-			base = KGame.build(kind.trim_suffix("-"), _body)
+			base = KGame.build(kind.trim_suffix("-"), _body, level > 1 and not kind.ends_with("-"))
 			if level > 1 and not kind.ends_with("-"):
 				base = Trim.dress(base, kind, _body)
 		_shapes[kind] = _round(base, 3 if kind == "hero" or level > 2 else 2) if level > 1 and not kind.ends_with("-") else base

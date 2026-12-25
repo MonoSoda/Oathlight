@@ -7,4 +7,4 @@ if [ "$1" = foto ]; then
 	timeout 60 xvfb-run -a -s "-screen 0 1600x960x24" "$G" --path "$P" --rendering-driver opengl3 --audio-driver Dummy res://style/neu_foto.tscn 2>&1 | grep -E "rror"; ls "$S"/bilder/px_*.png | wc -l; exit
 fi
 timeout 90 "$G" --headless --path "$P" -s res://style/k_bake.gd -- "$1" 2>&1 | grep -E "STAT|rror|at:"
-for f in ${1//,/ }; do cp "$P/style/game/$f.res" "$R/oathlight/figures/game/"; done
+for f in ${1//,/ }; do cp "$P/style/game/$f.res" "$R/oathlight/figures/game/"; [ -f "$P/style/game/${f}_fein.res" ] && cp "$P/style/game/${f}_fein.res" "$R/oathlight/figures/game/"; done; true

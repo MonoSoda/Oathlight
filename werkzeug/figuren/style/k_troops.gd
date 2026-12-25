@@ -11,6 +11,9 @@ const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f
 	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
 	urshka = "e8e0d0", rauna = "8fa6c8", rauna_beast = "8fa6c8", qarrith = "e0327c", vharoth = "8a6cff"}
 
+## Diese Truppen gibt es zweimal: schlicht fuer Sparsam und Mittel, dazu "_fein" fuer Hoch und Ultra
+const FINE := ["guard", "orc"]
+
 const WHITE := Color("fbf7ea")
 const GOLD := Color("f2b62c")
 const STEEL := Color("d3dbe6")
@@ -29,6 +32,18 @@ var m: KMold
 ## Gelenkhoehen von Bein und Waffenarm
 var hip := 0.8
 var sho := 1.4
+## Feine Fassung: rundere Ringe und kleine Zutaten
+var fine := false
+## Ab welcher Ecke welches Kennzeichen gilt, siehe mixed.gdshaderinc
+var _marks := []
+
+# Faerbung je Mann
+const PLAIN := 0
+const FLESH := 1
+const HAIR := 2
+const CLOTH := 3
+const METAL := 4
+const HIDE := 5
 
 
 func _init(kit: StyleKit) -> void:
@@ -38,7 +53,12 @@ func _init(kit: StyleKit) -> void:
 
 func build(kind: String) -> void:
 	call("_" + kind)
+	var now := 0
+	var next := 0
 	for i in k.uv.size():
+		while next < _marks.size() and _marks[next][0] <= i:
+			now = _marks[next][1]
+			next += 1
 		var x := k.uv[i].x
 		k.uv[i].y = 0.0 if x == 0.0 else (sho if x >= 2.0 else hip)
 		# Leichter Verlauf: unten dunkler, oben heller, Unterseiten satt
@@ -48,6 +68,18 @@ func build(kind: String) -> void:
 			k.c[i] = Color(minf(c.r * f, 1), minf(c.g * f, 1), minf(c.b * f, 1))
 		else:
 			k.c[i] = Color(c.r, c.g, c.b)
+		k.c[i].a = 1.0 - now / 255.0
+
+
+## Ab hier gilt: Faerbung je Mann und welche Maenner das Teil tragen. mark() = fuer alle gleich.
+## lot 0..2 = drei unabhaengige Lose. pick 0..3 = nur dieses Viertel, 4 = eine Haelfte, 5 = die andere.
+func mark(tone := PLAIN, lot := -1, pick := 0) -> void:
+	_marks.append([k.v.size(), tone + 8 * (0 if lot < 0 else 1 + lot * 6 + pick)])
+
+
+## Seitenzahl: schlicht oder fein
+func seg(few: int, many: int) -> int:
+	return many if fine else few
 
 
 func V(x: float, y: float, z: float) -> Vector3:
@@ -170,38 +202,253 @@ func lock(a: Vector3, b: Vector3, w: float, col: Color, tip: Color) -> void:
 	m.loft([[a, w, w * 0.6, col], [b, 0, 0, tip]], 4, false, Vector3.BACK if absf((b - a).normalized().z) < 0.8 else Vector3.UP, 0, TAU, 0, false)
 
 
+# ---------- Feine Bausteine ----------
+
+## Bein mit Oberschenkel, Knie, Wade und Schuh. Mit Schiene aus Metall oder Fell.
+func limb_leg(s: float, x: float, r: float, trouser: Color, shin: Color, shoe: Color, z := 0.0, foot := 0.2, swing := 0.75, knee := true) -> void:
+	k.limb = Vector2(s * swing, hip)
+	var kn := V(s * x, hip * 0.55, 0.035 + z)
+	var sides := seg(5, 6)
+	m.loft([[V(s * x * 0.85, hip + 0.04, 0), r * 1.05, r * 1.1, trouser], [kn, r * 0.84, r * 0.88, trouser]], sides, false, Vector3.BACK, 0, TAU, 0, false)
+	m.loft([[kn + V(0, 0.04, 0.005), r * 0.9, r, shin], [V(s * x * 1.02, hip * 0.36, z - 0.015), r * 0.86, r * 0.92, shin], [V(s * x * 1.05, 0.1, z - 0.01), r * 0.56, r * 0.6, shin.darkened(0.1)]], sides, false, Vector3.BACK, 0, TAU, 0, false)
+	if fine and knee:
+		m.dome(kn + V(0, 0.01, r * 0.75), V(r * 0.55, r * 0.35, r * 0.6), shin.lightened(0.12), 5, 1, Basis(Vector3.RIGHT, PI / 2))
+	# Schuh: Ferse, Spann, Spitze
+	m.loft([[V(s * x * 1.05, 0.06, z - r * 0.85), r * 0.5, 0.055, shoe], [V(s * x * 1.07, 0.085, z + 0.02), r * 0.66, 0.085, shoe], [V(s * x * 1.15, 0.045, z + foot * 0.7), r * 0.72, 0.05, shoe], [V(s * x * 1.18, 0.03, z + foot * 1.05), r * 0.36, 0.028, shoe.lightened(0.08)]] if fine else [[V(s * x * 1.05, 0.07, z - r * 0.8), r * 0.62, 0.07, shoe], [V(s * x * 1.15, 0.045, z + foot), r * 0.62, 0.045, shoe]], 4, false, Vector3.UP, PI / 4, TAU + PI / 4)
+	off()
+
+
+## Arm mit Schulter, Oberarm, Ellbogen, Unterarm und Faust. axis = Richtung des Griffs in der Hand.
+func limb_arm(s: float, sh: Vector3, el: Vector3, hand: Vector3, r: float, sleeve: Color, fore: Color, palm: Color, axis: Vector3, fist := 1.0, cuff := true) -> void:
+	var sides := seg(5, 6)
+	m.loft([[sh + V(-s * r * 0.3, r * 0.7, 0), r * 0.6, r * 0.6, sleeve], [sh, r * 1.08, r * 1.08, sleeve], [sh.lerp(el, 0.5), r * 0.98, r, sleeve], [el, r * 0.72, r * 0.74, sleeve]], sides, false, Vector3.BACK, 0, TAU, 0, false)
+	m.loft([[el.lerp(hand, -0.06), r * 0.76, r * 0.78, fore], [el.lerp(hand, 0.3), r * 0.92, r * 0.92, fore], [el.lerp(hand, 0.88), r * 0.58, r * 0.58, fore]], sides, false, Vector3.UP, 0, TAU, 0, false)
+	if fine and cuff: # Stulpe am Handgelenk
+		m.loft([[el.lerp(hand, 0.72), r * 0.74, r * 0.74, palm.darkened(0.15)], [el.lerp(hand, 0.86), r * 0.66, r * 0.66, palm.darkened(0.15)]], sides, false, Vector3.UP, 0, TAU, 0, false)
+	var a := axis.normalized()
+	var way := (hand - el).normalized()
+	way = (way - a * way.dot(a)).normalized()
+	var f := r * fist
+	m.loft([[hand - a * f * 0.95, f * 0.5, f * 0.62, palm], [hand - a * f * 0.5, f * 0.82, f * 0.98, palm], [hand + a * f * 0.5, f * 0.82, f * 0.98, palm], [hand + a * f * 0.95, f * 0.5, f * 0.62, palm]] if fine else [[hand - a * f * 0.85, f * 0.74, f * 0.88, palm], [hand + a * f * 0.85, f * 0.74, f * 0.88, palm]], 4, false, way)
+	if fine: # Daumen liegt ueber den Fingern
+		var side := a.cross(way) * -s
+		lock(hand + side * f * 0.75 + a * f * 0.35, hand + side * f * 0.55 + way * f * 1.15 + a * f * 0.05, f * 0.36, palm.lightened(0.06), palm)
+
+
+## Kopf mit Kinn, Wangen, Nase, Brauen und Augen in dunklen Hoehlen
+func skull(at: Vector3, r: float, skin: Color, eye := Color("20182a"), jaw := 1.0) -> void:
+	var shade := skin.darkened(0.28)
+	m.bumps = [[at + V(0, -0.16, 1.0) * r, 0.2 * r, V(0, -0.04, 0.3) * r], [at + V(0, 0.42, 0.9) * r, 0.34 * r, V(0, 0, 0.12) * r], [at + V(0, -0.85, 0.85) * r, 0.34 * r, V(0, 0, 0.16) * r]]
+	for s: float in [-1.0, 1.0]:
+		m.bumps.append([at + V(s * 0.4, 0.14, 0.9) * r, 0.24 * r, V(0, 0, -0.12) * r, shade])
+	var rings := [[at + V(0, -1.05, 0.3) * r, 0.34 * r * jaw, 0.42 * r, skin.darkened(0.15)], [at + V(0, -0.75, 0.18) * r, 0.66 * r * jaw, 0.7 * r, skin], [at + V(0, -0.35, 0.08) * r, 0.84 * r * jaw, 0.86 * r, skin], [at + V(0, -0.1, 0.04) * r, 0.92 * r, 0.92 * r, skin], [at + V(0, 0.15, 0.03) * r, 0.93 * r, 0.93 * r, skin], [at + V(0, 0.45, 0.02) * r, 0.9 * r, 0.9 * r, skin]]
+	if not fine:
+		rings.remove_at(3)
+	# Der Hinterkopf steckt immer unter Helm, Haube oder Haar
+	m.loft(rings, seg(6, 8), true, Vector3.BACK, -1.9, 1.9, 0, false)
+	m.bumps = []
+	if fine:
+		eyes(at + V(0, 0.06, 0.97) * r, 0.37 * r, 0.19 * r, 0.13 * r, Color("f6eee0"), 0.0, 0.45)
+		eyes(at + V(0, 0.07, 0.99) * r, 0.34 * r, 0.09 * r, 0.12 * r, eye, 0.0, 0.45)
+		m._flat([at + V(-0.26, -0.56, 1.0) * r, at + V(0.26, -0.56, 1.0) * r, at + V(0.18, -0.64, 0.98) * r, at + V(-0.18, -0.64, 0.98) * r], Vector3.BACK, skin.darkened(0.4))
+	else:
+		eyes(at + V(0, 0.06, 0.95) * r, 0.36 * r, 0.15 * r, 0.14 * r, eye, 0.0, 0.45)
+
+
+## Kurzer Vollbart um Kinn und Wangen, long = wie weit er unter das Kinn reicht
+func beard(at: Vector3, r: float, col: Color, long := 0.2) -> void:
+	m.loft([[at + V(0, -1.0 * r - long, 0.75 * r), 0.0, 0.0, col.darkened(0.2)], [at + V(0, -0.95 * r - long * 0.35, 0.42 * r), 0.55 * r, 0.62 * r, col], [at + V(0, -0.66, 0.2) * r, 0.86 * r, 0.95 * r, col], [at + V(0, -0.38, 0.1) * r, 0.9 * r, 0.93 * r, col.darkened(0.12)]], seg(5, 6), true, Vector3.BACK, -1.5, 1.5, 0.0, false)
+	m._flat([at + V(-0.2, -0.6, 1.14) * r, at + V(0.2, -0.6, 1.14) * r, at + V(0.13, -0.7, 1.16) * r, at + V(-0.13, -0.7, 1.16) * r], Vector3.BACK, Color("6a3028"))
+
+
+func moustache(at: Vector3, r: float, col: Color) -> void:
+	for s: float in [-1.0, 1.0]:
+		lock(at + V(s * 0.04, -0.4, 1.08) * r, at + V(s * 0.62, -0.72, 0.82) * r, 0.14 * r, col, col.darkened(0.1))
+
+
+## Schulterpanzer mit Rand. Zweite Farbe = darunter liegt noch eine Platte oder Tuch
+func plated(s: float, at: Vector3, r: Vector3, cols: Array, rim: Color, tilt := 0.4) -> void:
+	var b := Basis(Vector3.BACK, -s * tilt)
+	var sides := seg(6, 8)
+	var low := at + b * V(s * r.x * 0.12, -r.y * 0.55, 0)
+	if cols.size() > 1:
+		m.loft([[low + b * V(0, -r.y * 0.45, 0), r.x * 0.9, r.z * 0.92, cols[1]], [low, r.x * 0.9, r.z * 0.92, cols[1]]], sides, false, Vector3.BACK, 0, TAU, 0, false)
+	var list := [[at + b * V(0, -r.y * 0.42, 0), r.x * 1.1, r.z * 1.08, rim], [at + b * V(0, -r.y * 0.16, 0), r.x * 1.08, r.z * 1.06, rim], [at + b * V(0, -r.y * 0.16, 0), r.x * 1.08, r.z * 1.06, cols[0]], [at + b * V(0, r.y * 0.45, 0), r.x * 0.82, r.z * 0.82, cols[0]], [at + b * V(0, r.y * 0.95, 0), 0, 0, cols[0]]]
+	m.loft(list, sides, false, Vector3.BACK, 0, TAU, 0, false)
+
+
+## Speerblatt mit Tuelle, Grat und Querknebel, zeigt nach oben
+func blade_leaf(at: Vector3, length: float, w: float, col: Color, socket: Color) -> void:
+	m.tube([at - V(0, 0.1, 0), at + V(0, 0.08, 0)], [0.036, 0.028], socket, 4, false)
+	m.loft([[at + V(0, 0.05, 0), w * 0.25, 0.02, col.darkened(0.2)], [at + V(0, length * 0.36, 0), w, 0.032, col], [at + V(0, length * 0.7, 0), w * 0.62, 0.024, col.lightened(0.1)], [at + V(0, length, 0), 0, 0, WHITE]], 4, false, Vector3.BACK, 0, TAU, 0, false)
+	if fine:
+		k.beam(at + V(-0.085, 0.0, 0), at + V(0.085, 0.0, 0), 0.03, 0.03, socket)
+
+
+## Kamm aus Haar laengs ueber den Kopf: Fusspunkte, Hoehe je Punkt, halbe Dicke
+func crest(foot: Array, tall: Array, thick: float, col: Color, tip: Color) -> void:
+	var ps := foot.map(func(p: Vector3) -> Vector3: return p)
+	var c := foot.size()
+	var mid: Vector3 = (foot[0] + foot[-1]) / 2.0 - V(0, 0.08, 0)
+	var l := [k.limb, k.limb, k.limb]
+	for i in c:
+		ps[i] = foot[i] + (foot[i] - mid).normalized() * tall[i]
+	for s: float in [-1.0, 1.0]:
+		var out := V(s, 0.25, 0).normalized()
+		for i in c - 1:
+			var a: Vector3 = foot[i] + V(s * thick, 0, 0)
+			var b: Vector3 = foot[i + 1] + V(s * thick, 0, 0)
+			m.tri([a, b, ps[i + 1]], [out, out, out], [col, col, tip], l)
+			m.tri([a, ps[i + 1], ps[i]], [out, out, out], [col, tip, tip], l)
+
+
+func pouch(at: Vector3, s: float, col: Color) -> void:
+	k.box(at, V(s, s * 0.95, s * 0.5), col, Basis(), Vector2(0.86, 0.8))
+	k.box(at + V(0, s * 0.3, 0), V(s * 1.08, s * 0.42, s * 0.6), col.darkened(0.28))
+
+
 # ---------- Licht ----------
 
-## Koenigsblau, riesiger Schild
+## Koenigsblau, riesiger Schild. Jeder Vierte traegt ein anderes Zeichen, Helm, Bart und Gepaeck wechseln.
 func _guard() -> void:
 	var blue := Color("1d4ee6")
 	var deep := Color("16389e")
+	var mail := Color("7d8798")
+	var steel := Color("b9c5d6")
 	hip = 0.82
-	leg(-1, 0.12, 0.1, deep, STEEL, 0.05)
-	leg(1, 0.12, 0.1, deep, STEEL, -0.04)
-	up([[0.5, 0.31, 0.26, WHITE], [0.57, 0.3, 0.25, WHITE], [0.571, 0.3, 0.25, blue], [0.93, 0.21, 0.17, blue], [0.95, 0.215, 0.175, GOLD], [1.0, 0.215, 0.175, GOLD], [1.001, 0.21, 0.17, blue], [1.26, 0.27, 0.19, blue], [1.42, 0.2, 0.15, blue], [1.52, 0.1, 0.1, STEEL]], 8)
-	arm(-1, V(-0.29, 1.36, 0), V(-0.42, 1.12, 0.0), V(-0.38, 1.08, 0.28), 0.09, blue, STEEL, LEATHER, true)
-	pole(V(-0.38, 0.15, 0.3), V(-0.38, 2.05, 0.3), 0.032, WOOD)
-	leaf(V(-0.38, 2.0, 0.3), Vector3.UP, 0.46, 0.1, WHITE)
+	sho = 1.38
+	mark(METAL)
+	for s: float in [-1.0, 1.0]:
+		limb_leg(s, 0.13, 0.115, deep, steel, LEATHER.darkened(0.15), 0.05 if s < 0 else -0.04)
+	# Kettenhemd unter dem Waffenrock, der Rock faellt in Falten und ist hinten laenger
+	if fine:
+		up([[0.44, 0.27, 0.235, mail.darkened(0.2)], [0.56, 0.28, 0.24, mail]], 6)
+	mark(CLOTH)
+	up([[0.52, 0.325, 0.285, WHITE, 0, 0.06], [0.575, 0.315, 0.275, WHITE, 0, 0.06], [0.576, 0.315, 0.275, blue, 0, 0.06], [0.94, 0.2, 0.165, blue]], seg(8, 12))
+	m.bumps = [[V(0.1, 1.24, 0.19), 0.12, V(0, 0, 0.025)], [V(-0.1, 1.24, 0.19), 0.12, V(0, 0, 0.025)], [V(0, 1.15, -0.19), 0.1, V(0, 0, 0.03)]]
+	up([[0.94, 0.2, 0.165, blue], [1.08, 0.23, 0.18, blue], [1.27, 0.275, 0.195, blue], [1.4, 0.22, 0.165, blue], [1.47, 0.13, 0.125, blue]], seg(8, 10))
+	m.bumps = []
+	mark()
+	up([[0.9, 0.225, 0.19, LEATHER.darkened(0.1)], [0.975, 0.222, 0.187, LEATHER]], seg(6, 8))
+	k.box(V(0, 0.938, 0.195), V(0.1, 0.09, 0.03), GOLD)
+	# Schildriemen quer ueber den Ruecken, darunter Tasche oder gerollte Decke
+	m.strip([V(0.2, 1.4, -0.12), V(0.08, 1.24, -0.19), V(-0.08, 1.08, -0.185), V(-0.19, 0.95, -0.12)], [V(0.3, 0.3, -1), V(0.1, 0, -1), V(-0.1, 0, -1), V(-0.4, 0, -1)], 0.065, LEATHER)
+	mark(CLOTH, 2, 4)
+	m.tube([V(-0.2, 0.86, -0.24), V(0.2, 0.86, -0.24)], [0.07, 0.07], Color("b9a07a"), 5)
+	mark(PLAIN, 2, 5)
+	if fine:
+		pouch(V(-0.13, 0.86, -0.21), 0.14, LEATHER.lightened(0.1))
+	mark(METAL)
+	arm_on()
+	var g := V(-0.39, 1.08, 0.28)
+	limb_arm(-1, V(-0.285, 1.36, 0), V(-0.43, 1.13, -0.02), g, 0.095, blue, steel, LEATHER.darkened(0.1), Vector3.UP)
+	mark()
+	m.tube([V(-0.39, 0.12, 0.3), V(-0.39, 2.06, 0.3)], [0.03, 0.026], WOOD, 4, false)
+	if fine:
+		m.tube([V(-0.39, 0.02, 0.3), V(-0.39, 0.16, 0.3)], [0.0, 0.036], mail, 4, false)
+	m.tube([V(-0.39, 0.98, 0.3), V(-0.39, 1.2, 0.3)], [0.038, 0.038], LEATHER, 4, false)
+	mark(METAL)
+	blade_leaf(V(-0.39, 2.0, 0.3), 0.5, 0.095, STEEL, GOLD)
 	off()
-	arm(1, V(0.29, 1.36, 0), V(0.42, 1.12, 0.02), V(0.33, 1.05, 0.26), 0.09, blue, STEEL, LEATHER)
-	pads(0.3, 1.43, V(0.17, 0.13, 0.17), blue, STEEL)
-	var h := V(0, 1.67, 0.02)
-	head(h, 0.155, SKIN)
-	# Topfhelm mit goldenem Reif und Nasenschutz
-	up([[1.52, 0.17, 0.17, STEEL.darkened(0.15), -0.03], [1.7, 0.175, 0.18, STEEL.darkened(0.08), -0.03]], 8)
-	up([[1.7, 0.195, 0.205, GOLD], [1.77, 0.19, 0.2, GOLD], [1.771, 0.18, 0.19, STEEL], [1.88, 0.14, 0.15, STEEL], [2.0, 0.0, 0.0, WHITE]], 8)
-	k.box(V(0, 1.66, 0.195), V(0.04, 0.15, 0.03), GOLD)
-	# Schild: breit wie der ganze Mann, leicht nach oben gekippt
-	var t := Transform3D(Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, -0.24), V(0.27, 1.0, 0.44))
-	var line := [Vector2(-0.44, 0.5), Vector2(0, 0.62), Vector2(0.44, 0.5), Vector2(0.45, 0.0), Vector2(0.28, -0.42), Vector2(0, -0.7), Vector2(-0.28, -0.42), Vector2(-0.45, 0.0)]
-	k.extrude(line, 0.06, WHITE, t, WHITE)
-	var rim := line.map(func(p: Vector2) -> Vector2: return p * 0.86)
-	m._flat(rim.map(func(p: Vector2) -> Vector3: return t * V(p.x, p.y, 0.035)), t.basis.z, blue)
-	m._flat(rim.map(func(p: Vector2) -> Vector3: return t * V(p.x, p.y, -0.035)), -t.basis.z, deep)
-	m._flat([V(-0.08, 0.52, 0.04), V(0.08, 0.52, 0.04), V(0.08, -0.55, 0.04), V(-0.08, -0.55, 0.04)].map(func(p: Vector3) -> Vector3: return t * p), t.basis.z, WHITE)
-	m._flat([V(-0.385, 0.2, 0.041), V(0.385, 0.2, 0.041), V(0.385, 0.04, 0.041), V(-0.385, 0.04, 0.041)].map(func(p: Vector3) -> Vector3: return t * p), t.basis.z, WHITE)
-	m.dome(t * V(0, 0.12, 0.04), V(0.1, 0.07, 0.1), GOLD, 6, 2, t.basis * Basis(Vector3.RIGHT, PI / 2))
+	limb_arm(1, V(0.285, 1.36, 0), V(0.42, 1.12, 0.0), V(0.33, 1.05, 0.26), 0.095, blue, steel, LEATHER, V(1, 0, 0), 1.0, false)
+	for s: float in [-1.0, 1.0]:
+		plated(s, V(s * 0.275, 1.45, 0), V(0.165, 0.125, 0.175), [blue], GOLD, 0.45)
+	mark(FLESH)
+	var h := V(0, 1.66, 0.02)
+	skull(h, 0.155, SKIN)
+	mark(HAIR, 1, 4)
+	beard(h, 0.155, Color("d8a860"), 0.24)
+	mark(HAIR, 1, 2)
+	moustache(h, 0.155, Color("d8a860"))
+	# Kettenhaube rahmt das Gesicht und liegt auf den Schultern
+	mark(METAL)
+	m.panel([[h + V(0, -0.27, -0.02), 0.235, 0.2, mail.darkened(0.15)], [h + V(0, -0.14, -0.01), 0.152, 0.168, mail], [h + V(0, 0.07, -0.01), 0.158, 0.172, mail]], 0.66, TAU - 0.66, seg(6, 9), 0.0, false)
+	# Spangenhelm: Reif, vier goldene Spangen, Knauf und Nasenschutz
+	var top := [[1.7, 0.186, 0.2, steel], [1.79, 0.182, 0.196, steel], [1.89, 0.142, 0.154, steel], [1.97, 0.076, 0.082, steel.lightened(0.2)], [2.02, 0.0, 0.0, WHITE]]
+	up(top, seg(8, 10))
+	mark()
+	up([[1.704, 0.197, 0.211, GOLD.darkened(0.12)], [1.762, 0.196, 0.21, GOLD]], seg(8, 10))
+	m.strip([V(0, 1.74, 0.215), V(0, 1.68, 0.222), V(0, 1.61, 0.215)], [V(0, 0, 1), V(0, 0, 1), V(0, 0.1, 1)], [0.05, 0.04, 0.06], GOLD)
+	for i in (4 if fine else 2):
+		var w := i * PI / 2 if fine else i * PI
+		var q := V(sin(w), 0, cos(w))
+		m.strip([V(0, 1.74, 0) + q * 0.212, V(0, 1.89, 0) + q * 0.163, V(0, 1.97, 0) + q * 0.092, V(0, 2.03, 0)], [q, (q + V(0, 0.5, 0)).normalized(), (q + V(0, 1, 0)).normalized(), Vector3.UP], [0.045, 0.045, 0.04, 0.02], GOLD)
+	if fine:
+		m.ball(V(0, 2.03, 0), V(0.03, 0.035, 0.03), GOLD, 4, 2)
+	# Wangenklappen oder kurzer Kamm aus Rosshaar
+	mark(METAL, 0, 5)
+	for s: float in [-1.0, 1.0]:
+		m._flat([V(s * 0.105, 1.71, 0.16), V(s * 0.176, 1.71, 0.03), V(s * 0.166, 1.56, 0.03), V(s * 0.1, 1.53, 0.165)], V(s, 0, 0.6).normalized(), steel.darkened(0.05))
+	mark(CLOTH, 0, 1)
+	crest([V(0, 1.86, 0.17), V(0, 2.0, 0.09), V(0, 2.05, -0.02), V(0, 1.97, -0.13), V(0, 1.8, -0.2)], [0.05, 0.12, 0.13, 0.12, 0.05], 0.045, WHITE, blue)
+	mark()
+	_guard_shield(Transform3D(Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, -0.24), V(0.27, 1.0, 0.44)), blue, deep)
+
+
+## Gewoelbter Schild mit hellem Rand. Vier Zeichen: Kreuz, Strahlensonne, Sparren, geviertes Feld.
+func _guard_shield(t: Transform3D, blue: Color, deep: Color) -> void:
+	var line := [V(-0.43, 0.5, 0), V(0, 0.61, 0), V(0.43, 0.5, 0), V(0.45, 0.1, 0), V(0.4, -0.18, 0), V(0.24, -0.48, 0), V(0, -0.7, 0), V(-0.24, -0.48, 0), V(-0.4, -0.18, 0), V(-0.45, 0.1, 0)]
+	if fine:
+		line = [V(-0.43, 0.5, 0), V(-0.21, 0.575, 0), V(0, 0.61, 0), V(0.21, 0.575, 0), V(0.43, 0.5, 0), V(0.455, 0.12, 0), V(0.4, -0.2, 0), V(0.24, -0.49, 0), V(0, -0.7, 0), V(-0.24, -0.49, 0), V(-0.4, -0.2, 0), V(-0.455, 0.12, 0)]
+	var round_z := func(p: Vector3, lift: float) -> Vector3: return t * V(p.x, p.y, lift - 0.6 * p.x * p.x)
+	var face_n := func(p: Vector3) -> Vector3: return (t.basis * V(1.2 * p.x, 0, 1)).normalized()
+	var c := line.size()
+	mark(CLOTH)
+	for i in c:
+		var a: Vector3 = line[i]
+		var b: Vector3 = line[(i + 1) % c]
+		var na: Vector3 = face_n.call(a)
+		var nb: Vector3 = face_n.call(b)
+		var out := t.basis * V(a.y - b.y, b.x - a.x, 0).normalized()
+		out = out if out.dot(t.basis * (a + b)) > 0.0 else -out
+		var l := [k.limb, k.limb, k.limb]
+		var quad := func(p: Array, ns: Array, col: Color) -> void:
+			m.tri([p[0], p[1], p[2]], [ns[0], ns[1], ns[1]], [col, col, col], l)
+			m.tri([p[0], p[2], p[3]], [ns[0], ns[1], ns[0]], [col, col, col], l)
+		# Kante, heller Rand, Feld, Rueckseite
+		quad.call([round_z.call(a, -0.03), round_z.call(b, -0.03), round_z.call(b, 0.035), round_z.call(a, 0.035)], [out, out], WHITE.darkened(0.12))
+		quad.call([round_z.call(a, 0.035), round_z.call(b, 0.035), round_z.call(b * 0.87, 0.045), round_z.call(a * 0.87, 0.045)], [(na + out * 0.3).normalized(), (nb + out * 0.3).normalized()], WHITE)
+		quad.call([round_z.call(a * 0.87, 0.045), round_z.call(b * 0.87, 0.045), round_z.call(b * 0.45, 0.045), round_z.call(a * 0.45, 0.045)], [na, nb], blue)
+		var mid := t.basis.z
+		m.tri([round_z.call(a * 0.45, 0.045), round_z.call(b * 0.45, 0.045), round_z.call(V(0, 0, 0), 0.045)], [na, nb, mid], [blue, blue, blue], l)
+		m.tri([round_z.call(a, -0.03), round_z.call(b, -0.03), round_z.call(V(0, 0, 0), -0.03)], [-na, -nb, -mid], [blue, blue, deep], l)
+	# Bahn auf dem Schild von p nach q
+	var bar := func(p: Vector3, q: Vector3, w: float, cuts: int, col: Color) -> void:
+		var ps := []
+		var ns := []
+		for i in cuts + 1:
+			var e := p.lerp(q, float(i) / cuts)
+			ps.append(round_z.call(e, 0.058))
+			ns.append(face_n.call(e))
+		m.strip(ps, ns, w, col)
+	mark(PLAIN, 0, 4)
+	bar.call(V(0, 0.53, 0), V(0, -0.6, 0), 0.13, 1, WHITE)
+	mark(PLAIN, 0, 0)
+	bar.call(V(-0.385, 0.12, 0), V(0.385, 0.12, 0), 0.13, 4, WHITE)
+	mark(PLAIN, 0, 1)
+	for s: float in [-1.0, 1.0]:
+		for y: float in [0.06, -0.24]:
+			bar.call(V(s * 0.06, y + 0.12, 0), V(s * (0.36 if y > 0 else 0.27), y - 0.05, 0), 0.1, 2, WHITE)
+	mark(PLAIN, 0, 2)
+	for i in 8:
+		var d := V(sin(i * PI / 4), cos(i * PI / 4), 0)
+		var side := V(d.y, -d.x, 0) * 0.065
+		var far := V(0, 0.1, 0) + d * (0.34 if i % 2 == 0 else 0.26)
+		m._flat([round_z.call(V(0, 0.1, 0) + d * 0.09 + side, 0.058), round_z.call(far, 0.058), round_z.call(V(0, 0.1, 0) + d * 0.09 - side, 0.058)], t.basis.z, WHITE if i % 2 == 0 else GOLD)
+	mark(PLAIN, 0, 3)
+	for f: Array in [[V(0, 0.1, 0), V(0, 0.52, 0), V(-0.19, 0.49, 0), V(-0.19, 0.1, 0)], [V(-0.19, 0.1, 0), V(-0.19, 0.49, 0), V(-0.373, 0.435, 0), V(-0.392, 0.1, 0)], [V(0, 0.1, 0), V(0, -0.6, 0), V(0.205, -0.425, 0), V(0.205, 0.1, 0)], [V(0.205, 0.1, 0), V(0.205, -0.425, 0), V(0.346, -0.175, 0), V(0.392, 0.1, 0)]]:
+		var at := f.map(func(p: Vector3) -> Vector3: return round_z.call(p, 0.058))
+		var ns := f.map(func(p: Vector3) -> Vector3: return face_n.call(p))
+		for q: Array in [[0, 1, 2], [0, 2, 3]]:
+			m.tri([at[q[0]], at[q[1]], at[q[2]]], [ns[q[0]], ns[q[1]], ns[q[2]]], [WHITE, WHITE, WHITE], [k.limb, k.limb, k.limb])
+	# Buckel mit Kranz, feine Schilde haben Naegel im Rand
+	mark()
+	var turn := t.basis * Basis(Vector3.RIGHT, PI / 2)
+	m.dome(t * V(0, 0.1, 0.064), V(0.125, 0.02, 0.125), GOLD.darkened(0.15), seg(5, 8), 1, turn)
+	m.dome(t * V(0, 0.1, 0.066), V(0.085, 0.085, 0.085), GOLD, seg(5, 6), 2, turn)
+	if fine:
+		for p: Vector3 in [V(-0.38, 0.47, 0), V(0, 0.565, 0), V(0.38, 0.47, 0), V(0.42, 0.05, 0), V(0.27, -0.38, 0), V(-0.27, -0.38, 0), V(-0.42, 0.05, 0)]:
+			m.dome(round_z.call(p, 0.035), V(0.026, 0.026, 0.026), GOLD, 4, 1, turn)
 
 
 ## Himmelblau, uebermannshoher Speer nach vorn, runder Schild, Eisenhut
@@ -915,7 +1162,7 @@ func _urshka(glaive := true) -> void:
 		k.extrude([Vector2(0.1, 0.0), Vector2(0.2, 0.02), Vector2(0.31, 0.32), Vector2(0.24, 0.68), Vector2(0.0, 0.98), Vector2(0.17, 0.62), Vector2(0.2, 0.3)], 0.035, WHITE, t)
 		lock(g + d * 0.8, g + d * 0.56 + V(-0.2, -0.05, -0.22), 0.09, cloth, cloth.darkened(0.3))
 	else:
-		pole(g - d * 0.62, g + d * 0.9, 0.046, LEATHER)
+		pole(g - d * 0.62, g + d * 0.9, 0.058, LEATHER)
 		var top := g + d * 0.96
 		var o := V(0.75, 0.1, 0.62).normalized()
 		m.tube([top - o * 0.36, top - o * 0.3, top + o * 0.3, top + o * 0.36], [0.2, 0.24, 0.24, 0.2], [pelt, Color("b9c4d8"), Color("b9c4d8"), pelt], 6)
@@ -1353,41 +1600,160 @@ func _merrowin() -> void:
 		lock(h + V(x * 0.4, 1.0, -0.5) * r, h + V(x * 0.75, 1.75 + 0.35 * (1.0 - absf(x)), -1.2) * r, 0.07, soul, hot)
 
 
-## Rostrot, massig, Eisenschultern, lila Schurz, breite Axt
+## Rostrot, massig, Eisenschultern, lila Schurz, breite Axt. Haar, Schultern, Axtblatt und Gepaeck wechseln.
 func _orc() -> void:
-	var rust := Color("c23a18")
-	var deep := Color("8a2410")
-	hip = 0.74
-	sho = 1.28
-	leg(-1, 0.2, 0.14, deep, NIGHT, 0.06, 0.26, 0.5)
-	leg(1, 0.2, 0.14, deep, NIGHT, -0.05, 0.26, 0.5)
-	up([[0.7, 0.24, 0.21, PURPLE, -0.03], [0.8, 0.25, 0.22, PURPLE, -0.03], [0.801, 0.27, 0.24, NIGHT, -0.03], [0.89, 0.27, 0.24, NIGHT, -0.02], [0.891, 0.25, 0.22, rust, -0.02], [1.14, 0.35, 0.26, rust, 0.04], [1.3, 0.34, 0.23, rust, 0.08], [1.44, 0.18, 0.16, rust, 0.12]], 9)
-	# Schurz: lange lila Bahnen vorn und hinten, breiter als die Beine
+	var rust := Color("cf411a")
+	var deep := Color("8f2a10")
+	var iron := Color("5a5674")
+	var hide := Color("4a3040")
+	hip = 0.76
+	sho = 1.3
+	mark(HIDE)
+	for s: float in [-1.0, 1.0]:
+		limb_leg(s, 0.2, 0.155, deep, hide, NIGHT, 0.07 if s < 0 else -0.05, 0.25, 0.5, false)
+	# Bauch, Brust und Nacken aus einem Stueck, nach vorn gebeugt
+	for s: float in [-1.0, 1.0]:
+		m.bumps.append([V(s * 0.16, 1.23, 0.3), 0.13, V(s * 0.01, -0.01, 0.055)])
+		m.bumps.append([V(s * 0.17, 1.25, -0.17), 0.12, V(0, 0, -0.035)])
+	m.bumps.append_array([[V(0, 1.22, 0.33), 0.055, V(0, 0, -0.03), deep], [V(0, 1.09, 0.3), 0.07, V(0, 0, -0.02), deep], [V(0, 0.95, 0.27), 0.12, V(0, 0, 0.03)], [V(0, 1.15, -0.2), 0.07, V(0, 0, 0.045), deep]])
+	var tone := [rust.lightened(0.05), rust.darkened(0.12)]
+	up([[0.84, 0.255, 0.225, tone, -0.02], [0.97, 0.275, 0.245, tone, 0.01], [1.1, 0.295, 0.245, tone, 0.03], [1.22, 0.37, 0.265, tone, 0.05], [1.34, 0.345, 0.225, tone, 0.07], [1.44, 0.21, 0.17, tone, 0.1], [1.52, 0.13, 0.13, tone, 0.14]] if fine else [[0.84, 0.255, 0.225, tone, -0.02], [1.03, 0.285, 0.245, tone, 0.02], [1.22, 0.37, 0.265, tone, 0.05], [1.35, 0.34, 0.22, tone, 0.07], [1.48, 0.17, 0.15, tone, 0.12]], seg(9, 10))
+	m.bumps = []
+	# Schurz: gezackte lila Bahnen vorn und hinten, an der Seite sieht man die Beine
+	mark(CLOTH)
 	for q: float in [0.0, PI]:
-		m.panel([[V(0, 0.84, -0.02), 0.275, 0.245, PURPLE], [V(0, 0.6, 0), 0.35, 0.38, PURPLE], [V(0, 0.28, 0), 0.38, 0.47, PURPLE.darkened(0.15), 0, 0.05]], q - 1.3, q + 1.3, 5, 0.02)
-	var g := V(-0.52, 0.98, 0.36)
-	arm(-1, V(-0.38, 1.26, 0.05), V(-0.56, 1.02, 0.02), g, 0.135, rust, IRON, rust, true)
+		var face_z := cos(q)
+		m.panel([[V(0, 0.86, -0.02), 0.275, 0.25, PURPLE], [V(0, 0.6, 0), 0.32, 0.33, PURPLE], [V(0, 0.36, 0), 0.34, 0.4, PURPLE.darkened(0.12)]], q - 1.1, q + 1.1, 4, 0.02, false)
+		for i in 3: # Zipfel
+			var x := (i - 1) * 0.2
+			var z := 0.4 - 0.1 * absf(i - 1.0)
+			both([V(x - 0.1, 0.37, (z - 0.02 * i) * face_z), V(x + 0.1, 0.37, (z - 0.02) * face_z), V(x + 0.02, 0.2 + 0.05 * (i % 2), z * face_z)], V(0, 0, face_z), PURPLE.darkened(0.12), PURPLE.darkened(0.4))
+	mark()
+	up([[0.79, 0.312, 0.282, LEATHER.darkened(0.45), -0.02], [0.915, 0.29, 0.262, LEATHER.darkened(0.3), -0.01]], seg(8, 10))
+	bone_mask(V(0, 0.87, 0.275), 0.085)
+	# Riemen kreuzen sich auf der Brust, hinten haengt ein Buendel Beute
+	var strap := LEATHER.darkened(0.35)
+	for s: float in [-1.0, 1.0]:
+		m.strip([V(s * 0.27, 1.39, 0.18), V(s * 0.17, 1.24, 0.375), V(0, 1.1, 0.305), V(-s * 0.17, 0.93, 0.225)], [V(s * 0.3, 0.7, 1), V(s * 0.2, 0.1, 1), V(0, -0.1, 1), V(-s * 0.3, 0, 1)], 0.06, strap)
+		m.strip([V(s * 0.25, 1.4, -0.08), V(s * 0.14, 1.22, -0.27), V(-s * 0.12, 0.95, -0.25)], [V(s * 0.3, 0.6, -1), V(s * 0.1, 0, -1), V(-s * 0.1, 0, -1)], 0.06, strap)
+	if fine:
+		m.dome(V(0, 1.12, 0.3), V(0.05, 0.03, 0.05), EDGE, 6, 1, Basis(Vector3.RIGHT, PI / 2))
+	mark(PLAIN, 2, 1)
+	if fine:
+		m.tube([V(-0.24, 1.0, -0.33), V(0.24, 1.0, -0.33)], [0.09, 0.09], hide.lightened(0.15), 5)
+	# Waffenarm mit Axt
+	var g := V(-0.54, 0.98, 0.36)
+	arm_on()
+	mark(HIDE)
+	limb_arm(-1, V(-0.39, 1.29, 0.05), V(-0.59, 1.03, 0.0), g, 0.15, rust, IRON, rust, V(-0.12, 0.98, 0.1), 0.82, false)
+	mark()
 	var d := V(-0.12, 0.98, 0.1).normalized()
-	pole(g - d * 0.7, g + d * 1.05, 0.042, LEATHER)
-	axe_head(g + d * 0.82, d, V(-0.8, 0.0, 0.55), 0.5, 0.78, IRON, EDGE, 0.06)
-	lock(g + d * 0.82, g + d * 0.82 + V(0.28, -0.05, -0.2), 0.07, IRON, EDGE)
+	m.tube([g - d * 0.72, g + d * 1.06], [0.036, 0.042], LEATHER, 4, false)
+	m.tube([g - d * 0.24, g + d * 0.22], [0.05, 0.05], NIGHT, 4, false)
+	m.tube([g + d * 0.66, g + d * 0.98], [0.06, 0.06], NIGHT, 4)
+	var out := V(-0.8, 0.0, 0.55)
+	mark(METAL, 2, 4)
+	cleaver(g + d * 0.82, d, out, [Vector2(0.03, -0.12), Vector2(0.2, -0.17), Vector2(0.36, -0.43), Vector2(0.5, -0.3), Vector2(0.54, 0.02), Vector2(0.49, 0.29), Vector2(0.34, 0.38), Vector2(0.2, 0.15), Vector2(0.03, 0.12)], 6, iron, EDGE.lightened(0.12))
+	lock(g + d * 0.82, g + d * 0.82 + V(0.3, -0.05, -0.21), 0.08, IRON, EDGE)
+	mark(METAL, 2, 5)
+	cleaver(g + d * 0.8, d, out, [Vector2(0.03, -0.24), Vector2(0.3, -0.36), Vector2(0.47, -0.26), Vector2(0.43, -0.06), Vector2(0.5, 0.06), Vector2(0.44, 0.3), Vector2(0.3, 0.52), Vector2(0.17, 0.26), Vector2(0.03, 0.2)], 6, iron, EDGE.lightened(0.12))
 	off()
-	arm(1, V(0.38, 1.26, 0.05), V(0.58, 1.0, 0.0), V(0.5, 0.82, 0.26), 0.135, rust, IRON, rust)
-	pads(0.4, 1.36, V(0.22, 0.17, 0.22), IRON, PURPLE, 0.4, 0.05)
+	mark(HIDE)
+	limb_arm(1, V(0.39, 1.29, 0.05), V(0.61, 1.0, 0.0), V(0.53, 0.8, 0.26), 0.15, rust, IRON, rust, V(0.75, 0.25, 0.5), 0.82, false)
+	# Schultern: rechts immer Eisen mit Knochendornen, links bei der Haelfte ein Fell mit Knochenmaske
+	mark(METAL)
+	iron_shoulder(-1.0)
+	mark(METAL, 1, 4)
+	iron_shoulder(1.0)
+	mark(PLAIN, 1, 5)
+	for i in 5:
+		var w := (i + 0.5) * TAU / 5
+		var q := V(sin(w), 0, cos(w))
+		lock(V(0.36, 1.5, 0.05) + q * 0.07, V(0.45, 1.24, 0.05) + q * 0.25, 0.13, hide.lightened(0.18 if i % 2 else 0.06), hide.darkened(0.15))
+	var tilt := Transform3D(Basis(Vector3.BACK, -0.5) * Basis(Vector3.RIGHT, -0.7), V(0.46, 1.5, 0.14))
+	k.xf = tilt
+	bone_mask(Vector3.ZERO, 0.11)
+	k.xf = Transform3D()
+	# Kopf
+	mark(HIDE)
+	var h := V(0, 1.56, 0.21)
+	var r := 0.18
+	brute(h, r, rust, deep)
+	# Haar: Kamm, Zopf oder Eisenkappe
+	mark(PLAIN, 0, 4)
+	crest([h + V(0, 0.72, 0.62) * r, h + V(0, 1.0, 0.15) * r, h + V(0, 0.9, -0.45) * r, h + V(0, 0.4, -0.85) * r, h + V(0, -0.3, -0.85) * r], [0.07, 0.17, 0.2, 0.17, 0.08], 0.045, NIGHT, Color("6a4696"))
+	mark(PLAIN, 0, 2)
+	m.tube([h + V(0, 0.8, -0.2) * r, h + V(0, 1.25, -0.35) * r], [0.055, 0.05], PURPLE, 5, false)
+	m.loft([[h + V(0, 1.2, -0.35) * r, 0.05, 0.05, NIGHT], [h + V(0, 1.75, -0.75) * r, 0.085, 0.08, NIGHT], [h + V(0, 1.0, -1.6) * r, 0.05, 0.05, NIGHT], [h + V(0, 0.1, -1.75) * r, 0, 0, Color("5a3a80")]], 4, false, Vector3.RIGHT, 0, TAU, 0, false)
+	mark(METAL, 0, 3)
+	up([[h.y + 0.25 * r, 1.1 * r, 1.14 * r, EDGE.darkened(0.2), h.z], [h.y + 0.5 * r, 1.08 * r, 1.12 * r, EDGE.darkened(0.2), h.z], [h.y + 0.5 * r, 1.08 * r, 1.12 * r, IRON.lightened(0.08), h.z], [h.y + 0.95 * r, 0.7 * r, 0.75 * r, IRON.lightened(0.08), h.z], [h.y + 1.15 * r, 0.25 * r, 0.25 * r, IRON, h.z]], 6)
+	lock(h + V(0, 1.05, 0) * r, h + V(0, 1.9, -0.1) * r, 0.05, EDGE, BONE)
+
+
+## Eisenschulter mit lila Tuch darunter und zwei Knochendornen
+func iron_shoulder(s: float) -> void:
+	plated(s, V(s * 0.41, 1.4, 0.05), V(0.215, 0.17, 0.225), [IRON.lightened(0.08), PURPLE.lightened(0.06)], EDGE, 0.42)
+	m.horn(V(s * 0.42, 1.52, 0.05), V(s * 0.47, 1.66, 0.04), V(s * 0.46, 1.8, 0.06), 0.052, BONE, seg(3, 4))
+	m.horn(V(s * 0.55, 1.44, 0.05), V(s * 0.69, 1.52, 0.04), V(s * 0.78, 1.64, 0.05), 0.048, BONE, seg(3, 4))
+
+
+## Kleine Knochenmaske: Stirn, Kiefer und dunkle Augen
+func bone_mask(at: Vector3, s: float) -> void:
+	m.dome(at + V(0, s * 0.15, 0), V(s, s * 0.8, s * 0.95), BONE, 5, 2, Basis(Vector3.RIGHT, PI / 2))
+	if fine or s < 0.1:
+		k.box(at + V(0, -s * 0.72, s * 0.2), V(s * 0.95, s * 0.6, s * 0.6), BONE.darkened(0.12), Basis(), Vector2(1.15, 1.2))
+	for x: float in [-1.0, 1.0]:
+		m.disc(at + V(x * s * 0.42, s * 0.1, s * 0.78), V(x * 0.35, 0, 1), s * 0.27, s * 0.3, NIGHT, 4, PI / 4)
+
+
+## Axtblatt mit eigenem Umriss. Die ersten Punkte bis cut sind die Schneide und bekommen eine helle Fase.
+func cleaver(at: Vector3, ax: Vector3, out: Vector3, line: Array, cut: int, col: Color, edge: Color) -> void:
+	out = (out - ax * out.dot(ax)).normalized()
+	var side := out.cross(ax).normalized()
+	var mid := Vector2(0.24, 0.0)
+	var l := [k.limb, k.limb, k.limb]
+	var pos := func(p: Vector2, z: float) -> Vector3: return at + out * p.x + ax * p.y + side * z
+	for z: float in [-1.0, 1.0]:
+		var c := line.size()
+		for i in c:
+			var a: Vector2 = line[i]
+			var b: Vector2 = line[(i + 1) % c]
+			var sharp := i > 1 and i < cut
+			var ia := mid + (a - mid) * (0.74 if i > 1 and i <= cut else 1.0)
+			var ib := mid + (b - mid) * (0.74 if i + 1 > 1 and i + 1 <= cut else 1.0)
+			var nn := side * z
+			m.tri([pos.call(ia, z * 0.028), pos.call(ib, z * 0.028), pos.call(mid, z * 0.036)], [nn, nn, nn], [col, col, col.lightened(0.08)], l)
+			if i >= 1 and i <= cut:
+				var ne := (nn + out * 0.7).normalized()
+				m.tri([pos.call(ia, z * 0.028), pos.call(a, 0.0), pos.call(b, 0.0)], [ne, ne, ne], [edge, edge, edge.lightened(0.15)], l)
+				m.tri([pos.call(ia, z * 0.028), pos.call(b, 0.0), pos.call(ib, z * 0.028)], [ne, ne, ne], [edge, edge, edge], l)
+
+
+## Orkkopf: schwerer Unterkiefer, platte Nase, Brauenwulst, Hauer und zerfranste Ohren
+func brute(h: Vector3, r: float, skin: Color, deep: Color) -> void:
+	m.bumps = [[h + V(0, 0.0, 1.0) * r, 0.26 * r, V(0, -0.03, 0.3) * r], [h + V(0, 0.45, 0.95) * r, 0.45 * r, V(0, -0.02, 0.18) * r], [h + V(0, -0.8, 1.1) * r, 0.5 * r, V(0, 0, 0.2) * r]]
 	for s: float in [-1.0, 1.0]:
-		lock(V(s * 0.42, 1.48, 0.05), V(s * 0.52, 1.76, 0.03), 0.07, BONE, BONE)
-		lock(V(s * 0.55, 1.4, 0.05), V(s * 0.78, 1.54, 0.03), 0.06, BONE, BONE)
-	var h := V(0, 1.53, 0.2)
-	var r := 0.17
-	head(h, r, rust.lightened(0.06), glow(Color("ffe01e")), 1.3, true)
-	m.loft([[h + V(0, -1.0, 0.5) * r, 0.55 * r, 0.42 * r, deep], [h + V(0, -0.55, 0.6) * r, 0.8 * r, 0.5 * r, rust]], 7, true)
+		m.bumps.append([h + V(s * 0.5, 0.16, 0.9) * r, 0.32 * r, V(0, 0, -0.14) * r, deep.darkened(0.35)])
+	var list := [[h + V(0, -1.12, 0.5) * r, 0.5 * r, 0.5 * r, deep], [h + V(0, -0.85, 0.42) * r, 0.92 * r, 0.8 * r, skin], [h + V(0, -0.48, 0.35) * r, 1.02 * r, 0.84 * r, skin], [h + V(0, -0.2, 0.2) * r, 0.98 * r, 0.9 * r, skin], [h + V(0, 0.16, 0.1) * r, 0.96 * r, 0.95 * r, skin], [h + V(0, 0.5, 0.05) * r, 0.92 * r, 0.96 * r, skin.lightened(0.06)], [h + V(0, 0.86, -0.05) * r, 0.62 * r, 0.7 * r, skin.lightened(0.06)], [h + V(0, 1.13, -0.1) * r, 0, 0, skin]]
+	if not fine:
+		list.remove_at(3)
+		list.remove_at(1)
+	m.loft(list, seg(8, 10), true, Vector3.BACK, 0, TAU, 0, false)
+	m.bumps = []
+	eyes(h + V(0, 0.15, 1.03) * r, 0.42 * r, 0.2 * r, 0.12 * r, glow(Color("ffe01e")), 0.35, 0.4)
+	# Zornige Brauen und breites Maul mit unteren Zaehnen
+	var dark := deep.darkened(0.6)
 	for s: float in [-1.0, 1.0]:
-		lock(h + V(s * 0.48, -0.6, 0.95) * r, h + V(s * 0.6, 0.15, 1.2) * r, 0.17 * r, BONE, BONE)
-		lock(h + V(s * 0.8, 0.0, 0) * r, h + V(s * 1.7, 0.4, -0.4) * r, 0.25 * r, rust, deep)
-	for i in 4:
-		var t := i / 3.0
-		var c := h + V(0, 0.95 - t * t * 1.0, 0.35 - t * 1.3) * r
-		lock(c, c + V(0, 0.28 - t * 0.24, -0.1 - t * 0.14), 0.07, NIGHT, Color("5a3a80"))
+		m._flat([h + V(s * 0.08, 0.2, 1.24) * r, h + V(s * 0.74, 0.46, 0.86) * r, h + V(s * 0.72, 0.62, 0.86) * r, h + V(s * 0.08, 0.36, 1.24) * r], V(s * 0.3, 0.3, 1).normalized(), dark)
+	m.strip([h + V(-0.72, -0.52, 1.0) * r, h + V(-0.28, -0.46, 1.33) * r, h + V(0.28, -0.46, 1.33) * r, h + V(0.72, -0.52, 1.0) * r], [V(-0.5, 0, 1).normalized(), V(-0.1, 0, 1), V(0.1, 0, 1), V(0.5, 0, 1).normalized()], [0.1 * r, 0.24 * r, 0.24 * r, 0.1 * r], dark)
+	for s: float in [-1.0, 1.0]:
+		m.horn(h + V(s * 0.5, -0.66, 1.1) * r, h + V(s * 0.62, -0.26, 1.26) * r, h + V(s * 0.6, 0.06, 1.22) * r, 0.17 * r, BONE, 4)
+		# Ohr: breit, spitz, innen dunkel
+		var a := h + V(s * 0.88, 0.32, 0.05) * r
+		var b := h + V(s * 0.88, -0.25, 0.1) * r
+		var tip := h + V(s * 1.95, 0.5, -0.4) * r
+		var low := h + V(s * 1.35, -0.2, -0.05) * r
+		both([a, tip, low, b], V(s * 0.3, 0.1, 1).normalized(), deep, skin)
 
 
 ## Knochenweiss mit Tuerkisglut: Seelenflamme auf dem Schaedel, Sense
