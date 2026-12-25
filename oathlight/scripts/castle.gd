@@ -24,6 +24,7 @@ const WALKS: Array[Array] = [
 	[Rect2(52.8, -20.8, 9.6, 20.8), Vector2(0, -1), Vector2(1, 0)],
 ]
 const GARDENS: Array[Rect2] = [Rect2(-41.6, -46.4, 14.4, 9.6), Rect2(27.2, -46.4, 14.4, 9.6)]
+const PLAZA := 31.0 # gepflasterter Platz um die Ausbildungsstelle
 const STONE := Color("83868f")
 const PALE := Color("999ca6")
 const DARK := Color("62657a")
@@ -72,6 +73,29 @@ func dist(p: Vector2) -> float:
 
 func inside(p: Vector2) -> bool:
 	return dist(p) < 0.0
+
+
+## Darf hier nichts wachsen? Im Hof bleiben Pflaster, Wege, Bauplaetze und Wehrgaenge kahl.
+func bare(p: Vector2) -> bool:
+	var d := dist(p)
+	if d > 0.0:
+		return false
+	return d > -9.5 or p.length() < PLAZA + 1.0 or _t.road_dist(p) < 6.4 or _lift(p) > 0.0 or _path(p) < 2.6 or (p.y < -37.0 and absf(p.x) < 16.0) or GARDENS.any(func(g: Rect2) -> bool: return g.grow(0.5).has_point(p)) or Works.SPOTS.slice(0, 6).any(func(s: Vector2) -> bool: return s.distance_to(p) < 5.4)
+
+
+## Abstand zum naechsten Fussweg zwischen Platz und Bauplaetzen
+func _path(p: Vector2) -> float:
+	var best := INF
+	for a: Vector2 in Works.SPOTS:
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, a.normalized() * PLAZA)))
+	return best
+
+
+## Mauerwerk aus grossen Quadern, auch von weiter oben zu erkennen
+static func _ashlar() -> ShaderMaterial:
+	var mat: ShaderMaterial = MeshKit.paint_material().duplicate()
+	mat.set_shader_parameter("mason", 1.0)
+	return mat
 
 
 func _to_wall(p: Vector2) -> float:
@@ -143,7 +167,7 @@ func tint(at: Vector3, col: Color, road: bool) -> Color:
 		if g.has_point(p):
 			return [Color("6b4d31"), Color("5f9a45"), Color("7a5836")][posmod(floori(p.y / Terrain.CELL), 3)]
 	# Pflaster rund um die Ausbildungsstelle, zu den Toren und am Mauerfuss, dazwischen Gras
-	if p.length() < 27.0 or _t.road_dist(p) < 5.5 or d > -8.0 or (p.y < -38.0 and absf(p.x) < 15.0):
+	if p.length() < PLAZA or _t.road_dist(p) < 5.5 or d > -8.6 or _path(p) < 1.7 or Works.SPOTS.slice(0, 6).any(func(s: Vector2) -> bool: return s.distance_to(p) < 4.4) or (p.y < -38.0 and absf(p.x) < 15.0):
 		return Color("918d84").lerp(Color("7c7a78"), lot)
 	return col
 
@@ -173,9 +197,10 @@ func build() -> void:
 	_hang_banners(flags)
 	_keep(kit, flags)
 	_yard(kit)
+	Bailey.new().build(_t, kit, flags)
 	for part: MeshKit in [kit, flags]:
 		var m := MeshInstance3D.new()
-		m.mesh = part.build(MeshKit.paint_material())
+		m.mesh = part.build(_ashlar() if part == kit else MeshKit.paint_material())
 		add_child(m)
 	for z in Terrain.N:
 		for x in Terrain.N:
@@ -208,6 +233,18 @@ func _wall(kit: MeshKit, a: Vector2, b: Vector2) -> void:
 		for side: float in [-1.0, 1.0]:
 			var high := 2.7 + 1.5 * fposmod(sin(i * 7.7 + side * 3.0 + a.x) * 43.7, 1.0)
 			_slab(kit, p + out * side * THICK / 2.0 + way * sin(i * 5.1), high, Vector3(1.1, 0.5, 0.24), yaw, PALE if i % 3 else DARK)
+		if i % 5 == 2:
+			# Strebepfeiler aussen
+			_slab(kit, p + out * (THICK / 2.0 + 0.45), -0.8, Vector3(1.5, 4.3, 1.5), yaw, DARK if i % 2 else STONE)
+			_slab(kit, p + out * (THICK / 2.0 + 0.25), 3.5, Vector3(1.3, 0.5, 1.0), yaw, PALE)
+		elif i % 5 == 0:
+			_slab(kit, p + out * (THICK / 2.0 + 0.02), 2.6, Vector3(0.34, 1.3, 0.14), yaw, Color("2a2834"))
+		elif fposmod(sin(i * 3.3 + b.x) * 91.7, 1.0) > 0.6:
+			# Efeu rankt an der Mauer
+			for face: float in [-1.0, 1.0]:
+				for k in 7:
+					var leaf := p + way * sin(k * 2.4 + i) * 1.1 + out * face * (THICK / 2.0 + 0.42)
+					_slab(kit, leaf, 0.6 + k * 0.52, Vector3(1.25 - k * 0.12, 0.62, 0.3), yaw, [Color("4f8a3c"), Color("3f7434"), Color("6aa045")][k % 3])
 		if _lift(p - out * 4.0) < 0.05:
 			_slab(kit, p - out * (THICK / 2.0 - 0.25), TOP, Vector3(long / n, 0.4, 0.5), yaw, DARK)
 
@@ -534,7 +571,7 @@ func _yard(kit: MeshKit) -> void:
 		var door := p + Vector2(sin(h[1]), cos(h[1])) * 2.8
 		_slab(kit, door, GROUND, Vector3(2.6, 2.2, 0.4), h[1], Color("5b4028"))
 		_block(Rect2(p - Vector2(4.6, 4.6), Vector2(9.2, 9.2)))
-	for h: Array in [[Vector2(-51, 45), BLUE], [Vector2(-43.5, 52), Color("d8cfae")], [Vector2(52, 44), BLUE], [Vector2(-55, -31), Color("d8cfae")], [Vector2(55, -36), BLUE]]:
+	for h: Array in [[Vector2(-51, 45), BLUE], [Vector2(-41, 41.5), Color("d8cfae")], [Vector2(52, 44), BLUE], [Vector2(-55, -31), Color("d8cfae")], [Vector2(55, -36), BLUE]]:
 		# Rundzelte der Besatzung
 		var c := Vector3(h[0].x, GROUND, h[0].y)
 		kit.cone(c + Vector3(0, 0.8, 0), 2.1, 2.1, 1.7, 8, Color("d8cfae"))

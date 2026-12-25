@@ -813,8 +813,6 @@ func _plan_ways() -> void:
 ## Einzelne Baeume und lockere Gruppen am Wegrand und auf den Wiesen. Sie stehen mit Abstand zum Wald,
 ## sind schlank mit freiem Stamm, versperren nichts und sind kein Versteck.
 func _build_loners() -> void:
-	if castle:
-		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = level["seed"] + 404
 	var chunks := {}
@@ -823,6 +821,14 @@ func _build_loners() -> void:
 		if spots.size() >= (130 if salt else (200 if moor else 440)):
 			break
 		var p := Vector2(rng.randf_range(8.0 - HALF, HALF - 8.0), rng.randf_range(8.0 - HALF, HALF - 8.0))
+		if castle:
+			if i >= Bailey.TREES.size():
+				break
+			p = Bailey.TREES[i]
+			spots.append(p)
+			var big := rng.randf_range(1.1, 1.4)
+			chunks.get_or_add(Vector3i(int((p.x + HALF) / SIZE * CHUNKS), int((p.y + HALF) / SIZE * CHUNKS), 2), []).append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * big), Vector3(p.x, height(p.x, p.y) - 0.1, p.y)), CROWNS[0][i % 3], p])
+			continue
 		var h := height(p.x, p.y)
 		if h < 0.25 or lava_dist(p) < 8.0 or not walkable(p) or near_road(p, 4.6) or road_dist(p) < 4.6 or trail_dist(p) < 3.0 or _in_field(p) or near_cliff(p) or p.distance_to(start) < 10.0:
 			continue
@@ -1043,7 +1049,7 @@ func _build_greens() -> void:
 		var skip := patch < -0.05 and rng.randf() < 0.75
 		if salt and (patch < 0.1 or rng.randf() < 0.8):
 			continue # nur ein paar zaehe Halme
-		if skip or h < -0.2 or near_road(p, 3.9) or _in_field(p) or is_cliff(p) or (castle and castle.inside(p)):
+		if skip or h < -0.2 or near_road(p, 3.9) or _in_field(p) or is_cliff(p) or (castle and castle.bare(p)):
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 16.0):
 			continue
@@ -1107,7 +1113,7 @@ func _scatter(chunks: Dictionary, rng: RandomNumberGenerator, w: float) -> void:
 		var h := height(p.x, p.y)
 		var c := cell_of(p)
 		var way := _worn[c.y * (N + 1) + c.x]
-		if way < 4.8 or h < WATER - 0.45 or (ash and h < 0.1) or _in_field(p) or is_cliff(p) or in_forest(p) or (castle and castle.dist(p) < 6.0) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
+		if way < 4.8 or h < WATER - 0.45 or (ash and h < 0.1) or _in_field(p) or is_cliff(p) or in_forest(p) or (castle and (castle.bare(p) or absf(castle.dist(p)) < 6.0)) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
 			continue
 		var what := -1
 		var clump := _noise.get_noise_2d(p.x * 5.0 - 200.0, p.y * 5.0)

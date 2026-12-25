@@ -116,6 +116,13 @@ func _run() -> void:
 		await _title_tour(m)
 	elif "--neu" in OS.get_cmdline_user_args():
 		await _news(m)
+	elif "--hof" in OS.get_cmdline_user_args():
+		m.manual = true
+		Gfx.apply(2, m.terrain, m.pixels)
+		for i in 20:
+			await get_tree().process_frame
+		await _yard_views(m)
+		Gfx.apply(Gfx.stored(), m.terrain, m.pixels)
 	elif "--waves" in OS.get_cmdline_user_args():
 		await _wave_ui(m)
 	else:
@@ -3764,11 +3771,16 @@ func _castle(m: Node) -> void:
 	_stored(m)
 	await _forge(m)
 	m.start()
-	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
-		await _look(m, shot[1], shot[2], shot[0])
+	await _yard_views(m)
 	m.manual = false
 	m.start()
 	await _wait(0.2)
+
+
+## Ansichten der Burg, einzeln mit --hof
+func _yard_views(m: Node) -> void:
+	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
+		await _look(m, shot[1], shot[2], shot[0])
 
 
 ## Bedienung des Wellenmodus und Wirkung der Boons.

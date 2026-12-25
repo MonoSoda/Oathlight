@@ -81,6 +81,16 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 	float rough = path.x + (puff(q * 0.55 + 3.0) - 0.5) * 1.2 + (puff(q * 2.4) - 0.5) * 0.7 + grit.x * 0.2;
 	float dry = smoothstep(-0.35, -0.05, tall);
 	float on_way = paved ? dry * (1.0 - smoothstep(3.2, 3.7, rough)) : dry * smoothstep(0.22, 0.78, 1.0 - smoothstep(2.4, 4.6, rough) + (puff(q * 3.1 + 11.0) - 0.5) * 0.55);
+	if (paved && tall > 0.4) {
+		// Hof und Wehrgaenge: unregelmaessige Platten mit Gras in den Fugen
+		float dull = 1.0 - smoothstep(0.07, 0.15, max(max(g.r, g.g), g.b) - min(min(g.r, g.g), g.b));
+		if (dull > 0.01) {
+			vec2 s = near > 0.01 ? stones(q * 0.62) : stones_far(q * 0.62);
+			vec3 flag = mix(vec3(0.60, 0.57, 0.53), vec3(0.50, 0.50, 0.53), s.y) * (0.86 + 0.30 * fract(s.y * 7.0)) * (0.90 + 0.2 * puff(q * 3.0));
+			vec3 seam = mix(vec3(0.34, 0.33, 0.30), vec3(0.32, 0.46, 0.20), smoothstep(0.42, 0.6, puff(q * 0.22 + 33.0)));
+			g = mix(g, mix(seam, flag, smoothstep(0.05, 0.15, s.x)), dull * 0.92);
+		}
+	}
 	if (paved) {
 		g *= 1.0 - 0.22 * dry * (1.0 - smoothstep(3.6, 4.7, rough));
 	} else if (!snow) {

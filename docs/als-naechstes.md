@@ -16,6 +16,8 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 - **Titelbild:** Die dunkle Feste steht auf einem Berg in verdorbenem, violettem Land (`title_haze.gdshaderinc`). Der Fels fließt beim Flug nicht mehr, sein Muster hing vorher vom Abstand zur Kamera ab.
 - **Schlachtmusik** spielt nach dem Kampf noch eine Sekunde und gleitet dann in drei Sekunden aus (`AFTER`, `EBB`, `HUSH` in `sound.gd`). Vorher waren es rund 15 Sekunden.
 - **Dörfer lohnen sich:** Ohne Dorf führt man 9 Trupps, jedes eigene Dorf erlaubt 3 mehr (`Mission.most`, `MAX_OWN`, `PER_VILLAGE`). Im Endkampf 4 und 3 je Dorf.
+- **Belohnungen im Wellenmodus** neu rund um die Burg (`boons.gd`, `garrison.gd`): Turmwachen, Fallgruben, Ölfässer, Eichentore, Nachtschicht, Mehr Bauplätze, Sturmglocke. Weg sind Waldschatten, Herren der Höhe, Hornsignal, Schreckmoment. Das Angebot richtet sich nach der Lage (`Boons.need`), eine von dreien stärkt immer die Burg selbst. Alte Spielstände werden bereinigt (`Boons.tidy`).
+- **Burg schöner:** Mauern aus Quadern (`mason` in `paint.gdshader`), Steinplatten im Hof, Gras und Bäume, Brunnen, Marktstände, Heuwagen, Laternen (`bailey.gd`). Ansichten mit `hof g --hof --level 3`. Auf dem Handy noch nicht gemessen.
 - **„Alle“ im Wellenmodus** wählt die ganze Besatzung, im Feldzug weiter nur, was im Bild ist. Wer im Dorf sitzt, bleibt drin.
 - **Automodus:** Die Kamera bleibt bei einem Kampf, auch wenn anderswo ein gleich großer läuft (`Autoplay.focus`).
 - Prüfung für Bauen, Schussarten und Verteidigen: `--bauen`. Bilder des Rundflugs: `--titelflug`, mit `--film` auch Einzelbilder.
