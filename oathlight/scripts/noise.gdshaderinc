@@ -1,3 +1,4 @@
+#include "res://scripts/look.gdshaderinc"
 // Gemeinsame Muster fuer die schoenen Grafikstufen (fancy: 0 = aus, 1 = Hoch, 2 = Ultra).
 global uniform float fancy;
 const vec3 SUN = vec3(-0.396, 0.766, 0.507); // Richtung zur Sonne, wie in daylight.gd
@@ -20,6 +21,10 @@ float puff(vec2 p) {
 
 // Ziehende Wolken: 0 = Sonne, 1 = Schatten
 float overcast(vec2 p) {
+#if LOOK == 1
+	p = floor(p / 3.2) * 3.2 + floor(TIME * 1.5) * vec2(-1.6, 0.0); // eckig und in Rucken
+	return step(0.60, puff(p * 0.034) * 0.65 + puff(p * 0.090) * 0.35);
+#endif
 	return smoothstep(0.52, 0.72, puff(p * 0.021 + vec2(TIME * 0.018, TIME * 0.011)) * 0.65 + puff(p * 0.052 + vec2(TIME * 0.03, 0.0)) * 0.35);
 }
 

@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://scripts/look.gdshaderinc"
 // Runenstein der Startseite: dunkler Stein mit Goldrand und geschliffenem Edelstein, aus Formeln und damit immer scharf.
 uniform vec2 room = vec2(310.0, 46.0); // Knopf in Punkten
 uniform float pad = 8.0; // Platz rundum fuer Schatten
@@ -38,6 +39,9 @@ vec4 over(vec4 a, vec3 c, float k) {
 	return vec4(mix(a.rgb, c, k), max(a.a, k));
 }
 
+#if LOOK > 0
+#include "res://scripts/look_button.gdshaderinc"
+#else
 void fragment() {
 	vec2 full = room + 2.0 * pad;
 	vec2 p = UV * full - full * 0.5;
@@ -76,3 +80,4 @@ void fragment() {
 	o = over(o, gem, smoothstep(aa, -aa, c + 2.6) * in_d);
 	COLOR = vec4(o.rgb, o.a * mix(1.0, 0.92, off) * COLOR.a);
 }
+#endif

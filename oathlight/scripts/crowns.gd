@@ -1,0 +1,159 @@
+class_name Crowns
+extends RefCounted
+## Baeume fuer "Bilderbuch" und "Duestere Sage". Groesse und Standort bleiben, damit der Wald gleich gut deckt.
+## UV wie in foliage.gd: UV.x = 1 ist Rinde. Die Farbe der Landschaft kommt beim Zeichnen dazu.
+
+const BARK := Color("6b5148")
+const DEAD := Color("4a4248")
+
+
+## key: Aussehen, 0 schlicht oder 1 fein, Baumart (0 Nadelbaum, 1 Laubbaum im Wald, 2 frei stehend)
+static func make(key: Vector3i, mat: Material, snow: bool) -> ArrayMesh:
+	var k := Foliage.Leafy.new()
+	var fine := key.y > 0
+	if key.x == Looks.BOOK:
+		_book(k, key.z, fine, snow)
+	else:
+		_saga(k, key.z, fine, snow)
+	return k.build(mat)
+
+
+## Umlaufende Form aus einem Profil (Radius, Hoehe), unten auf Wunsch gewellt wie ein Kuchenrand
+static func _bell(k: Foliage.Leafy, mid: Vector3, line: Array[Vector2], sides: int, wave: float, low: Color, high: Color) -> void:
+	var at := func(ring: int, s: int) -> Array:
+		var a := TAU * s / sides
+		var p := line[ring]
+		var next := line[mini(ring + 1, line.size() - 1)]
+		var last := line[maxi(ring - 1, 0)]
+		var r := p.x
+		var y := p.y
+		if ring == 0 and s % 2 == 1:
+			r *= 1.0 - wave * 0.6
+			y += wave * 0.5
+		var way := next - last
+		var out := Vector3(cos(a) * way.y, -way.x, sin(a) * way.y).normalized()
+		return [mid + Vector3(cos(a) * r, y, sin(a) * r), out, low.lerp(high, float(ring) / (line.size() - 1))]
+	for ring in line.size() - 1:
+		for s in sides:
+			var q := [at.call(ring, s), at.call(ring, s + 1), at.call(ring + 1, s + 1), at.call(ring + 1, s)]
+			for t: Array in ([[0, 1, 2], [0, 2, 3]] if line[ring + 1].x > 0.01 else [[0, 1, 3]]):
+				_soft(k, [q[t[0]], q[t[1]], q[t[2]]])
+
+
+## Dreieck mit eigener Farbe und Richtung je Ecke
+static func _soft(k: Foliage.Leafy, q: Array, kind := Vector2.ZERO) -> void:
+	var flip: bool = (q[1][0] - q[0][0]).cross(q[2][0] - q[0][0]).dot(q[0][1] + q[1][1] + q[2][1]) > 0.0
+	for i: int in ([0, 2, 1] if flip else [0, 1, 2]):
+		k.v.append(q[i][0])
+		k.n.append(q[i][1])
+		k.c.append(q[i][2])
+		k.uv.append(kind)
+		k.uv2.append(Vector2.ZERO)
+
+
+## Ast oder Stamm von a nach b
+static func _limb(k: Foliage.Leafy, a: Vector3, b: Vector3, ra: float, rb: float, sides: int, color: Color, bark := true) -> void:
+	var way := (b - a).normalized()
+	var x := way.cross(Vector3(0.3, 0.1, 1.0)).normalized()
+	var z := way.cross(x)
+	for s in sides:
+		var u := x * cos(TAU * s / sides) + z * sin(TAU * s / sides)
+		var w := x * cos(TAU * (s + 1) / sides) + z * sin(TAU * (s + 1) / sides)
+		var kind := Vector2(1.0 if bark else 0.0, 0)
+		k.tri([a + u * ra, a + w * ra, b + w * rb], [u, w, w], color, kind)
+		if rb > 0.02:
+			k.tri([a + u * ra, b + w * rb, b + u * rb], [u, w, u], color, kind)
+
+
+static func _book(k: Foliage.Leafy, kind: int, fine: bool, snow: bool) -> void:
+	var sides := 10 if fine else 6
+	var white := Color("f4f6fb")
+	if kind == 0:
+		# Tanne aus drei runden Roecken, oben mit krummer Spitze
+		_limb(k, Vector3.ZERO, Vector3(0, 1.0, 0), 0.24, 0.16, 5 if fine else 3, BARK)
+		for i in 3:
+			var r: float = [1.38, 1.06, 0.72][i]
+			var y: float = [0.62, 1.72, 2.72][i]
+			var tall: float = [1.75, 1.6, 1.55][i]
+			var low := Color("2f7a70").lerp(Color("4fa58c"), i / 2.0)
+			var high := Color("6cc0a0").lerp(white, 0.75 if snow else 0.0)
+			var line: Array[Vector2] = [Vector2(r, 0), Vector2(r * 0.62, tall * 0.42), Vector2(0, tall)]
+			_bell(k, Vector3(0.07 * i * i, y, 0), line, sides, 0.34, low, high)
+		return
+	# Laubbaum wie mit dem Pinsel getupft: ein paar pralle Ballen, unten flach
+	var lone := kind == 2
+	var foot := 2.1 if lone else 1.25
+	_limb(k, Vector3.ZERO, Vector3(0.12, foot + 0.5, 0), 0.3, 0.17, 5 if fine else 4, BARK)
+	var balls: Array = [[Vector3(0, foot, 0), 1.28, 2.0], [Vector3(0.5, foot + 1.05, 0.1), 0.86, 1.45]]
+	if lone:
+		balls = [[Vector3(0, foot, 0), 1.12, 1.9], [Vector3(0.12, foot + 1.25, 0), 0.82, 1.75]]
+	elif fine:
+		balls.append([Vector3(-0.72, foot + 0.35, 0.45), 0.78, 1.15])
+	for b: Array in balls:
+		var r: float = b[1]
+		var tall: float = b[2]
+		var line: Array[Vector2] = [Vector2(r * 0.80, 0), Vector2(r * 1.04, tall * 0.30), Vector2(r * 0.78, tall * 0.72), Vector2(0, tall)]
+		if fine:
+			line = [Vector2(r * 0.80, 0), Vector2(r * 1.04, tall * 0.26), Vector2(r * 0.96, tall * 0.55), Vector2(r * 0.60, tall * 0.86), Vector2(0, tall)]
+		_bell(k, b[0], line, sides, 0.16, Color(0.72, 0.74, 0.86), Color(1.06, 1.05, 0.98))
+
+
+static func _saga(k: Foliage.Leafy, kind: int, fine: bool, snow: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 40 + kind
+	if kind == 0:
+		# Hohe, schmale Fichte: haengende, zerzauste Zweige, dazwischen sieht man den Stamm
+		_limb(k, Vector3.ZERO, Vector3(0.05, 4.3, 0), 0.2, 0.0, 4 if fine else 3, DEAD)
+		var tiers := 6 if fine else 5
+		var tips := 7 if fine else 5
+		for t in tiers:
+			var f := float(t) / (tiers - 1)
+			var y := lerpf(1.0, 4.0, f)
+			var r := lerpf(1.24, 0.34, f) * (1.0 if t % 2 == 0 else 0.84)
+			var tone := Color("39544f").lerp(Color("5d7a70"), f)
+			if snow:
+				tone = tone.lerp(Color("e6ecf2"), 0.55)
+			for i in tips:
+				var a := t * 0.9 + i * TAU / tips
+				var long := rng.randf_range(0.72, 1.15)
+				var out := Vector3(cos(a), 0, sin(a))
+				var tip := out * r * long + Vector3(0, y - 0.42 * long, 0)
+				var peak := Vector3(0, y + 0.72, 0)
+				for s: float in [-1.0, 1.0]:
+					var b := a + s * TAU / tips * 0.5
+					var dent := Vector3(cos(b), 0, sin(b))
+					k.tri([peak, tip, dent * r * 0.36 + Vector3(0, y + 0.12, 0)], [(out + Vector3(0, 1.0, 0)).normalized(), out, (dent + Vector3(0, 0.6, 0)).normalized()], tone if s > 0.0 else tone.darkened(0.16))
+		return
+	# Knorriger Baum: krummer Stamm, kahle Aeste
+	var lone := kind == 2
+	var top := 2.5 if lone else 1.9
+	var bend := Vector3(0.24, top * 0.5, 0.1)
+	var head := Vector3(-0.08, top, 0)
+	_limb(k, Vector3.ZERO, bend, 0.32, 0.22, 5 if fine else 4, DEAD)
+	_limb(k, bend, head, 0.22, 0.17, 5 if fine else 4, DEAD)
+	var arms := 6 if fine else 4
+	for i in arms:
+		var a := i * TAU / arms + rng.randf() * 0.6
+		var out := Vector3(cos(a), 0, sin(a))
+		var from := bend.lerp(head, 0.55 + 0.45 * (i % 3) / 2.0)
+		var elbow := from + out * rng.randf_range(0.65, 0.95) + Vector3(0, rng.randf_range(0.35, 0.8), 0)
+		var end := elbow + out.rotated(Vector3.UP, 0.6) * rng.randf_range(0.35, 0.6) + Vector3(0, rng.randf_range(0.7, 1.35), 0)
+		_limb(k, from, elbow, 0.12, 0.075, 3, DEAD.lightened(0.05), false)
+		_limb(k, elbow, end, 0.075, 0.0, 3, DEAD.lightened(0.12), false)
+		if fine or lone:
+			_limb(k, elbow, elbow + out.rotated(Vector3.UP, -0.8) * 0.62 + Vector3(0, 0.55, 0), 0.055, 0.0, 3, DEAD.lightened(0.12), false)
+	# Im Wald haengt noch zerfetztes, dunkles Laub daran, sonst gaebe er keine Deckung mehr
+	for i in (3 if lone else (7 if fine else 4)):
+		var a := i * 2.4 + 0.5
+		var mid := Vector3(cos(a) * 0.72, top + 0.55 + 0.30 * (i % 3), sin(a) * 0.72)
+		var r := rng.randf_range(0.34, 0.46) if lone else rng.randf_range(0.70, 0.90)
+		var tone := Color(0.60, 0.60, 0.60).lerp(Color(0.95, 0.92, 0.86), i % 3 / 2.0)
+		for s in 6:
+			var b0 := s * TAU / 6.0
+			var b1 := (s + 1) * TAU / 6.0
+			var ra := r * (1.15 if s % 2 == 0 else 0.62)
+			var rb := r * (1.15 if s % 2 == 1 else 0.62)
+			var p := mid + Vector3(cos(b0) * ra, -0.16 * (s % 2), sin(b0) * ra)
+			var q := mid + Vector3(cos(b1) * rb, -0.16 * ((s + 1) % 2), sin(b1) * rb)
+			var up := (p + q) / 2.0 - mid + Vector3(0, r, 0)
+			k.tri([p, q, mid + Vector3(0, r * 0.62, 0)], [up.normalized(), up.normalized(), Vector3.UP], tone)

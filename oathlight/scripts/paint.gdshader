@@ -50,6 +50,9 @@ vec3 worked(vec3 c, float near) {
 	return c * mix(1.0, mark, near);
 }
 
+#if LOOK > 0
+#include "res://scripts/look_paint.gdshaderinc"
+#else
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (fancy > 0.5) {
@@ -61,3 +64,4 @@ void fragment() {
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ROUGHNESS = 1.0;
 }
+#endif

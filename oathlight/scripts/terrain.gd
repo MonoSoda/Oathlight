@@ -54,6 +54,12 @@ var _loners: Array = [] # frei stehende Baeume: [MultiMesh, Nummer, Ort, Deckkra
 var _noise := FastNoiseLite.new()
 var castle: Castle # nur im Wellenmodus
 var bridges: Array[Bridge] = []
+var _lands: Array = [] # Bodenstuecke: [MeshInstance3D, Netz im Original]
+var _tops := PackedFloat32Array() # Hoehe der Stufen in der Kloetzchenwelt, sonst leer
+var _sprigs: Array[Mesh] = [] # Bewuchs im Original, in der Reihenfolge von _build_greens
+var _green_kinds := PackedInt32Array()
+var _shades: Array = [] # Schattenformen der Baeume: [MultiMesh, Baumart]
+var _crowns := {} # Baeume der Pakete
 
 
 func _ready() -> void:
@@ -763,6 +769,7 @@ func _build_ground() -> void:
 					map_image.set_pixel(x, z, spot)
 			var m := MeshInstance3D.new()
 			m.mesh = kit.build(mat)
+			_lands.append([m, m.mesh])
 			# Die Steilhaenge sollen Schatten werfen
 			add_child(m)
 	mat.set_shader_parameter("ground_map", ImageTexture.create_from_image(flat))
@@ -1032,6 +1039,7 @@ func _build_greens() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/grass.gdshader")
 	var meshes: Array[Mesh] = [tuft.build(mat), bloom.build(mat), _brush(mat, 13, 1.0, 0.5), _brush(mat, 7, 1.9, 0.16), _stone()]
+	_sprigs = meshes
 	var rng := RandomNumberGenerator.new()
 	rng.seed = level["seed"] + 91
 	var chunks := {}
@@ -1074,6 +1082,7 @@ func _build_greens() -> void:
 			mm.set_instance_transform(i, chunks[key][i][0])
 			mm.set_instance_color(i, chunks[key][i][1])
 		greens.append(mm)
+		_green_kinds.append(key.z)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1310,6 +1319,7 @@ func _shaded(mm: MultiMesh, kind: int) -> MultiMesh:
 	add_child(node)
 	var dark: MultiMesh = mm.duplicate()
 	dark.mesh = _tree_meshes[0][kind]
+	_shades.append([dark, kind])
 	var caster := MultiMeshInstance3D.new()
 	caster.multimesh = dark
 	caster.material_override = _shade_material
@@ -1320,20 +1330,69 @@ func _shaded(mm: MultiMesh, kind: int) -> MultiMesh:
 
 ## Baeume der Grafikstufe: 0 = schlicht, 1 = belaubt, 2 = dicht belaubt.
 func show_trees(level_of: int) -> void:
-	if level_of > 0 and _clutter == null:
+	if level_of > 0 and _clutter == null and Looks.now != Looks.BLOCKS:
 		_clutter = Clutter.new()
 		add_child(_clutter)
 		_clutter.setup(self)
 	if _clutter:
 		_share = [0.0, 0.55, 1.0][level_of]
-		_clutter.show_part(_share)
+		_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share)
 	while _tree_meshes.size() <= level_of:
 		var more := _tree_meshes.size()
 		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more), Foliage.oak(tree_material, more, true)])
 	_leafage = level_of
 	_shown = level_of
 	for g: Array in _groves:
-		g[0].mesh = _tree_meshes[level_of][g[1]]
+		g[0].mesh = _crown(level_of, g[1])
+
+
+## Baum im gewaehlten Aussehen
+func _crown(level_of: int, kind: int) -> Mesh:
+	if Looks.now == Looks.PLAIN:
+		return _tree_meshes[level_of][kind]
+	if Looks.now == Looks.BLOCKS:
+		return _tree_meshes[0][kind] # formt sich selbst um, siehe Looks.enroll
+	var key := Vector3i(Looks.now, mini(level_of, 1), kind)
+	if not _crowns.has(key):
+		_crowns[key] = Crowns.make(key, tree_material, snow)
+	return _crowns[key]
+
+
+## Hoehe, auf der man eine Figur stehen sieht. Die Regeln rechnen immer mit height().
+func foot(x: float, z: float) -> float:
+	var h := height(x, z)
+	if _tops.is_empty():
+		return h
+	var c := cell_of(Vector2(x, z))
+	var y := _tops[c.y * N + c.x]
+	return y if absf(y - h) < 1.2 else h # auf Bruecken bleibt es dabei
+
+
+## Boden, Baeume und Bewuchs im gewaehlten Aussehen
+func wear() -> void:
+	var blocky := Looks.now == Looks.BLOCKS
+	if blocky and _tops.is_empty():
+		_tops.resize(N * N)
+		for z in N:
+			for x in N:
+				_tops[z * N + x] = Blocks.top(self, x, z)
+		for i in _lands.size():
+			var mesh := Blocks.land(self, _tops, i % CHUNKS, i / CHUNKS, N / CHUNKS)
+			mesh.surface_set_material(0, _lands[i][1].surface_get_material(0))
+			_lands[i][0].mesh = mesh
+	elif not blocky and not _tops.is_empty():
+		_tops.clear()
+		for l: Array in _lands:
+			l[0].mesh = l[1]
+	for s: Array in _shades:
+		s[0].mesh = _crown(0, s[1])
+	show_trees(_leafage)
+	var small: Array[Mesh] = _sprigs.duplicate()
+	if blocky:
+		for i in 4:
+			small[i] = Blocks.sprig(i, _sprigs[i].surface_get_material(0))
+	for i in greens.size():
+		greens[i].mesh = small[_green_kinds[i]]
 
 
 ## Anteil von Gras und Blumen. Von weit oben sind Halme kleiner als ein Pixel, dann genuegt die Haelfte.
@@ -1357,13 +1416,14 @@ func see_from(dist: float) -> void:
 	if want != _shown:
 		_shown = want
 		for g: Array in _groves:
-			g[0].mesh = _tree_meshes[want][g[1]]
+			g[0].mesh = _crown(want, g[1])
 	var far := dist > (86.0 if _far else 92.0)
 	var share: float = [[0.55, 0.22], [1.0, 0.45]][_leafage - 1][int(far)]
 	if far != _far or share != _share:
 		_far = far
 		_share = share
-		_clutter.show_part(share)
+		if _clutter:
+			_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else share)
 
 
 ## Leuchtkristalle, Pilze, Ruinen, Riesenbaeume und am Kartenrand schwebende Felsen.

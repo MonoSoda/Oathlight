@@ -910,6 +910,7 @@ func _carpet(run: int, many: int, x0: float, z0: float, near: float, far: float,
 func _figure(kind: String) -> Mesh:
 	if kind not in _shapes:
 		var base: ArrayMesh
+		Looks.raw = kind != "hero"
 		if kind == "hero":
 			base = Squad.figure("hero")
 		else:
@@ -917,13 +918,15 @@ func _figure(kind: String) -> Mesh:
 			if level > 1 and not kind.ends_with("-"):
 				base = Trim.dress(base, kind, _body)
 		_shapes[kind] = _round(base, 3 if kind == "hero" or level > 2 else 2) if level > 1 and not kind.ends_with("-") else base
+		Looks.raw = false
+		Looks.enroll(_shapes[kind], [], true)
 	return _shapes[kind]
 
 
 ## Feinere Figuren aus denselben Modellen: Jedes Dreieck wird in cuts x cuts Teile gebogen (PN-Dreiecke),
 ## weiche Kanten werden rund, harte Kanten ueber etwa 50 Grad bleiben scharf.
 func _round(mesh: ArrayMesh, cuts: int) -> ArrayMesh:
-	var arr := mesh.surface_get_arrays(0)
+	var arr := Looks.plain(mesh)
 	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]

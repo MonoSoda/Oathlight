@@ -18,6 +18,9 @@ void vertex() {
 	VERTEX = UV.x > 8.5 ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, clock);
 }
 
+#if LOOK > 0
+#include "res://scripts/look_soldier.gdshaderinc"
+#else
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (fancy > 0.5) {
@@ -39,3 +42,4 @@ void fragment() {
 	}
 	ROUGHNESS = 1.0;
 }
+#endif

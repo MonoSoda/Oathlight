@@ -958,7 +958,7 @@ func _fly(delta: float) -> void:
 		b["t"] = minf(b["t"] + delta * 2.5, 1.0)
 		var p: Vector2 = b["p"]
 		var tilt := Basis(Vector3.UP, b["yaw"]) * Basis(Vector3.RIGHT, -(1.0 - b["t"]) * PI / 2.0)
-		_body_mm.set_instance_transform(i, Transform3D(tilt, Vector3(p.x, terrain.height(p.x, p.y), p.y)))
+		_body_mm.set_instance_transform(i, Transform3D(tilt, Vector3(p.x, terrain.foot(p.x, p.y), p.y)))
 		_body_mm.set_instance_color(i, Color("3a5f92") if b["side"] == Squad.GOOD else Color("5c3f63"))
 
 

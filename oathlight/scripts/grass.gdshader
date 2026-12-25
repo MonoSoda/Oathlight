@@ -22,6 +22,9 @@ void vertex() {
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 
+#if LOOK > 0
+#include "res://scripts/look_grass.gdshaderinc"
+#else
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (fancy > 0.5) {
@@ -35,3 +38,4 @@ void fragment() {
 	ALPHA = 1.0;
 	ROUGHNESS = 1.0;
 }
+#endif

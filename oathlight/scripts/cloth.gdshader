@@ -19,7 +19,11 @@ void vertex() {
 }
 
 void fragment() {
+#if LOOK == 3
+	vec3 c = veil(tint * 0.82, lit(at));
+#else
 	vec3 c = veil(tint, lit(at));
+#endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ROUGHNESS = 1.0;
 }

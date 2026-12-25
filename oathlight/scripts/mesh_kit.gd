@@ -8,6 +8,7 @@ var _n := PackedVector3Array()
 var _c := PackedColorArray()
 var _uv := PackedVector2Array()
 var _starts := PackedInt32Array() # wo jedes Bauteil beginnt
+var _notes := {} # Beginn eines Bauteils -> seine Form, siehe Blocks
 
 
 func add(prim: PrimitiveMesh, at: Transform3D, color: Color, limb := Vector2.ZERO) -> void:
@@ -17,6 +18,9 @@ func add(prim: PrimitiveMesh, at: Transform3D, color: Color, limb := Vector2.ZER
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	for i in range(0, idx.size(), 3):
 		tri(at * pts[idx[i]], at * pts[idx[i + 1]], at * pts[idx[i + 2]], color, limb)
+	var note := Blocks.note(prim, _starts[-1], _v.size() - _starts[-1], at)
+	if not note.is_empty():
+		_notes[_starts[-1]] = note
 
 
 ## Einzelnes Dreieck als eigenes Bauteil, etwa eine Zeltbahn.
@@ -51,8 +55,12 @@ func upward() -> void:
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
 	var uv := PackedVector2Array()
+	var notes := _notes
+	_notes = {}
 	_starts.clear()
 	for o: Array in order:
+		if notes.has(o[1]):
+			_notes[v.size()] = [v.size()] + notes[o[1]].slice(1)
 		_starts.append(v.size())
 		v.append_array(_v.slice(o[1], o[2]))
 		n.append_array(_n.slice(o[1], o[2]))
@@ -99,6 +107,8 @@ func build(material: Material, size := Vector3.ONE, from := 0, to := -1) -> Arra
 			_v[i] *= size
 			_n[i] = (_n[i] / size).normalized()
 			_uv[i].y *= size.y
+		for note: Array in _notes.values():
+			note[4] = Transform3D(Basis.from_scale(size), Vector3.ZERO) * note[4]
 	var a := 0 if from == 0 else _starts[from]
 	var b := _v.size() if to < 0 or to >= _starts.size() else _starts[to]
 	var mesh := ArrayMesh.new()
@@ -112,6 +122,11 @@ func build(material: Material, size := Vector3.ONE, from := 0, to := -1) -> Arra
 	arr[Mesh.ARRAY_TEX_UV] = _uv.slice(a, b)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mesh.surface_set_material(0, material)
+	var parts := []
+	for from_v: int in _notes:
+		if from_v >= a and from_v < b:
+			parts.append([from_v - a] + _notes[from_v].slice(1))
+	Looks.enroll(mesh, parts)
 	return mesh
 
 

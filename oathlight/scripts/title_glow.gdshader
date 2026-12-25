@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://scripts/look.gdshaderinc"
 // Zeigt die Titelszene: Pixel-Stil, Leuchten um helle Stellen, Lichtstrahlen von der Sonne, ruhige Zone hinter dem Menue.
 uniform sampler2D view : filter_linear, repeat_disable;
 uniform float dots = 1.0;
@@ -45,6 +46,30 @@ void fragment() {
 	}
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, vivid);
 	c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+#if LOOK == 1
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.16) * vec3(1.0, 1.03, 1.02);
+#elif LOOK == 2
+	{
+		// Tusche an Farbgrenzen, glatte Lasuren, heller Papierton
+		vec2 px = 1.6 / size;
+		vec3 w = vec3(0.3, 0.59, 0.11);
+		float here = dot(c, w);
+		float a = dot(texture(view, UV + vec2(px.x, px.y)).rgb, w) - dot(texture(view, UV - vec2(px.x, px.y)).rgb, w);
+		float b = dot(texture(view, UV + vec2(px.x, -px.y)).rgb, w) - dot(texture(view, UV + vec2(-px.x, px.y)).rgb, w);
+		vec3 flat_c = c * (floor(here * 7.0 + 0.5) / 7.0) / max(here, 0.02);
+		c = mix(c, flat_c, 0.70);
+		c = mix(vec3(0.17, 0.13, 0.28), vec3(1.03, 1.0, 0.955), clamp(c * 1.10, 0.0, 1.0));
+		c = mix(c, vec3(0.15, 0.11, 0.26), smoothstep(0.14, 0.36, length(vec2(a, b))) * (UV.y > 0.62 ? 0.40 : 0.70));
+	}
+#elif LOOK == 3
+	{
+		float grey = dot(c, vec3(0.3, 0.59, 0.11));
+		float warm = smoothstep(0.16, 0.45, c.r - c.b) * smoothstep(0.55, 0.95, c.r);
+		c = mix(mix(vec3(grey), c, 0.34) * vec3(0.72, 0.80, 0.88), c * vec3(1.06, 0.86, 0.66), warm);
+		float drift = 0.5 + 0.5 * sin(UV.x * 7.0 + TIME * 0.13 + 2.0 * sin(UV.x * 3.0 - TIME * 0.05));
+		c = mix(c, vec3(0.42, 0.48, 0.53), smoothstep(0.34, 0.0, abs(UV.y - 0.60 - 0.05 * drift)) * (0.20 + 0.18 * drift));
+	}
+#endif
 	c *= 1.0 - quiet * smoothstep(0.46, 0.05, UV.x);
 	vec2 v = UV - vec2(0.55, 0.5);
 	c *= 1.0 - dot(v, v) * edge;

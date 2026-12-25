@@ -42,6 +42,7 @@ func _ready() -> void:
 	if "--level" in args and Levels.ask: # nur beim ersten Start
 		Levels.current = int(args[args.find("--level") + 1])
 	Gfx.prepare()
+	Looks.begin(Looks.stored())
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 60 # im Kampf regelt das PixelView
 		Gfx.ask_screen()
@@ -246,6 +247,9 @@ func _ready() -> void:
 		Gfx.apply(int(hud.title.quality.value), terrain, pixels)
 		Gfx.ask_screen())
 	Gfx.apply(Gfx.stored(), terrain, pixels)
+	hud.title.dressed.connect(func(what: int) -> void: Looks.wear(what, terrain))
+	if Looks.now != Looks.PLAIN:
+		terrain.wear()
 	start()
 	sun.shadow_enabled = Lang.read("schatten", true)
 	get_tree().quit_on_go_back = false

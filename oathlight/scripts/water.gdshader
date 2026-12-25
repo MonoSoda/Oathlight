@@ -16,6 +16,9 @@ float swell(vec2 p) {
 	return puff(p * 0.55 + vec2(TIME * 0.22, -TIME * 0.31)) + 0.6 * puff(p * 1.3 + vec2(-TIME * 0.35, -TIME * 0.42)) + 0.3 * puff(p * 3.1 + vec2(TIME * 0.5, -TIME * 0.8));
 }
 
+#if LOOK > 0
+#include "res://scripts/look_water.gdshaderinc"
+#else
 void fragment() {
 	float ripple = sin(at.x * 1.3 + TIME * 0.8) * sin(at.y * 1.1 - TIME * 0.6) * sin((at.x + at.y) * 0.45 + TIME * 0.3);
 	vec3 c = vec3(0.08, 0.62, 0.74) + smoothstep(0.55, 0.9, ripple) * mix(vec3(0.16), vec3(0.35, 0.5, 0.75), night);
@@ -68,3 +71,4 @@ void fragment() {
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ALPHA = thick;
 }
+#endif

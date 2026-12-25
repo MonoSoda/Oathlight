@@ -809,7 +809,7 @@ func step(delta: float) -> void:
 
 
 func _place(delta: float) -> void:
-	var ground := terrain.height(pos.x, pos.y) + (Outpost.LIFT if post else 0.0)
+	var ground := terrain.foot(pos.x, pos.y) + (Outpost.LIFT if post else 0.0)
 	position = Vector3(pos.x, ground, pos.y)
 	var busy := not path.is_empty() or fighting or fling_t > 0.0 or toil_t > 0.0
 	var rage := 1.0 if fighting or fling_t > 0.0 else (0.75 if toil_t > 0.0 else 0.0)
@@ -843,7 +843,7 @@ func _place(delta: float) -> void:
 		_walk[i] = move_toward(_walk[i], speed, 5.0 * delta)
 		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], rest)) > 0.01:
 			busy = true
-		var h := 0.0 if post else terrain.height(p.x, p.y) - ground
+		var h := 0.0 if post else terrain.foot(p.x, p.y) - ground
 		var s := sin(_yaws[i])
 		var c := cos(_yaws[i])
 		var o := i * FLOATS
@@ -883,7 +883,7 @@ func _place(delta: float) -> void:
 		if kind == "captain":
 			# Banner schraeg hinter der Hauptfigur, damit es sie nie verdeckt
 			lead = _men[0] - Vector2(sin(yaw), cos(yaw)) * 0.9 + Vector2(cos(yaw), -sin(yaw)) * 1.5
-		_banner.position = Vector3(lead.x - pos.x, 0.0 if post else terrain.height(lead.x, lead.y) - ground, lead.y - pos.y)
+		_banner.position = Vector3(lead.x - pos.x, 0.0 if post else terrain.foot(lead.x, lead.y) - ground, lead.y - pos.y)
 		_banner.rotation.y = yaw
 	_settled = not busy
 
@@ -988,12 +988,16 @@ static func _make_meshes() -> void:
 		mat = ShaderMaterial.new()
 		_paint = mat
 		mat.shader = load("res://scripts/soldier.gdshader")
+	Looks.raw = true
 	for figure: String in KGame.KINDS:
 		_meshes[figure] = KGame.build(figure, mat)
 		if _ornate:
 			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat)
 
 	_meshes["reviver"] = _reviver(_meshes["healer"], mat)
+	Looks.raw = false
+	for figure: String in KGame.KINDS + ["reviver"]:
+		Looks.enroll(_meshes[figure], [], true)
 
 	# Ochsenkarren voller Leuchtkristalle
 	var k := MeshKit.new()

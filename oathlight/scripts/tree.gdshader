@@ -28,6 +28,9 @@ void vertex() {
 	VERTEX.y += sin(TIME * 3.1 + VERTEX.x * 7.0 + root.z) * 0.02 * UV.y * step(0.5, fancy);
 }
 
+#if LOOK > 0
+#include "res://scripts/look_tree.gdshaderinc"
+#else
 void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL; // Blaetter und Kronen sind von beiden Seiten gleich beleuchtet
@@ -86,3 +89,4 @@ void fragment() {
 	EMISSION = shine;
 	ROUGHNESS = 1.0;
 }
+#endif

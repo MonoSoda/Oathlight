@@ -52,6 +52,9 @@ func face(rect: Rect2) -> Rect2:
 
 func _draw(to: RID, rect: Rect2) -> void:
 	var tone: Array = HUES["grey"] if off else HUES[hue]
+	if Looks.now != Looks.PLAIN:
+		SlabLook.draw(self, to, rect, tone)
+		return
 	var top := face(rect).grow(2.0)
 	var cut := minf(radius, minf(top.size.x, top.size.y) * 0.3) * 0.72
 	var board := hue == "panel"
