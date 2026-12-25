@@ -41,6 +41,16 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 - Odrun: Trupps in ihrer Nähe halten mehr aus. Auf Knopfdruck glühen deren Waffen und setzen Feinde in Brand.
 - Lava teilt die Stadt. Schleusen lenken sie um, das öffnet und versperrt Wege. Auch die Horde kann sie umstellen.
 
+## Kapitel 7, entschieden
+
+- Salzebene im Gewitter. General ist Urshka Breitnarbe, eine Orkkriegerin, die ihr Wort hält und nie von hinten angreift.
+- **Rauna Grauwind** ist von Anfang an dabei und führt euch über ihre Heimat. Ihre Tierform verschweigt sie, bis sie im Kampf hervorbricht. Sie muss überleben.
+- Rauna: Trupps in ihrer Nähe sind etwas schneller. Auf Knopfdruck „Wolfsform mit Halt“: kurz sehr stark. Sind Tarin oder ein Trupp nahe, bleibt sie lenkbar. Allein stürzt sie sich auf den nächsten Feind.
+- **Gewitter:** Jeder Blitz zeigt kurz alle Feinde auf der Karte. Er schlägt an hohen Salzsäulen ein, das wird vorher angezeigt. Wer dort steht, wird verletzt.
+- **Ablauf:** Fallen Urshkas zwei Außenlager, fordert sie Tarin zum Zweikampf. Die Heere bilden einen Kreis. Mischen sich eigene Trupps ein, tut ihr Heer es auch. Verliert Tarin, verschont sie ihn, und nach einer Pause darf man sie erneut fordern. In der Zwischenzeit greift ihr Heer an.
+- Danach bittet Urshka um ein Gespräch, weil Vharoth ihr Volk opfern will. **Qarrith**, der freundliche Dämon, schickt Vharoths Truppen gegen beide Seiten.
+- **Vierte und letzte Entscheidung:** Bündnis (ihre Orks kämpfen sofort mit) oder Heimkehr (ihr haltet die zweite Hälfte allein, dafür kommt sie im Endkampf unangekündigt zu Hilfe).
+
 ## Fertig in 0.29
 
 - **Kapitel 6, Die kalte Esse** (`tally.gd`, `lava.gd`, `sluice.gd`, `cage.gd`): Odrun befreien, dann gemeinsam Merrowin den Zähler stellen. Danach die Entscheidung über Brumdars Risse: schweigen oder die Wahrheit sagen. Die Wahl wird gespeichert, ihre Folge kommt im Endkampf.
