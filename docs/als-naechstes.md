@@ -69,6 +69,17 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 - **Danach die Wahrheit:** Auf der letzten Seite steht Tarins Name. Als Laufbote trug er Vharoths Hilferuf aus. Qarrith verrät, dass Vharoth vergessen wurde und alle Eide auslöschen will. Dass man ihn ablösen kann, wird höchstens angedeutet. Qarrith bleibt zurück und kämpft nicht mit.
 - Keine Entscheidung in diesem Kapitel, alle vier sind vergeben.
 
+## Kapitel 9, entschieden
+
+- Vharoths dunkle Feste im Schneesturm. Alle vier Helden sind dabei.
+- **Wunsch des Nutzers zum Ablauf:** Man steuert Tarin und einen eigenen Trupp. Sileth, Odrun und Rauna sind Verbündete mit eigenen Truppen, die der Computer führt. Alle kämpfen gleichzeitig um die drei Eidfeuer. Die Verbündeten halten sich allein, aber zwischendurch wird einer härter angegriffen und ruft um Hilfe. Dann hat man eine begrenzte Zeit, um hinzukommen und die Welle abzuwehren. Danach geht es zurück zum eigenen Feuer. Man muss alles im Blick behalten. Brennen alle drei Feuer, geht es zu Vharoth.
+- **Schneesturm:** In angekündigten Böen verlieren Trupps im Freien langsam Kraft und werden langsamer, auch die Horde. Feuer, Dörfer und Tarins Flammenschwert schützen.
+- **Vharoth löscht Eide aus:** Er nimmt den Helden nacheinander ihre Kraft und löscht Eidfeuer. Jeder Held holt sich seinen Eid an einem Feuer zurück. Stehen alle vier wieder, kann Tarin zu ihm vordringen und ihn ablösen. Erschlagen kann man ihn nicht.
+- **Letzte Szene:** Tarin liest die letzte Seite des Wachbuchs vor, gibt zu, der Bote gewesen zu sein, und spricht die Worte der Ablösung. Vharoth legt Helm und Waffe ab und darf gehen. Ruhig und traurig.
+- **Zwei Enden:** Vertrauen dem Bund mindestens drei von vier, teilen sich alle Völker die Wache, sonst bleibt Tarin allein im Turm. Es zählen: Pikk verschont, Ysmeth laufen gelassen, bei Brumdar die Wahrheit gesagt, Urshka in beiden Fällen.
+- **Folgen im Kampf:** Wer dem Bund vertraut, kommt im schwersten Moment zu Hilfe (Pikks Goblins, Ysmeths Schützen, Brumdars Zwerge, Urshkas Orks nach der Heimkehr). Die anderen Wahlen geben einen kleinen Vorteil von Anfang an.
+- **Helden:** Nur Tarin muss überleben. Die anderen gehen verwundet zu Boden und stehen nach einer Weile am nächsten Eidfeuer wieder auf.
+
 ## Fertig in 0.29
 
 - **Kapitel 6, Die kalte Esse** (`tally.gd`, `lava.gd`, `sluice.gd`, `cage.gd`): Odrun befreien, dann gemeinsam Merrowin den Zähler stellen. Danach die Entscheidung über Brumdars Risse: schweigen oder die Wahrheit sagen. Die Wahl wird gespeichert, ihre Folge kommt im Endkampf.
