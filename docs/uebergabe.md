@@ -1,6 +1,6 @@
 # Übergabe
 
-Stand: Version **0.31** (Code 33) ist fertig, alle Prüfungen fehlerfrei. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Kapitel 7 bis 9 auf dem Handy spielen, Schwierigkeit und Flüssigkeit beurteilen.
+Stand: Version **0.32** (Code 34) ist fertig, alle Prüfungen fehlerfrei. Neu sind der Automodus und die Fehlerliste vom Handy. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Kapitel 7 bis 9 auf dem Handy spielen, Schwierigkeit und Flüssigkeit beurteilen.
 
 ## So arbeiten wir
 

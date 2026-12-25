@@ -1,15 +1,18 @@
 # Als Nächstes
 
-1. **0.31 auf dem Handy spielen**, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
+1. **0.32 auf dem Handy spielen**, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
 2. **Eigene Musik je Kapitel**, entschieden: jedes Kapitel mit eigenem Stück (ruhig und Kampf, gleiche Melodie, gleicher Takt), dazu überall das kurze Motiv des Eids. Charakter: 1 warm mit Zupfsaiten, 2 frech mit Holz, 3 gläsern, 4 karg mit Spieluhr, 5 Harfe und Flöte, 6 Amboss und tiefer Chor, 7 weit mit Rahmentrommeln, 8 leise und schief, 9 das Motiv groß und traurig. Nur Vharoth bekommt ein eigenes Kampfstück, die Generäle eine gesteigerte Fassung ihrer Kapitelmusik. Rückmeldung zur ersten Hörprobe: Kampfmusik aus großen Trommeln und Trompeten, dazu hohe Streicher und einzelne Klaviertöne, etwas schneller als der Titel, wird immer epischer. **Keine liegenden Dauertöne**, auch nicht in den friedlichen Stücken und im Titel. Zweite Hörprobe `epos.py` war „viel zu fröhlich“, gewünscht ist Schlachtmusik: kein Dur, keine steigenden Fanfaren, keine hüpfenden Rhythmen. Dritte Hörprobe: `entwurf/ton/schlacht.py` (Kampf), `kapitel.py` (friedlich), `titel_orchester.py` (Titel: gleiche Melodie, wenig Trommeln und Bass, Klaviersolo in der Mitte; `titel_klar.py` war zu basslastig). Nach dem Ja die übrigen Kapitel und die 8-Bit-Fassungen. Im Spiel muss die Kampfmusik dann bei jedem Gefecht von vorn beginnen und danach auf Takt 4 zurückspringen, bisher läuft sie stumm mit.
 3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen sind die alten. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
-## Gesammelt für 0.32
+## Gesammelt für 0.33
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+## Fertig in 0.32
+
+- **Absturz behoben:** Fiel ein Trupp durch Blitz oder Kälte, stand er noch in der Liste der Schlacht, obwohl er schon gelöscht war. Das konnte das Spiel beenden (`battle._bury()` in `main.gd`, Prüfung in `--salz`). Alt, seit Kapitel 7.
 - **Automodus** (`autoplay.gd`, Schalter in den Optionen, nur für Testphasen): Der Computer spielt Kapitel und Wellenmodus selbst, beantwortet Gespräche und Belohnungen, die Kamera folgt ihm. Wer selbst schiebt, hat zehn Sekunden Vorrang. Abschalten geht jederzeit über Pause und Optionen. Nach einem Kapitel tippt man selbst weiter, im Wellenmodus beendet er die Runde nach zehn Wellen. Gemessen: Kapitel 1 acht von acht, Kapitel 6 drei von vier (einmal steckengeblieben), Kapitel 5 und 7 je vier von vier, die übrigen je zwei von zwei. Im Wellenmodus hält er acht bis neun Wellen. Prüfung `--automodus`.
 - **Klötzchen im Titelbild:** Vermutete Ursache ist der dunkle Rand, der die Bildtiefe liest, zusammen mit Kantenglättung. Bei „glatt“ ist er jetzt ganz weg, bei „Pixel“ gibt es keine Kantenglättung. **Auf dem Handy noch zu bestätigen.** Das Titelbild zeigt jetzt immer Stil und Feinheit aus den Optionen.
 - **Optionen:** Schalter für die FPS-Anzeige und den Automodus, Zurück und Sound stehen immer in der letzten Reihe.

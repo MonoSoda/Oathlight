@@ -1138,6 +1138,9 @@ func advance(delta: float) -> void:
 		if not s.dead and s.inside == null:
 			s.step(delta)
 	if squads.any(func(s: Squad) -> bool: return s.dead):
+		# Wer erst nach dem Schritt der Schlacht fiel (Blitz, Kaelte), steht dort noch in der Liste. Bliebe er
+		# drin, griffe das naechste Bild auf einen geloeschten Trupp zu, und das Spiel stuerzte ab.
+		battle._bury()
 		for s in squads:
 			if s.dead:
 				chosen.erase(s)

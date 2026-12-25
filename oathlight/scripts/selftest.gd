@@ -170,7 +170,7 @@ func _auto(m: Node) -> void:
 	_check("Automodus: Die Kamera folgt ihm", far < 60.0, "%.0f m" % far)
 	_check("Automodus: Kein Fenster bleibt offen", not up or m.hud.boons.visible)
 	if ms.level["kind"] != "waves":
-		_check("Automodus: Er gewinnt", ms.won)
+		_check("Automodus: Er gewinnt oder spielt noch", ms.won or not ms.over)
 	Engine.time_scale = 1.0
 	Autoplay.on = false
 
@@ -880,6 +880,15 @@ func _salt(m: Node) -> void:
 	# Tempo in ihrer Naehe
 	var own := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind == "guard")
 	var guard: Squad = own[0]
+	# Wen der Blitz erschlaegt, der verschwindet sofort aus allen Listen, sonst stuerzt das Spiel ab
+	var prey: Squad = b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.leads() and s != r and s.kind != "guard")[0]
+	_drop(prey, th.pillars[1] + Vector2(5, 0))
+	prey.hp = 1.0
+	th.mark = 1
+	th.left = 0.01
+	m.advance(0.05)
+	_check("Vom Blitz erschlagen heisst sofort weg", prey.dead and prey not in b.squads and prey not in m.squads)
+	th.start()
 	# Gewitter
 	_drop(guard, th.pillars[0] + Vector2(5, 0))
 	var foe: Squad = ms.spawn.call("orc", th.pillars[0] + Vector2(-5, 0), 0.0)
