@@ -7,6 +7,9 @@ one(){ n=$1; k=$2; shift 2; export XDG_CACHE_HOME=$S/ca$n XDG_DATA_HOME=$S/da$n
  if [ $k = h ]; then timeout 170 $G --headless --path oathlight -- --test $S/bilder "$@"; else timeout 700 xvfb-run -a -s "-screen 0 1280x960x24" $G --path oathlight --rendering-driver opengl3 --audio-driver Dummy -- --test $S/bilder "$@"; fi > $S/alle/$n.txt 2>&1; echo "Ende $?" >> $S/alle/$n.txt; }
 export -f one
 ALLE='
+auto3 h --automodus --level 3
+auto5 h --automodus --level 5
+auto8 h --automodus --level 8
 a2 h --posten --allein --level 2
 d0 g --dorf --level 0
 d1 h --dorf --level 1

@@ -1379,7 +1379,7 @@ func _build_wonders() -> void:
 		var p := Vector2(rng.randf_range(12.0 - HALF, HALF - 12.0), rng.randf_range(12.0 - HALF, HALF - 12.0))
 		var edge := maxf(absf(p.x), absf(p.y)) > HALF - 30.0
 		var wood := in_forest(p)
-		if not walkable(p) or (moor and _special(p, 0.0)) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or trail_dist(p) < 6.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0:
+		if not walkable(p) or (moor and _special(p, 0.0)) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or trail_dist(p) < 6.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0 or _manned(p):
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 24.0):
 			continue
@@ -1568,6 +1568,15 @@ func _soil(col: Color, p: Vector2, much: float) -> Color:
 	return col.lerp(Color(mix.r / sum, mix.g / sum, mix.b / sum), sum * much)
 
 
+## Hier steht von Anfang an ein Trupp: keine Pilze oder Steine mitten zwischen den Leuten.
+func _manned(p: Vector2) -> bool:
+	for list: String in ["friends", "troops"]:
+		for t: Array in level.get(list, []):
+			if p.distance_squared_to(t[1]) < 49.0:
+				return true
+	return false
+
+
 ## Schmuck jeder Landschaft. Nah am Dorf dicht, nach aussen lichter. Nur grosse Dinge versperren den Weg.
 func _mood(solid: MeshKit, glow: MeshKit) -> void:
 	if castle:
@@ -1585,7 +1594,7 @@ func _mood(solid: MeshKit, glow: MeshKit) -> void:
 		var kind := biome(p, rng.randf())
 		if (salt or moor) and _special(p, 11.0):
 			continue
-		if kind < 0 or road_dist(p) < 6.5 or lava_dist(p) < 9.0 or trail_dist(p) < 5.0 or _in_field(p) or in_forest(p) or near_cliff(p) or p.distance_to(start) < 15.0:
+		if kind < 0 or road_dist(p) < 6.5 or lava_dist(p) < 9.0 or trail_dist(p) < 5.0 or _in_field(p) or in_forest(p) or near_cliff(p) or p.distance_to(start) < 15.0 or _manned(p):
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 25.0) or used.any(func(q: Vector2) -> bool: return p.distance_squared_to(q) < 20.0):
 			continue

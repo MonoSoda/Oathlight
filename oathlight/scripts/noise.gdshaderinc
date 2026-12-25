@@ -24,6 +24,26 @@ float overcast(vec2 p) {
 }
 
 // Steine: x = Abstand zur Fuge, y = Zufallswert des Steins
+// Dieselben Steine, nur mit vier statt neun Proben: reicht aus der Ferne
+vec2 stones_far(vec2 p) {
+	vec2 i = floor(p - 0.5);
+	float a = 9.0;
+	float b = 9.0;
+	float who = 0.0;
+	for (int k = 0; k < 4; k++) {
+		vec2 q = i + vec2(float(k & 1), float(k >> 1));
+		float d = length(q + 0.15 + 0.7 * vec2(rnd(q), rnd(q + 31.7)) - p);
+		if (d < a) {
+			b = a;
+			a = d;
+			who = rnd(q + 7.3);
+		} else if (d < b) {
+			b = d;
+		}
+	}
+	return vec2(b - a, who);
+}
+
 vec2 stones(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);

@@ -435,8 +435,9 @@ static func _aura(blaze := false, silver := false) -> MeshInstance3D:
 	return node
 
 
+## Reitertrupps kommen nicht in den Wald. Falk ist allein unterwegs und findet auch dort einen Weg.
 func mounted() -> bool:
-	return kind in ["rider", "herald"]
+	return kind == "rider"
 
 
 ## Wen die Verbuendeten auf ihren Posten anhoeren

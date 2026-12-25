@@ -26,6 +26,7 @@ var intro := Intro.new() # Kamerafahrt mit Erzaehlung vor der Mission
 var prologue := Prologue.new()
 var builder := Builder.new() # Bauauswahl der Pioniere
 var chosen: Array[Squad] = []
+var pilot := Autoplay.new() # Automodus
 var manual := false # im Selbsttest wird von Hand weitergerechnet
 var _marker := MeshInstance3D.new()
 var _flag := MeshInstance3D.new() # Sammelpunkt des offenen Dorfs
@@ -87,6 +88,7 @@ func _ready() -> void:
 	cam.tapped.connect(_on_tap)
 	cam.aimed.connect(_on_aim)
 	cam.may_aim = func() -> bool: return not chosen.is_empty() and aiming == ""
+	mission.mustered.connect(func(s: Squad) -> void: pilot.trained += int(not s.leads()))
 	mission.mustered.connect(func(s: Squad) -> void: hud.hint.text = tr("%s: ausgebildet und bereit.") % tr(s.stats["name"]))
 	mission.entered.connect(func(s: Squad, v: Village) -> void:
 		chosen.erase(s)
@@ -108,7 +110,7 @@ func _ready() -> void:
 		# Wer zum ersten Mal hier ist, wird einmal gefragt
 		if not Lang.read("uebung_gefragt", false) and not Lang.won(Story.PATH[0]):
 			Lang._store("uebung_gefragt", true)
-			hud.offer.open("res://icons/rider.png", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa fünf Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
+			hud.offer.open("res://icons/herald.png", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa fünf Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
 		else:
 			_campaign())
 	hud.title.lesson.connect(func() -> void: _play(Story.LESSON))
@@ -1172,6 +1174,8 @@ func _process(delta: float) -> void:
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
 	pixels.asleep = prologue.visible or hud.choice.visible or hud.title.visible
 	var running := not intro.visible and not prologue.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.story.visible and not hud.boons.visible and not hud.saves.visible and not paused
+	if not manual:
+		pilot.tick(self, delta, running)
 	_listen(running)
 	if intro.visible:
 		sight.step(delta, battle, mission)

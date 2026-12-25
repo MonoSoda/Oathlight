@@ -26,6 +26,9 @@ var shade := TitleButton.new()
 var look := TitleButton.new()
 var speed := TitleButton.new() # hoechste Bildrate
 var unlock := TitleButton.new()
+var meter := TitleButton.new() # Bildrate in der Schlacht anzeigen
+var robot := TitleButton.new() # der Computer spielt, nur fuer Testfassungen
+var _blanks: Array[Control] = [Control.new(), Control.new()] # halten Zurueck und Sound in der letzten Reihe
 var sound_button := TitleButton.new("Sound", 20, "violet", "horn")
 var sounds := SoundMenu.new()
 var grade := HSlider.new() # wie fein die Pixel sind
@@ -150,7 +153,7 @@ func _ready() -> void:
 		fine = int(value)
 		finer.emit(int(value))
 		_label())
-	for b: Control in [_quality_box, _grade_box, look, shade, speed, tongue, unlock, sound_button, back_button]:
+	for b: Control in [_quality_box, _grade_box, look, shade, speed, tongue, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -191,6 +194,18 @@ func _ready() -> void:
 	unlock.pressed.connect(func() -> void:
 		Lang._store("alles_offen", not Lang.read("alles_offen", false))
 		_label())
+	meter.pressed.connect(func() -> void:
+		Hud.metered = not Hud.metered
+		Lang._store("fps", Hud.metered)
+		_label())
+	robot.pressed.connect(func() -> void:
+		Autoplay.on = not Autoplay.on
+		Lang._store("automodus", Autoplay.on)
+		_label())
+	Autoplay.on = Lang.read("automodus", false)
+	for b in _blanks:
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Hud.metered = Lang.read("fps", true)
 	_shadow_on = Lang.read("schatten", true)
 	_pixel_on = Lang.read("pixel", true)
 	fine = Lang.read("feinheit", 2)
@@ -382,16 +397,16 @@ func _process(delta: float) -> void:
 	if scene.stage != g and _live.modulate.a > 0.0:
 		return
 	var win := get_window().size
-	# Sonst ist das Titelbild immer scharf. In den Optionen zeigt es Stil und Feinheit wie im Spiel
-	var dotted := options.visible and _pixel_on
+	# Das Titelbild zeigt immer Stil und Feinheit wie im Spiel
+	var dotted := _pixel_on
 	var grain := 1.0 if _rich > 0 else 1.4
 	if dotted:
 		grain = maxf(1.0, mini(win.x, win.y) / (300.0 * PixelView.FINE[fine]))
 	if scene.crisp == dotted:
 		scene.crisp = not dotted
 	scene.shade(_shadow_on)
-	if not dotted: # sehr feine Bildschirme brauchen nicht jeden Punkt
-		grain = maxf(grain, sqrt(win.x * win.y / TitleScene.DOTS[maxi(_rich, 0)]))
+	# Sehr feine Bildschirme brauchen nicht jeden Punkt
+	grain = maxf(grain, sqrt(win.x * win.y / TitleScene.DOTS[maxi(_rich, 0)]))
 	var want := Vector2i((Vector2(win) / grain).ceil())
 	if scene.size != want:
 		scene.size = want
@@ -433,4 +448,13 @@ func _label() -> void:
 	_grade_note.text = tr("Pixel fein: %d") % (int(grade.value) + 1)
 	_grade_box.modulate.a = 1.0 if _pixel_on else 0.45
 	grade.editable = _pixel_on
+	meter.text = tr("FPS-Anzeige: %s") % (tr("an") if Hud.metered else tr("aus"))
+	robot.text = tr("Automodus: %s") % (tr("an") if Autoplay.on else tr("aus"))
+	var n := 0
+	for b in options.get_children():
+		if b == _blanks[0]:
+			break
+		n += int(b.visible)
+	for i in 2:
+		_blanks[i].visible = posmod(-n, options.columns) > i
 	unlock.text = tr("Alle Kapitel offen: %s") % (tr("an") if Lang.read("alles_offen", false) else tr("aus"))

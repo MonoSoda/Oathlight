@@ -22,6 +22,7 @@ var stage := -1 # fertig aufgebauter Stand
 var eye := Camera3D.new()
 var wide := true # zugeklappt: breites Bild
 var level := 3 # Grafikstufe 0 bis 3
+var _rim: MeshInstance3D # dunkler Rand
 var crisp := false: set = _set_crisp # volle Aufloesung mit Kantenglaettung statt Pixel-Stil
 var sun_to := Vector3(0, 0.3, -1).normalized() # Richtung zum Licht am Himmel
 var show := {"rays": 0.0, "ray_tint": Color.WHITE, "bloom": 0.4, "quiet": 0.16, "vivid": 1.1}
@@ -118,12 +119,15 @@ func _init() -> void:
 	node.extra_cull_margin = 2000.0
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	eye.add_child(node)
+	_rim = node
 
 
 func _set_crisp(on: bool) -> void:
 	crisp = on
 	msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_4X][int(level > 2)] if on else Viewport.MSAA_DISABLED
-	_ink.set_shader_parameter("power", 0.0 if on else 0.75) # keine schwarzen Raender
+	# Glatt gibt es keine schwarzen Raender. Der Rand muss ganz weg, nicht nur durchsichtig sein: Er liest die
+	# Tiefe des Bildes, und zusammen mit Kantenglaettung zerfaellt das Bild auf Handys in Kloetzchen.
+	_rim.visible = not on
 	for m: ShaderMaterial in [_body, _built, _raw, _leaf, _blade, _ground]:
 		if m:
 			m.set_shader_parameter("crisp", float(on))

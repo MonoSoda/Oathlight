@@ -23,6 +23,7 @@ signal order_mode(what: String) # strike, firm oder patrol
 signal card(s: Squad)
 
 var stats := Label.new()
+static var metered := true # Bildrate mit anzeigen
 var hint := Label.new()
 var goal := Label.new()
 var orders := {} # Angreifen, Halten, Patrouille
@@ -427,7 +428,10 @@ func tick(delta: float, squads: int, men: int) -> void:
 	_clock += delta
 	if _clock < 0.5:
 		return
-	stats.text = tr("%d FPS · %.0f ms · %d von %d Trupps, %d Soldaten") % [Engine.get_frames_per_second(), _worst * 1000.0, squads, _most, men]
+	if metered:
+		stats.text = tr("%d FPS · %.0f ms · %d von %d Trupps, %d Soldaten") % [Engine.get_frames_per_second(), _worst * 1000.0, squads, _most, men]
+	else:
+		stats.text = tr("%d von %d Trupps, %d Soldaten") % [squads, _most, men]
 	_clock = 0.0
 	_worst = 0.0
 

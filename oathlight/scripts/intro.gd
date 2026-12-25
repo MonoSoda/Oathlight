@@ -15,7 +15,7 @@ const WHO := {
 	"chronik": ["Aus der Eidchronik", ""],
 	"tarin": ["Tarin Wehrfeld (Hauptmann)", "captain"],
 	"soldat": ["Bote des Bundes", "guard"],
-	"bote": ["Falk (Bote)", "rider"],
+	"bote": ["Falk (Bote)", "herald"],
 	"tier": ["Fennik Langspur (Späher)", "hare"],
 	"sileth": ["Sileth vom Haus Silberlaub", "sileth"],
 	"ysmeth": ["Ysmeth Halblicht (Generalin)", "ysmeth"],

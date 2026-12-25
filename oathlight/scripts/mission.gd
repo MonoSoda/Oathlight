@@ -587,7 +587,8 @@ func leave(v: Village) -> Squad:
 	return s
 
 
-## Freier Platz ausserhalb des Zauns, am liebsten auf dem Weg.
+## Freier Platz ausserhalb des Zauns, am liebsten auf dem Weg. Fuehren mehrere Wege hinaus, zaehlt der zur
+## Kartenmitte: Dort wird gekaempft, und neue Trupps kommen nicht hinten heraus.
 func _gate(v: Village) -> Vector2:
 	var r := v.yard + 1.6
 	var best := v.at
@@ -597,7 +598,18 @@ func _gate(v: Village) -> Vector2:
 		if terrain.walkable(p) and terrain.road_dist(p) < score and battle.nearby(p, 5.0, Squad.EVIL) == 0:
 			score = terrain.road_dist(p)
 			best = p
-	return best
+	if v.at.length() < 25.0 or score == INF:
+		return best
+	var turn := INF
+	var out := best
+	for i in 24:
+		var p := v.at + Vector2.from_angle(i * TAU / 24.0) * r
+		if terrain.walkable(p) and terrain.road_dist(p) < score + 1.5 and battle.nearby(p, 5.0, Squad.EVIL) == 0:
+			var off := absf((p - v.at).angle_to(-v.at)) + terrain.road_dist(p) * 0.15
+			if off < turn:
+				turn = off
+				out = p
+	return out
 
 
 func squads_of(side: int) -> int:

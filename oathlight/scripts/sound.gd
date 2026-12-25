@@ -569,7 +569,7 @@ func _listen(delta: float, battle: Battle, mission: Mission) -> void:
 		elif s.work != "" or (s.kind == "engineer" and s.skill_t > 0.0) or not s.craft.is_empty() and s.path.is_empty():
 			what = "bauen"
 		elif not s.path.is_empty() and s.post == null:
-			what = "hufe" if s.mounted() else ("ruf_wagen" if AS.get(s.kind, "") == "wagen" else "marsch")
+			what = "hufe" if s.mounted() or s.kind == "herald" else ("ruf_wagen" if AS.get(s.kind, "") == "wagen" else "marsch")
 		for w: String in [what, "heilung" if s.mend_t > 0.0 else ""]:
 			if w != "":
 				var h := hearing(s.pos)

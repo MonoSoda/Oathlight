@@ -69,6 +69,7 @@ func open(face: String, speaker: String, text: String, options: Dictionary) -> v
 		var b := TitleButton.new(tr(options[id]), 16)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(470, 50)
+		b.set_meta("id", id)
 		b.pressed.connect(func() -> void:
 			hide()
 			picked.emit(id))

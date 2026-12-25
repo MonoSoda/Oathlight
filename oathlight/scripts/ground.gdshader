@@ -90,11 +90,13 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 	if (on_way > 0.01) {
 		vec3 sand = snow ? mix(vec3(0.60, 0.55, 0.52), vec3(0.70, 0.67, 0.66), wave) : mix(vec3(0.77, 0.64, 0.43), vec3(0.65, 0.52, 0.34), wave);
 		sand *= 0.90 + 0.18 * puff(q * 4.5);
-		if (near > 0.01) {
-			vec2 s = stones(q * 2.3);
+		{
+			// Kiesel bleiben auch von weit oben sichtbar, dort nur einfacher gerechnet
+			vec2 s = near > 0.01 ? stones(q * 2.3) : stones_far(q * 2.3);
+			float seen = mix(0.75, 1.0, near);
 			float pebble = smoothstep(0.10, 0.22, s.x) * step(0.72, s.y);
-			sand = mix(sand, mix(sand, vec3(0.72, 0.68, 0.62), 0.7) * (0.80 + 0.35 * s.y), pebble * near);
-			sand *= 1.0 - 0.20 * smoothstep(0.0, 0.10, s.x) * (1.0 - smoothstep(0.10, 0.22, s.x)) * step(0.72, s.y) * near;
+			sand = mix(sand, mix(sand, vec3(0.72, 0.68, 0.62), 0.7) * (0.80 + 0.35 * s.y), pebble * seen);
+			sand *= 1.0 - 0.20 * smoothstep(0.0, 0.10, s.x) * (1.0 - smoothstep(0.10, 0.22, s.x)) * step(0.72, s.y) * seen;
 		}
 		sand *= 1.0 - (paved ? 0.0 : 0.20) * smoothstep(0.6, 0.1, abs(way - 1.3 + (puff(q * 1.1) - 0.5) * 0.5)) * smoothstep(0.30, 0.6, puff(q * 0.21 + 60.0));
 		g = mix(g, sand, on_way);
