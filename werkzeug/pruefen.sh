@@ -11,6 +11,7 @@ auto3 h --automodus --level 3
 auto5 h --automodus --level 5
 auto8 h --automodus --level 8
 a2 h --posten --allein --level 2
+bauen g --bauen --level 0
 d0 g --dorf --level 0
 d1 h --dorf --level 1
 d4 h --dorf --level 4

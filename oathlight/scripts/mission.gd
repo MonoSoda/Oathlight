@@ -82,6 +82,7 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 	battle.crafts.spawn = make
 	if terrain.castle:
 		terrain.castle.works.told.connect(func(text: String) -> void: news.emit(text))
+	battle.crafts.hit.connect(_batter)
 	battle.crafts.told.connect(func(text: String) -> void: news.emit(text))
 	level = Levels.now()
 	for title: String in level["places"]:
@@ -544,7 +545,7 @@ func _move_in(v: Village) -> void:
 			if s.path[-1].distance_to(v.at) < REACH:
 				return # schon jemand unterwegs
 			continue
-		if s.hold or s.firm or not s.beat.is_empty() or s.left == v or s.foe or s.combat_t > 0.0 or s.pos.distance_to(v.at) > v.yard + NEAR:
+		if s.hold or s.firm or s.warding() or not s.beat.is_empty() or s.left == v or s.foe or s.combat_t > 0.0 or s.pos.distance_to(v.at) > v.yard + NEAR:
 			continue
 		if best == null or s.pos.distance_to(v.at) < best.pos.distance_to(v.at):
 			best = s
@@ -859,6 +860,7 @@ func step(delta: float) -> void:
 		_train(v, delta)
 	battle.posts.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).map(func(v: Village) -> Vector2: return v.post))
 	battle.lairs.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL).map(func(v: Village) -> Vector2: return v.post))
+	battle.targets.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL and v.known == Squad.EVIL and v.towered and not v.ruined() and not (v == fort() and level["kind"] == "parley")).map(func(v: Village) -> Vector2: return v.post))
 	if terrain.castle:
 		for g: Array in Castle.GATES:
 			battle.posts.append(g[0])
@@ -915,6 +917,18 @@ func _burn(v: Village, delta: float) -> void:
 		var crew := battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead and not s.fighting and s.pos.distance_to(goal) < reach).size()
 		v.damage = maxf(v.damage - delta * (1.0 / 150.0 + crew / 14.0), 0.0)
 	v.flicker(clock)
+
+
+## Ein Felsen der eigenen Katapulte trifft einen Turm der Horde.
+func _batter(p: Vector2, force: float) -> void:
+	for v in villages:
+		if v.side != Squad.EVIL or v.ruined() or p.distance_to(v.post) > 5.0 or v.post not in battle.targets:
+			continue
+		v.damage += force / v.full
+		_sally(v)
+		if v.ruined():
+			_destroy(v)
+		v.flicker(clock)
 
 
 ## Wer zum Angriff geschickt wurde oder untaetig daneben steht, reisst den Turm ein.
@@ -1044,7 +1058,7 @@ func _call_crew(v: Village) -> void:
 		var d := s.pos.distance_to(v.post)
 		if d < SMASH - 1.0 or (not s.path.is_empty() and s.path[-1].distance_to(v.post) < SMASH):
 			return # schon da oder unterwegs
-		if d < CALL and s.path.is_empty() and not s.hold and not s.firm and s.beat.is_empty() and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and s.skill_t <= 0.0 and (best == null or d < best.pos.distance_to(v.post)):
+		if d < CALL and s.path.is_empty() and not s.hold and not s.firm and not s.warding() and s.beat.is_empty() and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and s.skill_t <= 0.0 and (best == null or d < best.pos.distance_to(v.post)):
 			best = s
 	if best:
 		best.order(v.post + (best.pos - v.post).normalized() * 5.0)

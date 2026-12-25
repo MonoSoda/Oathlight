@@ -10,6 +10,13 @@
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Bauplatz wählen** (`blueprint.gd`, `builder.gd`): In der Bauauswahl der Pioniere steht ein durchsichtiger Vorbau auf der Karte, grün geht, rot geht nicht, mit Grund. Tippen oder Ziehen verschiebt ihn, Punkte ringsum zeigen, wo sonst Platz ist (`Battle.spot`). Die Pioniere gehen hin und stellen sich im Kreis um die Baustelle (`Squad.ring`), das Katapult bleibt genau dort stehen, wo es gebaut wurde.
+- **Katapult mit zwei Schussarten** (`Squad.scatter`, Werte `SINGLE` und `SPREAD` in `crafts.gd`): Einzelschuss alle 10 Sekunden, stark gegen Kriegsgerät und Türme der Horde. Streuschuss alle 6,5 Sekunden mit sechs kleinen Steinen gegen Truppen. Katapulte treffen jetzt auch die Türme der Hordendörfer (`Mission._batter`).
+- **Verteidigen** (`Squad.protect`, `Battle._stay_by`): Befehl neben Halten. Danach antippen, was beschützt wird: Trupp, Wagen, eigenes Dorf, Schützenturm, Brücke, Tor oder ein Ort. Der Trupp geht mit, wehrt Feinde im Umkreis von 17 Metern ab und kehrt danach zurück.
+- **Titelbild:** Die dunkle Feste steht auf einem Berg in verdorbenem, violettem Land (`title_haze.gdshaderinc`). Der Fels fließt beim Flug nicht mehr, sein Muster hing vorher vom Abstand zur Kamera ab.
+- **Schlachtmusik** spielt nach dem Kampf noch eine Sekunde und gleitet dann in drei Sekunden aus (`AFTER`, `EBB`, `HUSH` in `sound.gd`). Vorher waren es rund 15 Sekunden.
+- Prüfung für Bauen, Schussarten und Verteidigen: `--bauen`. Bilder des Rundflugs: `--titelflug`, mit `--film` auch Einzelbilder.
+
 ## Fertig in 0.32
 
 - **Absturz behoben:** Fiel ein Trupp durch Blitz oder Kälte, stand er noch in der Liste der Schlacht, obwohl er schon gelöscht war. Das konnte das Spiel beenden (`battle._bury()` in `main.gd`, Prüfung in `--salz`). Alt, seit Kapitel 7.

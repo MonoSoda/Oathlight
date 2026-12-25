@@ -110,6 +110,10 @@ func _run() -> void:
 		await _flicker(m)
 	elif "--weather" in OS.get_cmdline_user_args():
 		await _weather(m)
+	elif "--bauen" in OS.get_cmdline_user_args():
+		await _planning(m)
+	elif "--titelflug" in OS.get_cmdline_user_args():
+		await _title_tour(m)
 	elif "--neu" in OS.get_cmdline_user_args():
 		await _news(m)
 	elif "--waves" in OS.get_cmdline_user_args():
@@ -1609,6 +1613,224 @@ func _orders(m: Node) -> void:
 		if v.title == "Eichenhof":
 			v.side = Squad.GOOD
 	_check("Erledigtes Ziel ist abgehakt", ms.goals()[0][1] and not ms.goals()[1][1])
+
+
+## Bilder des Titels an mehreren Stellen des Rundflugs, zum Ansehen.
+func _title_tour(m: Node) -> void:
+	get_window().size = Vector2i(1280, 960)
+	for g: int in [0, 3, 5]:
+		Story._now["stage"] = g
+		m.hud.title.open()
+		await _wait(0.5)
+		while m.hud.title.scene.stage != g:
+			await _wait(0.2)
+		await _wait(4.0)
+		for t: float in [10.0, 50.0, 62.0]:
+			m.hud.title.scene._ride = t
+			await _wait(0.1)
+			await _shot("flug_%d_%d" % [g, int(t)])
+	Story._now.erase("stage")
+	if "--film" in OS.get_cmdline_user_args():
+		m.hud.title.open()
+		await _wait(4.0)
+		m.hud.title.scene.set_process(false)
+		for i in 150:
+			m.hud.title.scene._ride = 44.0 + i / 10.0
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg(_dir.path_join("film_%03d.jpg" % i), 0.9)
+
+
+## Bauplatz waehlen, Schussarten des Katapults und der Befehl Verteidigen.
+func _planning(m: Node) -> void:
+	m.start()
+	m.manual = true
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	var t: Terrain = m.terrain
+	ms._raid_t = INF
+	for q: Squad in b.squads:
+		if q.kind != "captain":
+			q.hurt(99999.0)
+	_sim(m, 0.1)
+	var at := _clearing(m, t.start, 18.0)
+	var crew: Squad = ms.spawn.call("engineer", at, 0.0)
+	_sim(m, 0.5)
+	m._choose([crew])
+	m.cam.look_to(at)
+	m.cam.dist = 45.0
+	m.hud.skills["engineer"].pressed.emit()
+	m._process(0.0)
+	_check("Vorbau steht bei den Pionieren", m.builder.placing() and m.builder._plan.visible and m.builder.spot.distance_to(crew.pos) < 1.0, str(m.builder.spot - crew.pos))
+	m.builder.menu.medals["catapult"].pressed.emit()
+	var goal := at + Vector2(12, 5)
+	await _wait(0.4)
+	await _tap(m.cam.unproject_position(Vector3(goal.x, t.height(goal.x, goal.y), goal.y)))
+	m._process(0.0)
+	_check("Tipp verschiebt den Vorbau", m.builder.spot.distance_to(goal) < 1.0 and crew.path.is_empty() and m.chosen == [crew], str(m.builder.spot - goal))
+	await _look(m, at, 45.0, "vorbau")
+	goal = m.builder.spot
+	for v in ms.villages:
+		m.builder.place(v.at)
+		m._process(0.0)
+		_check("Im Dorf geht es nicht", m.builder.menu.go.disabled)
+		break
+	m.builder.menu.medals["tower"].pressed.emit()
+	var wood := Vector2.INF
+	for i in 2000:
+		var p := at + Vector2.from_angle(i * 2.4) * sqrt(i) * 2.0
+		if t.in_forest(p) and t.walkable(p):
+			wood = p
+			break
+	m.builder.place(wood)
+	m._process(0.0)
+	_check("Kein Turm im Wald", m.builder.menu.go.disabled and m.builder._refusal(crew, "tower") != "")
+	await _look(m, wood, 60.0, "vorbau_rot")
+	m.builder.menu.medals["catapult"].pressed.emit()
+	m.builder.place(goal)
+	m._process(0.0)
+	_check("Zurueck auf Gruen", not m.builder.menu.go.disabled)
+	m.builder.menu.go.pressed.emit()
+	_check("Pioniere gehen zum Bauplatz", crew.craft.get("walk", false) and not crew.path.is_empty())
+	_sim(m, 1.0)
+	_check("Vorbau bleibt stehen", b.crafts._plans.size() == 1 and b.crafts._yards.is_empty())
+	await _look(m, at, 45.0, "unterwegs")
+	_sim(m, 9.0)
+	_check("Gebaut wird genau dort", b.crafts._yards.size() == 1 and b.crafts._plans.is_empty() and Vector2(b.crafts._yards[crew].position.x, b.crafts._yards[crew].position.z).distance_to(goal) < 0.1 and crew.ring.distance_to(goal) < 0.1)
+	var round_it := range(crew.men).all(func(i: int) -> bool: return absf(crew._men[i].distance_to(goal) - 4.95) < 1.0)
+	_check("Alle stehen ringsum", round_it)
+	await _look(m, goal, 26.0, "ringsum")
+	_sim(m, 13.0)
+	var cats := b.squads.filter(func(s: Squad) -> bool: return s.kind == "catapult")
+	_check("Katapult steht genau am Bauplatz", cats.size() == 1 and cats[0].pos.distance_to(goal) < 0.5 and b.crafts._yards.is_empty(), str(cats[0].pos.distance_to(goal)) if cats else "keins")
+	_check("Pioniere machen Platz", crew.pos.distance_to(goal) > 3.0, str(crew.pos.distance_to(goal)))
+	await _look(m, goal, 30.0, "katapult_fertig")
+	if cats.is_empty():
+		return
+	# Turm an einem gewaehlten Ort
+	var high := b.crafts.battle.squads.size()
+	var place := Vector2.INF
+	for i in 400:
+		var p := at + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.5
+		if p.distance_to(crew.pos) > 9.0 and p.distance_to(cats[0].pos) > 9.0 and b.spot("tower", p) == "":
+			place = p
+			break
+	crew.skill_wait = 0.0
+	_check("Turm beauftragt", b.crafts.start(crew, "tower", place), b.crafts.refusal(crew, "tower", place))
+	_sim(m, 24.0)
+	_check("Turm steht am gewaehlten Ort", b.outposts.size() == 1 and b.outposts[0].at.distance_to(place) < 0.1 and high == b.squads.size())
+	# Schussarten
+	var cat: Squad = cats[0]
+	m._choose([cat])
+	m._process(0.0)
+	_check("Knopf fuer die Schussart", m.hud.throw_button.visible and m.hud.throw_button.caption == "Einzelschuss")
+	await _look(m, cat.pos, 45.0, "schussart")
+	var loss := {}
+	for mode: bool in [false, true]:
+		for who: String in ["orc", "hurler"]:
+			var foes: Array[Squad] = []
+			for i in 3 if who == "orc" else 1:
+				var e: Squad = ms.spawn.call(who, cat.pos + Vector2(-24, 0).rotated(0.22 * (i - 1)), 0.0)
+				e.hold = true
+				e.firm = true
+				e.volley_t = INF
+				foes.append(e)
+			var had := foes.reduce(func(sum: float, e: Squad) -> float: return sum + e.hp, 0.0) as float
+			cat.scatter = mode
+			cat.volley_t = 0.0
+			cat.foe = foes[foes.size() / 2]
+			var pause := 0.0
+			for k in 60:
+				m.advance(0.05)
+				pause = maxf(pause, cat.volley_t)
+				if k == 28 and who == "orc":
+					await _look(m, cat.pos + Vector2(-12, 0), 40.0, "wurf_%s" % mode)
+			loss[[mode, who]] = (had - foes.reduce(func(sum: float, e: Squad) -> float: return sum + e.hp, 0.0)) / pause
+			for e in foes:
+				e.hurt(99999.0)
+			_sim(m, 0.2)
+	print("Schaden je Sekunde: ", loss)
+	_check("Streuschuss ist gegen Truppen besser", loss[[true, "orc"]] > loss[[false, "orc"]] * 1.3)
+	_check("Einzelschuss ist gegen Gebautes besser", loss[[false, "hurler"]] > loss[[true, "hurler"]] * 1.5)
+	m._throw_mode()
+	_check("Umschalten", not cat.scatter)
+	m._throw_mode()
+	_check("Und zurueck", cat.scatter)
+	cat.scatter = false
+	for v in ms.villages:
+		if v.side == Squad.EVIL and v.towered:
+			v.known = Squad.EVIL
+			v.sally_t = INF
+			for q: Squad in b.squads:
+				if q.side == Squad.EVIL:
+					q.hurt(99999.0)
+			_put(cat, t.outside(v.post + (v.post - v.at).normalized() * 30.0))
+			_sim(m, 14.0)
+			_check("Felsen treffen den Turm der Horde", v.damage > 0.15, "%.2f" % v.damage)
+			break
+	cat.hurt(99999.0)
+	# Verteidigen
+	_put(crew, at)
+	var guard: Squad = ms.spawn.call("guard", at + Vector2(-14, 0), 0.0)
+	_sim(m, 0.2)
+	m._choose([guard])
+	m._order_mode("ward")
+	_check("Verteidigen wartet auf ein Ziel", m.aiming == "ward")
+	m.cam.look_to(at)
+	m.cam.dist = 45.0
+	await _wait(0.5)
+	var man: Vector2 = crew._men[0]
+	await _tap(m.cam.unproject_position(Vector3(man.x, t.height(man.x, man.y) + 0.9, man.y)))
+	_check("Trupp beschuetzt die Pioniere", guard.ward == crew and guard.warding() and m.aiming == "" and m.chosen == [guard])
+	_sim(m, 4.0)
+	m._process(0.0)
+	_check("Knopf leuchtet", m.hud.orders["ward"].button_pressed)
+	await _look(m, at, 45.0, "verteidigen")
+	crew.order(at + Vector2(13, 8))
+	_sim(m, 8.0)
+	_check("Er geht mit", guard.pos.distance_to(crew.pos) < 10.0 and guard.warding(), "%.1f" % guard.pos.distance_to(crew.pos))
+	var near := crew.pos
+	for i in 32:
+		var p := crew.pos + Vector2.from_angle(i * TAU / 32.0) * 12.0
+		if p.distance_to(guard.pos) > 13.0 and t.open(p) and not t.in_forest(p) and not t.near_cliff(p):
+			near = p
+			break
+	var thief: Squad = ms.spawn.call("goblin", near, 0.0)
+	thief.firm = true
+	var met := false
+	for k in 200:
+		m.advance(0.05)
+		met = met or (guard.fighting and is_instance_valid(thief) and guard.foe == thief)
+	_check("Er stellt sich dem Angreifer", met, "Feind %s, gesehen %s, Wache %s, Pioniere %s" % [thief.pos if is_instance_valid(thief) else "tot", thief.seen if is_instance_valid(thief) else "", guard.pos, crew.pos])
+	if is_instance_valid(thief):
+		thief.hurt(99999.0)
+	_sim(m, 8.0)
+	_check("Danach zurueck an seinen Platz", guard.warding() and guard.pos.distance_to(crew.pos + guard.ward_off) < 3.0, "%.1f" % guard.pos.distance_to(crew.pos + guard.ward_off))
+	thief = ms.spawn.call("goblin", crew.pos + Vector2(-34, 0), 0.0)
+	thief.firm = true
+	var far := 0.0
+	for k in 100:
+		m.advance(0.05)
+		far = maxf(far, guard.pos.distance_to(crew.pos))
+	_check("Ferne Feinde locken ihn nicht weg", far < 12.0, "%.1f" % far)
+	thief.hurt(99999.0)
+	var saved: Dictionary = SaveGame._collect(m)
+	SaveGame.apply(m, saved)
+	var back: Array = m.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")
+	_check("Spielstand merkt sich den Schuetzling", back.size() == 1 and back[0].warding() and back[0].ward != null and back[0].ward.kind == "engineer")
+	guard = back[0]
+	guard.ward.hurt(99999.0)
+	_sim(m, 0.3)
+	_check("Ohne Schuetzling endet der Befehl", not guard.warding() and guard.ward == null)
+	m._choose([guard])
+	m._order_mode("ward")
+	var tower: Vector2 = b.outposts[0].at
+	m.cam.look_to(tower)
+	await _wait(0.5)
+	await _tap(m.cam.unproject_position(Vector3(tower.x, t.height(tower.x, tower.y) + 0.2, tower.y)))
+	_check("Auch einen Turm", guard.warding() and guard.ward == null and guard.ward_at.distance_to(tower) < 0.1, str(guard.ward_at - tower))
+	guard.order(at)
+	_check("Marschbefehl beendet das Verteidigen", not guard.warding())
 
 
 func _put(s: Squad, p: Vector2) -> void:
@@ -3574,9 +3796,11 @@ func _war_song() -> void:
 		seen.append(me._war_now)
 		_check("Schlachtmusik setzt ein", me._war.playing and me._war.volume_db > -1.0 and me._heat == 1.0)
 		me._want_heat = 0.0
-		run.call(3.0)
+		run.call(1.2)
 		_check("Sie klingt aus statt abzubrechen", me._war.playing and me._war.volume_db < -3.0 and me._war.volume_db > -20.0 and me._coda.playing and me._heat == 1.0)
-		run.call(8.0)
+		run.call(2.2)
+		_check("Nach gut drei Sekunden ist sie verklungen", not me._war.playing)
+		run.call(3.5)
 		_check("Danach wieder Frieden", not me._war.playing and me._heat == 0.0)
 	_check("Zwei Gefechte klingen nie gleich", seen[0] != seen[1] and seen[1] != seen[2], str(seen))
 	me._want_heat = 1.0

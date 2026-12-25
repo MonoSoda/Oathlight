@@ -127,6 +127,8 @@ func _draw() -> void:
 			note = tr(Squad.SKILLS[s.kind]["name"])
 		elif s.work != "":
 			note = tr(s.work)
+		elif s.warding() and s.selected:
+			note = tr("verteidigt")
 		elif relief and relief.down.has(s.kind):
 			note = tr("verwundet, noch %d s") % ceili(relief.down[s.kind])
 		elif relief and relief.robbed == s.kind:

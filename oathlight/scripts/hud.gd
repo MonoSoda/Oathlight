@@ -6,6 +6,7 @@ signal find_captain
 signal leave
 signal rally
 signal roam
+signal throw_mode # Katapult: Einzelschuss oder Streuschuss
 signal close_camp
 signal keep # Spielstand sichern
 signal fetch # Spielstand laden
@@ -71,6 +72,7 @@ var camp_title := Label.new()
 var leave_button: Plank
 var rally_button: Plank
 var roam_button: Medal
+var throw_button: Medal
 var close_button: Plank
 var camp_buttons := {}
 var _beside := Control.new() # haelt rechts neben der Dorfleiste Platz
@@ -236,7 +238,7 @@ func _ready() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("h_separation", 0)
 	row.add_theme_constant_override("v_separation", 2)
-	for a: Array in [["strike", "Angreifen"], ["firm", "Halten"], ["patrol", "Patrouille"]]:
+	for a: Array in [["strike", "Angreifen"], ["firm", "Halten"], ["ward", "Verteidigen"], ["patrol", "Patrouille"]]:
 		var b := _button(row, a[0], a[1])
 		b.toggle_mode = true
 		b.pressed.connect(func() -> void: order_mode.emit(a[0]))
@@ -263,6 +265,12 @@ func _ready() -> void:
 	roam_button.toggle_mode = true
 	roam_button.visible = false
 	roam_button.pressed.connect(func() -> void: roam.emit())
+	throw_button = _button(skill_row, "volley", "Einzelschuss")
+	throw_button.custom_minimum_size = Vector2(92, 90)
+	throw_button.picture = _icon("catapult")
+	throw_button.who = Squad.KINDS["catapult"]["name"]
+	throw_button.visible = false
+	throw_button.pressed.connect(func() -> void: throw_mode.emit())
 	for kind: String in Critter.KINDS:
 		var b := _button(skill_row, kind, Critter.KINDS[kind]["name"])
 		b.custom_minimum_size = Vector2(80, 90)
@@ -323,7 +331,7 @@ func _arrange() -> void:
 	var row: Array = menu.get_children()
 	if few:
 		# Eingeklappt bleibt auf dem Handy eine Zeile mit dem, was gerade Sinn hat
-		row = [orders["strike"], orders["firm"], skill_button] if _picked > 0 else [multi_button, captain_button]
+		row = [orders["strike"], orders["firm"], orders["ward"], skill_button] if _picked > 0 else [multi_button, captain_button]
 		row.append(all_button)
 		row.append_array([multi_button, orders["patrol"]].filter(func(b: Medal) -> bool: return b.button_pressed))
 		if _kinds < 2:
@@ -460,6 +468,13 @@ func show_skills(list: Array[Squad]) -> void:
 		b.queue_redraw()
 
 
+	var slings := list.filter(func(s: Squad) -> bool: return s.kind == "catapult" and not s.dead)
+	throw_button.visible = _skills_on() and not slings.is_empty()
+	var hail := not slings.is_empty() and slings.all(func(s: Squad) -> bool: return s.scatter)
+	throw_button.caption = "Streuschuss" if hail else "Einzelschuss"
+	throw_button.hue = "green" if hail else "red"
+
+
 ## Auf dem Handy stehen Faehigkeiten von selbst nur da, wenn eine einzige Truppenart gewaehlt ist.
 func _skills_on() -> bool:
 	return skills_open or (slim and _kinds == 1)
@@ -539,6 +554,7 @@ func show_orders(list: Array[Squad], aiming: String) -> void:
 	var all := func(is_on: Callable) -> bool: return not list.is_empty() and list.all(is_on)
 	orders["strike"].set_pressed_no_signal(aiming == "strike" or (aiming == "" and all.call(func(s: Squad) -> bool: return s.advance and s.beat.is_empty())))
 	orders["patrol"].set_pressed_no_signal(aiming == "patrol" or (aiming == "" and all.call(func(s: Squad) -> bool: return not s.beat.is_empty())))
+	orders["ward"].set_pressed_no_signal(aiming == "ward" or (aiming == "" and all.call(func(s: Squad) -> bool: return s.warding())))
 	orders["firm"].set_pressed_no_signal(all.call(func(s: Squad) -> bool: return s.firm))
 	for what: String in orders:
 		orders[what].queue_redraw()
