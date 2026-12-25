@@ -464,5 +464,5 @@ func _label() -> void:
 			break
 		n += int(b.visible)
 	for i in 2:
-		_blanks[i].visible = posmod(-n, options.columns) > i
+		_blanks[i].visible = posmod(-n, options.columns) > i and not (options.columns == 3 and n % 3 == 1) # flach: beide Knoepfe passen noch in die Reihe
 	unlock.text = tr("Alle Kapitel offen: %s") % (tr("an") if Lang.read("alles_offen", false) else tr("aus"))

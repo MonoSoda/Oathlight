@@ -1,8 +1,9 @@
 // Wasser der Pakete
-#define LIGHT_AT at
+#define LIGHT_AT spot.xz
 #include "res://scripts/look_light.gdshaderinc"
 
 void fragment() {
+	vec2 at = fold(spot.xz);
 #if LOOK == 1
 	// Platten aus Wasser: drei Tiefen, einzelne Felder blinken auf, am Ufer weisse Kloetze
 	vec2 tile = floor(at / 0.8);

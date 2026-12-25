@@ -14,6 +14,8 @@ void fragment() {
 	bool leaf = !gray && c.g > c.r && c.g > c.b * 0.9; // Laub und Moos
 	vec3 side = abs(n.y) > 0.97 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), n));
 	vec2 p = vec2(dot(own, side), dot(own, cross(n, side)));
+	bool drift = frost > 0.5 && n.y > 0.25; // Schnee auf dem Dach
+	float heap = drift ? puff(own.xz * 0.9 + 7.0) : 0.0;
 #if LOOK == 1
 	// Grobe Tupfen auf jedem Klotz, Steine und Bretter als Rechtecke. Kraeftige, warme Toene
 	vec2 d = floor(p / 0.2);
@@ -32,6 +34,14 @@ void fragment() {
 	} else {
 		mark *= mod(d.y, 3.0) < 1.0 ? 0.86 : (mod(d.x + floor(d.y / 3.0) * 2.0, 4.0) < 1.0 ? 0.93 : 1.0);
 	}
+	if (drift && puff(floor(own.xz / 0.4) * 0.4 * 0.9 + 7.0) > 0.36) {
+		c = vec3(0.86, 0.92, 1.0);
+		mark = 0.96 + 0.06 * rnd(d);
+	}
+	if (mason > 0.5 && gray) {
+		vec2 b = floor(p / vec2(1.6, 0.8) + vec2(0.5 * mod(floor(p.y / 0.8), 2.0), 0.0));
+		mark *= 0.82 + 0.30 * floor(rnd(b) * 3.0) / 2.0; // Burg: grosse Quader
+	}
 	c = clamp(c * mix(1.0, mark, near), 0.0, 1.0);
 	c = veil(c, lit(at));
 #elif LOOK == 2
@@ -42,7 +52,10 @@ void fragment() {
 	float bristle = puff(p * vec2(1.2, 9.0));
 	c *= mix(vec3(0.80, 0.78, 0.92), vec3(1.06, 1.04, 0.98), smoothstep(0.40, 0.52, wash));
 	c = mix(c, vec3(1.0, 0.98, 0.94), smoothstep(0.70, 0.84, bristle) * 0.35);
-	vec2 cell_size = gray ? vec2(0.95, 0.52) : (timber ? vec2(0.42, 40.0) : vec2(0.62, 0.46));
+	if (drift) {
+		c = mix(c, mix(vec3(0.72, 0.78, 0.96), vec3(0.97, 0.97, 1.0), smoothstep(0.46, 0.54, heap)), smoothstep(0.30, 0.38, heap));
+	}
+	vec2 cell_size = gray ? (mason > 0.5 ? vec2(1.7, 0.8) : vec2(0.95, 0.52)) : (timber ? vec2(0.42, 40.0) : vec2(0.62, 0.46));
 	vec2 b = timber && abs(n.y) > 0.6 ? p.yx : p;
 	float row = floor(b.y / cell_size.y);
 	vec2 s = vec2(b.x / cell_size.x + 0.5 * mod(row, 2.0), b.y / cell_size.y) + (vec2(puff(p * 1.9), puff(p * 1.9 + 9.0)) - 0.5) * 0.22;
@@ -64,9 +77,10 @@ void fragment() {
 	wet = 0.0;
 	if (gray) {
 		// Grob behauene Quader in Lagen
-		float row = floor(p.y / 0.48);
-		float col = p.x / 0.86 + rnd(vec2(row, 1.0));
-		vec2 f = vec2(abs(fract(col) - 0.5) * 2.0, abs(fract(p.y / 0.48) - 0.5) * 2.0);
+		vec2 block = mason > 0.5 ? vec2(1.7, 0.8) : vec2(0.86, 0.48);
+		float row = floor(p.y / block.y);
+		float col = p.x / block.x + rnd(vec2(row, 1.0));
+		vec2 f = vec2(abs(fract(col) - 0.5) * 2.0, abs(fract(p.y / block.y) - 0.5) * 2.0);
 		float who = rnd(vec2(floor(col), row));
 		mark = (0.70 + 0.34 * who) * mix(1.0, 0.42, max(smoothstep(0.80, 0.96, f.x), smoothstep(0.68, 0.92, f.y)));
 		c *= vec3(0.70, 0.75, 0.80);
@@ -94,8 +108,12 @@ void fragment() {
 		mark = 0.80 + 0.28 * streak;
 	}
 	c *= mix(0.80, mark, near) * (0.70 + 0.42 * streak) * mix(0.66, 1.0, smoothstep(0.0, 1.3, own.y));
+	if (drift) {
+		c = mix(c, mix(vec3(0.42, 0.48, 0.56), vec3(0.74, 0.79, 0.85), heap), smoothstep(0.38, 0.50, heap));
+		wet *= 0.3;
+	}
 	wet *= near * lit(at);
-	if (COLOR.r > 0.84 && COLOR.g > 0.66 && COLOR.b < 0.56 && own.y > 1.2) {
+	if (COLOR.r > 0.84 && COLOR.g > 0.66 && COLOR.b < 0.56 && own.y > 2.0) {
 		// Laternen und Feuerkoerbe brennen immer
 		c = mix(vec3(1.0, 0.46, 0.12), vec3(1.0, 0.86, 0.46), puff(p * 3.0 + TIME * 0.7));
 		EMISSION = c * 0.9 * lit(at);

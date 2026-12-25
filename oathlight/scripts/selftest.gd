@@ -4942,6 +4942,15 @@ func _outfits(m: Node) -> void:
 		if "--nah" in a:
 			await _look(m, front, 17.0, "aussehen_%d_nah" % look)
 			await _look(m, field, 17.0, "aussehen_%d_nah2" % look)
+		if "--orte" in a: # Feld, Kartenrand und Burghof
+			m.sight.shown.assign([Vector3(0, 0, 900)])
+			_sim(m, 0.7)
+			for i in mini(t.fields.size(), 2):
+				await _look(m, t.fields[i].get_center(), 34.0, "aussehen_%d_feld%d" % [look, i])
+			await _look(m, Vector2(Terrain.HALF - 22.0, -40), 80.0, "aussehen_%d_rand" % look)
+			if t.castle:
+				await _look(m, Vector2(0, 6), 95.0, "aussehen_%d_hof" % look)
+			m.sight.shown.clear()
 		if "--kurz" in a:
 			continue
 		await _look(m, field, 92.0, "aussehen_%d_fern" % look)

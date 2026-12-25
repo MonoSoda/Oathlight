@@ -27,6 +27,19 @@ void fragment() {
 	vec2 m = mod(dots, 8.0);
 	float speckle = (floor(rnd(dots) * 3.0) - 1.0) * near;
 	if (n.y > 0.5) {
+		vec2 crop = texture(crops, q / size + 0.5).rg;
+		if (crop.r > 0.5) {
+			// Acker: Reihen aus Erde und Stoppeln
+			float row = mod(dots.y, 4.0);
+			g = row < 2.0 ? vec3(0.50, 0.34, 0.27) : (crop.g > 0.5 ? vec3(0.62, 0.43, 0.31) : vec3(0.88, 0.70, 0.36));
+			g = snow ? mix(g, vec3(0.84, 0.90, 0.98), row < 2.0 ? 0.35 : 0.8) : g;
+			green = 0.0;
+		} else if (paved && tall > 0.4 && max(max(g.r, g.g), g.b) - min(min(g.r, g.g), g.b) < 0.11) {
+			// Burghof: grosse Steinplatten
+			vec2 slab = floor(inside / 0.8);
+			g = mix(vec3(0.55, 0.54, 0.64), vec3(0.70, 0.67, 0.72), floor(rnd(slab + 5.0) * 3.0) / 2.0);
+			g *= 1.0 - 0.18 * max(step(2.5, mod(dots.x, 4.0)), step(2.5, mod(dots.y, 4.0)));
+		}
 		g *= 0.95 + 0.09 * mod(tile.x + tile.y, 2.0) + speckle * 0.022;
 		if (on_way) {
 			// Wege: vier Pflasterplatten je Feld
@@ -124,6 +137,25 @@ void fragment() {
 	g *= 0.91 + 0.17 * brush;
 	// Trockener Pinsel: das Papier bleibt stehen
 	g = mix(g, vec3(0.98, 0.96, 0.92), smoothstep(0.66, 0.80, bristle) * smoothstep(0.50, 0.72, brush) * 0.42);
+	vec2 crop = texture(crops, (at + warp * 1.2) / size + 0.5).rg;
+	float field_in = smoothstep(0.44, 0.52, crop.r);
+	if (field_in > 0.01) {
+		// Acker: ein breiter Pinselstrich je Furche
+		float lane = fract((at.y + warp.x * 0.8) / 1.12);
+		vec3 bed = mix(crop.g > 0.5 ? vec3(0.72, 0.52, 0.38) : vec3(0.88, 0.70, 0.36), vec3(0.50, 0.32, 0.32), smoothstep(0.62, 0.74, lane) * smoothstep(1.0, 0.92, lane));
+		bed *= 0.92 + 0.16 * puff(at * vec2(0.5, 5.0));
+		g = mix(g, snow ? mix(bed, vec3(0.84, 0.88, 0.95), 0.62) : bed, field_in);
+		green *= 1.0 - field_in;
+	}
+	if (paved && tall > 0.4) {
+		// Burghof: Platten, mit der Feder umrissen
+		float dull = 1.0 - smoothstep(0.07, 0.15, max(max(g.r, g.g), g.b) - min(min(g.r, g.g), g.b));
+		if (dull > 0.01) {
+			vec2 s = near > 0.01 ? stones(at * 0.55) : stones_far(at * 0.55);
+			vec3 flag = mix(vec3(0.62, 0.58, 0.70), vec3(0.80, 0.74, 0.72), s.y) * (0.94 + 0.10 * brush);
+			g = mix(g, mix(vec3(0.38, 0.32, 0.46), flag, smoothstep(0.02, 0.09, s.x)), dull);
+		}
+	}
 	// Weg: helle, warme Lasur mit Bleistiftrand
 	vec2 path = path_at(at + warp * 1.4);
 	float dry = smoothstep(-0.35, -0.05, tall);
@@ -192,16 +224,28 @@ void fragment() {
 	g = mix(g, vec3(0.19, 0.175, 0.17) * (0.85 + 0.35 * tuft), mud * 0.85);
 	wet = mud * 0.35;
 	vec3 bend = vec3((tuft - 0.5) * 0.5, 1.0, (warp.y) * 0.7);
+	vec2 crop = texture(crops, (q + warp * 1.6) / size + 0.5).rg;
+	float field = smoothstep(0.42, 0.60, crop.r);
+	if (field > 0.01) {
+		// Acker: schwarze Erde, in den Furchen steht Wasser
+		float furrow = 0.5 + 0.5 * sin((q.y + warp.x * 0.4) * 5.6);
+		vec3 bed = mix(vec3(0.13, 0.12, 0.12), crop.g > 0.5 ? vec3(0.27, 0.23, 0.20) : vec3(0.42, 0.36, 0.25), smoothstep(0.35, 0.85, furrow + (tuft - 0.5) * 0.5));
+		bed = mix(bed, vec3(0.30, 0.36, 0.41), smoothstep(0.12, 0.04, furrow) * (snow ? 0.0 : 0.8));
+		g = mix(g, snow ? mix(bed, vec3(0.66, 0.72, 0.80), 0.55 * furrow) : bed, field);
+		wet = mix(wet, 0.5, field);
+	}
 	// Felsplatten, die aus dem Boden schauen
-	float bare = smoothstep(0.66, 0.74, puff(q * 0.19 + warp + 150.0) + (tuft - 0.5) * 0.10);
+	float dull = paved && tall > 0.4 ? 1.0 - smoothstep(0.07, 0.15, max(max(g.r, g.g), g.b) - min(min(g.r, g.g), g.b)) : 0.0;
+	float bare = (1.0 - field) * smoothstep(0.66, 0.74, puff(q * 0.19 + warp + 150.0) + (tuft - 0.5) * 0.10);
 	vec2 path = path_at(at);
 	float dry = smoothstep(-0.35, -0.05, tall);
 	float rough = path.x + warp.x * 1.8 + (tuft - 0.5) * 0.8;
 	float on = dry * smoothstep(3.7, 3.0, rough);
 	float cliff = 1.0 - smoothstep(0.62, 0.86, up + (tuft - 0.5) * 0.12);
+	bare = max(bare, dull);
 	float stone = max(max(bare * (1.0 - on), cliff), on);
 	if (stone > 0.01) {
-		vec2 p = cliff > 0.5 ? vec2((at.x - at.y) * 0.62, tall * 0.95) : q * mix(0.46, 1.15, step(0.5, on));
+		vec2 p = cliff > 0.5 ? vec2((at.x - at.y) * 0.62, tall * 0.95) : q * mix(paved ? 0.62 : 0.46, 1.15, step(0.5, on));
 		vec2 s = near > 0.01 ? stones(p + warp * 0.35) : stones_far(p);
 		vec3 r = mix(vec3(0.25, 0.27, 0.30), vec3(0.47, 0.49, 0.51), s.y * 0.75 + 0.25 * tuft);
 		r = mix(r, vec3(0.44, 0.40, 0.36) * (0.75 + 0.45 * s.y), on * 0.75);
@@ -215,7 +259,7 @@ void fragment() {
 	}
 	// Pfuetzen spiegeln den bleiernen Himmel, Tropfen ziehen Kreise
 	float trees = texture(wood, at / size + 0.5).r + (tuft - 0.5) * 0.30;
-	float pool = smoothstep(0.70, 0.725, puff(q * 0.37 + warp * 0.9 + 70.0) + 0.02 * on + (tuft - 0.5) * 0.05) * flat_part * dry * (snow ? 0.0 : 1.0) * (1.0 - smoothstep(0.3, 0.45, trees));
+	float pool = smoothstep(0.70, 0.725, puff(q * 0.37 + warp * 0.9 + 70.0) + 0.02 * on + (tuft - 0.5) * 0.05) * flat_part * dry * (1.0 - field) * (snow ? 0.0 : 1.0) * (1.0 - smoothstep(0.3, 0.45, trees));
 	if (pool > 0.01) {
 		vec2 spot = floor(at / 0.9);
 		float age = fract(TIME * 0.7 + rnd(spot));

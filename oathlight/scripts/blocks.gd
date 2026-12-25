@@ -139,7 +139,7 @@ static func figure(plain: Array, slab: float) -> Array:
 		var mean := (c[order[i]] + c[order[i + 1]] + c[order[i + 2]]) / 3.0
 		var tint := -1 if mean.s < 0.24 else roundi(mean.h * 14.0) % 14
 		for j in 3:
-			root[i + j] = spots.get_or_add([v[order[i + j]].snappedf(0.004), tint, uv[order[i + j]]], i + j)
+			root[i + j] = spots.get_or_add([v[order[i + j]].snappedf(0.004), tint, uv[order[i + j]], c[order[i]].a], i + j)
 	var top_of := func(i: int) -> int:
 		while root[i] != i:
 			root[i] = root[root[i]]
@@ -197,7 +197,7 @@ static func figure(plain: Array, slab: float) -> Array:
 		var tone := Color(0, 0, 0)
 		for i in tris:
 			tone += (c[order[i]] + c[order[i + 1]] + c[order[i + 2]]) / (tris.size() * 3.0)
-		tone.a = 1.0
+		tone.a = c[order[tris[0]]].a # Kennzeichen aus mixed.gdshaderinc
 		var thick := 0.03
 		for s in steps:
 			var part := box
