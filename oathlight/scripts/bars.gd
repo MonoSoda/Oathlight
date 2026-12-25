@@ -14,8 +14,9 @@ var outposts: Array[Outpost] = []
 var fires: Array[Brazier] = []
 var hunt: Hunt
 var tally: Tally
+var duel: Duel
 ## Zeichen auf dem Banner je Truppenart
-const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "merrowin": "crown", "odrun": "anvil", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
+const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "merrowin": "crown", "odrun": "anvil", "rauna": "wolf", "urshka": "crown", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
 const CLOTH := Vector2(30, 27)
 var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
 var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
@@ -77,6 +78,10 @@ func _draw() -> void:
 			_text(font, Vector2(p.x, p.y + 24), tr("Ysmeth Halblicht"), 17, Color("bfe4ff"))
 		if s.kind == "merrowin":
 			_text(font, Vector2(p.x, p.y + 24), tr("Merrowin der Zähler"), 17, Color("9ffff0"))
+		if s.kind == "urshka" and not s.ally:
+			_text(font, Vector2(p.x, p.y + 24), tr("Urshka Breitnarbe"), 17, Color("ffb488"))
+			if s.open_t > 0.0:
+				_text(font, Vector2(p.x, p.y - 36), tr("Steht offen!"), 17, Color("9df08a"))
 		if s.kind == "ogre":
 			_text(font, Vector2(p.x, p.y + 20), tr("Oger"), 14, Color("ffb0a0"))
 		if s.side == Squad.EVIL and (s.stats.has("machine") or s.kind == "sapper"):
@@ -341,6 +346,8 @@ func _draw_boss(font: Font) -> void:
 		boss = hunt.boss
 	elif tally and tally.met:
 		boss = tally.boss
+	elif duel and duel.met:
+		boss = duel.boss
 	if not is_instance_valid(boss) or boss.dead:
 		return
 	var parts := Hunt.ROUNDS if hunt else 2
@@ -350,10 +357,10 @@ func _draw_boss(font: Font) -> void:
 	draw_rect(box.grow(4.0), Color("171022"))
 	draw_rect(box.grow(2.5), Color("bfe4ff"))
 	draw_rect(box, Color("20283c"))
-	draw_rect(Rect2(at, Vector2(wide * boss.hp / float(boss.stats["hp"]), 11)), Color("7f6cf0") if hunt else Color("18c8b4"))
+	draw_rect(Rect2(at, Vector2(wide * boss.hp / float(boss.stats["hp"]), 11)), Color("7f6cf0") if hunt else (Color("e0622e") if duel else Color("18c8b4")))
 	for i in range(1, parts):
 		draw_rect(Rect2(at.x + wide * i / parts - 1.5, at.y - 2, 3, 15), Color("171022"))
-	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Ysmeth Halblicht") if hunt else tr("Merrowin der Zähler"), 15, Color("dfeaff"))
+	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Ysmeth Halblicht") if hunt else (tr("Urshka Breitnarbe") if duel else tr("Merrowin der Zähler")), 15, Color("dfeaff"))
 
 
 ## Name und Ausdauer der Spaehtiere.

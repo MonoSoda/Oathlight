@@ -26,15 +26,16 @@ const LEAD := 0.2 # Sekunden, bevor der Text einlaeuft
 const EVERY := 3 # alle so viel Zeichen ein Textton
 # Tempo in Zeichen je Sekunde. Der Erzaehler ruft nie, er hat nur den Textton.
 const WHO := {
-	"horde": 16.0, "chronik": 17.0, "zwerg": 18.5, "tarin": 19.0, "soldat": 21.0, "elf": 18.5, "sileth": 18.5, "ysmeth": 17.0, "odrun": 19.5, "merrowin": 15.0, "pikk": 22.0, "tier": 21.5,
+	"horde": 16.0, "chronik": 17.0, "zwerg": 18.5, "tarin": 19.0, "soldat": 21.0, "elf": 18.5, "sileth": 18.5, "ysmeth": 17.0, "odrun": 19.5, "merrowin": 15.0, "pikk": 22.0, "tier": 21.5, "rauna": 18.0, "urshka": 16.0, "qarrith": 20.0,
 }
 # Trupps: Stimme und Tonhoehe. Woelfe, Raubkatzen und Wagen haben nur ihr Geraeusch.
 const CALLS := {
 	"guard": ["soldat", 1.0], "spear": ["soldat", 1.06], "hunter": ["soldat", 0.96], "rider": ["soldat", 1.04], "engineer": ["soldat", 1.08], "officer": ["soldat", 0.93], "herald": ["soldat", 1.04], "captain": ["tarin", 1.0],
-	"sileth": ["sileth", 1.0], "odrun": ["zwerg", 1.06], "dwarf": ["zwerg", 1.0], "archer": ["elf", 1.0], "healer": ["elf", 0.95], "reviver": ["elf", 1.05], "hare": ["tier", 1.0], "pikk": ["pikk", 1.0],
+	"rauna": ["tier", 0.85], "sileth": ["sileth", 1.0], "odrun": ["zwerg", 1.06], "dwarf": ["zwerg", 1.0], "archer": ["elf", 1.0], "healer": ["elf", 0.95], "reviver": ["elf", 1.05], "hare": ["tier", 1.0], "pikk": ["pikk", 1.0],
 }
+const LIKE := {"rauna": "tier", "urshka": "horde", "qarrith": "elf"} # leihen sich eine vorhandene Stimme
 const ORDERS := {"wahl": "fragend", "befehl": "entschlossen", "angriff": "schrei"}
-const AS := {"catapult": "wagen", "ram": "wagen", "wagon": "wagen", "pikk": "engineer"}
+const AS := {"catapult": "wagen", "ram": "wagen", "wagon": "wagen", "pikk": "engineer", "rauna": "wolf"}
 
 static var _it: Sound
 
@@ -540,7 +541,7 @@ func _talk(delta: float) -> void:
 		_said += 1
 	if due.is_empty():
 		return
-	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else (_stream("stimmen/%s_text.wav" % _speaker) if style() == "ton" else _ton(_speaker, due[1]))
+	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else (_stream("stimmen/%s_text.wav" % LIKE.get(_speaker, _speaker)) if style() == "ton" else _ton(_speaker, due[1]))
 	if sound == null:
 		return
 	_mouth = (_mouth + 1) % _mouths.size()
@@ -551,14 +552,14 @@ func _talk(delta: float) -> void:
 
 
 static func _cry(who: String, mood: String) -> AudioStream:
-	return _stream("stimmen/%s_%s_%s.ogg" % [who, style(), mood])
+	return _stream("stimmen/%s_%s_%s.ogg" % [LIKE.get(who, who), style(), mood])
 
 
 ## Eine Datei je Figur, darin drei gleich lange Felder: Ton, Nebenton, Satzende.
 func _ton(who: String, field: int) -> AudioStream:
 	if who not in _slots:
 		var out := []
-		var all := _stream("stimmen/%s_ton.wav" % who) as AudioStreamWAV
+		var all := _stream("stimmen/%s_ton.wav" % LIKE.get(who, who)) as AudioStreamWAV
 		if all and all.format == AudioStreamWAV.FORMAT_16_BITS:
 			var step := all.data.size() / 6 * 2
 			for i in 3:

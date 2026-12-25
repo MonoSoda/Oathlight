@@ -136,7 +136,7 @@ func _make_rain() -> void:
 	drop.material = mat
 	_flakes = CPUParticles3D.new()
 	_flakes.mesh = drop
-	_flakes.amount = 300
+	_flakes.amount = 460 if terrain.salt else 300
 	_flakes.lifetime = 0.9
 	_flakes.preprocess = 0.9
 	_flakes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -170,7 +170,7 @@ func _tell() -> void:
 ## Laub, das eine Boee mitreisst, im Schnee aufgewirbelte Flocken
 func _make_leaves() -> void:
 	var leaf := QuadMesh.new()
-	leaf.size = Vector2(0.24, 0.24) if terrain.snow else Vector2(0.56, 0.34)
+	leaf.size = Vector2(0.24, 0.24) if terrain.snow or terrain.salt else Vector2(0.56, 0.34)
 	var mat := StandardMaterial3D.new()
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.vertex_color_use_as_albedo = true

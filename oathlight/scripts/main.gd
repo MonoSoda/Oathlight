@@ -151,6 +151,14 @@ func _ready() -> void:
 				return
 			hud.story.open("res://art/merrowin.png", "Merrowin der Zähler (General)", "„Ein sauberer Abschluss. Erlaubt mir noch die erste Zeile vorzulesen, dort steht der Schmied, der uns jede Klinge gemacht hat: Brumdar Kettengrund. Fragt seine Tochter. Und dann, bitte, seid so gut und schreibt meinen Namen dazu.“", {"weiter": "Tarin nimmt ihm das Buch aus der Hand."})
 			Sound.voice("merrowin", hud.story._text.text, "seufzend")
+		elif id == "urshka":
+			hud.visible = false
+			intro.play({}, Story.scene("gespraech", mission))
+			await intro.finished
+			if mission.phase != "parley":
+				return
+			hud.story.open("res://art/urshka.png", "Urshka Breitnarbe (Generalin)", "„Du kämpfst sauber, Hauptmann. Dann rede ich auch sauber. Vharoth will mein Volk in seinem Feuer verbrennen, damit es heller brennt. Ich habe ihm geglaubt, er gibt uns Land. Sag du mir: Was soll ich jetzt tun?“", {"buendnis": "Bündnis: „Kämpft mit uns. Gleich hier.“", "heimkehr": "Heimkehr: „Bring dein Volk in Sicherheit. Wir halten sie auf.“"})
+			Sound.voice("urshka", hud.story._text.text, "seufzend")
 		elif id == "brumdar":
 			hud.story.open("res://art/odrun.png", "Odrun Kettengrund", "„Ja, er hat sie geschmiedet. Wegen mir. Aber in jeder Klinge ist ein Riss, gleich unter dem Heft. Man sieht ihn nur, wenn man weiß, wo. Eines Tages brechen sie alle auf einmal. Was sagen wir den anderen?“", {"schweigen": "Schweigen: „Dann soll die Horde es auch nicht erfahren.“", "offen": "Die Wahrheit sagen: „Kettengrund muss das wissen.“"})
 			Sound.voice("odrun", hud.story._text.text, "entschlossen")
@@ -974,7 +982,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2, "herald": 2, "sileth": 2, "odrun": 1}
+const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2, "herald": 2, "sileth": 2, "odrun": 1, "rauna": 1}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -1117,6 +1125,8 @@ func advance(delta: float) -> void:
 	Sound.field(delta, battle, mission)
 	weather.step(delta, squads)
 	sight.step(delta, battle, mission)
+	if mission.thunder:
+		daylight.flash = mission.thunder.flash
 	daylight.step(delta)
 	Squad.tell_time(fmod(weather.clock, 3600.0))
 	for s in squads:
@@ -1235,6 +1245,8 @@ func _process(delta: float) -> void:
 	hud.map.fires = battle.fires
 	hud.bars.hunt = mission.hunt
 	hud.bars.tally = mission.tally
+	hud.bars.duel = mission.duel
+	hud.map.duel = mission.duel
 	hud.map.tally = mission.tally
 	hud.map.hunt = mission.hunt
 	hud.bars.outposts = battle.outposts

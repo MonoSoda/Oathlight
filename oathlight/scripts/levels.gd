@@ -330,6 +330,51 @@ const LIST: Array[Dictionary] = [
 		"troops": [["captain", Vector2(0, 65)], ["guard", Vector2(-5, 58)], ["hunter", Vector2(6, 60)]],
 		"raid": {"first": INF, "every": INF, "squads": 0, "cap": 0},
 	},
+	{
+		"sky": "Gewitter: Jeder Blitz zeigt kurz alle Feinde auf der Karte. Er schlägt an den hohen Salzsäulen ein. Leuchtet eine auf, dann schnell weg von dort, oder lockt die Horde hin!", "kind": "duel", "symbol": "wolf", "seed": 97, "rain": true, "salt": true,
+		"first": ["Windrast"], "title": "Die Salzebene", "goal": "Besiege Urshka Breitnarbe im ehrlichen Zweikampf",
+		"brief": "Hinter den Bergen liegt die Salzebene, flach und weiß bis zum Horizont. Dort lagert Urshka Breitnarbe mit ihrem Orkvolk. Sie greift nie von hinten an und hält, was sie verspricht. Rauna Grauwind ist hier aufgewachsen und führt euch durch das Gewitter.",
+		"hint": "Auf der Ebene gibt es kaum Verstecke. Leuchtet eine Salzsäule auf, schlägt dort gleich der Blitz ein: Halte Abstand oder locke Feinde hin. Zuerst Windrast einnehmen, dann Urshkas zwei Außenlager.",
+		"start": Vector2(0, 108), "river": Vector3(999, 0, 0), "ring": Vector2(0, -62), "camp": Vector2(0, -94),
+		"pillars": [Vector2(-22, 34), Vector2(30, 22), Vector2(-52, 6), Vector2(62, 4), Vector2(2, -8), Vector2(-44, -52), Vector2(48, -56), Vector2(-104, 18), Vector2(106, 26), Vector2(34, 82), Vector2(-30, 84)],
+		"places": {
+			"Windrast": {"style": "mound", "at": Vector2(-64, 56), "side": N, "folk": 54.0},
+			"Salzbrunn": {"style": "ruin", "at": Vector2(68, 50), "side": N, "folk": 46.0},
+			"Narbenwacht": {"style": "waste", "at": Vector2(-84, -36), "side": G, "folk": 46.0},
+			"Trommelfeld": {"style": "waste", "at": Vector2(86, -34), "side": G, "folk": 46.0, "main": true},
+		},
+		"plateaus": [
+			[Vector4(-108, 100, 8, 5.0), [Vector2(1, 0), Vector2(0, -1)]],
+			[Vector4(110, 96, 8, 5.0), [Vector2(-1, 0), Vector2(0, -1)]],
+		],
+		"trails": [
+			[Vector2(-64, 56), Vector2(-94, 40), Vector2(-92, 4), Vector2(-84, -14)],
+			[Vector2(68, 50), Vector2(98, 44), Vector2(94, 4), Vector2(86, -12)],
+		],
+		"roads": [
+			[Vector2(0, 114), Vector2(0, 80), Vector2(-34, 62), Vector2(-64, 56)],
+			[Vector2(0, 80), Vector2(36, 62), Vector2(68, 50)],
+			[Vector2(0, 80), Vector2(4, 44), Vector2(-8, 12), Vector2(-12, -24), Vector2(0, -62)],
+			[Vector2(-64, 56), Vector2(-66, 22), Vector2(-72, -8), Vector2(-84, -36)],
+			[Vector2(68, 50), Vector2(74, 20), Vector2(76, -6), Vector2(86, -34)],
+			[Vector2(-84, -36), Vector2(-50, -36), Vector2(-12, -24)],
+			[Vector2(86, -34), Vector2(46, -34), Vector2(-12, -24)],
+			[Vector2(0, -62), Vector2(0, -94), Vector2(4, -120)],
+		],
+		"groves": [Vector3(-112, 62, 11), Vector3(112, 62, 11), Vector3(-114, -74, 12), Vector3(114, -78, 12)],
+		"hills": [Vector4(-112, -114, 16, 6.0), Vector4(114, -112, 16, 6.0), Vector4(56, 120, 14, 4.0), Vector4(-58, 120, 14, 4.0)],
+		"troops": [
+			["captain", Vector2(0, 108)], ["rauna", Vector2(6, 102)], ["guard", Vector2(-10, 100)], ["archer", Vector2(-10, 112)], ["dwarf", Vector2(14, 110)], ["engineer", Vector2(-20, 108)], ["spear", Vector2(0, 94)], ["healer", Vector2(8, 116)],
+			# Spaeher der Orks in der Mitte
+			["orc", Vector2(4, 22)], ["goblin", Vector2(-48, 22)], ["goblin", Vector2(54, 26)],
+			# Auf den Schleichwegen
+			["goblin", Vector2(-93, 14)], ["goblin", Vector2(95, 14)],
+			# Aussenlager
+			["orc", Vector2(-70, -22)], ["darkelf", Vector2(-66, -36)], ["orc", Vector2(-84, -58)],
+			["orc", Vector2(72, -20)], ["darkelf", Vector2(66, -36)], ["ogre", Vector2(88, -58)],
+		],
+		"raid": {"first": 220.0, "every": 160.0, "squads": 1, "cap": 19},
+	},
 ]
 
 static var current := 0
@@ -401,6 +446,11 @@ static func _grow(raw: Dictionary) -> Dictionary:
 		l["glades"] = [Vector3(l["cage"].x, l["cage"].y + 4.0, 17.0), Vector3(l["forge"].x, l["forge"].y - 2.0, 24.0)]
 		for g: Dictionary in l["lava"]["gates"]:
 			l["glades"].append(Vector3(g["at"].x, g["at"].y + 3.0, 19.0))
+	if "ring" in l:
+		l["ring"] *= GROW
+		l["camp"] *= GROW
+		l["pillars"] = l["pillars"].map(func(p: Vector2) -> Vector2: return p * GROW)
+		l["glades"] = [Vector3(l["ring"].x, l["ring"].y, 26.0), Vector3(l["camp"].x, l["camp"].y, 24.0)]
 	if "dens" in l:
 		l["dens"] = l["dens"].map(func(p: Vector2) -> Vector2: return p * GROW)
 	for t: Array in l["troops"] + l.get("friends", []):

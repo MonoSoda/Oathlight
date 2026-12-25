@@ -23,6 +23,7 @@ const GREENS := 37000 # Bueschel auf der hoechsten Grafikstufe
 var level := {}
 var lava: Lava # Lavarinnen mit Schleusen
 var ash := false # Vulkanland: grau, verbrannt, Ascheregen
+var salt := false # Salzebene: hell, flach, fast ohne Gras und Baeume
 var snow := false
 var rain := false
 var start := Vector2.ZERO
@@ -60,6 +61,8 @@ func _ready() -> void:
 	rain = level.get("rain", false)
 	ash = level.get("ash", false)
 	RenderingServer.global_shader_parameter_set("ash", float(ash))
+	salt = level.get("salt", false)
+	RenderingServer.global_shader_parameter_set("salt", float(salt))
 	for place: Dictionary in level["places"].values():
 		places.append(place["at"])
 		if place.has("style"):
@@ -100,6 +103,8 @@ func _ready() -> void:
 	_build_greens()
 	_build_wonders()
 	_build_loners()
+	if salt:
+		_build_salt()
 	if castle:
 		castle.build()
 	for z: float in level.get("bridges", []):
@@ -320,7 +325,7 @@ func _line_dist(p: Vector2, lines: Array) -> float:
 
 func _shape(x: float, z: float, to_road: float) -> float:
 	var p := Vector2(x, z)
-	var h := 0.9 + _noise.get_noise_2d(x, z) * 2.4
+	var h := 0.9 + _noise.get_noise_2d(x, z) * (0.7 if salt else 2.4)
 	for hill: Vector4 in level["hills"]:
 		var d := Vector2(x - hill.x, z - hill.y).length() / hill.z
 		h += hill.w * exp(-d * d * 1.6)
@@ -384,8 +389,8 @@ func soaked(p: Vector2) -> bool:
 
 ## Zu jedem Dorf gehoeren zwei Felder abseits der Wege.
 func _lay_fields() -> void:
-	if level.get("ash", false):
-		return # in der Asche waechst kein Korn
+	if level.get("ash", false) or level.get("salt", false):
+		return # in Asche und Salz waechst kein Korn
 	for at in places:
 		var found := 0
 		for i in 12:
@@ -481,6 +486,32 @@ func on_plateau(p: Vector2, margin := 0.0) -> bool:
 		if d.length() < plateau[0].z + 8.0 + margin and d.length() < rim(plateau, d) + margin:
 			return true
 	return false
+
+
+## Kampfkreis, Lager und Salzsaeulen: Dort steht kein anderer Schmuck.
+func _special(p: Vector2, far: float) -> bool:
+	return level.get("pillars", []).any(func(q: Vector2) -> bool: return p.distance_to(q) < far) or level.get("glades", []).any(func(g: Vector3) -> bool: return p.distance_to(Vector2(g.x, g.y)) < g.z)
+
+
+## Kleine Salzspitzen und Krusten auf der Ebene. Nur Schmuck, begehbar.
+func _build_salt() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = level["seed"] + 5
+	var kit := MeshKit.new()
+	for i in 900:
+		var p := Vector2(rng.randf_range(10.0 - HALF, HALF - 10.0), rng.randf_range(10.0 - HALF, HALF - 10.0))
+		if near_road(p, 5.0) or not walkable(p) or in_forest(p) or near_cliff(p) or _special(p, 6.0) or _noise.get_noise_2d(p.x * 3.0, p.y * 3.0) < 0.02 or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
+			continue
+		var g := Vector3(p.x, height(p.x, p.y) - 0.1, p.y)
+		var tone := Color("fbf6f0").lerp([Color("f3c9cc"), Color("c9dcf0"), Color("f6e6cf")][i % 3], rng.randf_range(0.2, 0.7))
+		kit.cone(g + Vector3(0, 0.12, 0), rng.randf_range(0.9, 1.6), 0.5, 0.3, 7, tone.darkened(0.08))
+		for k in rng.randi_range(1, 4):
+			var a := rng.randf() * TAU
+			_spike(kit, g + Vector3(cos(a), 0, sin(a)) * 0.45 * mini(k, 1), rng.randf_range(0.18, 0.4), rng.randf_range(0.6, 1.7), Basis(Vector3(sin(a), 0, -cos(a)), 0.3 * mini(k, 1)), tone)
+	var node := MeshInstance3D.new()
+	node.mesh = kit.build(MeshKit.paint_material())
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 
 ## Sperrt den Boden unter einem Gebaeude.
@@ -716,6 +747,8 @@ func _build_ground() -> void:
 					if ash:
 						var grey := spot.get_luminance()
 						spot = spot.lerp(Color(grey * 0.78, grey * 0.62, grey * 0.64), 0.8)
+					if salt:
+						spot = Color("a89c9a") if road else Color("e6dedb").darkened(0.12 * absf(_noise.get_noise_2d(a.x * 3.0, a.z * 3.0)))
 					if in_fog(Vector2(a.x, a.z)):
 						spot = spot.lerp(Color("e6f0f3"), 0.6)
 					map_image.set_pixel(x, z, spot)
@@ -778,7 +811,7 @@ func _build_loners() -> void:
 	var chunks := {}
 	var spots: Array[Vector2] = []
 	for i in 13000:
-		if spots.size() >= 440:
+		if spots.size() >= (130 if salt else 440):
 			break
 		var p := Vector2(rng.randf_range(8.0 - HALF, HALF - 8.0), rng.randf_range(8.0 - HALF, HALF - 8.0))
 		var h := height(p.x, p.y)
@@ -790,6 +823,8 @@ func _build_loners() -> void:
 			continue
 		if (level.get("dens", []) + level.get("bowls", {}).values()).any(func(v: Vector2) -> bool: return p.distance_to(v) < 13.0 or p.distance_to(v + Vector2(0, 11)) < 10.0):
 			continue # Lager und Feuerschalen bleiben frei
+		if salt and _special(p, 12.0):
+			continue
 		if in_forest(p) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0) or spots.any(func(q: Vector2) -> bool: return p.distance_squared_to(q) < 24.0):
 			continue
 		var apart := true
@@ -997,11 +1032,13 @@ func _build_greens() -> void:
 		var h := height(p.x, p.y)
 		var patch := _noise.get_noise_2d(p.x * 2.6 + 90.0, p.y * 2.6)
 		var skip := patch < -0.05 and rng.randf() < 0.75
+		if salt and (patch < 0.1 or rng.randf() < 0.8):
+			continue # nur ein paar zaehe Halme
 		if skip or h < -0.2 or near_road(p, 3.9) or _in_field(p) or is_cliff(p) or (castle and castle.inside(p)):
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 16.0):
 			continue
-		var flower := not snow and patch > 0.12 and rng.randf() < 0.3
+		var flower := not snow and not salt and patch > 0.12 and rng.randf() < 0.3
 		var s := rng.randf_range(0.8, 1.5)
 		var tone := Color("5f9a4f").lerp(Color("a9c25c"), rng.randf())
 		var land := biome(p, rng.randf())
@@ -1009,7 +1046,7 @@ func _build_greens() -> void:
 			tone = tone.lerp(TUFTS[land], 0.8)
 			if land in [1, 3, 5] and flower and rng.randf() < 0.8:
 				flower = false
-			elif land == 4 and not snow and rng.randf() < 0.3:
+			elif land == 4 and not snow and not salt and rng.randf() < 0.3:
 				flower = true
 		if flower:
 			tone = [Color("f4f0ff"), Color("ffd45c"), Color("d58bff"), Color("ff8fa8")][posmod(int(patch * 40.0) + int(p.x / 14.0), 4)]
@@ -1079,7 +1116,7 @@ func _scatter(chunks: Dictionary, rng: RandomNumberGenerator, w: float) -> void:
 		elif clump < -0.32 and rng.randf() < 0.16:
 			what = 4
 			tone = Color("9a94a0").lerp(Color("b8ae9f"), rng.randf())
-		if what < 0:
+		if what < 0 or (salt and what != 4 and rng.randf() < 0.75):
 			continue
 		var land := biome(p, rng.randf())
 		if land >= 0 and what in [2, 3]:
@@ -1118,8 +1155,8 @@ func _plan_forest() -> void:
 			if height(p.x, p.y) < 0.1 or grid.is_point_solid(Vector2i(x, z)):
 				continue
 			may[i] = 1
-			var wood := _noise.get_noise_2d(p.x + 300.0, p.y) > 0.2
-			if castle == null and _road[z * (N + 1) + x] > WILD and p.distance_to(start) > 38.0 and absf(p.x - river_x(p.y)) > 13.0 and not places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 40.0):
+			var wood := not salt and _noise.get_noise_2d(p.x + 300.0, p.y) > 0.2
+			if castle == null and not salt and _road[z * (N + 1) + x] > WILD and p.distance_to(start) > 38.0 and absf(p.x - river_x(p.y)) > 13.0 and not places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 40.0):
 				# Abseits rahmen dichte Waelder die Wege ein
 				wood = wood or _noise.get_noise_2d(p.x * 0.7 + 300.0, p.y * 0.7) > 0.10
 			for grove: Vector3 in level["groves"]:
@@ -1537,6 +1574,8 @@ func _mood(solid: MeshKit, glow: MeshKit) -> void:
 			break
 		var p := Vector2(rng.randf_range(10.0 - HALF, HALF - 10.0), rng.randf_range(10.0 - HALF, HALF - 10.0))
 		var kind := biome(p, rng.randf())
+		if salt and _special(p, 11.0):
+			continue
 		if kind < 0 or road_dist(p) < 6.5 or lava_dist(p) < 9.0 or trail_dist(p) < 5.0 or _in_field(p) or in_forest(p) or near_cliff(p) or p.distance_to(start) < 15.0:
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 25.0) or used.any(func(q: Vector2) -> bool: return p.distance_squared_to(q) < 20.0):
@@ -1590,7 +1629,11 @@ func _mood(solid: MeshKit, glow: MeshKit) -> void:
 					_fern(solid, g, Color("cfa444") if not snow else Color("d9cfb8"), rng.randf_range(0.7, 1.1))
 			"mound":
 				var grass := Color("9ad04a") if not snow else white
-				if big:
+				if salt: # Salzhuegel statt gruener Kuppen, keine Blumen
+					grass = Color("cfc2b4")
+				if salt and not big:
+					pass
+				elif big:
 					var r := rng.randf_range(1.6, 2.8)
 					solid.cone(g + Vector3(0, r * 0.22, 0), r, r * 0.55, r * 0.5, 10, grass)
 					solid.cone(g + Vector3(0, r * 0.55, 0), r * 0.55, r * 0.12, r * 0.2, 10, grass.lightened(0.1))

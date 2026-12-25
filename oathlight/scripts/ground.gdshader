@@ -202,6 +202,26 @@ void fragment() {
 			c = mix(c, snow ? mix(pebble, vec3(0.75, 0.80, 0.88), 0.45) : pebble, shore * 0.95);
 		}
 	}
+	if (salt > 0.5) {
+		// Salzkruste: helle Platten mit aufgeworfenen Raendern, dazwischen flache Pfuetzen, in denen der Himmel steht
+		vec2 s = floor(at / 0.12) * 0.12;
+		vec2 bend = (vec2(puff(s * 0.5), puff(s * 0.5 + 40.0)) - 0.5) * 1.6;
+		vec2 plate = stones((s + bend) * 0.34);
+		vec3 crust = mix(vec3(0.90, 0.86, 0.84), vec3(0.98, 0.92, 0.90), plate.y) * (0.90 + 0.14 * puff(s * 0.7));
+		crust = mix(crust, vec3(0.95, 0.80, 0.79), 0.35 * smoothstep(0.45, 0.75, puff(s * 0.05 + 12.0)));
+		float ridge = 1.0 - smoothstep(0.02, 0.13, plate.x);
+		crust = mix(crust, vec3(1.0, 0.99, 0.97), ridge * 0.9);
+		crust *= 1.0 - 0.17 * smoothstep(0.10, 0.17, plate.x) * (1.0 - smoothstep(0.17, 0.32, plate.x));
+		float pool = smoothstep(0.57, 0.66, puff(s * 0.085 + 70.0) + (puff(s * 0.6) - 0.5) * 0.10) * (1.0 - ridge * 0.6);
+		vec2 way2 = texture(ways, ((at / size + 0.5) * (size / cell) + 0.5) / (size / cell + 1.0)).rg * 10.0;
+		float off = smoothstep(2.6, 5.0, way2.x + (puff(s * 0.9) - 0.5) * 1.6);
+		vec3 sky = mix(vec3(0.46, 0.55, 0.70), vec3(0.66, 0.72, 0.82), puff(s * vec2(0.25, 0.9) + TIME * 0.05));
+		crust = mix(crust, sky, pool * 0.72 * off);
+		// Wege: grauer, zertretener Salzmatsch
+		vec3 mud = vec3(0.62, 0.55, 0.53) * (0.90 + 0.2 * puff(s * 1.9));
+		crust = mix(mud, crust, off);
+		c = mix(c, crust, smoothstep(0.60, 0.85, up));
+	}
 	// Dunkler Waldboden mit klarem Rand, damit man sieht, wo das Versteck beginnt
 	float trees = texture(wood, at / size + 0.5).r + (cloud(at * 1.3) - 0.5) * 0.25;
 	vec3 leaf = snow ? vec3(0.50, 0.58, 0.68) : mix(vec3(0.13, 0.27, 0.20), vec3(0.24, 0.31, 0.17), cloud(at * 0.9 + 5.0));
@@ -219,7 +239,7 @@ void fragment() {
 	}
 	// Eine Boee zieht als heller Schimmer ueber die Wiesen
 	c *= 1.0 + 0.10 * breeze(at) * smoothstep(0.0, 0.08, c.g - c.r);
-	c = veil(cinder(c), lit(at));
+	c = veil(salt > 0.5 ? c * 0.94 : cinder(c), lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ROUGHNESS = 1.0;
 }

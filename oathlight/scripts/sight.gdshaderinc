@@ -5,11 +5,14 @@ global uniform float sight_mix;
 global uniform float night;
 
 global uniform float ash;
+global uniform float salt;
 
 // Vulkanland: Gruen verbrennt zu grauer, warmer Asche
 vec3 cinder(vec3 c) {
 	float g = dot(c, vec3(0.3, 0.59, 0.11));
-	return mix(c, vec3(0.86, 0.68, 0.70) * g, ash * 0.80);
+	c = mix(c, vec3(0.86, 0.68, 0.70) * g, ash * 0.80);
+	// Salzland: alles Gruen bleicht aus
+	return mix(c, vec3(0.93, 0.88, 0.86) * (0.42 + 0.62 * g), salt * 0.72);
 }
 
 float lit(vec2 at) {

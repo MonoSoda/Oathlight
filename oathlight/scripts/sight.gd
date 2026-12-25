@@ -79,7 +79,7 @@ static func intro(clock: float) -> float:
 
 
 func _look(battle: Battle, mission: Mission) -> void:
-	_bytes.fill(0)
+	_bytes.fill(190 if battle.flare else 0) # der Blitz erhellt die ganze Ebene
 	var eyes: Array[Vector4] = [] # Ort, Reichweite, Hoehe
 	for s in battle.squads:
 		if s.side == Squad.GOOD and not s.dead:

@@ -33,6 +33,8 @@ const SIEGE := 0.8 # Schaden an Gebaeuden im Vergleich zum Nahkampf
 var _frail := false
 var hunt: Hunt # nur im Kapitel mit Ysmeth
 var tally: Tally # nur im Kapitel mit Merrowin und Odrun
+var duel: Duel # nur im Kapitel mit Urshka und Rauna
+var thunder: Thunder # Gewitter auf der Salzebene
 var lesson: Lesson # nur in der Uebung
 var topic := "" # mit wem gerade geredet wird
 var bote: Squad # Falk, solange er dabei ist
@@ -94,6 +96,13 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		tally = Tally.new()
 		add_child(tally)
 		tally.setup(self)
+	if level["kind"] == "duel":
+		thunder = Thunder.new()
+		add_child(thunder)
+		thunder.setup(self)
+		duel = Duel.new()
+		add_child(duel)
+		duel.setup(self)
 	if level["kind"] == "lesson":
 		lesson = Lesson.new()
 		add_child(lesson)
@@ -148,6 +157,9 @@ func start() -> void:
 		hunt.start()
 	if tally:
 		tally.start()
+	if duel:
+		thunder.start()
+		duel.start()
 	wave = 0
 	phase = ""
 	topic = ""
@@ -228,6 +240,12 @@ func decide(answer: String) -> void:
 		tally.boss.floor_hp = 0.0
 		tally.boss.hurt(99999.0)
 		_end(true, tr("Sieg! Die Große Esse brennt wieder. Von Brumdars Rissen weiß nur, wer heute hier steht.") if answer == "schweigen" else tr("Sieg! Die Große Esse brennt wieder. Brumdar wird abgeführt, und Kettengrund verspricht dem Bund seine besten Äxte."))
+		return
+	if topic == "urshka":
+		Story.choose("urshka", answer)
+		phase = ""
+		topic = ""
+		duel.after(answer)
 		return
 	Story.choose("pikk", answer)
 	var v := fort()
@@ -391,6 +409,8 @@ func status() -> String:
 		return tr("Ysmeth: %s · Feuer: %d von %d") % [tr(hunt.where()), hunt.burning(), hunt.bowls.size()]
 	if tally:
 		return tr("Merrowins Buch: %d von %d Toten") % [clampi(tally.debt(), 0, Tally.DEBT), Tally.DEBT]
+	if duel:
+		return duel.status()
 	if level["kind"] == "escort":
 		return tr("Kristallwagen: %d von 3") % wagons.size()
 	return ""
@@ -413,6 +433,8 @@ func goals() -> Array:
 	if tally:
 		out[-1][0] = tr("Stellt gemeinsam Merrowin bei der Großen Esse")
 		out.insert(out.size() - 1, [tr("Befreit Odrun aus dem Kerker im Westen"), tally.freed])
+	if duel:
+		out[-1][0] = duel.aim()
 	if level["kind"] == "hold":
 		out.append([tr("Das Lager darf nicht fallen"), false])
 	elif level["kind"] == "waves":
@@ -431,13 +453,15 @@ func goals() -> Array:
 ## Die Heldin, die Tarin in diesem Kapitel begleitet.
 func friend() -> Squad:
 	for s in battle.squads:
-		if s.kind in ["sileth", "odrun"] and not s.dead:
+		if s.kind in Squad.PALS and not s.dead:
 			return s
 	return null
 
 
 ## Kurzer und voller Name der Heldin dieses Kapitels.
 func _pal() -> Array:
+	if duel:
+		return ["Rauna", "Rauna Grauwind"]
 	return ["Odrun", "Odrun Kettengrund"] if tally else ["Sileth", "Sileth vom Haus Silberlaub"]
 
 
@@ -445,7 +469,7 @@ func _pal() -> Array:
 func _paired() -> bool:
 	if tally:
 		return tally.freed
-	return level.get("troops", []).any(func(g: Array) -> bool: return g[0] == "sileth")
+	return level.get("troops", []).any(func(g: Array) -> bool: return g[0] in Squad.PALS)
 
 
 ## Der Hauptmann, auf der Karte oder in einem Dorf.
@@ -545,7 +569,7 @@ func _gate(v: Village) -> Vector2:
 
 
 func squads_of(side: int) -> int:
-	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind not in ["herald", "sileth", "odrun"] and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
+	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind != "herald" and s.kind not in Squad.PALS and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
 
 
 ## Gebautes Geraet zaehlt nicht mit. Haben sich die Pioniere ganz aufgeteilt, belegt es zusammen
@@ -728,6 +752,7 @@ func step(delta: float) -> void:
 	battle.chief = captain()
 	var pal := friend()
 	battle.muse = pal if pal and pal.kind == "sileth" else null
+	battle.guide = pal if pal and pal.kind == "rauna" else null
 	battle.smith = pal if pal and pal.kind == "odrun" else null
 	if pal:
 		if pal.health() < 0.35 and not _frail:
@@ -753,6 +778,11 @@ func step(delta: float) -> void:
 	if tally:
 		tally.step(delta)
 		if phase == "parley":
+			return
+	if duel:
+		thunder.step(delta)
+		duel.step(delta)
+		if over or phase == "parley":
 			return
 	_open_doors()
 	for s in battle.squads:
@@ -808,7 +838,7 @@ func _burn(v: Village, delta: float) -> void:
 	var reach := SMASH if v.towered else v.yard + GUARD
 	var force := 0.0
 	for s in battle.squads:
-		if s.dead or s.fighting or s.ally or s.pos.distance_to(goal) > reach:
+		if s.dead or s.fighting or s.ally or s.truce != Squad.NONE or s.pos.distance_to(goal) > reach:
 			continue
 		if (v.side == Squad.GOOD and s.side == Squad.EVIL) or (v.side == Squad.EVIL and _smashes(s, v)):
 			force += float(s.stats.get("siege", s.men * float(s.stats["atk"]))) * SIEGE
@@ -1199,6 +1229,12 @@ func _lead_waves() -> void:
 			best = s.get_meta("aim")
 			if best != Vector2.INF and s.home.distance_to(best) > 1.0:
 				s.pace = 0.75
+				s.go(best)
+			continue
+		if duel and duel.stage == Duel.LAST:
+			best = duel.prey(s.pos)
+			if best != Vector2.INF and s.home.distance_to(best) > 6.0:
+				s.pace = 0.8
 				s.go(best)
 			continue
 		for v in villages:

@@ -13,6 +13,8 @@ var env: Environment
 var fixed := false # es bleibt Nacht
 var snow := false
 var rain := false
+var storm := false # Gewitter: es bleibt duester
+var flash := 0.0 # Blitzlicht, 0 bis 1
 var ash := false # unter der Aschewolke bleibt es ein roter Abend
 var fancy := 0.0 # Hoch und Ultra: kraeftigere Sonne, kuehlere Schatten, schwebende Pollen
 var _flies := CPUParticles3D.new()
@@ -25,7 +27,8 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	sun.rotation_degrees = Vector3(-50, -38, 0)
 	env = world
 	snow = cold
-	fixed = Levels.now().get("night", false) or Levels.now().get("ash", false)
+	storm = Levels.now().get("salt", false)
+	fixed = Levels.now().get("night", false) or Levels.now().get("ash", false) or storm
 	ash = Levels.now().get("ash", false)
 	rain = Levels.now().get("rain", false)
 	var dot := QuadMesh.new()
@@ -73,7 +76,7 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 
 
 func reset() -> void:
-	clock = 20.0 if ash or not fixed else DAY * 0.8
+	clock = 20.0 if ash or storm or not fixed else DAY * 0.8
 	_paint()
 
 
@@ -104,6 +107,11 @@ func _paint() -> void:
 		sun.light_energy *= lerpf(1.13, 1.05, night)
 		env.ambient_light_color = env.ambient_light_color.lerp(Color("8fb0f0"), 0.45 * (1.0 - night))
 		env.ambient_light_energy *= 0.94
+	if storm:
+		sun.light_color = Color("b9c6e6").lerp(Color("ffffff"), flash)
+		sun.light_energy = 0.60 + 0.42 * flash
+		env.ambient_light_color = Color("8f98c4").lerp(Color("e4ecff"), flash)
+		env.ambient_light_energy = 0.52 + 0.30 * flash
 	if ash:
 		sun.light_color = Color("ffb98c")
 		sun.light_energy = 0.95

@@ -83,6 +83,10 @@ night={
 "type": "float",
 "value": 0.0
 }
+salt={
+"type": "float",
+"value": 0.0
+}
 ash={
 "type": "float",
 "value": 0.0

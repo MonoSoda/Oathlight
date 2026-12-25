@@ -2,11 +2,11 @@ class_name Story
 extends RefCounted
 ## Feldzug: Reihenfolge der Missionen, Entscheidungen und ihre Folgen.
 
-const PATH: Array[int] = [0, 4, 2, 1, 5, 6] # Feuerkette, Nummern aus Levels.LIST
+const PATH: Array[int] = [0, 4, 2, 1, 5, 6, 8] # Feuerkette, Nummern aus Levels.LIST
 const BEACONS := 9 # so viele Tuerme hat die Kette, wenn der Feldzug fertig ist
 const WAVES := 3
 const LESSON := 7 # die Uebung, gehoert nicht zum Feldzug
-const GENERALS: Array[int] = [5, 6] # Missionen, in denen ein General besiegt wird
+const GENERALS: Array[int] = [5, 6, 8] # Missionen, in denen ein General besiegt wird
 const FINAL := -1 # Mission gegen Vharoth. Noch nicht gebaut
 
 static var _now := {}
@@ -63,6 +63,7 @@ static func card(level: int) -> Dictionary:
 		1: {"chapter": "Viertes Kapitel", "title": "Die Wacht am Raureifhügel", "place": "Raureifwacht, am Fuß der Berge", "time": "Die Nacht des ersten Frosts"},
 		5: {"chapter": "Fünftes Kapitel", "title": "Haus Silberlaub", "place": "Im Riesenwald der Elfen", "time": "Neumond, elf Tage nach dem Frost"},
 		6: {"chapter": "Sechstes Kapitel", "title": "Die kalte Esse", "place": "Zwergenstadt am Vulkan Aschenhorn", "time": "Wintersonnenwende im Jahr 201 des Eids"},
+		8: {"chapter": "Siebtes Kapitel", "title": "Die Salzebene", "place": "Orkland, einen Tag hinter den Bergen", "time": "Das erste Gewitter im Jahr 202 des Eids"},
 	}.get(level, {"chapter": "Wellenmodus", "title": "Die Eidwacht", "place": "Älteste Burg des Bundes", "time": "Drei Tore, zehn Wellen"})
 
 
@@ -102,7 +103,7 @@ static func opening(level: int, terrain: Terrain, mission: Mission) -> Array:
 
 ## Szenen mitten im Kapitel, gleiche Form wie opening, aber schon mit Orten der Karte.
 static func scene(id: String, mission: Mission) -> Array:
-	var p := mission.hunt.boss.pos if mission.hunt else mission.tally.boss.pos
+	var p := mission.hunt.boss.pos if mission.hunt else (mission.tally.boss.pos if mission.tally else mission.duel.ring())
 	var c := mission.captain()
 	var hero := c.pos if c else p + Vector2(0, 14)
 	var out: Array = []
@@ -144,6 +145,54 @@ static func scene(id: String, mission: Mission) -> Array:
 			{"from": Vector4(p.x, p.y - 1, 26, 0.25), "to": Vector4(p.x, p.y - 1, 16, 0.0), "secs": 5.0,
 				"cast": [{"kind": "merrowin", "at": p, "face": 0.0, "stay": true}, {"kind": "odrun", "at": p + Vector2(8, 6), "way": [p + Vector2(4.5, 3)], "face": PI, "stay": true}],
 				"text": "Die Feder fällt ihm aus der Hand. Zum ersten Mal seit hundert Jahren bleibt eine Seite leer."},
+		]
+	elif id == "forderung":
+		var host := [{"kind": "urshka", "at": p + Vector2(0, -3), "face": 0.0, "stay": true}, {"kind": "orc", "at": p + Vector2(-13, -14), "face": 0.4, "stay": true}, {"kind": "orc", "at": p + Vector2(13, -14), "face": -0.4, "stay": true}]
+		out = [
+			{"from": Vector4(p.x, p.y - 6, 54, 0.3), "to": Vector4(p.x, p.y - 4, 38, 0.08), "secs": 4.0, "cast": host, "text": "Auf der Salzebene schweigen die Trommeln. Das hat hier noch niemand erlebt."},
+			{"from": Vector4(p.x, p.y - 4, 20, -0.15), "to": Vector4(p.x, p.y - 4, 15, 0.0), "who": "urshka", "mood": "entschlossen", "text": "Zwei Lager habt ihr genommen, und keins davon von hinten. Gut. Dann müssen nicht noch mehr sterben. Schickt mir euren Hauptmann. Nur ihn."},
+			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mood": "entschlossen", "text": "Ein Kreis, zwei Klingen, und alle anderen sehen zu. Einverstanden."},
+		]
+	elif id == "zweikampf":
+		var u := mission.duel.boss.pos
+		out = [
+			{"from": Vector4(p.x, p.y, 58, 0.45), "to": Vector4(p.x, p.y, 44, 0.15), "secs": 3.5, "cast": [{"kind": "urshka", "at": u, "face": 0.0, "stay": true}], "text": "Beide Heere schließen den Kreis. Der Regen trommelt auf das Salz."},
+			{"from": Vector4(u.x, u.y - 1, 19, -0.2), "to": Vector4(u.x, u.y - 1, 14, 0.0), "who": "urshka", "mood": "lachend", "text": "Wenn ich aushole, siehst du es kommen. Ich schlage niemanden, der nicht hinsieht."},
+		]
+	elif id == "verschont":
+		out = [
+			{"from": Vector4(p.x, p.y - 4, 24, 0.25), "to": Vector4(p.x, p.y - 4, 16, 0.0), "cast": [{"kind": "urshka", "at": p + Vector2(0, -4), "face": 0.0, "stay": true}], "who": "urshka", "mood": "entschlossen", "text": "Bleib liegen, dann bleibst du leben. Holt euren Hauptmann ab! Wenn er wieder stehen kann, soll er wiederkommen."},
+		]
+	elif id == "wolf":
+		var r := mission.friend()
+		var q := r.pos if r else hero
+		out = [
+			{"from": Vector4(q.x, q.y - 1, 22, 0.3), "to": Vector4(q.x, q.y - 1, 13, 0.05), "secs": 3.5, "cast": [{"kind": "rauna", "at": q, "face": 0.0}], "who": "rauna", "mood": "schrei", "text": "Nicht jetzt! Bitte nicht jetzt ... Geht weg von mir!"},
+			{"from": Vector4(q.x, q.y - 1, 15, -0.1), "to": Vector4(q.x, q.y - 1, 21, 0.1), "secs": 3.5, "cast": [{"kind": "rauna", "at": q, "face": 0.0, "beast": true}], "text": "Wo Rauna eben noch stand, steht ein Wolf, so hoch wie ein Pferd. In seinem Blick ist noch jemand."},
+			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mood": "entschlossen", "text": "Niemand geht hier weg. Rauna! Hör auf meine Stimme. Wir bleiben bei dir."},
+		]
+	elif id == "gespraech":
+		out = [
+			{"from": Vector4(p.x, p.y - 1, 30, 0.25), "to": Vector4(p.x, p.y - 1, 18, 0.0), "secs": 4.5,
+				"cast": [{"kind": "urshka", "at": p + Vector2(-3, -2), "face": 1.2, "stay": true}, {"kind": "captain", "at": p + Vector2(3, 0), "face": -1.6, "stay": true}],
+				"text": "Urshka lässt ihre Glefe sinken. Hinter ihr hebt kein einziger Ork die Waffe."},
+		]
+	elif id == "verrat":
+		var n := mission.level["camp"] as Vector2
+		out = [
+			{"from": Vector4(n.x, n.y + 8, 46, -0.3), "to": Vector4(n.x, n.y + 10, 30, 0.0), "secs": 4.0,
+				"cast": [{"kind": "qarrith", "at": n + Vector2(0, 4), "way": [n + Vector2(0, 12)], "face": 0.0, "pace": 0.35, "stay": true}, {"kind": "imp", "at": n + Vector2(-13, 1), "face": 0.0, "stay": true}, {"kind": "undead", "at": n + Vector2(14, -2), "face": 0.0, "stay": true}],
+				"text": "Da klatscht jemand. Langsam und sehr höflich."},
+			{"from": Vector4(n.x, n.y + 11, 17, 0.15), "to": Vector4(n.x, n.y + 11, 13, 0.0), "who": "qarrith", "mood": "lachend", "text": "Ein Zweikampf! Und so fair, ich hatte beinahe Tränen in den Augen. Qarrith mein Name, sehr erfreut. Ich soll euch alle umbringen. Verzeihung, das klang jetzt sehr direkt."},
+			{"from": Vector4(p.x, p.y - 3, 20, -0.2), "to": Vector4(p.x, p.y - 3, 15, 0.0), "cast": [{"kind": "urshka", "at": p + Vector2(0, -3), "face": 0.5, "stay": true}], "who": "urshka", "mood": "schrei",
+				"text": "Wir hatten eine Abmachung, Dämon!" if choice("urshka") != "buendnis" else "Mein Volk steht heute beim Bund, Dämon! Sag das deinem Herrn!"},
+			{"from": Vector4(n.x, n.y + 11, 15, 0.0), "to": Vector4(n.x, n.y + 11, 18, -0.1), "who": "qarrith", "mood": "fragend", "text": "Hattet ihr, ja. Er hat sie nie halten wollen. Das hätte ich vielleicht nicht sagen sollen. Nun denn: alle zusammen, bitte!" if choice("urshka") != "buendnis" else "Verständlich. Er wollte euch ja ohnehin verbrennen. Das hätte ich vielleicht nicht sagen sollen. Nun denn: alle zusammen, bitte!"},
+		]
+	elif id == "abgang":
+		out = [
+			{"follow": true, "from": Vector4(0, -1, 17, 0.2), "to": Vector4(0, -1, 14, 0.0),
+				"cast": [{"kind": "qarrith", "at": mission.level["camp"] + Vector2(0, 14), "face": 0.0, "stay": true}], "who": "qarrith", "mood": "seufzend", "text": "Das war beeindruckend. Ehrlich. Vharoth hat Angst vor euch, wisst ihr das? Oh. Bitte vergesst, dass ich das gesagt habe."},
+			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mood": "fragend", "text": "Er hat Angst. Dann gehen wir jetzt nachsehen, wovor."},
 		]
 	return out
 
@@ -235,6 +284,17 @@ static func _tale(level: int) -> Array:
 				{"from": ["Kettengrund", 58.0, 0.3], "to": ["Kettengrund", 46.0, 0.1], "mark": "Kettengrund", "text": tip},
 				{"from": [Vector2(0, -12), 50.0, -0.35], "to": [Vector2(0, -18), 36.0, -0.05], "mark": "Stammschleuse", "mark_at": Vector2(0, -20), "text": "Die Lava teilt die Stadt. An den Schleusen lenkt ihr sie um: Ein Arm erkaltet und wird zum Weg, der andere füllt sich mit Glut."},
 				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Erst holen wir Odrun heraus. Dann reden wir mit dem, der so gern zählt."},
+			]
+		8:
+			return [
+				{"from": [Vector2(-10, 40), 84.0, 0.4], "to": [Vector2(4, 26), 64.0, 0.12], "text": "Hinter den Bergen endet das Land. Früher war hier ein Meer. Geblieben sind das Salz, der Wind und ein Gewitter, das seit Tagen nicht weiterzieht."},
+				{"from": ["start", 32.0, -0.25], "to": ["start", 26.0, 0.0], "who": "rauna", "mood": "seufzend", "text": "Willkommen bei mir zu Hause. Tretet dahin, wo ich hintrete. Und wenn ich einmal allein losgehe, dann lasst mich. Fragt nicht."},
+				{"from": [Vector2(-22, 38), 42.0, 0.35], "to": [Vector2(-22, 36), 30.0, 0.05], "mark": "Salzsäule", "mark_at": Vector2(-22, 34), "who": "rauna", "mood": "entschlossen", "text": "Seht ihr die Salzsäulen? Der Blitz sucht sich immer die höchste. Fängt eine an zu leuchten, dann lauft. Oder lasst die anderen dort stehen."},
+				{"from": ["Windrast", 58.0, 0.3], "to": ["Windrast", 46.0, 0.1], "mark": "Windrast", "text": "In Windrast leben die letzten Hirten der Ebene. Von hier aus könnt ihr neue Trupps ausbilden."},
+				{"from": ["Narbenwacht", 60.0, -0.35], "to": ["Narbenwacht", 48.0, -0.1], "mark": "Narbenwacht", "foe": true, "text": "Zwei Außenlager schützen das Heer der Orks: Narbenwacht im Westen und Trommelfeld im Osten."},
+				{"from": [Vector2(0, -64), 44.0, 0.3], "to": [Vector2(0, -66), 26.0, 0.0], "mark": "Kampfkreis", "mark_at": Vector2(0, -62), "foe": true,
+					"cast": [{"kind": "urshka", "at": Vector2(0, -65), "face": 0.0, "stay": true}], "who": "urshka", "mood": "entschlossen", "text": "Der Bund kommt über das offene Salz. Bei Tag, von vorn. Endlich mal jemand mit Anstand."},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Erst die Lager, dann ihre Generalin. Augen auf bei jedem Blitz, da seht ihr sie alle!"},
 			]
 	return [
 		{"from": [Vector2(0, 10), 120.0, 0.6], "to": [Vector2(0, 0), 84.0, 0.2], "mark": "Eidwacht", "text": "Die Eidwacht ist die älteste Burg des Bundes. Noch nie hat jemand ihre Tore aufgebrochen."},

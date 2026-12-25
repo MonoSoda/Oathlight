@@ -27,6 +27,9 @@ const KINDS := {
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"sileth": {"name": "Sileth (Haus Silberlaub)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 300.0, "atk": 7.0, "speed": 5.0, "range": 24.0, "shot": 3.6},
+	"rauna": {"name": "Rauna Grauwind", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.4, "range": 0.0, "shot": 0.0},
+	"urshka": {"name": "Urshka Breitnarbe (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1000.0, "atk": 5.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
+	"qarrith": {"name": "Qarrith", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1200.0, "atk": 10.0, "speed": 4.6, "range": 0.0, "shot": 0.0},
 	"odrun": {"name": "Odrun Kettengrund", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 380.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"merrowin": {"name": "Merrowin der Zähler (General)", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1200.0, "atk": 11.0, "speed": 3.8, "range": 20.0, "shot": 5.0},
 	"ysmeth": {"name": "Ysmeth Halblicht (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.15, "hp": 1350.0, "atk": 10.0, "speed": 4.8, "range": 23.0, "shot": 5.0},
@@ -50,7 +53,10 @@ const BULK := 1.18 # Truppen etwas groesser als ihre Modelle, damit man sie gut 
 const WIND := 9.0 # so viele Sekunden kann ein Trupp am Stueck rennen
 const DASH := 1.6 # so viel schneller
 const LEAD := 18.0 # so weit reicht das Eidfeuer des Hauptmanns
-const HEROES: Array[String] = ["captain", "sileth", "odrun"] # fallen sie, ist das Kapitel verloren
+const HEROES: Array[String] = ["captain", "sileth", "odrun", "rauna"] # fallen sie, ist das Kapitel verloren
+const PALS: Array[String] = ["sileth", "odrun", "rauna"] # begleiten Tarin je ein Kapitel lang
+const HOLD := 14.0 # so nah braucht Rauna in Wolfsform einen Trupp oder Tarin
+enum {NONE, PEACE, DUEL} # Waffenruhe: niemand greift an, oder nur die beiden im Zweikampf
 const LEADERS: Array[String] = ["captain", "officer"] # nehmen Doerfer ein und bilden dort aus
 
 # Faehigkeiten auf Knopfdruck: Dauer und Abklingzeit in Sekunden.
@@ -64,6 +70,7 @@ const SKILLS := {
 	"captain": {"name": "Eidflamme", "time": 8.0, "wait": 45.0, "text": "Eidflamme: Feinde rund um Tarin fangen Feuer. 8 Sekunden lang schlägt er doppelt so hart zu, und Trupps in der Nähe laufen schneller."},
 	"sileth": {"name": "Silberlicht", "time": 12.0, "wait": 45.0, "text": "Silberlicht: 12 Sekunden lang ist es rund um Sileth hell. Nichts bleibt dort versteckt, und die Horde verliert im Dunkeln ihre Stärke."},
 	"odrun": {"name": "Glühende Waffen", "time": 10.0, "wait": 45.0, "text": "Glühende Waffen: 10 Sekunden lang glühen die Waffen aller Trupps rund um Odrun. Sie treffen härter und setzen Feinde in Brand."},
+	"rauna": {"name": "Wolfsform", "time": 12.0, "wait": 45.0, "text": "Wolfsform: 12 Sekunden lang ist Rauna sehr stark. Ist Tarin oder ein Trupp in der Nähe, hört sie auf Befehle. Allein stürzt sie sich auf den nächsten Feind."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
 	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Der Heiler bleibt stehen und heilt alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
 	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
@@ -82,6 +89,10 @@ static var _paint: ShaderMaterial
 var floor_hp := 0.0 # darunter faellt niemand: Generaele entkommen vorher oder geben auf
 var douse := -1 # Feuerschale, die dieser Trupp loeschen soll
 var crank := -1 # Schleuse, die dieser Trupp umlegen soll
+var truce := NONE
+var open_t := 0.0 # steht offen und nimmt viel mehr Schaden
+var secret := false # Rauna verschweigt ihre Tierform noch
+var held := true # jemand ist nah genug, sie bleibt Herrin ihrer selbst
 var ember_t := 0.0 # Waffen gluehen noch so lange, siehe Odrun
 var lair := Vector2.ZERO # dorthin kehrt er danach zurueck
 var terrain: Terrain
@@ -449,8 +460,14 @@ func end_skill() -> void:
 	_settled = false
 
 
+## Verwandelt und ausser sich: hoert auf keinen Befehl.
 func raging() -> bool:
-	return kind == "wolf" and skill_t > 0.0
+	return beast() and (kind == "wolf" or not held)
+
+
+## In Tierform
+func beast() -> bool:
+	return kind in ["wolf", "rauna"] and skill_t > 0.0
 
 
 func use_skill() -> bool:
@@ -479,6 +496,9 @@ func use_skill() -> bool:
 		_settled = false
 	elif kind == "archer":
 		volley_t = 1.5 # erst einrichten, dann schiessen
+	elif kind == "rauna":
+		_mm.mesh = _meshes["rauna_beast"]
+		_settled = false
 	elif kind == "wolf":
 		_mm.mesh = _meshes["wolf_beast"]
 		marching = false
@@ -505,8 +525,8 @@ func tick_skill(delta: float) -> void:
 		_settled = false
 	if skill_t <= 0.0 and kind == "captain":
 		_mm.mesh = _meshes["hero"]
-	if skill_t <= 0.0 and kind == "wolf":
-		_mm.mesh = _meshes["wolf"]
+	if skill_t <= 0.0 and kind in ["wolf", "rauna"]:
+		_mm.mesh = _meshes[kind]
 		tired_t = 8.0
 		foe = null
 		home = pos
@@ -624,8 +644,8 @@ func restored() -> void:
 	_discs.visible_instance_count = men
 	if kind == "captain":
 		_mm.mesh = _meshes["hero_blaze" if skill_t > 0.0 else "hero"]
-	if kind == "wolf":
-		_mm.mesh = _meshes["wolf_beast" if raging() else "wolf"]
+	if kind in ["wolf", "rauna"]:
+		_mm.mesh = _meshes[kind + "_beast" if beast() else kind]
 	visible = inside == null
 	_settled = false
 	_place(0.0)

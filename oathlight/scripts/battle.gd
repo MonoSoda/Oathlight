@@ -40,6 +40,8 @@ var camp := Vector2.INF # Lager, auf das sich Boons beziehen
 var fires: Array[Brazier] = [] # Feuerschalen
 var fallen := 0 # alle Gefallenen ausser Untoten, fuer Merrowins Buch
 var smith: Squad # Odrun: Trupps in ihrer Naehe halten mehr aus
+var guide: Squad # Rauna: Trupps in ihrer Naehe laufen schneller
+var flare := false # ein Blitz zeigt gerade alle Feinde
 var muse: Squad # Sileth: Schuetzen in ihrer Naehe treffen haerter
 var dark := false # Nacht mit Wirkung
 var ward := 34.0 # so weit reicht der Dornenverhau
@@ -103,6 +105,8 @@ func _make_multi(mm: MultiMesh, mesh: Mesh, amount: int) -> void:
 
 ## Warum eine Faehigkeit gerade nicht geht, sonst leer.
 func refusal(s: Squad) -> String:
+	if s.kind == "rauna" and s.secret:
+		return tr("Rauna: „Lasst das meine Sorge sein. Ich kämpfe mit den Klauen, die ihr seht.“")
 	if s.kind != "engineer" or s.skill_wait > 0.0:
 		return ""
 	if outposts.size() >= Outpost.MOST:
@@ -190,7 +194,7 @@ func _bail_out(o: Outpost) -> void:
 func _mend(s: Squad, delta: float) -> void:
 	var weakest: Squad = null
 	for b in squads:
-		if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.pos.distance_to(s.pos) > MEND:
+		if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.truce == Squad.DUEL or b.pos.distance_to(s.pos) > MEND:
 			continue
 		if b.stats.has("machine") or b.hp >= b.cap() - 0.01:
 			continue
@@ -226,7 +230,7 @@ func _rouse(s: Squad, delta: float) -> void:
 
 ## Braucht b die Hilfe dieses Heilers oder Erweckers?
 func _hurts(s: Squad, b: Squad) -> bool:
-	if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.stats.has("machine"):
+	if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.truce == Squad.DUEL or b.stats.has("machine"):
 		return false
 	return b.men < b._full if s.kind == "reviver" else b.health() < 0.95
 
@@ -308,6 +312,8 @@ func clear() -> void:
 	boons.clear()
 	chief = null
 	muse = null
+	guide = null
+	flare = false
 	for c in critters:
 		c.queue_free()
 	critters.clear()
@@ -417,7 +423,7 @@ func use_skill(s: Squad) -> bool:
 		s.set_meta("site", _site(s))
 	if not s.use_skill():
 		return false
-	Sound.play({"captain": "mut", "odrun": "mut", "wolf": "raserei", "rider": "sturm", "hunter": "mut", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
+	Sound.play({"captain": "mut", "odrun": "mut", "wolf": "raserei", "rauna": "raserei", "rider": "sturm", "hunter": "mut", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
 	if s.kind == "captain":
 		for b in squads:
 			var d := b.pos.distance_to(s.pos)
@@ -498,6 +504,11 @@ func _look() -> void:
 			var spotted: bool = critters.any(func(c: Critter) -> bool: return c.sees(b)) or in_light(b.pos) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
 			b.seen = b.seen or spotted
 			b.faint = b.faint and not spotted
+	if flare:
+		for b in squads:
+			if b.side == Squad.EVIL:
+				b.seen = true
+				b.faint = false
 	for s in squads:
 		s.visible = s.side == Squad.GOOD or (s.seen and not s.faint)
 
@@ -532,6 +543,11 @@ func _think(s: Squad, delta: float) -> void:
 	elif s.kind == "reviver":
 		_rouse(s, delta)
 		_tend(s, delta)
+	if s.kind == "rauna":
+		_leash(s)
+	if s.side == Squad.GOOD and is_instance_valid(guide) and not guide.dead and s != guide and guide.pos.distance_to(s.pos) < Squad.LEAD:
+		s.drag *= 1.18
+	s.open_t = maxf(s.open_t - delta, 0.0)
 	if s.haste_t > 0.0:
 		s.drag *= 1.2
 	if s.kind == "cat" and s.skill_t > 0.0:
@@ -540,7 +556,7 @@ func _think(s: Squad, delta: float) -> void:
 			s.end_skill()
 	if s.kind == "rider" and s.skill_t > 0.0:
 		s.drag *= 1.5
-	if s.raging():
+	if s.beast():
 		s.drag *= 1.25
 		s.shaken_t = 0.0
 	if s.burn_t > 0.0:
@@ -565,7 +581,7 @@ func _think(s: Squad, delta: float) -> void:
 	var near: Squad = null
 	var nd := INF
 	for b in squads:
-		if b.side != s.side and b.seen and not b.dead:
+		if b.side != s.side and b.seen and not b.dead and s.truce == b.truce and s.truce != Squad.PEACE:
 			var d := s.pos.distance_to(b.pos)
 			if ranged > 0.0 and d > CONTACT and not reaches(s, b):
 				continue
@@ -581,7 +597,7 @@ func _think(s: Squad, delta: float) -> void:
 	if near and s.flee_t <= 0.0:
 		var reach := 11.0
 		if s.raging():
-			reach = 26.0
+			reach = 26.0 if s.kind == "wolf" else 45.0
 		elif s.standing():
 			reach = maxf(ranged, CONTACT)
 		elif s.firm:
@@ -724,11 +740,23 @@ func _spirit(s: Squad) -> float:
 		f += 0.25
 	if s.kind == "captain" and s.skill_t > 0.0:
 		f *= 2.0
-	if s.raging():
-		f *= 1.6
+	if s.beast():
+		f *= 1.6 if s.kind == "wolf" else 2.6
 	elif s.tired_t > 0.0:
 		f *= 0.7
 	return f
+
+
+## Rauna in Wolfsform: Ohne Tarin oder einen Trupp in der Naehe verliert sie die Kontrolle.
+func _leash(s: Squad) -> void:
+	var near := squads.any(func(b: Squad) -> bool: return b != s and b.side == Squad.GOOD and not b.dead and b.pos.distance_to(s.pos) < Squad.HOLD)
+	if s.held and not near and s.beast():
+		s.path.clear()
+		s.marching = false
+		s.flee_t = 0.0
+		s.hold = false
+		s.firm = false
+	s.held = near
 
 
 ## Merrowin spuert nur gluehende Waffen richtig.
@@ -747,6 +775,8 @@ func shielded(s: Squad) -> bool:
 
 
 func _wound(t: Squad, damage: float, arrow := false) -> void:
+	if t.open_t > 0.0:
+		damage *= 2.5
 	if shielded(t):
 		damage *= 0.75
 	if t.kind in ["guard", "dwarf"] and t.path.is_empty():

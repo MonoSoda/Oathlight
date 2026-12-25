@@ -14,6 +14,7 @@ var bridges: Array[Bridge] = []
 var fires: Array[Brazier] = []
 var hunt: Hunt
 var tally: Tally
+var duel: Duel
 var _held := false
 
 
@@ -114,6 +115,15 @@ func _draw() -> void:
 		if tally.eyed_at() != Vector2.INF:
 			# Hierhin schickt Merrowin seine Trupps
 			draw_arc(_spot(tally.eyed_at()), 9.0 + sin(Time.get_ticks_msec() * 0.005), 0, TAU, 20, Color("18e8d0"), 2.0)
+	if duel:
+		for i in duel.mission.thunder.pillars.size():
+			var q := _spot(duel.mission.thunder.pillars[i])
+			var hot: bool = duel.mission.thunder.mark == i
+			draw_circle(q, 6.0 if hot else 2.8, Color("171022"))
+			draw_circle(q, 4.6 if hot else 1.8, Color("ffe56a") if hot else Color("ffffff"))
+		if duel.stage < Duel.TALK:
+			draw_arc(_spot(duel.ring()), 7.0, 0, TAU, 24, Color("171022"), 4.0)
+			draw_arc(_spot(duel.ring()), 7.0, 0, TAU, 24, Color("ff9a5a"), 2.0)
 	for g in alarms:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
 		draw_circle(_spot(g["at"]), 7.0 + 3.0 * beat, Color(0.95, 0.2, 0.12, 0.45))

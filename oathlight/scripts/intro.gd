@@ -20,6 +20,9 @@ const WHO := {
 	"sileth": ["Sileth vom Haus Silberlaub", "sileth"],
 	"ysmeth": ["Ysmeth Halblicht (Generalin)", "ysmeth"],
 	"odrun": ["Odrun Kettengrund", "odrun"],
+	"rauna": ["Rauna Grauwind", "rauna"],
+	"urshka": ["Urshka Breitnarbe (Generalin)", "urshka"],
+	"qarrith": ["Qarrith (Dämon)", "qarrith"],
 	"merrowin": ["Merrowin der Zähler (General)", "merrowin"],
 	"zwerg": ["Dagna (Grubenmeisterin)", "dwarf"],
 }
@@ -99,9 +102,11 @@ func play(card: Dictionary, shots: Array) -> void:
 	_text.text = ""
 	visible = true
 	for s: Node in get_tree().get_nodes_in_group("squads"):
+		if s is Squad and s.halo:
+			s.halo.visible = false # im Film stoert der Ring
 		if s is Squad and s.side == Squad.EVIL:
 			s.visible = false # die echte Horde verraet sich noch nicht
-		elif s is Squad and s.kind in ["herald", "sileth", "odrun"]:
+		elif s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind == "urshka"):
 			s.visible = not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == s.kind)) # sonst waere er doppelt da
 	for i in shots.size():
 		_cast[i] = []
@@ -115,6 +120,9 @@ func play(card: Dictionary, shots: Array) -> void:
 			if c.has("men"):
 				s.men = c["men"]
 				s.hp = s.cap()
+				s.restored()
+			if c.get("beast", false):
+				s.skill_t = 99.0 # Rauna in Wolfsform
 				s.restored()
 			s.seen = true
 			if s.halo:
@@ -150,7 +158,9 @@ func finish() -> void:
 	says.emit("", "", "")
 	_clear()
 	for s: Node in get_tree().get_nodes_in_group("squads"):
-		if s is Squad and s.kind in ["herald", "sileth", "odrun"]:
+		if s is Squad and s.halo:
+			s.halo.visible = true
+		if s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind == "urshka"):
 			s.visible = true
 	sight.shown.clear()
 	cam.swing = 0.0

@@ -89,6 +89,8 @@ func _run() -> void:
 		await _chase(m)
 	elif "--esse" in OS.get_cmdline_user_args():
 		await _smithy(m)
+	elif "--salz" in OS.get_cmdline_user_args():
+		await _salt(m)
 	elif "--ziele" in OS.get_cmdline_user_args():
 		await _aims(m)
 	elif "--uebung" in OS.get_cmdline_user_args():
@@ -467,6 +469,214 @@ func _smithy(m: Node) -> void:
 
 
 ## Stellt einen Trupp ohne Marsch an einen Ort.
+## Ueberspringt eine Szene und macht unterwegs Bilder davon.
+func _through(m: Node, name: String, shots: int) -> void:
+	m.manual = false
+	var n := 0
+	while not m.intro.visible and n < 40:
+		m.advance(0.05)
+		n += 1
+	_check("Szene " + name, m.intro.visible)
+	for i in shots:
+		if not m.intro.visible:
+			break
+		await _wait(1.6)
+		await _shot("salz_%s_%d" % [name, i + 1])
+		m.intro._t = 9.0
+		m.intro._hold = 0.0
+		await _wait(0.1)
+	if m.intro.visible:
+		m.intro.finish()
+	await _wait(0.1)
+	m.manual = true
+
+
+## Kapitel 7: Gewitter, Zweikampf, Raunas Tierform und Qarriths Angriff.
+func _salt(m: Node) -> void:
+	var answer := "heimkehr" if "--heimkehr" in OS.get_cmdline_user_args() else "buendnis"
+	m.manual = true
+	m.start()
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var d := ms.duel
+	var th := ms.thunder
+	_sim(m, 0.3)
+	await _look(m, Vector2(0, 20), 170.0, "salz_karte")
+	await _look(m, th.pillars[0], 60.0, "salz_saeule")
+	await _look(m, d.ring() + Vector2(0, -8), 62.0, "salz_ring")
+	await _look(m, ms.villages[0].at, 60.0, "salz_dorf")
+	await _look(m, ms.villages[3].at, 60.0, "salz_lager")
+	var r := ms.friend()
+	var c := ms.captain()
+	_check("Rauna ist von Anfang an dabei", r != null and r.kind == "rauna" and b.guide == r)
+	_check("Ihre Tierform verschweigt sie", not b.use_skill(r) and r.secret)
+	# Tempo in ihrer Naehe
+	var own := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind == "guard")
+	var guard: Squad = own[0]
+	# Gewitter
+	_drop(guard, th.pillars[0] + Vector2(5, 0))
+	var foe: Squad = ms.spawn.call("orc", th.pillars[0] + Vector2(-5, 0), 0.0)
+	foe.truce = Squad.PEACE
+	guard.hp = guard.cap()
+	foe.hp = foe.cap()
+	var before := [guard.hp, foe.hp]
+	th.mark = 0
+	th.left = Thunder.WARN
+	_sim(m, 2.6)
+	await _look(m, th.pillars[0], 60.0, "salz_warnung")
+	_sim(m, 2.3)
+	_check("Der Blitz trifft beide Seiten", guard.hp < before[0] - 1.0 and foe.hp < before[1] - 1.0, "%.0f und %.0f" % [before[0] - guard.hp, before[1] - foe.hp])
+	_check("Ein Blitz zeigt alle Feinde", b.flare and b.squads.all(func(s: Squad) -> bool: return s.dead or s.side == Squad.GOOD or s.seen))
+	th._since = 0.02
+	th._draw()
+	th.flash = 1.0
+	await _look(m, th.pillars[0], 60.0, "salz_blitz")
+	_sim(m, 6.0)
+	_check("Danach sind sie wieder verborgen", not b.flare and b.squads.any(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.seen))
+	foe.hurt(9999.0)
+	# Vor der Forderung bleibt Urshka unangetastet
+	_drop(guard, d.boss.pos + Vector2(0, 6))
+	guard.foe = d.boss
+	_sim(m, 1.0)
+	_check("Urshka wartet und wird nicht angegriffen", d.boss.hp >= d.boss.cap() - 0.1 and guard.foe == null)
+	_drop(guard, ms.level["start"])
+	for s in b.squads:
+		if s.side == Squad.EVIL and s.truce == Squad.NONE:
+			s.hurt(9999.0)
+	_sim(m, 0.2)
+	for v in ms.villages:
+		if v.side == Squad.EVIL:
+			v.side = Squad.GOOD
+	m.manual = false
+	_sim(m, 0.1)
+	_check("Beide Aussenlager gefallen: Urshka fordert Tarin", d.stage == Duel.CALL)
+	await _through(m, "forderung", 3)
+	# Erster Versuch: verloren
+	_drop(c, d.ring() + Vector2(0, 6))
+	_drop(r, d.ring() + Vector2(6, 24))
+	_drop(guard, d.ring() + Vector2(-5, 26))
+	m.manual = false
+	_sim(m, 0.1)
+	_check("Der Zweikampf beginnt im Kreis", d.stage == Duel.FIGHT)
+	await _through(m, "zweikampf", 2)
+	_sim(m, 4.0)
+	await _look(m, d.ring(), 62.0, "salz_kampf")
+	var n := 0
+	while d.blow_left <= 0.0 and n < 300:
+		_sim(m, 0.1)
+		n += 1
+	_check("Urshka holt sichtbar aus", d.blow_left > 0.0, "%.1f s" % (n * 0.1))
+	_sim(m, 1.2)
+	await _look(m, d.ring(), 46.0, "salz_hieb")
+	var hp := c.hp
+	_sim(m, 1.4)
+	_check("Wer stehen bleibt, wird schwer getroffen", hp - c.hp > 50.0, "%.0f" % (hp - c.hp))
+	n = 0
+	m.manual = false
+	while d.stage == Duel.FIGHT and n < 1200:
+		_sim(m, 0.1)
+		n += 1
+	_check("Ohne Ausweichen verliert Tarin, das Kapitel geht weiter", d.tries == 1 and not ms.over and not c.dead and d.wait_t > 0.0, "%.0f s" % (n * 0.1))
+	await _through(m, "verschont", 1)
+	_check("In der Pause greift ihr Heer an", ms._storm_left() > 0)
+	for s in b.squads:
+		if s.wave:
+			s.hurt(9999.0)
+	c.hp = c.cap()
+	d.wait_t = 0.3
+	_sim(m, 0.5)
+	# Zweiter Versuch, mit Einmischung
+	_drop(c, d.ring() + Vector2(0, 6))
+	m.manual = false
+	_sim(m, 0.1)
+	await _through(m, "zweikampf", 2)
+	_drop(guard, d.ring() + Vector2(5, 5))
+	n = 0
+	while not d.broken and n < 100:
+		guard.path.clear()
+		_sim(m, 0.1)
+		n += 1
+	_check("Mischt sich ein Trupp ein, greift ihr Heer ein", d.broken, "%.1f s" % (n * 0.1))
+	_check("und ihre Orks kaempfen wirklich", d.crew().all(func(s: Squad) -> bool: return s.truce == Squad.NONE))
+	# Ausweichen
+	c.hp = c.cap()
+	d.blow_t = 0.0
+	_drop(c, d.boss.pos + Vector2(0, 3))
+	n = 0
+	while d.blow_left <= 0.0 and n < 100:
+		_sim(m, 0.1)
+		n += 1
+	hp = c.hp
+	c.order(d.ring() + (c.pos - d.ring()).rotated(1.6).limit_length(9.0))
+	_drop(c, d.blow_at + (d.ring() - d.blow_at).normalized() * 7.0)
+	_sim(m, 2.4)
+	_check("Ausgewichen: Urshka steht offen", d.dodged > 0 and d.boss.open_t > 0.0)
+	await _look(m, d.ring(), 46.0, "salz_offen")
+	d.boss.hp = d.boss.floor_hp
+	m.manual = false
+	_sim(m, 0.1)
+	_check("Bei halber Kraft will sie reden", ms.phase == "parley" and ms.topic == "urshka" and not d.boss.dead)
+	n = 0
+	while not m.hud.story.visible and n < 60:
+		if m.intro.visible:
+			await _wait(1.4)
+			await _shot("salz_gespraech")
+			m.intro.finish()
+		await _wait(0.1)
+		n += 1
+	await _wait(1.0)
+	await _shot("salz_wahl")
+	_check("Die Entscheidung ist zu sehen", m.hud.story.visible)
+	m.hud.story.visible = false
+	m.get_tree().paused = false
+	ms.decide(answer)
+	_check("Die Wahl ist gespeichert", Story.choice("urshka") == answer and d.stage == Duel.LAST)
+	await _through(m, "verrat", 4)
+	if answer == "buendnis":
+		_check("Die Orks kaempfen mit", d.boss.side == Squad.GOOD and d.crew().all(func(s: Squad) -> bool: return s.ally and s.side == Squad.GOOD))
+	else:
+		_check("Die Orks ziehen ab", b.squads.all(func(s: Squad) -> bool: return s.side == Squad.GOOD or s.has_meta("gone")))
+		_sim(m, 36.0)
+		_check("und sind bald fort", not b.squads.any(func(s: Squad) -> bool: return s.has_meta("gone") and not s.dead))
+	# Raunas Tierform
+	d.wave_t = 60.0 if d.sent == 0 else d.wave_t
+	for s in b.squads:
+		if s.wave:
+			s.hurt(9999.0)
+	_drop(r, d.ring())
+	_drop(guard, d.ring() + Vector2(4, 0))
+	r.combat_t = 4.0
+	d.fought = 2.0
+	m.manual = false
+	_sim(m, 0.1)
+	_check("Der Wolf bricht hervor", d.woken and r.beast() and not r.secret)
+	await _through(m, "wolf", 3)
+	r.skill_t = 9.0
+	_sim(m, 0.1)
+	await _look(m, r.pos, 28.0, "salz_wolf")
+	r.skill_t = 9.0
+	_sim(m, 0.1)
+	_check("Neben einem Trupp bleibt sie lenkbar", not r.raging())
+	for s in b.squads:
+		if s.side == Squad.GOOD and s != r:
+			_drop(s, ms.level["start"])
+	r.skill_t = 9.0
+	_sim(m, 0.1)
+	_check("Allein verliert sie die Kontrolle", r.raging())
+	r.skill_t = 0.1
+	_sim(m, 0.3)
+	_check("Danach ist sie wieder Rauna", not r.beast() and not r.raging())
+	d.wave_t = 0.0
+	n = 0
+	while not ms.over and n < 80:
+		for s in b.squads:
+			if s.wave and n % 3 == 2:
+				s.hurt(9999.0)
+		_sim(m, 1.0)
+		n += 1
+	_check("Nach drei Angriffen ist das Kapitel gewonnen", ms.over and d.sent == Duel.WAVES, "%d Angriffe, %d s" % [d.sent, n])
+
+
 func _drop(s: Squad, at: Vector2) -> void:
 	s.pos = at
 	s.home = at
@@ -2009,7 +2219,7 @@ func _bot(m: Node) -> void:
 		return
 	while not ms.over and ms.clock < 1500.0:
 		if ms.phase == "parley":
-			ms.decide({"sileth": "weiter", "merrowin": "weiter", "ysmeth": "frei", "brumdar": "schweigen"}.get(ms.topic, answer))
+			ms.decide({"sileth": "weiter", "merrowin": "weiter", "ysmeth": "frei", "brumdar": "schweigen", "urshka": "heimkehr" if "--heimkehr" in OS.get_cmdline_user_args() else "buendnis"}.get(ms.topic, answer))
 			await get_tree().process_frame
 			continue
 		for i in 40:
@@ -2049,7 +2259,7 @@ var _hop_t := 0.0
 
 
 func _army(b: Battle) -> Array:
-	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "sileth", "odrun"])
+	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "sileth", "odrun", "rauna"])
 
 
 ## Entscheidet alle zwei Sekunden fuer die Missionen mit Karte und Doerfern.
@@ -2072,7 +2282,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	var fresh := ms.villages.any(func(v: Village) -> bool: return v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "officer"))
 	for v: Village in own:
 		if v.leader and v.queue.size() < 2 and not never:
-			var due := army.size() + ms.in_training() >= 4 and kind == "capture" if trial < 0 else trial > 0 and _trained + ms.in_training() >= trial and kind != "parley"
+			var due := army.size() + ms.in_training() >= 4 and kind in ["capture", "duel"] if trial < 0 else trial > 0 and _trained + ms.in_training() >= trial and kind != "parley"
 			if officer == null and not fresh and due:
 				ms.recruit(v, "officer")
 			elif trial < 0 or _trained + ms.in_training() < trial or (officer and kind != "capture"):
@@ -2118,6 +2328,22 @@ func _command(m: Node, trial: int, never: bool) -> void:
 			if c.inside == null and not own.is_empty() and own[-1].leader == null and c.home.distance_to(own[-1].at) > 1.0:
 				c.order(own[-1].at)
 			return
+	if kind == "duel":
+		var friend := ms.friend()
+		if friend and friend.foe == null and not army.is_empty() and friend.home.distance_to(army[0].pos) > 8.0:
+			friend.order(m.terrain.outside(army[0].pos + Vector2(0, 5)))
+		if friend and friend.fighting and army.any(func(s: Squad) -> bool: return s.pos.distance_to(friend.pos) < 10.0):
+			b.use_skill(friend)
+		if ms.duel.stage != Duel.CAMPS:
+			_duel_bot(m, army, own, c)
+			return
+		# Zwei Trupps bleiben bei Tarin, sobald er in einem Dorf sitzt
+		if army.size() >= 8 and c and c.inside:
+			for i in 2:
+				var place: Vector2 = m.terrain.outside(c.inside.post + Vector2.from_angle(i * PI) * 7.0)
+				if army[i].foe == null and army[i].combat_t <= 0.0 and army[i].home.distance_to(place) > 9.0:
+					army[i].order(place)
+			army = army.slice(2)
 	if kind == "forge":
 		order = order.filter(func(v: Village) -> bool: return v.title == "Kettengrund" or (v.title == "Ambossheim" and ms.tally.freed))
 		# Zwei Trupps bewachen Kettengrund
@@ -2135,7 +2361,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	if order.is_empty():
 		return
 	var next: Village = order[0]
-	var needs := [0, 6, 7, 9] if kind == "capture" else [0, 7, 9, 9]
+	var needs := [0, 5, 5, 5] if kind == "duel" else [0, 6, 7, 9] if kind == "capture" else [0, 7, 9, 9]
 	var home: Array = []
 	if kind == "capture" and trial < 0 and not own.is_empty() and army.size() >= 6:
 		# Zwei Trupps bleiben als Wache am Turm des Dorfs, das der Horde am naechsten liegt
@@ -2195,6 +2421,37 @@ func _command(m: Node, trial: int, never: bool) -> void:
 		lead.hold = true
 		if lead.home.distance_to(go) > (1.0 if go == next.at else 8.0):
 			lead.order(go)
+
+
+## Kapitel 7: Tarin in den Kreis, ausweichen, danach die Angriffe abwehren.
+func _duel_bot(m: Node, army: Array, own: Array, c: Squad) -> void:
+	var ms: Mission = m.mission
+	var d := ms.duel
+	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
+		print("  duell %d s: Stufe %d, Urshka %d, Tarin %d, Versuche %d, ausgewichen %d, Armee %d, Angriff %d mit %d" % [ms.clock, d.stage, d.boss.hp if is_instance_valid(d.boss) else 0.0, c.hp, d.tries, d.dodged, army.size(), d.sent, ms._storm_left()])
+	if d.stage == Duel.FIGHT:
+		# Weicht meistens aus, aber nicht immer, wie ein Mensch
+		if d.blow_left > 0.0 and c.pos.distance_to(d.blow_at) < 6.0 and (d.dodged + d.tries) % 4 != 3:
+			var away := d.ring() - d.blow_at
+			c.order(d.blow_at + (away.normalized() if away.length() > 1.0 else Vector2.DOWN) * 8.0)
+		elif d.blow_left <= 0.0:
+			c.foe = d.boss
+		return
+	if d.stage == Duel.CALL and d.wait_t <= 0.0 and c.health() > 0.9:
+		if c.inside:
+			ms.leave(c.inside)
+		if c.home.distance_to(d.ring()) > 3.0 or c.path.is_empty():
+			c.order(d.ring() + Vector2(0, 5))
+		return
+	var goal: Vector2 = own[-1].post if not own.is_empty() else m.terrain.start
+	var best := INF
+	for s: Squad in m.battle.squads:
+		if s.wave and not s.dead and not army.is_empty() and s.pos.distance_to(army[0].pos) < best:
+			best = s.pos.distance_to(army[0].pos)
+			goal = s.pos
+	_march(m, army, goal)
+	if c.inside == null and not army.is_empty() and c.home.distance_to(army[-1].pos) > 9.0:
+		c.order(army[-1].pos)
 
 
 ## Kapitel 6: Schleuse, Kerker, zweite Schleuse, General. Geschwaecht geht es zurueck ins Dorf.
