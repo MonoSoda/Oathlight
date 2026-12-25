@@ -16,6 +16,7 @@ var _mm := MultiMesh.new()
 var _ink := ShaderMaterial.new()
 var _last := {} # Trupp -> Ort der letzten Abdruecke
 var _flakes: CPUParticles3D
+var howl := 0.0 # eisige Boee im Endkampf
 const GUST_SPEED := 17.0
 const GUST_WAY := 175.0 # Meter, die eine Boee zieht, die Kamera liegt in der Mitte
 var gust := 0.0 # Staerke gerade, 0 bis 1
@@ -240,6 +241,8 @@ func set_motes(on: bool) -> void:
 
 
 func _blow(delta: float) -> void:
+	if howl > 0.0 and _gust_far < 0.0:
+		_gust_t = 0.0 # im Schneesturm folgt Boe auf Boe
 	if _gust_far < 0.0:
 		_gust_t -= delta
 		if _gust_t > 0.0:
@@ -278,6 +281,9 @@ func follow(at: Vector3, running: bool) -> void:
 		_flakes.position = at + Vector3(0, 20, 0)
 		_flakes.speed_scale = 1.0 if running else 0.0
 		_flakes.gravity = Vector3(_gust_dir.x, 0, _gust_dir.y) * gust * (4.0 if terrain.snow else 14.0)
+		if howl > 0.0:
+			_flakes.gravity = Vector3(_gust_dir.x, -0.1, _gust_dir.y) * 26.0
+			_flakes.speed_scale *= 1.6
 
 
 func step(delta: float, squads: Array[Squad]) -> void:

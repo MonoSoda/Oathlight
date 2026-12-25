@@ -554,6 +554,9 @@ func _think(s: Squad, delta: float) -> void:
 	if s.side == Squad.GOOD and is_instance_valid(guide) and not guide.dead and s != guide and guide.pos.distance_to(s.pos) < Squad.LEAD:
 		s.drag *= 1.18
 	s.open_t = maxf(s.open_t - delta, 0.0)
+	if s.cold_t > 0.0:
+		s.cold_t -= delta
+		s.drag *= 0.7
 	if s.haste_t > 0.0:
 		s.drag *= 1.2
 	if s.kind == "cat" and s.skill_t > 0.0:

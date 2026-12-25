@@ -16,6 +16,7 @@ var hunt: Hunt
 var tally: Tally
 var duel: Duel
 var moor: Moor
+var relief: Relief
 var _held := false
 
 
@@ -131,6 +132,13 @@ func _draw() -> void:
 			draw_circle(hub, moor._r * unit, Color(0.10, 0.06, 0.20, 0.8))
 		draw_circle(hub, 4.6, Color("171022"))
 		draw_circle(hub, 3.2, Color("c79bff"))
+	if relief:
+		var hub := _spot(relief.court())
+		var tone := Color("8fd0ff") if relief.stage == Relief.FIRES else Color("ffd45c")
+		draw_arc(hub, Relief.WALL / Terrain.SIZE * size.x, 0, TAU, 24, Color("171022"), 5.0)
+		draw_arc(hub, Relief.WALL / Terrain.SIZE * size.x, 0, TAU, 24, Color("8d7fd0"), 2.5)
+		draw_circle(_spot(relief.mouth()), 3.6, Color("171022"))
+		draw_circle(_spot(relief.mouth()), 2.6, tone)
 	if duel:
 		for i in duel.mission.thunder.pillars.size():
 			var q := _spot(duel.mission.thunder.pillars[i])

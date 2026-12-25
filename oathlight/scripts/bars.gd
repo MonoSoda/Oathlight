@@ -16,6 +16,8 @@ var hunt: Hunt
 var tally: Tally
 var duel: Duel
 var moor: Moor
+var relief: Relief
+var beacon := Rect2() # Schild mit dem Hilferuf, zum Antippen
 ## Zeichen auf dem Banner je Truppenart
 const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "merrowin": "crown", "odrun": "anvil", "rauna": "wolf", "urshka": "crown", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
 const CLOTH := Vector2(30, 27)
@@ -68,6 +70,7 @@ func _draw() -> void:
 	if paused:
 		_draw_orders()
 	_draw_boss(font)
+	_draw_plea(font)
 	_tags.clear()
 	var alone := squads.filter(func(s: Squad) -> bool: return s.selected).size() == 1
 	for s in squads:
@@ -94,7 +97,9 @@ func _draw() -> void:
 			draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * (1.0 - s.craft["left"] / s.craft["time"]), 4), Color("ffd45c"))
 		if s.kind == "wagon":
 			_text(font, Vector2(p.x, p.y + 20), tr("Kristallwagen"), 13, Color("ffd45c"))
-		if s.ally:
+		if s.kind == "vharoth":
+			_text(font, Vector2(p.x, p.y + 24), tr("Vharoth"), 17, Color("cdb4ff"))
+		if s.ally and s.kind not in Squad.HEROES:
 			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("9df08a"))
 		if s.mend_t > 0.0:
 			for r: Rect2 in [Rect2(p.x + 32, p.y - 5, 5, 15), Rect2(p.x + 27, p.y, 15, 5)]:
@@ -122,6 +127,12 @@ func _draw() -> void:
 			note = tr(Squad.SKILLS[s.kind]["name"])
 		elif s.work != "":
 			note = tr(s.work)
+		elif relief and relief.down.has(s.kind):
+			note = tr("verwundet, noch %d s") % ceili(relief.down[s.kind])
+		elif relief and relief.robbed == s.kind:
+			note = tr("ohne Eid")
+		elif s.cold_t > 0.0:
+			note = tr("friert")
 		elif s.burn_t > 0.0:
 			note = tr("brennt")
 		elif s.ember_t > 0.0:
@@ -352,6 +363,46 @@ func _draw_forge(font: Font) -> void:
 			draw_rect(Rect2(p.x - 30, p.y + 5, 60.0 * a[3], 6), Color("ffd45c"))
 
 
+## Schild am Ort des Hilferufs. Liegt er ausserhalb des Bildes, haengt es mit Pfeil am Rand.
+func _draw_plea(font: Font) -> void:
+	beacon = Rect2()
+	if relief == null:
+		return
+	if relief.warn_t > 0.0:
+		_text(font, Vector2(size.x / 2.0, 104), tr("Eisige Böe in %d s") % ceili(relief.warn_t), 19, Color("bfe8ff"), 420.0)
+	elif relief.blowing():
+		_text(font, Vector2(size.x / 2.0, 104), tr("Eisige Böe! Schnell ins Warme!"), 19, Color("bfe8ff"), 420.0)
+	var call := relief.beacon()
+	if call.is_empty():
+		return
+	var at: Vector2 = call["at"]
+	var w := relief._ground(at, 9.0)
+	var frame := Rect2(Vector2(110, 140), size - Vector2(290, 300))
+	var p := cam.unproject_position(w)
+	var out := cam.is_position_behind(w) or not frame.has_point(p)
+	var way := Vector2.ZERO
+	if out:
+		var mid := cam.unproject_position(cam.global_position + (relief._ground(at) - cam.global_position).normalized() * 10.0) if not cam.is_position_behind(w) else size / 2.0 + Vector2(0, 999)
+		way = (mid - frame.get_center()).normalized()
+		p = frame.get_center() + way * minf(frame.size.x / 2.0 / maxf(absf(way.x), 0.001), frame.size.y / 2.0 / maxf(absf(way.y), 0.001))
+	var text: String = tr("%s: gut, dass ihr da seid!") % tr(call["name"]) if call["near"] else tr("%s braucht Hilfe!") % tr(call["name"])
+	if call["left"] >= 0.0 and not call["near"]:
+		text += "  %d s" % ceili(call["left"])
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 28.0
+	var box := Rect2(p - Vector2(wide / 2.0, 17), Vector2(wide, 34))
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
+	var tint := Color("2f7d46") if call["near"] else Color("b3283c").lerp(Color("e8542f"), beat)
+	draw_rect(box.grow(4.0), Color("20141a"))
+	draw_rect(box.grow(2.0), Color("ffe08a"))
+	draw_rect(box, tint)
+	_text(font, box.get_center() + Vector2(0, 6), text, 18, Color("fff6dc"), wide + 40.0)
+	if out:
+		var tip := box.get_center() + way * (30.0 + absf(way.x) * wide / 2.0)
+		var wing := way.orthogonal() * 11.0
+		draw_colored_polygon(PackedVector2Array([tip + way * 8.0, tip - way * 9.0 + wing, tip - way * 9.0 - wing]), Color("ffe08a"))
+	beacon = box.grow(12.0)
+
+
 ## Grosse Lebensleiste der Generalin. Die Kerben zeigen, wann sie entkommt.
 func _draw_boss(font: Font) -> void:
 	var boss: Squad = null
@@ -363,19 +414,22 @@ func _draw_boss(font: Font) -> void:
 		boss = duel.boss
 	elif moor and moor.met:
 		boss = moor.boss
+	elif relief and relief.met:
+		boss = relief.boss
 	if not is_instance_valid(boss) or boss.dead:
 		return
-	var parts := Hunt.ROUNDS if hunt or moor else 2
+	var parts := 4 if relief else Hunt.ROUNDS if hunt or moor else 2
+	var full := 1.0 - relief.turn / 4.0 if relief else boss.hp / float(boss.stats["hp"])
 	var wide := minf(size.x * 0.32, 300.0)
 	var at := Vector2((size.x - wide) / 2.0, 62.0)
 	var box := Rect2(at, Vector2(wide, 11))
 	draw_rect(box.grow(4.0), Color("171022"))
 	draw_rect(box.grow(2.5), Color("bfe4ff"))
 	draw_rect(box, Color("20283c"))
-	draw_rect(Rect2(at, Vector2(wide * boss.hp / float(boss.stats["hp"]), 11)), Color("7f6cf0") if hunt else Color("a05cf0") if moor else (Color("e0622e") if duel else Color("18c8b4")))
+	draw_rect(Rect2(at, Vector2(wide * full, 11)), Color("8a6cff") if relief else Color("7f6cf0") if hunt else Color("a05cf0") if moor else (Color("e0622e") if duel else Color("18c8b4")))
 	for i in range(1, parts):
 		draw_rect(Rect2(at.x + wide * i / parts - 1.5, at.y - 2, 3, 15), Color("171022"))
-	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Ysmeth Halblicht") if hunt else tr("Qarrith") if moor else (tr("Urshka Breitnarbe") if duel else tr("Merrowin der Zähler")), 15, Color("dfeaff"))
+	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Vharoths Eid") if relief else tr("Ysmeth Halblicht") if hunt else tr("Qarrith") if moor else (tr("Urshka Breitnarbe") if duel else tr("Merrowin der Zähler")), 15, Color("dfeaff"))
 
 
 ## Name und Ausdauer der Spaehtiere.
@@ -499,7 +553,7 @@ func _draw_post(v: Village, font: Font) -> void:
 	draw_rect(Rect2(p.x - 34, p.y + 1, 68.0 * full, 7), color)
 
 
-func _text(font: Font, mid: Vector2, text: String, px: int, color: Color) -> void:
-	var at := mid - Vector2(90, 0)
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 180, px, 5, Color("20281a"))
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 180, px, color)
+func _text(font: Font, mid: Vector2, text: String, px: int, color: Color, wide := 180.0) -> void:
+	var at := mid - Vector2(wide / 2.0, 0)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, px, 5, Color("20281a"))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, px, color)

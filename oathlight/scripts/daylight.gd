@@ -28,7 +28,7 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	env = world
 	snow = cold
 	storm = Levels.now().get("salt", false)
-	fixed = Levels.now().get("night", false) or Levels.now().get("ash", false) or storm
+	fixed = Levels.now().get("night", false) or Levels.now().get("dusk", false) or Levels.now().get("ash", false) or storm
 	ash = Levels.now().get("ash", false)
 	rain = Levels.now().get("rain", false)
 	var dot := QuadMesh.new()

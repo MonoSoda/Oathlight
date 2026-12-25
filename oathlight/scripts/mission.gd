@@ -35,6 +35,7 @@ var hunt: Hunt # nur im Kapitel mit Ysmeth
 var tally: Tally # nur im Kapitel mit Merrowin und Odrun
 var duel: Duel # nur im Kapitel mit Urshka und Rauna
 var moor: Moor # nur im Kapitel mit Qarrith
+var relief: Relief # nur im Endkampf gegen Vharoth
 var mate := "sileth" # gewaehlte Begleitung in Kapitel 8
 var thunder: Thunder # Gewitter auf der Salzebene
 var lesson: Lesson # nur in der Uebung
@@ -110,6 +111,11 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		add_child(moor)
 		moor.setup(self)
 		battle.fires.assign(moor.lamps)
+	if level["kind"] == "relief":
+		relief = Relief.new()
+		add_child(relief)
+		relief.setup(self)
+		battle.fires.assign(relief.fires)
 	if level["kind"] == "lesson":
 		lesson = Lesson.new()
 		add_child(lesson)
@@ -170,6 +176,8 @@ func start() -> void:
 	if duel:
 		thunder.start()
 		duel.start()
+	if relief:
+		relief.start()
 	wave = 0
 	phase = ""
 	topic = ""
@@ -327,6 +335,8 @@ func _lead_allies() -> void:
 			if far > LEASH or (far > 3.0 and not busy and s.path.is_empty()):
 				s.order(s.spot)
 			continue
+		if relief and s.ally and not s.dead and relief.leads(s):
+			continue
 		if not s.ally or s.dead or s.foe or s.combat_t > 0.0:
 			continue
 		var goal := c.pos if c else fort().at
@@ -382,6 +392,8 @@ func _besiege(delta: float) -> void:
 ## Bedrohte Posten fuer die Uebersichtskarte
 func pleas() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if relief and not relief.beacon().is_empty():
+		out.append(relief.beacon())
 	for s in battle.squads:
 		if s.vigil and not s.dead and s.siege_t <= WARNING:
 			out.append({"at": s.pos, "name": s.stats["name"]})
@@ -423,6 +435,8 @@ func status() -> String:
 		return tr("Merrowins Buch: %d von %d Toten") % [clampi(tally.debt(), 0, Tally.DEBT), Tally.DEBT]
 	if moor:
 		return moor.status()
+	if relief:
+		return relief.status()
 	if duel:
 		return duel.status()
 	if level["kind"] == "escort":
@@ -449,6 +463,8 @@ func goals() -> Array:
 		out.insert(out.size() - 1, [tr("Befreit Odrun aus dem Kerker im Westen"), tally.freed])
 	if moor and not over:
 		out[-1][0] = moor.aim()
+	if relief and not over:
+		out[-1][0] = relief.aim()
 	if duel:
 		out[-1][0] = duel.aim()
 	if level["kind"] == "hold":
@@ -670,9 +686,14 @@ func refusal(v: Village, kind: String) -> String:
 		return tr("Zu wenige Bewohner.")
 	if v.queue.size() >= QUEUE:
 		return tr("Hier werden schon drei Trupps ausgebildet.")
-	if squads_of(Squad.GOOD) + in_training() >= MAX_OWN:
-		return tr("Mehr als %d Trupps kannst du nicht führen.") % MAX_OWN
+	if squads_of(Squad.GOOD) + in_training() >= most():
+		return tr("Mehr als %d Trupps kannst du nicht führen.") % most()
 	return ""
+
+
+## So viele Trupps fuehrt man selbst. Im Endkampf weniger, dort haben die Verbuendeten eigene.
+func most() -> int:
+	return level.get("most", MAX_OWN)
 
 
 func in_training() -> int:
@@ -766,7 +787,7 @@ func step(delta: float) -> void:
 		if over or phase == "boon":
 			return
 	battle.chief = captain()
-	var pal := friend()
+	var pal: Squad = null if relief else friend()
 	battle.muse = pal if pal and pal.kind == "sileth" else null
 	battle.guide = pal if pal and pal.kind == "rauna" else null
 	battle.smith = pal if pal and pal.kind == "odrun" else null
@@ -797,6 +818,10 @@ func step(delta: float) -> void:
 			return
 	if moor:
 		moor.step(delta)
+		if over:
+			return
+	if relief:
+		relief.step(delta)
 		if over:
 			return
 	if duel:
@@ -1243,6 +1268,13 @@ func _lead_waves() -> void:
 		if not s.wave or s.dead or s.foe or s.rout_t > 0.0 or s.chasing or s.combat_t > 0.0 or battle.crafts.lead(s):
 			continue
 		var best := Vector2.INF
+		if relief:
+			best = relief.prey(s)
+			if best != Vector2.INF:
+				if s.home.distance_to(best) > 6.0:
+					s.pace = 0.85
+					s.go(best)
+				continue
 		if tally:
 			if not s.has_meta("aim") or not villages.any(func(v: Village) -> bool: return v.side == Squad.GOOD and v.post == s.get_meta("aim")) or not terrain.linked(s.pos, s.get_meta("aim")):
 				s.set_meta("aim", tally.thinnest(s.pos))

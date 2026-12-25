@@ -93,6 +93,8 @@ func _run() -> void:
 		await _salt(m)
 	elif "--moor" in OS.get_cmdline_user_args():
 		await _swamp(m)
+	elif "--feste" in OS.get_cmdline_user_args():
+		await _keep(m)
 	elif "--ziele" in OS.get_cmdline_user_args():
 		await _aims(m)
 	elif "--uebung" in OS.get_cmdline_user_args():
@@ -493,6 +495,185 @@ func _through(m: Node, name: String, shots: int, tag := "salz") -> void:
 	m.manual = true
 
 
+## Kapitel 9: Verbuendete an den Eidfeuern, Hilferufe, Boeen, Vharoth und die Abloesung.
+func _keep(m: Node) -> void:
+	var good := "--allein" not in OS.get_cmdline_user_args()
+	Story._now["pikk"] = "verschont" if good else "vertrieben"
+	Story._now["ysmeth"] = "frei" if good else "gefangen"
+	Story._now["brumdar"] = "wahrheit" if good else "schweigen"
+	Story._now["urshka"] = "heimkehr" if good else "buendnis"
+	m.manual = true
+	m.start()
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var t: Terrain = m.terrain
+	var q := ms.relief
+	var clear := func() -> void:
+		for s in b.squads:
+			if s.side == Squad.EVIL and s != q.boss:
+				s.floor_hp = 0.0
+				s.hurt(9999.0)
+		_sim(m, 0.2)
+	_check("Vertrauen wird gezaehlt", Relief.trust() == (4 if good else 1))
+	_check("Jeder Held hat eigene Trupps", q.crew(0).size() == 4 and q.crew(1).size() == (4 if good else 5) and q.crew(2).size() == 4)
+	_check("Fuenf eigene Trupps und Pioniere", ms.squads_of(Squad.GOOD) == (7 if good else 8), str(ms.squads_of(Squad.GOOD)))
+	_check("Vorsprung durch Urshkas Buendnis", b.squads.filter(func(s: Squad) -> bool: return s.kind == "orc" and s.ally).size() == (0 if good else 2))
+	_sim(m, 0.3)
+	await _look(m, Vector2(0, -10), 190.0, "feste_karte")
+	await _look(m, q.court() + Vector2(0, 14), 92.0, "feste_hof")
+	await _look(m, q.mouth() + Vector2(0, 8), 52.0, "feste_tor")
+	await _look(m, t.start, 50.0, "feste_start")
+	await _look(m, ms.fort().at, 60.0, "feste_dorf")
+	for f in q.fires:
+		var way := t.find_path(t.start, f.beside(t, t.start), false)
+		_check("Weg zum " + f.title, not way.is_empty() and way[-1].distance_to(f.at) < Brazier.NEAR)
+		await _look(m, f.at, 60.0, "feste_feuer_" + f.title)
+	_check("Das Tor ist zu", t.find_path(t.start, q.throne(), false)[-1].distance_to(q.throne()) > 20.0)
+	# Die Verbuendeten holen sich die Feuer allein
+	q.rest_t = 999.0
+	var n := 0
+	while q.burning() < 3 and n < 150:
+		_sim(m, 1.0)
+		n += 1
+	_check("Verbuendete zuenden alle drei Feuer allein an", q.burning() == 3, "%d Feuer nach %d s" % [q.burning(), n])
+	_check("Das Tor schmilzt", q.melt > 0.0)
+	await _look(m, q.fires[0].at, 60.0, "feste_brennt")
+	clear.call()
+	# Hilferuf, rechtzeitig
+	q.rest_t = 0.05
+	q.probe_t = 999.0
+	_sim(m, 0.2)
+	var i := q.plea
+	_check("Einer ruft um Hilfe, die Frist laeuft", i >= 0 and q.left > 55.0 and q.foes().size() == 3 and ms.pleas().size() == 1 and "Hilfe" in q.aim(), q.aim())
+	_check("Ysmeths Wissen schenkt Zeit", (q.left > 70.0) != good)
+	_sim(m, 24.0)
+	_check("Ohne euch steht es auf der Kippe", q.plea == i and q.foes().size() == 3 and q.fires[i].lit and not q.down.has(Relief.LORDS[i]), "%d" % q.foes().size())
+	await _look(m, q.fires[i].at, 60.0, "feste_not")
+	await _look(m, ms.fort().at, 60.0, "feste_schild")
+	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
+	_drop(guard, q.fires[i].beside(t, t.start))
+	var was := q.left
+	_sim(m, 1.0)
+	_check("Mit eurer Hilfe haelt die Frist an", q.near and absf(q.left - was) < 0.2)
+	n = 0
+	while q.plea >= 0 and n < 90:
+		guard.hp = maxf(guard.hp, guard.cap() * 0.6)
+		_sim(m, 1.0)
+		n += 1
+	_check("Welle abgewehrt", q.saved == 1 and q.plea == -1 and q.fires[i].lit, "%d s" % n)
+	clear.call()
+	# Hilferuf, zu spaet
+	_drop(guard, t.start)
+	q.rest_t = 0.05
+	_sim(m, 0.2)
+	i = q.plea
+	_check("Der naechste Ruf kommt von woanders", i >= 0 and i != q.fires.size() and q.calls == 2)
+	q.left = 0.1
+	_sim(m, 0.3)
+	var who := q.lord(Relief.LORDS[i])
+	_check("Zu spaet: Feuer aus, Held am Boden", q.failed == 1 and not q.fires[i].lit and q.down.has(who.kind) and not ms.over)
+	await _look(m, who.pos, 40.0, "feste_verwundet")
+	clear.call()
+	_sim(m, Relief.LYING + 1.0)
+	_check("Er steht wieder auf, sein Trupp ist voll", not q.down.has(who.kind) and who.hp > who.cap() * 0.6 and q.crew(i).size() >= 4)
+	n = 0
+	while q.burning() < 3 and n < 120:
+		q.rest_t = 99.0
+		_sim(m, 1.0)
+		n += 1
+	_check("Sie holen das Feuer zurueck", q.burning() == 3, "%d s" % n)
+	# Eisige Boee
+	clear.call()
+	q.rest_t = 999.0
+	_drop(guard, Vector2(150, 140))
+	var archer: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "archer" and not s.ally)[0]
+	_drop(archer, q.fires[0].at + Vector2(0, 14))
+	guard.hp = guard.cap()
+	archer.hp = archer.cap()
+	q.warn_t = 0.0
+	q.blow_t = 0.0
+	q.gust_t = 0.05
+	_sim(m, 0.3)
+	_check("Die Boee wird angekuendigt", q.warn_t > 7.0 and not q.blowing())
+	await _look(m, q.fires[0].at, 70.0, "feste_boeewarnung")
+	_sim(m, 9.0)
+	await _look(m, ms.fort().at + Vector2(0, 30), 70.0, "feste_boee")
+	_sim(m, 8.0)
+	_check("Im Freien kostet sie Kraft, am Feuer nicht", guard.hp < guard.cap() * 0.95 and guard.men == guard._full and guard.cold_t > 0.0 and archer.hp >= archer.cap() * 0.99, "%.2f %.2f" % [guard.health(), archer.health()])
+	_sim(m, 8.0)
+	# Tor
+	var c := ms.captain()
+	q.melt = 0.9999
+	m.manual = false
+	n = 0
+	while q.stage == Relief.FIRES and n < 60:
+		q.rest_t = 99.0
+		_sim(m, 0.1)
+		n += 1
+	await _through(m, "tor", 2, "feste")
+	_check("Drei Feuer oeffnen das Tor", q.stage == Relief.GATE and t.find_path(t.start, q.throne(), false)[-1].distance_to(q.throne()) < 4.0)
+	clear.call()
+	if c.inside:
+		ms.leave(c.inside)
+	_drop(c, q.mouth() + Vector2(0, 10))
+	_sim(m, 30.0)
+	_check("Die Verbuendeten folgen Tarin", Relief.LORDS.all(func(k: String) -> bool: return q.lord(k).pos.distance_to(c.pos) < 60.0), str(Relief.LORDS.map(func(k: String) -> int: return int(q.lord(k).pos.distance_to(c.pos)))))
+	_drop(c, q.court() + Vector2(0, 26))
+	m.manual = false
+	_sim(m, 0.1)
+	await _through(m, "vharoth", 3, "feste")
+	_check("Vharoth stellt sich", q.stage == Relief.BOSS and q.met)
+	var hp := q.boss.hp
+	q.boss.hurt(9999.0)
+	_check("Er laesst sich nicht erschlagen", not q.boss.dead and q.boss.hp == hp)
+	# Die vier Eide
+	for turn in 4:
+		var kind: String = (Relief.LORDS + ["captain"])[turn]
+		if c.inside:
+			ms.leave(c.inside)
+		_drop(c, q.fires[1].at + Vector2(12, 36))
+		q.hunt_t = 0.05
+		if turn == 3:
+			m.manual = false
+		_sim(m, 0.1)
+		if turn == 3:
+			await _through(m, "dunkel", 2, "feste")
+			_check("Alle Feuer sind aus", q.burning() == 0)
+			var came := b.squads.filter(func(s: Squad) -> bool: return s.ally and not s.has_meta("fire") and (s.kind in ["pikk", "archer", "dwarf"] or s.kind == "orc" and good)).size()
+			_check("Alte Freunde kommen", came == (8 if good else 0), str(came))
+			await _look(m, q.fires[1].at, 80.0, "feste_freunde")
+		_check("Eid geloescht: " + kind, q.robbed == kind and not q.fires[1 if turn == 3 else turn].lit)
+		_sim(m, 1.0)
+		_check("Ohne Eid keine Kraft", (b.muse == null if turn == 0 else b.smith == null if turn == 1 else b.guide == null if turn == 2 else b.chief == null))
+		if turn == 0:
+			await _look(m, q.lord(kind).pos, 60.0, "feste_ohneeid")
+		clear.call()
+		n = 0
+		if turn == 3:
+			_drop(c, q.fires[1].beside(t, c.pos))
+			m.manual = false
+			while q.robbed != "" and n < 50:
+				_sim(m, 0.1)
+				n += 1
+			await _through(m, "vier", 2, "feste")
+		while q.robbed != "" and n < 140:
+			_sim(m, 1.0)
+			q.hunt_t = 30.0
+			n += 1
+		_check("Eid erneuert: " + kind, q.robbed == "" and q.turn == turn + 1, "%d s" % n)
+	_check("Vier Eide, Vharoth wartet", q.stage == Relief.LAST and q.boss.truce == Squad.PEACE and q.burning() == 3)
+	clear.call()
+	_sim(m, 4.0)
+	await _look(m, q.throne() + Vector2(0, 8), 60.0, "feste_wartet")
+	_drop(c, q.boss.pos + Vector2(0, 7))
+	m.manual = false
+	_sim(m, 0.1)
+	await _through(m, "abloesung", 10, "feste")
+	_check("Kapitel und Feldzug gewonnen", ms.over and ms.won and q.stage == Relief.DONE and Story.choice("ende") == ("wache" if good else "allein"))
+	m.start()
+	_check("Neustart setzt alles zurueck", q.burning() == 0 and q.stage == Relief.FIRES and q.melt == 0.0 and q.turn == 0 and not ms.over and q.crew(0).size() == 4 and q._gate.visible)
+
+
 ## Kapitel 8: Nebel, Laternen, Qarrith und seine Abbilder.
 func _swamp(m: Node) -> void:
 	for who: String in Squad.PALS:
@@ -874,6 +1055,10 @@ func _claims(m: Node) -> void:
 	var v: Village = ms.villages.filter(func(o: Village) -> bool: return o.side != Squad.GOOD)[0]
 	var c := ms.captain()
 	ms._raid_t = INF
+	if ms.relief:
+		ms.relief.probe_t = INF
+		ms.relief.rest_t = INF
+		ms.relief.gust_t = INF
 	var crew: Squad = null
 	var bow: Squad = null
 	for s: Squad in b.squads:
@@ -883,7 +1068,7 @@ func _claims(m: Node) -> void:
 			bow = s
 	_check("Pioniere sind von Anfang an dabei", crew != null)
 	for s: Squad in b.squads.duplicate():
-		if s.side == Squad.EVIL and s.pos.distance_to(v.at) < 100.0:
+		if s.side == Squad.EVIL and s.pos.distance_to(v.at) < (150.0 if ms.relief else 100.0):
 			s.hurt(99999.0)
 	_sim(m, 0.2)
 	if c.inside:
@@ -1078,6 +1263,8 @@ func _map(m: Node) -> void:
 		for l in ms.moor.lamps:
 			l.lit = true
 		ms.moor._close()
+	if ms.relief:
+		ms.relief._bar(false) # das Eis am Tor prueft --feste
 	_woods(t)
 	if t.lava:
 		# Mit allen Armen erkaltet muss alles zu erreichen sein. Ob die Lava sperrt, prueft --esse
@@ -2341,6 +2528,12 @@ func _bot(m: Node) -> void:
 		Story._now["pikk"] = answer
 	else:
 		Story._now["pikk"] = ""
+	if m.mission.relief:
+		var good := "--allein" not in args
+		Story._now["pikk"] = "verschont" if good else "vertrieben"
+		Story._now["ysmeth"] = "frei" if good else "gefangen"
+		Story._now["brumdar"] = "wahrheit" if good else "schweigen"
+		Story._now["urshka"] = "heimkehr" if good else "buendnis"
 	m.start()
 	var t0 := Time.get_ticks_msec()
 	var worst := 0
@@ -2469,6 +2662,9 @@ func _command(m: Node, trial: int, never: bool) -> void:
 			if c.inside == null and not own.is_empty() and own[-1].leader == null and c.home.distance_to(own[-1].at) > 1.0:
 				c.order(own[-1].at)
 			return
+	if kind == "relief":
+		_relief_bot(m, army, c)
+		return
 	if kind == "moor":
 		order = order.filter(func(v: Village) -> bool: return v.known == Village.NONE)
 		if own.size() >= 2 or order.is_empty() or (ms.moor.burning() > 0 and not own.is_empty()) or ms.moor.stage >= Moor.MASKS:
@@ -2571,6 +2767,45 @@ func _command(m: Node, trial: int, never: bool) -> void:
 		lead.hold = true
 		if lead.home.distance_to(go) > (1.0 if go == next.at else 8.0):
 			lead.order(go)
+
+
+## Kapitel 9: In der Mitte warten, Hilferufen folgen, dann mit Tarin in den Hof. Mit --faul hilft er nie.
+func _relief_bot(m: Node, army: Array, c: Squad) -> void:
+	var ms: Mission = m.mission
+	var q := ms.relief
+	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
+		print("  feste %d s: Stufe %d, Feuer %d, Tor %d, Not %d (%d s, nah %s), geholfen %d, zu spaet %d, Eide %d, ohne %s, Tarin %d, Armee %d, Feinde %d, am Boden %s, Helden %s, Trupps %s" % [ms.clock, q.stage, q.burning(), q.melt * 100, q.plea, q.left, q.near, q.saved, q.failed, q.turn, q.robbed, c.hp, army.size(), ms.squads_of(Squad.EVIL), q.down.keys(), Relief.LORDS.map(func(k: String) -> int: return int(q.lord(k).hp)), [0, 1, 2].map(func(i: int) -> int: return q.crew(i).size())])
+	var goal: Vector2 = Vector2(0, 14) * GROW
+	var lead := false
+	match q.stage:
+		Relief.FIRES:
+			if q.plea >= 0 and "--faul" not in OS.get_cmdline_user_args():
+				goal = q.fires[q.plea].beside(m.terrain, goal)
+			elif q.blowing() or q.warn_t > 0.0:
+				goal = m.terrain.outside(ms.fort().at + Vector2(0, -20))
+		Relief.GATE:
+			goal = q.court() + Vector2(0, 17)
+			lead = true
+		Relief.BOSS:
+			lead = true
+			if q.robbed == "captain":
+				goal = q.fires[1].beside(m.terrain, c.pos)
+			elif q.robbed != "":
+				goal = q.lord(q.robbed).pos
+			else:
+				goal = q.court() + Vector2(0, 30)
+		Relief.LAST:
+			lead = true
+			goal = q.boss.pos + Vector2(0, 5)
+	_march(m, army, goal)
+	if lead:
+		if c.inside:
+			ms.leave(c.inside)
+		var to := goal if q.stage == Relief.LAST or q.robbed == "captain" else goal + Vector2(0, 7)
+		if c.home.distance_to(to) > 5.0 and (c.foe == null or q.stage == Relief.LAST):
+			c.order(to if m.terrain.walkable(to) else goal)
+		if c.fighting:
+			m.battle.use_skill(c)
 
 
 ## Kapitel 8: Laterne fuer Laterne, dann zuhoeren. Mit --taub raet er nur.

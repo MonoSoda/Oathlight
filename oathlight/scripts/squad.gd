@@ -30,6 +30,8 @@ const KINDS := {
 	"rauna": {"name": "Rauna Grauwind", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.4, "range": 0.0, "shot": 0.0},
 	"urshka": {"name": "Urshka Breitnarbe (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1000.0, "atk": 5.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"qarrith": {"name": "Qarrith", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1500.0, "atk": 10.0, "speed": 4.6, "range": 0.0, "shot": 0.0},
+	"vharoth": {"name": "Vharoth", "side": EVIL, "men": 1, "cols": 1, "size": 1.3, "hp": 2000.0, "atk": 11.0, "speed": 4.0, "range": 0.0, "shot": 0.0},
+	"vharoth_frei": {"name": "Vharoth", "side": EVIL, "men": 1, "cols": 1, "size": 1.25, "hp": 100.0, "atk": 0.0, "speed": 3.6, "range": 0.0, "shot": 0.0},
 	"odrun": {"name": "Odrun Kettengrund", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 380.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"merrowin": {"name": "Merrowin der Zähler (General)", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1200.0, "atk": 11.0, "speed": 3.8, "range": 20.0, "shot": 5.0},
 	"ysmeth": {"name": "Ysmeth Halblicht (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.15, "hp": 1350.0, "atk": 10.0, "speed": 4.8, "range": 23.0, "shot": 5.0},
@@ -176,6 +178,7 @@ var charge_t := 0.0 # Aufprall der Reiter
 var stand_yaw := NAN # Blickrichtung, die der Spieler vorgegeben hat
 var behind := false # hinter einem Berg, scheint durch
 var _gap := GAP
+var cold_t := 0.0 # friert in der Boee des Schneesturms
 var haste_t := 0.0 # schneller durch den Ruf des Hauptmanns
 var tired_t := 0.0 # erschoepft nach der Raserei
 

@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image,ImageEnhance
 SRC,ART,ICONS=sys.argv[1:4]; N=80; rng=np.random.default_rng(4)
 yy,xx=np.mgrid[0:N,0:N]
-for name,src,top,low,rim in (("ysmeth","ysmeth",(22,20,58),(70,52,128),(191,228,255)),("sileth","sileth",(18,40,52),(58,110,92),(255,214,120)),("odrun","odrun",(44,18,26),(150,54,30),(255,190,70)),("merrowin","merrowin",(22,18,32),(66,60,84),(24,232,208)),("urshka","urshka",(28,34,56),(120,128,150),(240,244,255)),("rauna","rauna",(26,44,66),(92,122,146),(200,240,255)),("rauna_beast","rauna_beast",(20,26,48),(74,92,130),(170,220,255)),("qarrith","qarrith",(40,14,44),(130,40,74),(255,196,60))):
+for name,src,top,low,rim in (("ysmeth","ysmeth",(22,20,58),(70,52,128),(191,228,255)),("sileth","sileth",(18,40,52),(58,110,92),(255,214,120)),("odrun","odrun",(44,18,26),(150,54,30),(255,190,70)),("merrowin","merrowin",(22,18,32),(66,60,84),(24,232,208)),("urshka","urshka",(28,34,56),(120,128,150),(240,244,255)),("rauna","rauna",(26,44,66),(92,122,146),(200,240,255)),("rauna_beast","rauna_beast",(20,26,48),(74,92,130),(170,220,255)),("qarrith","qarrith",(40,14,44),(130,40,74),(255,196,60)),("vharoth","vharoth",(20,14,40),(96,48,120),(214,190,255)),("vharoth_frei","vharoth_frei",(40,52,92),(236,160,96),(255,226,150))):
     if len(sys.argv)>4 and name not in sys.argv[4:]: continue
     im=Image.open(f"{SRC}/px_{src}.png").convert("RGBA").resize((N,N),Image.BOX); a=np.asarray(im).astype(float)
     m=a[...,3]>120

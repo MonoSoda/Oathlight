@@ -2,12 +2,12 @@ class_name Story
 extends RefCounted
 ## Feldzug: Reihenfolge der Missionen, Entscheidungen und ihre Folgen.
 
-const PATH: Array[int] = [0, 4, 2, 1, 5, 6, 8, 9] # Feuerkette, Nummern aus Levels.LIST
+const PATH: Array[int] = [0, 4, 2, 1, 5, 6, 8, 9, 10] # Feuerkette, Nummern aus Levels.LIST
 const BEACONS := 9 # so viele Tuerme hat die Kette, wenn der Feldzug fertig ist
 const WAVES := 3
 const LESSON := 7 # die Uebung, gehoert nicht zum Feldzug
 const GENERALS: Array[int] = [5, 6, 8, 9] # Missionen, in denen ein General besiegt wird
-const FINAL := -1 # Mission gegen Vharoth. Noch nicht gebaut
+const FINAL := 10 # Mission gegen Vharoth
 
 static var _now := {}
 
@@ -65,6 +65,7 @@ static func card(level: int) -> Dictionary:
 		6: {"chapter": "Sechstes Kapitel", "title": "Die kalte Esse", "place": "Zwergenstadt am Vulkan Aschenhorn", "time": "Wintersonnenwende im Jahr 201 des Eids"},
 		8: {"chapter": "Siebtes Kapitel", "title": "Die Salzebene", "place": "Orkland, einen Tag hinter den Bergen", "time": "Das erste Gewitter im Jahr 202 des Eids"},
 		9: {"chapter": "Achtes Kapitel", "title": "Der vergessene Turm", "place": "Im Moor am Rand der alten Karten", "time": "Eine Nacht ohne Mond im Jahr 202 des Eids"},
+		10: {"chapter": "Letztes Kapitel", "title": "Die dunkle Feste", "place": "Jenseits des letzten Passes", "time": "Die längste Nacht im Jahr 202 des Eids"},
 	}.get(level, {"chapter": "Wellenmodus", "title": "Die Eidwacht", "place": "Älteste Burg des Bundes", "time": "Drei Tore, zehn Wellen"})
 
 
@@ -104,7 +105,7 @@ static func opening(level: int, terrain: Terrain, mission: Mission) -> Array:
 
 ## Szenen mitten im Kapitel, gleiche Form wie opening, aber schon mit Orten der Karte.
 static func scene(id: String, mission: Mission) -> Array:
-	var p := mission.hunt.boss.pos if mission.hunt else (mission.tally.boss.pos if mission.tally else (mission.moor.tower() if mission.moor else mission.duel.ring()))
+	var p := mission.hunt.boss.pos if mission.hunt else (mission.tally.boss.pos if mission.tally else (mission.moor.tower() if mission.moor else (mission.relief.throne() if mission.relief else mission.duel.ring())))
 	var c := mission.captain()
 	var hero := c.pos if c else p + Vector2(0, 14)
 	var out: Array = []
@@ -222,6 +223,68 @@ static func scene(id: String, mission: Mission) -> Array:
 			{"from": Vector4(q.x + 1, q.y, 15, -0.2), "to": Vector4(q.x + 1, q.y, 13, 0.0), "secs": 4.0, "cast": both, "who": "tarin", "mood": "fragend", "text": "Komm mit uns. Du musst ihm nicht mehr dienen."},
 			{"from": Vector4(q.x - 1, q.y - 1, 14, 0.1), "to": Vector4(q.x - 1, q.y - 1, 20, -0.1), "secs": 6.5, "cast": both, "who": "qarrith", "mood": "lachend", "text": "Zu freundlich. Aber jemand sollte hier Wache halten, es war schon viel zu lange keiner da. Geht nur. Und nehmt das Buch mit. Lest es ihm vor, wenn er euch lässt."},
 		]
+	elif id == "tor":
+		var g := mission.relief.mouth()
+		out = [
+			{"from": Vector4(g.x, g.y + 6, 52, 0.3), "to": Vector4(g.x, g.y, 36, 0.05), "secs": 4.5, "text": "Das Eis am Tor bricht. Dahinter ist es still. Kein Horn, kein Ruf, nur Schnee."},
+			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mood": "entschlossen", "text": "Sileth, Odrun, Rauna, zu mir! Dieses letzte Stück gehen wir zusammen."},
+		]
+	elif id == "vharoth":
+		out = [
+			{"from": Vector4(p.x, p.y + 2, 40, -0.3), "to": Vector4(p.x, p.y - 1, 20, -0.05), "secs": 5.0,
+				"cast": [{"kind": "vharoth", "at": p, "face": 0.0, "stay": true}], "who": "vharoth", "mood": "seufzend", "text": "Halt. Wer da? So habe ich jede Nacht gefragt. Es hat nie jemand geantwortet."},
+			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mood": "fragend", "text": "Vharoth! Wir haben dein Wachbuch gelesen. Hör uns an!"},
+			{"from": Vector4(p.x, p.y - 1, 17, 0.2), "to": Vector4(p.x, p.y - 1, 14, 0.0), "secs": 5.0,
+				"cast": [{"kind": "vharoth", "at": p, "face": 0.0, "stay": true}], "who": "vharoth", "mood": "entschlossen", "text": "Worte. Mit Worten hat es angefangen. Ich lösche sie aus, eines nach dem anderen. Dann darf ich endlich gehen."},
+		]
+	elif id == "dunkel":
+		out = [
+			{"from": Vector4(hero.x, hero.y, 34, 0.3), "to": Vector4(hero.x, hero.y, 20, 0.05), "secs": 5.0, "text": "Die Flamme an Tarins Schwert wird klein. Dann ist sie fort. Zum ersten Mal, seit er den Eid gesprochen hat, ist ihm kalt."},
+			{"from": Vector4(hero.x, hero.y, 18, -0.2), "to": Vector4(hero.x, hero.y, 15, 0.0), "who": "tarin", "mood": "seufzend", "text": "Zum Torfeuer. Lasst mich nicht allein gehen."},
+		]
+	elif id == "vier":
+		out = [
+			{"from": Vector4(hero.x, hero.y, 18, 0.2), "to": Vector4(hero.x, hero.y, 34, -0.05), "secs": 5.0, "text": "Vier Eide, vier Flammen. Oben in der Feste senkt Vharoth die Glefe. Er wartet."},
+			{"from": Vector4(hero.x, hero.y, 18, -0.2), "to": Vector4(hero.x, hero.y, 15, 0.0), "who": "tarin", "mood": "entschlossen", "text": "Er ist kein Feind, den man erschlägt. Er ist ein Wächter, den niemand abgelöst hat. Gebt mir das Buch."},
+		]
+	elif id == "abloesung":
+		var q := p + Vector2(0, 5)
+		var both := [{"kind": "vharoth", "at": q + Vector2(-2.6, 0), "face": 0.9}, {"kind": "captain", "at": q + Vector2(2.6, 1), "face": -1.2}]
+		var bare := [{"kind": "vharoth_frei", "at": q + Vector2(-2.6, 0), "face": 0.9}, {"kind": "captain", "at": q + Vector2(2.6, 1), "face": -1.2}]
+		out = [
+			{"from": Vector4(q.x, q.y, 40, 0.3), "to": Vector4(q.x, q.y, 22, 0.05), "solo": true, "secs": 5.0, "cast": both, "text": "Tarin lässt das Schwert sinken. Er schlägt das alte Buch auf, bei der letzten Seite."},
+			{"from": Vector4(q.x, q.y - 4, 20, 0.25), "to": Vector4(q.x, q.y - 4, 17, 0.05), "secs": 7.0, "cast": both, "who": "tarin", "mood": "seufzend", "text": "„Wächter Vharoth, neunzigste Nacht allein. Keine Ablösung.“ Den Brief, den du geschickt hast, habe ich getragen. Ich war vierzehn. Ich habe nie gefragt, was darin stand."},
+			{"from": Vector4(q.x - 1, q.y - 4, 19, -0.2), "to": Vector4(q.x - 1, q.y - 4, 16, 0.0), "secs": 5.5, "cast": both, "who": "vharoth", "mood": "fragend", "text": "Der Junge mit den nassen Schuhen. Du hast gewinkt. Danach kam niemand mehr."},
+			{"from": Vector4(q.x, q.y - 4, 19, 0.15), "to": Vector4(q.x, q.y - 4, 16, 0.0), "secs": 6.5, "cast": both, "who": "tarin", "mood": "entschlossen", "text": "Jetzt komme ich. Wächter Vharoth, deine Wache ist zu Ende. Ich übernehme das Feuer. Du bist abgelöst."},
+			{"from": Vector4(q.x - 1, q.y - 3, 24, 0.2), "to": Vector4(q.x - 1, q.y - 4, 17, 0.0), "secs": 5.5, "cast": bare, "text": "Lange sagt er nichts. Dann stellt er die Glefe an die Mauer und nimmt den Helm ab. Darunter ist nur ein alter, müder Mann."},
+			{"from": Vector4(q.x - 1, q.y - 4, 19, -0.15), "to": Vector4(q.x - 1, q.y - 4, 16, 0.05), "secs": 6.0, "cast": bare, "who": "waechter", "mood": "seufzend", "text": "Keine besonderen Vorkommnisse, Hauptmann. Die Laterne braucht neues Öl. Und die dritte Stufe knarrt."},
+			{"from": Vector4(q.x, q.y + 8, 26, 0.0), "to": Vector4(q.x, q.y + 16, 44, 0.1), "secs": 6.0, "cast": [{"kind": "vharoth_frei", "at": q, "way": [q + Vector2(0, 26)], "face": 0.0, "pace": 0.3}], "text": "Er geht durch das offene Tor in den Schnee hinaus. Nach ein paar Schritten sieht man nur noch seine Laterne. Dann den Morgen."},
+		]
+		var f := mission.relief.fires[1].at
+		if choice("ende") == "wache":
+			var ring: Array = []
+			var folk := ["sileth", "odrun", "rauna", "captain"]
+			if choice("pikk") == "verschont":
+				folk.append("pikk")
+			if choice("ysmeth") == "frei":
+				folk.append("ysmeth")
+			if choice("urshka") in ["buendnis", "heimkehr"]:
+				folk.append("urshka")
+			for i in folk.size():
+				var a := (i - (folk.size() - 1) / 2.0) * 0.5
+				ring.append({"kind": folk[i], "at": f + Vector2(sin(a), cos(a)) * 11.0, "face": a + PI})
+			out += [
+				{"from": Vector4(f.x, f.y + 4, 26, 0.3), "to": Vector4(f.x, f.y + 4, 36, 0.05), "secs": 7.0, "cast": ring, "text": "Am Abend hängt ein neuer Wachplan am Tor. Elfen, Zwerge, Menschen, Tiervolk, Orks und Goblins stehen darauf. Niemand hat zwei Nächte hintereinander."},
+				{"from": Vector4(f.x, f.y + 6, 24, -0.2), "to": Vector4(f.x, f.y + 6, 20, 0.0), "secs": 5.0, "cast": ring, "who": "odrun", "mood": "lachend", "text": "Wer hat mich neben den Goblin gestellt? Ach, egal. Rück mal ein Stück, Kleiner, und gib mir die Decke."},
+				{"from": Vector4(f.x, f.y + 5, 30, 0.1), "to": Vector4(f.x, f.y - 10, 90, 0.3), "secs": 8.0, "cast": ring, "text": "So hält der Eid. Weil jede Nacht jemand kommt und sagt: Geh schlafen, ich bin dran. Ende."},
+			]
+		else:
+			var one := [{"kind": "captain", "at": q + Vector2(0, 2), "face": 0.0}]
+			out += [
+				{"from": Vector4(q.x, q.y, 22, 0.25), "to": Vector4(q.x, q.y, 16, 0.0), "secs": 6.0, "cast": one, "who": "tarin", "mood": "seufzend", "text": "Geht nach Hause, alle. Jemand muss hierbleiben, und ich habe es versprochen."},
+				{"from": Vector4(q.x, q.y, 18, -0.1), "to": Vector4(q.x, q.y, 40, 0.1), "secs": 7.0, "cast": one, "text": "Tarin füllt die Laterne, setzt sich auf die Stufen und schreibt in das alte Buch: „Erste Nacht. Alles ruhig.“"},
+				{"from": Vector4(q.x, q.y, 40, 0.1), "to": Vector4(q.x, q.y + 10, 95, 0.35), "secs": 8.0, "cast": one, "text": "Die Feuer brennen wieder, vom Tal bis zum letzten Pass. Und in jeder Stadt fragt nun jemand: Wer löst Tarin ab? Ende."},
+			]
 	return out
 
 
@@ -338,6 +401,16 @@ static func _tale(level: int) -> Array:
 				{"from": ["Torfbruch", 58.0, 0.3], "to": ["Torfbruch", 46.0, 0.1], "mark": "Torfbruch", "text": "In Torfbruch und Binsenried leben noch Leute, die das Moor kennen. Dort bekommt ihr Verstärkung."},
 				{"from": [Vector2(0, 4), 60.0, -0.3], "to": [Vector2(0, 0), 44.0, 0.0], "mark": "Vharoths Turm", "mark_at": Vector2(0, -10), "foe": true, "who": "qarrith", "mood": "seufzend", "text": "Besuch? Im Moor? Um diese Zeit? Bitte fasst die Laternen nicht an. Oh. Jetzt wisst ihr von den Laternen."},
 				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Achtet auf die Pfeile am Boden, dorthin zieht der Nebel. Wir holen uns die Laternen, eine nach der anderen!"},
+			]
+		10:
+			return [
+				{"from": [Vector2(0, -20), 110.0, 0.45], "to": [Vector2(0, -50), 74.0, 0.1], "text": "Hinter dem letzten Pass hört die Karte auf. Hier hat Vharoth aus Eis und altem Stein die Feste gebaut, in der alle Eide enden sollen."},
+				{"from": ["start", 34.0, -0.25], "to": ["start", 27.0, 0.0], "who": "tarin", "mood": "entschlossen", "text": "Das Tor ist aus Eis. Nur Eidfeuer schmelzen es, und wir brauchen drei zugleich. Also teilen wir uns auf."},
+				{"from": [Vector2(-60, 28), 32.0, 0.3], "to": [Vector2(-60, 28), 24.0, 0.05], "who": "sileth", "mood": "entschlossen", "text": "Meine Bögen gehen zum Westfeuer. Wenn wir es nicht allein schaffen, hört ihr mich rufen."},
+				{"from": [Vector2(60, 28), 32.0, -0.3], "to": [Vector2(60, 28), 24.0, -0.05], "who": "rauna", "mood": "fragend", "text": "Dann nehme ich mit dem Rudel das im Osten. Lasst mich nicht zu lange warten, ja?"},
+				{"from": [Vector2(0, -20), 44.0, 0.3], "to": [Vector2(0, -26), 30.0, 0.05], "mark": "Torfeuer", "mark_at": Vector2(0, -26), "foe": true, "who": "odrun", "mood": "lachend", "text": "Und ich bekomme das direkt vor seiner Tür. Wie immer. Aber feuern kann ich, das wisst ihr."},
+				{"from": ["Letzte Rast", 58.0, 0.3], "to": ["Letzte Rast", 46.0, 0.1], "mark": "Letzte Rast", "text": "In Letzte Rast, genau in der Mitte, sammelt Tarin die eigenen Trupps. Von hier seid ihr bei jedem Feuer schnell zur Stelle."},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Bleibt bei einer Böe an den Feuern. Und wenn einer ruft, dann kommen wir. Diesmal kommt jemand."},
 			]
 	return [
 		{"from": [Vector2(0, 10), 120.0, 0.6], "to": [Vector2(0, 0), 84.0, 0.2], "mark": "Eidwacht", "text": "Die Eidwacht ist die älteste Burg des Bundes. Noch nie hat jemand ihre Tore aufgebrochen."},

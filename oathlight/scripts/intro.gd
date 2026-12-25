@@ -23,6 +23,8 @@ const WHO := {
 	"rauna": ["Rauna Grauwind", "rauna"],
 	"urshka": ["Urshka Breitnarbe (Generalin)", "urshka"],
 	"qarrith": ["Qarrith (Dämon)", "qarrith"],
+	"vharoth": ["Vharoth (der letzte Wächter)", "vharoth"],
+	"waechter": ["Vharoth", "vharoth_frei"],
 	"merrowin": ["Merrowin der Zähler (General)", "merrowin"],
 	"zwerg": ["Dagna (Grubenmeisterin)", "dwarf"],
 }
@@ -101,13 +103,7 @@ func play(card: Dictionary, shots: Array) -> void:
 	_hold = CARD
 	_text.text = ""
 	visible = true
-	for s: Node in get_tree().get_nodes_in_group("squads"):
-		if s is Squad and s.halo:
-			s.halo.visible = false # im Film stoert der Ring
-		if s is Squad and s.side == Squad.EVIL:
-			s.visible = false # die echte Horde verraet sich noch nicht
-		elif s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]):
-			s.visible = not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == s.kind)) # sonst waere er doppelt da
+	_veil(shots)
 	for i in shots.size():
 		_cast[i] = []
 		if not shots[i].get("follow", false):
@@ -141,6 +137,22 @@ func play(card: Dictionary, shots: Array) -> void:
 	_aim(0, 0.0)
 	if card.is_empty():
 		_next()
+		_veil.call_deferred(shots) # der Kampf hat in diesem Bild noch alle gezeigt
+
+
+## Wer in den Szenen mitspielt, darf nicht noch einmal als echter Trupp danebenstehen.
+func _veil(shots: Array) -> void:
+	for s: Node in get_tree().get_nodes_in_group("squads"):
+		if s is not Squad or s in actors:
+			continue
+		if s.halo:
+			s.halo.visible = false # im Film stoert der Ring
+		if s.side == Squad.EVIL:
+			s.visible = false # die echte Horde verraet sich noch nicht
+		elif s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]:
+			s.visible = s.inside == null and not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == s.kind)) # sonst waere er doppelt da
+		elif shots.any(func(shot: Dictionary) -> bool: return shot.get("solo", false)):
+			s.visible = false
 
 
 func _clear() -> void:
@@ -161,7 +173,9 @@ func finish() -> void:
 		if s is Squad and s.halo:
 			s.halo.visible = true
 		if s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]):
-			s.visible = true
+			s.visible = s.inside == null
+		elif s is Squad and s.side == Squad.GOOD:
+			s.visible = s.inside == null
 	sight.shown.clear()
 	cam.swing = 0.0
 	cam.lean = 0.0
@@ -177,6 +191,7 @@ func _next() -> void:
 		return
 	var s: Dictionary = _shots[step]
 	_t = 0.0
+	_veil(_shots)
 	for i: int in _cast:
 		for a: Squad in _cast[i]:
 			a.visible = i == step or (i < step and a.get_meta("stay"))

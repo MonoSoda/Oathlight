@@ -699,6 +699,9 @@ func _dash() -> bool:
 
 
 func _on_tap(at: Vector2) -> void:
+	if aiming == "" and hud.bars.beacon.has_point(at):
+		cam.look_to(mission.relief.beacon().get("at", mission.terrain.start))
+		return
 	var now := Time.get_ticks_msec()
 	var twice := now - _tap_ms < TWICE and at.distance_to(_tap_at) < 60.0
 	_tap_ms = -1000 if twice else now
@@ -1249,6 +1252,10 @@ func _process(delta: float) -> void:
 	hud.map.duel = mission.duel
 	hud.bars.moor = mission.moor
 	hud.map.moor = mission.moor
+	hud.bars.relief = mission.relief
+	hud.map.relief = mission.relief
+	hud._most = mission.most()
+	weather.howl = 1.0 if mission.relief and mission.relief.blowing() else 0.0
 	hud.map.tally = mission.tally
 	hud.map.hunt = mission.hunt
 	hud.bars.outposts = battle.outposts

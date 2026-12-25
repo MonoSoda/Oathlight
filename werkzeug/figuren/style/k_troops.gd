@@ -5,11 +5,11 @@ extends RefCounted
 
 const SIZE := {guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
 	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15, ysmeth = 1.3, sileth = 1.09, odrun = 1.06, merrowin = 1.34,
-	urshka = 1.34, urshka_b = 1.34, rauna = 1.12, rauna_b = 1.12, rauna_beast = 1.5, qarrith = 1.3, qarrith_b = 1.3}
+	urshka = 1.34, rauna = 1.12, rauna_beast = 1.5, qarrith = 1.3, vharoth = 1.5, vharoth_frei = 1.4}
 ## Leitfarben, auch fuer die Knoepfe
 const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
 	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
-	urshka = "e8e0d0", rauna = "8fa6c8", rauna_beast = "8fa6c8", qarrith = "e0327c"}
+	urshka = "e8e0d0", rauna = "8fa6c8", rauna_beast = "8fa6c8", qarrith = "e0327c", vharoth = "8a6cff"}
 
 const WHITE := Color("fbf7ea")
 const GOLD := Color("f2b62c")
@@ -882,10 +882,6 @@ func _rauna(cloth := Color("127a86"), hooded := true) -> void:
 	m.tube([V(0, 0.9, -0.14), V(0.08, 0.8, -0.44), V(0.16, 0.46, -0.62)], [0.06, 0.15, 0.0], [fur, light, light], 6, false)
 
 
-func _rauna_b() -> void:
-	_rauna(Color("3a52b4"), false)
-
-
 ## Urshka Breitnarbe: Orkkriegerin mit Fellkragen, Narbe quer ueber dem Gesicht, langem Zopf und Gleve
 func _urshka(glaive := true) -> void:
 	var skin := Color("b8482a")
@@ -965,10 +961,6 @@ func _urshka(glaive := true) -> void:
 			lock(h + V(x * 0.7, 0.8 - absf(x) * 0.3, -0.3) * r, h + V(x * 1.7, 0.4 - absf(x) * 0.8, -1.5) * r, 0.1, hair, Color("4a3658"))
 
 
-func _urshka_b() -> void:
-	_urshka(false)
-
-
 ## Qarrith: schlanker, eleganter Daemon mit breitem Laecheln, Frack, gewundenen Hoernern und Gehstock
 func _qarrith(suit := Color("6a1a5c"), skin := Color("ff5a8a"), vest := Color("ffc23c")) -> void:
 	var deep := suit.darkened(0.35)
@@ -1023,8 +1015,91 @@ func _qarrith(suit := Color("6a1a5c"), skin := Color("ff5a8a"), vest := Color("f
 	lock(V(-0.51, 0.7, -0.5), V(-0.64, 0.94, -0.46), 0.08, horn, horn)
 
 
-func _qarrith_b() -> void:
-	_qarrith(Color("f0e6d4"), Color("8a4ad8"), Color("e2263c"))
+
+## Der vergessene Waechter: Hoernerhelm und schwarzer Panzer, darunter noch der Mantel des Bundes.
+## Am Guertel haengt die Wachlaterne, die niemand mehr angezuendet hat. Ohne Helm und Waffe steht ein alter Mann da.
+func _vharoth(armed := true) -> void:
+	var plate := Color("2f2a48") if armed else Color("55608a")
+	var rim := Color("8d7fc0") if armed else Color("c4cce4")
+	var cloak := Color("33467e") if armed else Color("4f72c4")
+	var worn := Color("7f8bb0")
+	var soul := glow(Color("c9a8ff"))
+	var hot := glow(Color("f4ecff"))
+	hip = 0.92
+	sho = 1.52
+	leg(-1, 0.16, 0.125, NIGHT, plate, 0.08, 0.3)
+	leg(1, 0.16, 0.125, NIGHT, plate, -0.06, 0.3)
+	for x: float in [-1.0, 1.0]:
+		m.disc(V(x * 0.17, 0.5, 0.16 if x < 0 else 0.1), V(0, 0.2, 1), 0.09, 0.12, rim, 5)
+	up([[0.5, 0.34, 0.28, cloak, 0, 0.14], [0.98, 0.22, 0.19, cloak], [0.99, 0.25, 0.215, LEATHER], [1.08, 0.25, 0.215, LEATHER], [1.081, 0.23, 0.2, plate], [1.36, 0.33, 0.24, plate], [1.54, 0.25, 0.19, plate], [1.62, 0.12, 0.12, NIGHT]], 9)
+	# Wappenrock mit dem Eidfeuer, ausgeblichen und eingerissen
+	m.panel([[V(0, 1.06, 0.01), 0.24, 0.225, worn], [V(0, 0.7, 0.02), 0.29, 0.27, worn], [V(0, 0.36, 0.02), 0.33, 0.31, worn, 0, 0.16]], -0.42, 0.42, 4, 0.03)
+	m.panel([[V(0, 1.5, 0.0), 0.2, 0.225, rim], [V(0, 1.3, 0.01), 0.23, 0.25, rim.darkened(0.25)], [V(0, 1.12, 0.01), 0.16, 0.225, rim.darkened(0.4)]], -0.6, 0.6, 4, 0.02)
+	m._flat([V(-0.075, 1.24, 0.29), V(0.075, 1.24, 0.29), V(0.05, 1.38, 0.27), V(0.0, 1.5, 0.25), V(-0.06, 1.37, 0.27)], V(0, 0.1, 1), GOLD if not armed else GOLD.darkened(0.35))
+	if armed:
+		m._flat([V(-0.012, 1.24, 0.3), V(0.012, 1.24, 0.3), V(0.045, 1.36, 0.285), V(-0.01, 1.5, 0.262), V(0.012, 1.36, 0.285)], V(0, 0.1, 1), NIGHT)
+	cape(1.6, 0.08, 0.36, 0.72, 0.8, cloak, worn, 0.58, 10, -0.03, 0.2)
+	# Schulterplatten in Stufen
+	for i in 2:
+		pads(0.36 + i * 0.05, 1.56 - i * 0.12, V(0.21 - i * 0.03, 0.17, 0.2 - i * 0.02), plate.lightened(0.05 * i), rim, 0.5)
+	if armed:
+		for x: float in [-1.0, 1.0]:
+			lock(V(x * 0.4, 1.66, -0.02), V(x * 0.62, 1.98, -0.06), 0.08, plate, rim)
+	# Laterne am Guertel: kalt
+	var l := V(0.3, 0.8, 0.2)
+	pole(V(0.24, 1.04, 0.16), l + V(0, 0.13, 0), 0.012, GOLD)
+	m.loft([[l + V(0, 0.1, 0), 0.03, 0.03, GOLD], [l + V(0, 0.07, 0), 0.1, 0.1, GOLD], [l + V(0, 0.05, 0), 0.075, 0.075, Color("39405c") if armed else glow(Color("ffc24a"))], [l + V(0, -0.1, 0), 0.075, 0.075, Color("39405c") if armed else glow(Color("ffe08a"))], [l + V(0, -0.11, 0), 0.1, 0.1, GOLD], [l + V(0, -0.15, 0), 0.08, 0.08, GOLD]], 6, true)
+	if armed:
+		# Rechte: Wachglefe, laenger als er selbst
+		var g := V(-0.78, 1.16, 0.3)
+		arm(-1, V(-0.36, 1.48, 0), V(-0.68, 1.22, -0.04), g, 0.11, plate, rim, NIGHT, true)
+		var d := V(-0.2, 0.97, 0.06).normalized()
+		pole(g - d * 1.1, g + d * 0.85, 0.034, Color("3c3050"))
+		for q: float in [-0.5, 0.35, 0.75]:
+			m.tube([g + d * q, g + d * (q + 0.06)], [0.05, 0.05], GOLD.darkened(0.2), 6)
+		var a := g + d * 0.82
+		m.loft([[a, 0.04, 0.03, rim], [a + d * 0.18 + V(0.03, 0, 0), 0.16, 0.035, STEEL], [a + d * 0.6 + V(0.04, 0, 0), 0.13, 0.03, STEEL], [a + d * 0.98 + V(-0.1, 0, 0), 0, 0, hot]], 4, false, Vector3.BACK, 0, TAU, 0, false)
+		m._flat([a + d * 0.2 + V(0.0, 0, 0.045), a + d * 0.62 + V(0.02, 0, 0.04), a + d * 0.86 + V(-0.05, 0, 0.02), a + d * 0.6 + V(0.07, 0, 0.04)], V(0, 0, 1), soul)
+		lock(a + V(-0.02, 0.06, 0), a + d * 0.3 + V(-0.3, 0, 0), 0.07, plate, soul)
+		off()
+		# Linke: Klauenhandschuh, aus dem kaltes Licht steigt
+		var w := V(0.6, 1.2, 0.36)
+		arm(1, V(0.36, 1.48, 0), V(0.64, 1.2, 0.0), w, 0.11, plate, rim, NIGHT)
+		for i in 4:
+			lock(w + V(0.035 * (i - 1.5), 0.02, 0.03), w + V(0.09 * (i - 1.5), 0.17, 0.12), 0.045, plate, rim)
+		m.loft([[w + V(0, 0.1, 0.08), 0.03, 0.03, hot], [w + V(0, 0.22, 0.1), 0.09, 0.09, soul], [w + V(0.02, 0.46, 0.08), 0, 0, soul]], 6, true, Vector3.BACK, 0, TAU, 0, false)
+	else:
+		for x: float in [-1.0, 1.0]:
+			arm(x, V(x * 0.34, 1.48, 0), V(x * 0.5, 1.16, 0.0), V(x * 0.36, 0.94, 0.28), 0.1, plate, rim, SKIN.lightened(0.25))
+	var h := V(0, 1.86, 0.06)
+	var r := 0.215
+	if armed:
+		m.loft([[h + V(0, -1.05, 0.15) * r, 0.62 * r, 0.7 * r, NIGHT], [h + V(0, -0.5, 0.12) * r, 0.86 * r, 0.96 * r, NIGHT], [h + V(0, 0.4, 0.02) * r, 0.9 * r, 0.94 * r, NIGHT]], 9, true)
+		# Helm: Wangenklappen, Nasensteg, Stirnreif
+		hood(h, r * 1.06, plate, [[h + V(0, 0.0, 0.0) * r, 1.14 * r, 1.12 * r, plate], [h + V(0, -0.95, 0.05) * r, 0.92 * r, 0.96 * r, rim]], 0.62)
+		m.tube([h + V(0, 0.62, 1.02) * r, h + V(0, -0.35, 1.2) * r], [0.035, 0.02], rim, 4, false)
+		m.panel([[h + V(0, 0.66, 0.0) * r, 1.16 * r, 1.14 * r, rim], [h + V(0, 0.42, 0.0) * r, 1.2 * r, 1.18 * r, rim]], -1.5, 1.5, 7, 0.02)
+		for x: float in [-1.0, 1.0]:
+			m._flat([h + V(x * 0.14, -0.02, 1.05) * r, h + V(x * 0.62, 0.3, 0.88) * r, h + V(x * 0.6, 0.06, 0.92) * r, h + V(x * 0.24, -0.14, 1.04) * r], V(0, 0, 1), hot)
+			# Weit ausladende Hoerner wie eine Krone
+			m.tube([h + V(x * 0.7, 0.75, 0) * r, h + V(x * 1.7, 1.15, -0.1) * r, h + V(x * 2.35, 2.1, -0.15) * r, h + V(x * 2.3, 3.3, 0.0) * r, h + V(x * 1.95, 4.3, 0.15) * r], [0.36 * r, 0.33 * r, 0.27 * r, 0.17 * r, 0.0], [plate, plate, plate.lightened(0.08), rim, hot], 6, false)
+		for i in 3:
+			lock(h + V((i - 1) * 0.4, 1.05, 0.1) * r, h + V((i - 1) * 0.55, 1.9 + 0.4 * (1 - absi(i - 1)), -0.1) * r, 0.05, plate, rim)
+	else:
+		var pale := SKIN.lightened(0.28)
+		var hair := Color("eef1f8")
+		head(h, r, pale, Color("4a6aa8"), 1.0)
+		hood(h, r, hair, [[h + V(0, -0.1, -0.2) * r, 1.0 * r, 0.9 * r, hair], [h + V(0, -1.5, -0.6) * r, 0.7 * r, 0.5 * r, hair]], 1.05)
+		m.loft([[h + V(0, -0.35, 0.3) * r, 0.98 * r, 0.72 * r, hair], [h + V(0, -0.8, 0.4) * r, 0.96 * r, 0.7 * r, hair], [h + V(0, -1.5, 0.55) * r, 0.7 * r, 0.5 * r, hair.darkened(0.06)], [h + V(0, -2.7, 0.75) * r, 0, 0, hair.darkened(0.12)]], 8, true)
+		m.loft([[h + V(0, 0.18, 0.92) * r, 0.1 * r, 0.1 * r, pale], [h + V(0, -0.22, 1.2) * r, 0.17 * r, 0.14 * r, pale.darkened(0.08)], [h + V(0, -0.32, 1.0) * r, 0.05 * r, 0.05 * r, pale.darkened(0.15)]], 5, true)
+		for x: float in [-1.0, 1.0]:
+			lock(h + V(x * 0.06, -0.38, 1.12) * r, h + V(x * 0.72, -0.72, 0.8) * r, 0.055, WHITE, hair)
+		for x: float in [-1.0, 1.0]:
+			m._flat([h + V(x * 0.12, 0.36, 0.98) * r, h + V(x * 0.6, 0.46, 0.8) * r, h + V(x * 0.62, 0.32, 0.82) * r, h + V(x * 0.12, 0.26, 1.0) * r], V(0, 0, 1), hair)
+
+
+func _vharoth_frei() -> void:
+	_vharoth(false)
 
 
 # ---------- Dunkel ----------

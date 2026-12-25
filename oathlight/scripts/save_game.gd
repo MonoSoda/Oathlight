@@ -13,7 +13,8 @@ const SKIP := {
 	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants", "_towers", "_look"],
 	"Outpost": ["at", "_t"],
 	"Critter": ["kind", "_wings"],
-	"Mission": ["level", "villages", "hunt", "tally", "duel", "thunder", "moor"],
+	"Mission": ["level", "villages", "hunt", "tally", "duel", "thunder", "moor", "relief"],
+	"Relief": ["mission", "fires", "_shut", "_gate", "_rings", "_flame", "_t"],
 	"Gate": ["at", "out", "across", "title", "_leaves", "_cracks", "_wreck", "_pool", "_flames", "_shake"],
 	"Hunt": ["mission", "bowls", "_puff"],
 	"Duel": ["mission", "_sign", "_fill"],
@@ -117,6 +118,7 @@ static func _collect(m: Node) -> Dictionary:
 		"duel": _fields(m.mission.duel, "Duel") if m.mission.duel else {},
 		"thunder": _fields(m.mission.thunder, "Thunder") if m.mission.thunder else {},
 		"moor": _fields(m.mission.moor, "Moor") if m.mission.moor else {},
+		"relief": _fields(m.mission.relief, "Relief") if m.mission.relief else {},
 		"cage": _fields(m.mission.tally.cage, "Cage") if m.mission.tally else {},
 		"sluices": m.terrain.lava.sluices.map(func(s: Sluice) -> Dictionary: return _fields(s, "Sluice")) if m.terrain.lava else [],
 		"bowls": battle.fires.map(func(b: Brazier) -> Dictionary: return _fields(b, "Brazier")),
@@ -244,6 +246,11 @@ static func apply(m: Node, body: Dictionary) -> void:
 		for i in battle.fires.size():
 			_restore(battle.fires[i], body["bowls"][i])
 		mission.moor.restored()
+	if mission.relief:
+		_restore(mission.relief, body["relief"])
+		for i in battle.fires.size():
+			_restore(battle.fires[i], body["bowls"][i])
+		mission.relief.restored()
 	if mission.tally:
 		_restore(mission.tally, body["tally"])
 		_restore(mission.tally.cage, body["cage"])

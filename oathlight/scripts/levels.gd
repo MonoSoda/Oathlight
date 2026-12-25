@@ -438,6 +438,50 @@ const LIST: Array[Dictionary] = [
 			["orc", Vector2(-76, -60)], ["goblin", Vector2(78, -58)],
 		],
 		"raid": {"first": 210.0, "every": 175.0, "squads": 1, "cap": 18},
+	},	{
+		"sky": "Schneesturm: Vor jeder eisigen Böe werdet ihr gewarnt. Trupps im Freien verlieren dann Kraft und werden langsamer, auch die der Horde. Brennende Feuer, Dörfer und Tarins Flammenschwert halten warm.", "kind": "relief", "symbol": "flame", "seed": 173, "snow": true, "dusk": true, "most": 7,
+		"first": [], "title": "Die dunkle Feste", "goal": "Haltet die drei Eidfeuer und löst Vharoth ab",
+		"brief": "Hinter dem letzten Pass steht Vharoths Feste. Sein Tor ist aus Eis, das nur Eidfeuer schmelzen. Sileth, Odrun und Rauna halten mit eigenen Trupps je ein Feuer. Tarin steht in der Mitte und hilft, wo es brennt.",
+		"hint": "Eure Verbündeten kämpfen selbst um die drei Feuer. Haltet ein paar Trupps in der Mitte bereit. Ruft jemand um Hilfe, zeigt ein Schild den Weg und die Zeit. Tippt darauf, dann springt die Karte dorthin.",
+		"start": Vector2(0, 66), "river": Vector3(999, 0, 0), "court": Vector2(0, -80),
+		"bowls": {"Westfeuer": Vector2(-84, 0), "Torfeuer": Vector2(0, -26), "Ostfeuer": Vector2(84, 0)},
+		# Von hier brechen die drei Helden auf
+		"camps": [Vector2(-60, 28), Vector2(0, 8), Vector2(60, 28)],
+		# Daher kommt die Horde, je Feuer
+		"paths": [[Vector2(-112, -26), Vector2(-94, -36), Vector2(-114, 20)], [Vector2(-44, -52), Vector2(44, -52), Vector2(-36, -34)], [Vector2(112, -26), Vector2(94, -36), Vector2(114, 20)]],
+		"friends_at": [Vector2(-34, 4), Vector2(34, 4), Vector2(-42, -16), Vector2(42, -16)],
+		"places": {
+			"Letzte Rast": {"style": "mound", "at": Vector2(0, 40), "side": R, "folk": 60.0, "main": true},
+			"Frostkralle": {"style": "ruin", "at": Vector2(-88, -78), "side": G, "folk": 48.0},
+			"Eisgrat": {"style": "ruin", "at": Vector2(88, -78), "side": G, "folk": 48.0},
+		},
+		"plateaus": [],
+		"trails": [
+			[Vector2(0, 40), Vector2(-40, 62), Vector2(-92, 50), Vector2(-104, 16), Vector2(-90, 2)],
+			[Vector2(0, 40), Vector2(40, 62), Vector2(92, 50), Vector2(104, 16), Vector2(90, 2)],
+		],
+		"roads": [
+			[Vector2(0, 112), Vector2(0, 66), Vector2(0, 40)],
+			[Vector2(0, 40), Vector2(0, 8), Vector2(0, -22), Vector2(0, -58), Vector2(0, -78)],
+			[Vector2(0, 40), Vector2(-34, 28), Vector2(-62, 18), Vector2(-82, 4)],
+			[Vector2(0, 40), Vector2(34, 28), Vector2(62, 18), Vector2(82, 4)],
+			[Vector2(-82, 2), Vector2(-46, -12), Vector2(-2, -22)],
+			[Vector2(82, 2), Vector2(46, -12), Vector2(2, -22)],
+			[Vector2(-84, 2), Vector2(-94, -36), Vector2(-88, -78)],
+			[Vector2(84, 2), Vector2(94, -36), Vector2(88, -78)],
+			[Vector2(-92, -34), Vector2(-48, -46), Vector2(-2, -24)],
+			[Vector2(92, -34), Vector2(48, -46), Vector2(2, -24)],
+		],
+		"groves": [Vector3(-108, 88, 13), Vector3(108, 90, 13), Vector3(-58, 88, 11), Vector3(60, 90, 11), Vector3(-26, -4, 8), Vector3(28, -4, 8), Vector3(-60, -20, 8), Vector3(60, -20, 8), Vector3(-116, -52, 9), Vector3(116, -52, 9), Vector3(-56, -106, 10), Vector3(56, -106, 10), Vector3(-66, 64, 9), Vector3(66, 64, 9)],
+		"hills": [Vector4(-114, 114, 16, 6.0), Vector4(114, 114, 16, 6.0), Vector4(-116, -114, 15, 8.0), Vector4(116, -114, 15, 8.0), Vector4(-52, -84, 9, 5.0), Vector4(52, -84, 9, 5.0)],
+		"troops": [
+			["captain", Vector2(0, 66)], ["guard", Vector2(-10, 62)], ["archer", Vector2(-8, 74)], ["spear", Vector2(10, 62)], ["dwarf", Vector2(18, 70)], ["healer", Vector2(6, 78)], ["engineer", Vector2(-20, 70)],
+			# An den Feuern
+			["goblin", Vector2(-86, -6)], ["darkelf", Vector2(-92, 2)],
+			["orc", Vector2(-4, -32)], ["goblin", Vector2(8, -30)],
+			["orc", Vector2(86, -6)], ["goblin", Vector2(94, 2)],
+		],
+		"raid": {"first": 150.0, "every": 130.0, "squads": 1, "cap": 22},
 	},
 
 ]
@@ -527,6 +571,14 @@ static func _grow(raw: Dictionary) -> Dictionary:
 		for route: Array in l["banks"]:
 			for i in range(1, route.size()):
 				route[i] *= GROW
+	if "court" in l:
+		l["court"] *= GROW
+		for key: String in ["camps", "friends_at"]:
+			l[key] = l[key].map(func(p: Vector2) -> Vector2: return p * GROW)
+		l["paths"] = l["paths"].map(func(row: Array) -> Array: return row.map(func(p: Vector2) -> Vector2: return p * GROW))
+		l["glades"] = [Vector3(l["court"].x, l["court"].y - 4.0, 50.0)]
+		for at: Vector2 in l["bowls"].values():
+			l["glades"].append(Vector3(at.x, at.y, 17.0))
 	if "dens" in l:
 		l["dens"] = l["dens"].map(func(p: Vector2) -> Vector2: return p * GROW)
 	for t: Array in l["troops"] + l.get("friends", []):

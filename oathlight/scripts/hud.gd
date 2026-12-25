@@ -76,6 +76,7 @@ var _beside := Control.new() # haelt rechts neben der Dorfleiste Platz
 var _aside := Control.new() # dasselbe neben dem Hinweis
 var _box := MarginContainer.new()
 var _worst := 0.0
+var _most := Mission.MAX_OWN
 var _clock := 0.0
 
 
@@ -426,7 +427,7 @@ func tick(delta: float, squads: int, men: int) -> void:
 	_clock += delta
 	if _clock < 0.5:
 		return
-	stats.text = tr("%d FPS · %.0f ms · %d von %d Trupps, %d Soldaten") % [Engine.get_frames_per_second(), _worst * 1000.0, squads, Mission.MAX_OWN, men]
+	stats.text = tr("%d FPS · %.0f ms · %d von %d Trupps, %d Soldaten") % [Engine.get_frames_per_second(), _worst * 1000.0, squads, _most, men]
 	_clock = 0.0
 	_worst = 0.0
 
