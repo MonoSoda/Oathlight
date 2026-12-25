@@ -3990,6 +3990,28 @@ func _wave_ui(m: Node) -> void:
 	_check("Niederlage nennt Wellen", ms.over and not ms.won)
 
 
+## Rundflug hinter dem Startmenue: nirgends durch Boden oder Burg, kein Sprung, auch nicht am Ende der Runde
+func _flight(one: TitleScene) -> void:
+	var whole: float = TitleScene.REST + TitleScene.FLIGHT[-1][0]
+	var low := INF
+	var near := INF
+	var jump := 0.0
+	var turn := 0.0
+	var was := Transform3D()
+	for i in int(whole * 10.0) + 60:
+		one._drive(i * 0.1)
+		var p := one.eye.position
+		low = minf(low, p.y - one._h(p.x, p.z))
+		if p.y < 32.0:
+			near = minf(near, Vector2(p.x, p.z).distance_to(TitleScene.KEEP_AT))
+		if i > 0:
+			jump = maxf(jump, p.distance_to(was.origin))
+			turn = maxf(turn, rad_to_deg(was.basis.z.angle_to(one.eye.basis.z)))
+		was = one.eye.transform
+	_check("Rundflug bleibt frei", low > 1.5 and near > 24.0, "Boden %.1f, Burg %.1f" % [low, near])
+	_check("Rundflug ohne Sprung", jump < 1.6 and turn < 3.0, "Weg %.2f, Drehung %.2f" % [jump, turn])
+
+
 ## Armeeformation, Heiler, Pioniere, Feldzug und Menues.
 func _news(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -4013,6 +4035,7 @@ func _news(m: Node) -> void:
 		await _wait(0.3)
 		_check("Startmenue passt", m.hud.title.exit_button.get_global_rect().end.y <= tall and m.hud.title.start_button.get_global_rect().position.y > 40.0, str(m.hud.title.exit_button.get_global_rect().end))
 		await _shot("titel_%d" % size.x)
+		_flight(m.hud.title.scene)
 		Story._now["stage"] = 3
 		m.hud.title.open()
 		await _wait(0.2)

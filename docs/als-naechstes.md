@@ -8,6 +8,7 @@
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Titelbild mit Kamerafahrt:** Das Bild steht 16 Sekunden, dann fliegt die Kamera knapp eine Minute über Heer, brennendes Dorf, Burg und Eidfeuer zur dunklen Feste und zurück, im Kreis. Bahn in `FLIGHT` in `title_scene.gd`, Prüfung in `--neu`.
 - **Kapitel 9, Die dunkle Feste** (`relief.gd`): Tarin führt eigene Trupps (höchstens sieben mit ihm), Sileth, Odrun und Rauna halten selbstständig je ein Eidfeuer. Drei brennende Feuer schmelzen das Eistor in 340 Sekunden, jede geschaffte Hilfe spart etwas. Hilferufe haben 70 Sekunden Frist, ein Schild zeigt Weg und Zeit und lässt sich antippen. Danach löscht Vharoth vier Eide nacheinander, zuletzt Tarins. Zwei Enden. Der Testspieler gewinnt in 10 bis 12 Minuten, auch wenn er nie hilft (dann dauert es länger). In zwei von acht Läufen fiel Tarin im letzten Teil.
 - **Eisige Böen** (`Relief._wind`): Etwa jede Minute, acht Sekunden vorher angekündigt. Im Freien verlieren Trupps bis zu einem Fünftel Kraft und werden langsamer, auch die Horde.
 - **Entscheidungen im Endkampf** (`Relief._old_friends`, `Relief.trust`): Wer vertraut, kommt, wenn Tarin seinen Eid verliert. Die anderen Wahlen helfen von Anfang an: mehr Zeit bei Hilferufen, Reiter, Zwerge, Orks.

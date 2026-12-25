@@ -24,4 +24,5 @@ void fragment() {
 	c = mix(c, ember, smoothstep(0.20, 0.0, h) * 0.75);
 	ALPHA = body * tint.a * smoothstep(1.0, 0.55, h) * smoothstep(0.0, 0.02, h);
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
+	ALPHA *= smoothstep(4.0, 24.0, -VERTEX.z); // die Kamera fliegt hindurch
 }

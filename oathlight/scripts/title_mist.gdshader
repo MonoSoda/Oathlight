@@ -12,4 +12,5 @@ void fragment() {
 	float soft = smoothstep(0.0, 0.22, UV.x) * smoothstep(1.0, 0.78, UV.x) * smoothstep(0.0, 0.65, UV.y) * smoothstep(1.0, 0.72, UV.y);
 	ALBEDO = OUTPUT_IS_SRGB ? tint.rgb : pow(tint.rgb, vec3(2.2));
 	ALPHA = tint.a * soft * smoothstep(0.18, 0.78, v);
+	ALPHA *= smoothstep(6.0, 34.0, -VERTEX.z); // die Kamera fliegt hindurch
 }

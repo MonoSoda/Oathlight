@@ -52,6 +52,19 @@ const ROCK_AT := Vector2(5.2, -0.6)
 ## Doerfer im Tal: Ort und ab welchem Stand sie brennen. Beim Sieg stehen sie wieder.
 const HAMLETS := [[Vector2(-13.0, -50.0), 0], [Vector2(33.0, -62.0), 0], [Vector2(-34.0, -92.0), 1], [Vector2(62.0, -96.0), 2], [Vector2(-4.0, -128.0), 3], [Vector2(88.0, -140.0), 4]]
 const KEEP_AT := Vector2(20.0, -118.0)
+const REST := 16.0 # so lange steht das Titelbild
+## Rundflug: Sekunde, Standort, Blickziel. Erster und letzter Eintrag sind das stehende Titelbild.
+const FLIGHT := [
+	[0.0],
+	[6.0, Vector3(1.0, 5.5, -8.0), Vector3(2.0, -9.0, -42.0)], # ueber die Schulter des Hauptmanns
+	[12.0, Vector3(4.0, 0.0, -30.0), Vector3(31.0, -15.0, -66.0)], # das Heer auf der Strasse, dahinter das brennende Dorf
+	[18.0, Vector3(-4.0, 1.0, -66.0), Vector3(20.0, 0.0, -118.0)], # die Burg
+	[24.0, Vector3(36.0, 9.0, -80.0), Vector3(26.0, 3.0, -118.0)], # rechts um sie herum
+	[30.0, Vector3(60.0, 15.0, -112.0), Vector3(84.0, -2.0, -180.0)], # Eidfeuer
+	[36.0, Vector3(80.0, 18.0, -150.0), Vector3(134.0, 23.0, -225.0)], # die dunkle Feste
+	[40.0, Vector3(84.0, 19.0, -153.0), Vector3(136.0, 25.0, -225.0)],
+	[49.0, Vector3(34.0, 36.0, -70.0), Vector3(70.0, 0.0, -170.0)], # hoch ueber dem Tal zurueck
+	[58.0]]
 const GRASS := [["4a9446", "78b04a"], ["8fa83e", "cfae48"], ["9ab8a4", "c4d2dc"], ["4f9a72", "7fb06c"], ["8a8a4a", "a8844e"], ["74b545", "bcd95a"]]
 const CROWN := [["6fa04a", "8fb84e", "d9b04e"], ["e0a63a", "d9742e", "b8b048"], ["9fc4b8", "c4dcdc", "7fae9a"], ["3fa58c", "6f8ac4", "5fb59a"], ["a5653f", "8a4a5c", "b0793c"], ["8fd04a", "f3a6bf", "ffd0dc"]]
 
@@ -346,16 +359,33 @@ func _army(g: int, run: int) -> bool:
 	return true
 
 
+## Erst steht das Titelbild still, dann fliegt die Kamera die Ziele des Feldzugs ab und kehrt zurueck, immer im Kreis
 func _drive(t: float) -> void:
+	var home: Array = [Vector3(0.9, 5.0, 10.4), Vector3(-1.3, 0.2, -20.0), 46.0] if wide else [Vector3(1.3, 6.0, 12.6), Vector3(3.2, 1.0, -20.0), 62.0]
+	var at := fposmod(t, REST + FLIGHT[-1][0])
+	var away := at - REST
+	if away <= 0.0:
+		_look(home[0], home[1], home[2], t, Vector3(0.5, 0.25, 0.6) if wide else Vector3(0.6, 0.25, 0.8), smoothstep(0.0, 5.0, at) * smoothstep(REST, REST - 5.0, at))
+		return
+	var n := 1
+	while FLIGHT[n][0] < away:
+		n += 1
+	var key := func(i: int, what: int) -> Vector3: # Anfang und Ende sind das stehende Bild
+		return home[what] if i <= 0 or i >= FLIGHT.size() - 1 else FLIGHT[i][what + 1]
+	var when := func(i: int) -> float:
+		return FLIGHT[clampi(i, 0, FLIGHT.size() - 1)][0] + minf(i, 0.0) * 4.0 + maxf(i - FLIGHT.size() + 1, 0.0) * 4.0
+	var out: Array[Vector3] = []
+	for what in 2:
+		var t0: float = when.call(n - 1)
+		out.append(key.call(n - 1, what).cubic_interpolate_in_time(key.call(n, what), key.call(n - 2, what), key.call(n + 1, what), (away - t0) / (when.call(n) - t0), when.call(n) - t0, when.call(n - 2) - t0, when.call(n + 1) - t0))
+	var far := smoothstep(0.0, 5.0, away) * smoothstep(FLIGHT[-1][0], FLIGHT[-1][0] - 5.0, away)
+	_look(out[0], out[1], lerpf(home[2], 48.0 if wide else 60.0, far), t, Vector3.ZERO)
 	if wide:
-		_look(Vector3(0.9, 5.0, 10.4), Vector3(-1.3, 0.2, -20.0), 46.0, t, Vector3(0.5, 0.25, 0.6))
-	else:
-		_look(Vector3(1.3, 6.0, 12.6), Vector3(3.2, 1.0, -20.0), 62.0, t, Vector3(0.6, 0.25, 0.8))
+		eye.rotate_object_local(Vector3.UP, 0.34 * far) # das Menue liegt links, die Ziele ziehen rechts daneben vorbei
 
 
 ## Kamera mit sanfter Fahrt
-func _look(from: Vector3, to: Vector3, fov: float, t: float, sway := Vector3(1.2, 0.25, 1.4)) -> void:
-	var slow := smoothstep(0.0, 5.0, t)
+func _look(from: Vector3, to: Vector3, fov: float, t: float, sway := Vector3(1.2, 0.25, 1.4), slow := 1.0) -> void:
 	var off := Vector3(sin(t * 0.14) * sway.x, sin(t * 0.17) * sway.y, (0.5 - 0.5 * cos(t * 0.10)) * -sway.z) * slow
 	eye.position = from + off
 	eye.look_at(to + off * Vector3(0.35, 0.3, 0.0))
