@@ -10,6 +10,14 @@
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Automodus** (`autoplay.gd`, Schalter in den Optionen, nur für Testphasen): Der Computer spielt Kapitel und Wellenmodus selbst, beantwortet Gespräche und Belohnungen, die Kamera folgt ihm. Wer selbst schiebt, hat zehn Sekunden Vorrang. Abschalten geht jederzeit über Pause und Optionen. Nach einem Kapitel tippt man selbst weiter, im Wellenmodus beendet er die Runde nach zehn Wellen. Gemessen: Kapitel 1 acht von acht, Kapitel 6 drei von vier (einmal steckengeblieben), Kapitel 5 und 7 je vier von vier, die übrigen je zwei von zwei. Im Wellenmodus hält er acht bis neun Wellen. Prüfung `--automodus`.
+- **Klötzchen im Titelbild:** Vermutete Ursache ist der dunkle Rand, der die Bildtiefe liest, zusammen mit Kantenglättung. Bei „glatt“ ist er jetzt ganz weg, bei „Pixel“ gibt es keine Kantenglättung. **Auf dem Handy noch zu bestätigen.** Das Titelbild zeigt jetzt immer Stil und Feinheit aus den Optionen.
+- **Optionen:** Schalter für die FPS-Anzeige und den Automodus, Zurück und Sound stehen immer in der letzten Reihe.
+- **Steine am Boden** von Dörfern und Wegen bleiben auf Hoch und Ultra auch beim Herauszoomen sichtbar, in der Ferne einfacher gerechnet (`stones_far`).
+- **Ausbildung:** Neue Trupps kommen an der Seite zur Kartenmitte heraus (`Mission._gate`).
+- **Falk** hat ein eigenes Bild und reitet als Einzelner durch Wälder, der Reitertrupp weiter nicht.
+- **Anfangstrupps** stehen nicht mehr in Pilzen oder Steinen (`Terrain._manned`).
+
 ## Fertig in 0.31
 
 - **Neue Musik mit Orchester:** Beim Titel gehen „Der Schwur“ und „Der Aufbruch“ ineinander über. Die Schlachtmusik hat drei leicht verschiedene Fassungen, jedes Gefecht beginnt mit einer anderen (`WARS` in `sound.gd`). Danach wird sie sieben Sekunden lang leiser, ein kurzer Ausklang führt in die friedliche Musik zurück (`_march`). Geprüft in `--neu`.

@@ -21,7 +21,8 @@ Stand: Version **0.31** (Code 33) ist fertig, alle Prüfungen fehlerfrei. Der Fe
 | `oathlight/scripts/levels.gd` | alle Karten als Zahlen. Die Orte werden mit `GROW` vergrößert |
 | `oathlight/scripts/story.gd` | Reihenfolge, Szenen, Entscheidungen, Folgen |
 | `oathlight/scripts/mission.gd` | Ablauf einer Mission, Sieg und Niederlage |
-| `oathlight/scripts/selftest.gd` | alle Prüfungen und der Testspieler |
+| `oathlight/scripts/selftest.gd` | alle Prüfungen |
+| `oathlight/scripts/autoplay.gd` | der Testspieler, zugleich der Automodus der Optionen |
 
 Nummern in `Levels.LIST` sind nicht die Kapitelnummern: `Story.PATH = [0, 4, 2, 1, 5, 6, 8, 9, 10]`, 3 ist die Wellenburg, 7 die Übung.
 
@@ -86,7 +87,7 @@ bash werkzeug/figuren.sh orc           # Figur neu backen
 
 - Welches Profilbild: A Tarin, B Leuchtfeuer (Empfehlung) oder C Wappen? Liegen in `entwurf/github/profil`.
 - Wie laufen Mittel (Ziel 120) und Ultra auf dem Handy?
-- Kapitel 5: zu dunkel oder zu schwer? Kapitel 6: Der einfache Testspieler gewann zwei von sechs Spielen.
+- Kapitel 5: zu dunkel oder zu schwer? Kapitel 6: Der Testspieler gewinnt hier am seltensten, zuletzt drei von vier Spielen.
 - Übung: Kommen auch die anderen Testspieler damit zurecht?
 - Wie alt ist Tarin, wenn er schon Vharoths Hilferuf trug? Und soll Vharoth in den ersten Kapiteln schon vorkommen?
 
