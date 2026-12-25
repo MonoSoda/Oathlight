@@ -5,8 +5,10 @@ render_mode diffuse_lambert, specular_disabled;
 #include "res://scripts/noise.gdshaderinc"
 #include "res://scripts/detail.gdshaderinc"
 #include "res://scripts/stance.gdshaderinc"
+#include "res://scripts/mixed.gdshaderinc"
 varying vec3 own;
 varying vec3 stance;
+varying float flesh; // Haut und Haar: glatt, sonst haelt finer() sie fuer Holz
 global uniform float pixel_style;
 global uniform float rich;
 uniform float clock; // Spielzeit, steht in der Pause
@@ -15,13 +17,17 @@ uniform float clock; // Spielzeit, steht in der Pause
 void vertex() {
 	own = VERTEX;
 	stance = NORMAL;
-	VERTEX = UV.x > 8.5 ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, clock);
+	int mark = mark_of(COLOR.a);
+	flesh = is_flesh(mark) ? 1.0 : 0.0;
+	COLOR.rgb = own_tone(COLOR.rgb, mark, INSTANCE_CUSTOM.x);
+	VERTEX = UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, clock);
 }
 
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (fancy > 0.5) {
-		c = finer(c, own, normalize(stance)) * 1.05;
+		vec3 up = normalize(stance);
+		c = (flesh > 0.5 ? c * settled(own, up) : finer(c, own, up)) * 1.05;
 	}
 	c *= mix(1.0, 0.84, pixel_style); // sonst brennt Weiss aus
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));

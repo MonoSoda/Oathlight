@@ -821,6 +821,7 @@ func _place(delta: float) -> void:
 	if _crouch != low:
 		busy = true
 	var tight := terrain.near_cliff(pos) and post == null
+	var mixed: bool = _full > 1 and stats.get("mesh", kind) in KGame.FINE
 	for i in men:
 		var p := _men[i]
 		var to := (terrain.keep(pos, _slot(i)) if tight else _slot(i)) - p
@@ -847,13 +848,14 @@ func _place(delta: float) -> void:
 		var s := sin(_yaws[i])
 		var c := cos(_yaws[i])
 		var o := i * FLOATS
-		_buf[o] = c * _size
-		_buf[o + 2] = s * _size
+		var tall := _size * (0.95 + 0.1 * fposmod(_phase[i] * 53.7, 1.0) if mixed else 1.0) # nicht jeder ist gleich gross
+		_buf[o] = c * tall
+		_buf[o + 2] = s * tall
 		_buf[o + 3] = p.x - pos.x
-		_buf[o + 5] = _size
+		_buf[o + 5] = tall
 		_buf[o + 7] = h
-		_buf[o + 8] = -s * _size
-		_buf[o + 10] = c * _size
+		_buf[o + 8] = -s * tall
+		_buf[o + 10] = c * tall
 		_buf[o + 11] = p.y - pos.y
 		for k in 4:
 			_buf[o + 12 + k] = 1.0
@@ -989,7 +991,7 @@ static func _make_meshes() -> void:
 		_paint = mat
 		mat.shader = load("res://scripts/soldier.gdshader")
 	for figure: String in KGame.KINDS:
-		_meshes[figure] = KGame.build(figure, mat)
+		_meshes[figure] = KGame.build(figure, mat, _ornate)
 		if _ornate:
 			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat)
 

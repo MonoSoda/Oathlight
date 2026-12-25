@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 // Figuren des Titelbilds. INSTANCE_CUSTOM: x = Versatz, y = frei, z = Waffe heben, w = wehender Umhang.
 #include "res://scripts/detail.gdshaderinc"
+#include "res://scripts/mixed.gdshaderinc"
 uniform vec3 sun = vec3(0.0, 0.5, -1.0); // Richtung zum Licht
 uniform vec3 rim_tint = vec3(1.0, 0.8, 0.5);
 uniform float rim_power = 0.5;
@@ -27,7 +28,9 @@ void vertex() {
 	float cape = INSTANCE_CUSTOM.w * smoothstep(-0.12, -0.55, own.z) * clamp(1.9 - own.y, 0.0, 1.9);
 	VERTEX.x += cape * (0.16 + 0.10 * sin(TIME * 1.9 + own.y * 2.2));
 	VERTEX.z -= cape * (0.14 + 0.10 * sin(TIME * 1.5 + own.x * 2.6 + own.y));
-	if (UV.x > 8.5) {
+	int mark = mark_of(COLOR.a);
+	COLOR.rgb = own_tone(COLOR.rgb, mark, INSTANCE_CUSTOM.x);
+	if (UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x)) {
 		VERTEX = vec3(0.0); // die alten, festen Zungen am Schwert: Dort brennt jetzt flame.gdshader
 	}
 }

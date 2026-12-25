@@ -5,11 +5,13 @@ extends RefCounted
 const LIGHT := ["guard", "spear", "hunter", "dwarf", "archer", "hare", "wolf", "cat", "rider", "captain", "hero", "hero_blaze", "healer", "engineer", "frost", "wolf_beast", "sileth", "odrun", "rauna", "rauna_beast"]
 const DARK := ["goblin", "darkelf", "orc", "undead", "imp", "ogre", "ysmeth", "merrowin", "urshka", "qarrith", "vharoth", "vharoth_frei"]
 const KINDS := LIGHT + DARK
+## Fein gebaute Truppen: eigenes Netz "_fein" fuer Hoch und Ultra (statt Trim), jeder Mann etwas anders
+const FINE := ["guard", "orc"]
 
 
 ## Eine Flaeche, Fuesse auf y = 0, Blick nach +Z. Material setzt der Aufrufer oder gibt es mit.
-static func build(kind: String, material: Material = null) -> ArrayMesh:
-	var mesh := (load((KGame as Script).resource_path.get_base_dir().path_join("game/%s.res" % kind)) as ArrayMesh).duplicate() as ArrayMesh
+static func build(kind: String, material: Material = null, fine := false) -> ArrayMesh:
+	var mesh := (load((KGame as Script).resource_path.get_base_dir().path_join("game/%s.res" % (kind + "_fein" if fine and kind in FINE else kind))) as ArrayMesh).duplicate() as ArrayMesh
 	if material:
 		mesh.surface_set_material(0, material)
 	return mesh
