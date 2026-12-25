@@ -223,3 +223,4 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 ## Beobachtet
 
 - In Mission 3 (Kristallstraße) gelingt der sofortige Sturm auf Krähenhorst dem Testspieler noch in der Hälfte der Läufe.
+- Die Prüfung `wellen` meldet ab und zu „Gleicher Stand nach dem Laden“ mit `.hidden`. Das kam schon vor Kapitel 7 vor (gleicher Test mit altem Stand). `hidden` wird wie `seen` laufend neu berechnet.
