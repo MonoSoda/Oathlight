@@ -1,6 +1,6 @@
 # Als Nächstes
 
-1. **Kapitel 8**: Vharoths alter Turm, General ist Qarrith. Vorher die offenen Fragen stellen.
+1. **Kapitel 8**: Vharoths alter Turm, General ist Qarrith. Alle Fragen sind beantwortet, siehe „Kapitel 8, entschieden“.
 2. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Gesammelt für 0.31
@@ -55,6 +55,16 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 - **Ablauf:** Fallen Urshkas zwei Außenlager, fordert sie Tarin zum Zweikampf. Die Heere bilden einen Kreis. Mischen sich eigene Trupps ein, tut ihr Heer es auch. Verliert Tarin, verschont sie ihn, und nach einer Pause darf man sie erneut fordern. In der Zwischenzeit greift ihr Heer an.
 - Danach bittet Urshka um ein Gespräch, weil Vharoth ihr Volk opfern will. **Qarrith**, der freundliche Dämon, schickt Vharoths Truppen gegen beide Seiten.
 - **Vierte und letzte Entscheidung:** Bündnis (ihre Orks kämpfen sofort mit) oder Heimkehr (ihr haltet die zweite Hälfte allein, dafür kommt sie im Endkampf unangekündigt zu Hilfe).
+
+## Kapitel 8, entschieden
+
+- Moor bei Nacht rund um Vharoths alten Turm. Gesucht wird sein Wachbuch. General ist Qarrith.
+- **Wandernder Nebel:** Nebelbänke ziehen langsam über die Karte, ihre Richtung ist vorher zu sehen. Wer darin steckt, ist unsichtbar und sieht selbst kaum etwas. Gilt für beide Seiten.
+- **Drei Wachlaternen** rund ums Moor der Horde abnehmen, Reihenfolge frei. Jede lichtet ein Stück der Dunkelheit um den Turm. Brennen alle drei, ist der Weg frei.
+- **Kampf gegen Qarrith:** Er hüllt Gegenden in Dunkelheit und zeigt drei Abbilder. Seine Sprüche verraten, wo der echte steht oder wo er gleich angreift. Ein falsches Abbild platzt, dort erscheint ein Trupp der Horde, und Qarrith entschuldigt sich höflich.
+- **Held:** Vor dem Kapitel wählt man Sileth, Odrun oder Rauna. Alle vier zusammen gibt es erst im Endkampf.
+- **Danach die Wahrheit:** Auf der letzten Seite steht Tarins Name. Als Laufbote trug er Vharoths Hilferuf aus. Qarrith verrät, dass Vharoth vergessen wurde und alle Eide auslöschen will. Dass man ihn ablösen kann, wird höchstens angedeutet. Qarrith bleibt zurück und kämpft nicht mit.
+- Keine Entscheidung in diesem Kapitel, alle vier sind vergeben.
 
 ## Fertig in 0.29
 

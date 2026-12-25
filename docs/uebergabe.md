@@ -42,14 +42,9 @@ Vier Generäle, vier Helden, alle Völker des Lichts. Am Ende stehen alle vier g
 
 Jeder Held stärkt Trupps in seiner Nähe, hat eine eigene Fähigkeit und muss in seinem Kapitel überleben. Vharoth verdient am Ende Mitleid.
 
-## Kapitel 8: vorher fragen
+## Kapitel 8
 
-Fest steht: Vharoths alter Turm, General ist Qarrith, ein freundlicher Dämon, der immer einen Satz zu ehrlich ist. Er war in Kapitel 7 schon zu sehen. Eine Entscheidung gibt es nicht mehr, alle vier sind vergeben (Pikk, Ysmeth, Brumdar, Urshka). Nicht entschieden, bitte zuerst mit Auswahl fragen:
-
-1. **Ablauf** und Aufbau des Turms.
-2. **Regel des Wetters** oder des Ortes.
-3. **Kampf gegen Qarrith**: anders als Jagd (5), Buch (6) und Zweikampf (7).
-4. **Helden**: Wer ist dabei, bevor im Endkampf alle vier zusammenstehen?
+Alle Fragen sind beantwortet, siehe „Kapitel 8, entschieden“ in `docs/als-naechstes.md`. Nichts davon neu fragen, direkt bauen.
 
 ## Muster für ein Kapitel mit General
 
