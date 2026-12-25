@@ -26,7 +26,7 @@ void fragment() {
 #else
 	// Matter Stoff, dunkler Stahl. Eine kalte Lichtkante hebt jede Figur vom Boden ab
 	if (fancy > 0.5) {
-		c = finer(c, own, normalize(stance));
+		c = flesh > 0.5 ? c * settled(own, normalize(stance)) : finer(c, own, normalize(stance));
 	}
 	float top = max(max(c.r, c.g), c.b);
 	float bare = 1.0 - smoothstep(0.10, 0.2, top - min(min(c.r, c.g), c.b));

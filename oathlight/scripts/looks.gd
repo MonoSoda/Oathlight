@@ -23,6 +23,9 @@ static var _made: Array[WeakRef] = [] # Netze, die in der Kloetzchenwelt eine an
 
 
 static func stored() -> int:
+	var a := OS.get_cmdline_user_args()
+	if "--test" in a and "--mit" in a: # jede Pruefung laesst sich mit --mit 1 bis 3 in einem Paket starten
+		return int(a[a.find("--mit") + 1])
 	return clampi(Lang.read("aussehen", PLAIN), 0, NAMES.size() - 1)
 
 
