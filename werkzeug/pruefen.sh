@@ -14,6 +14,7 @@ d4 h --dorf --level 4
 d5 h --dorf --level 5
 d6 h --dorf --level 6
 d8 h --dorf --level 8
+d9 h --dorf --level 9
 esse g --esse --level 6
 f0 g --erzaehlt --level 0
 f1 g --erzaehlt --level 1
@@ -23,6 +24,7 @@ f4 g --erzaehlt --level 4 --ende
 f5 g --erzaehlt --level 5
 f6 g --erzaehlt --level 6
 f8 g --erzaehlt --level 8
+f9 g --erzaehlt --level 9
 jagd g --jagd --level 5
 k0 h --karte --level 0
 k1 h --karte --level 1
@@ -33,6 +35,9 @@ k5 h --karte --level 5
 k6 h --karte --level 6
 k7 h --karte --level 7
 k8 h --karte --level 8
+k9 h --karte --level 9
+moor g --moor --level 9
+moorrau h --moor --rauna --level 9
 neu g --neu
 p0 h --posten --level 0
 p2 h --posten --level 2
@@ -44,6 +49,7 @@ speich3 h --speichern --level 3
 speich5 h --speichern --level 5
 speich6 h --speichern --level 6
 speich8 h --speichern --level 8
+speich9 h --speichern --level 9
 switch h --switch
 uebfrueh g --uebung --frueh --level 7
 uebspaet g --uebung --spaet --level 7

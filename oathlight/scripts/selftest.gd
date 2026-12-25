@@ -91,6 +91,8 @@ func _run() -> void:
 		await _smithy(m)
 	elif "--salz" in OS.get_cmdline_user_args():
 		await _salt(m)
+	elif "--moor" in OS.get_cmdline_user_args():
+		await _swamp(m)
 	elif "--ziele" in OS.get_cmdline_user_args():
 		await _aims(m)
 	elif "--uebung" in OS.get_cmdline_user_args():
@@ -144,7 +146,7 @@ func _chase(m: Node) -> void:
 	var c := ms.captain()
 	_check("Es ist und bleibt Nacht", m.daylight.night > 0.99 and b.dark)
 	for i in h.bowls.size():
-		var way := t.find_path(t.start, h._beside(h.bowls[i], t.start), false)
+		var way := t.find_path(t.start, h.bowls[i].beside(t, t.start), false)
 		_check("Weg zur Feuerschale " + h.bowls[i].title, not way.is_empty() and way[-1].distance_to(h.bowls[i].at) < Brazier.NEAR and t.places.all(func(p: Vector2) -> bool: return p.distance_to(h.bowls[i].at) > 24.0), "%.1f" % (way[-1].distance_to(h.bowls[i].at) if not way.is_empty() else -1.0))
 	for i in ms.level["dens"].size():
 		var den: Vector2 = ms.level["dens"][i]
@@ -179,7 +181,7 @@ func _chase(m: Node) -> void:
 		if s.side == Squad.EVIL and s != h.boss and s.pos.distance_to(cross.at) < 70.0:
 			s.hurt(9999.0)
 	_sim(m, 0.5)
-	_drop(guard, h._beside(cross, t.start))
+	_drop(guard, cross.beside(t, t.start))
 	_sim(m, 2.0)
 	var half := cross.work
 	_sim(m, 3.0)
@@ -192,14 +194,14 @@ func _chase(m: Node) -> void:
 	b._look()
 	_check("Im Feuerschein ist jeder Feind zu sehen", gob.visible and not gob.hidden and b._spirit(gob) < 1.1)
 	# Loeschen
-	_drop(gob, h._beside(cross, gob.pos))
+	_drop(gob, cross.beside(t, gob.pos))
 	_sim(m, 8.0)
 	_check("Die Horde loescht das Feuer", not cross.lit)
-	_drop(guard, h._beside(cross, t.start))
+	_drop(guard, cross.beside(t, t.start))
 	_sim(m, 1.0)
 	_check("Solange Feinde da sind, brennt nichts an", not cross.lit and cross.work == 0.0)
 	gob.hurt(9999.0)
-	_drop(c, h._beside(cross, t.start))
+	_drop(c, cross.beside(t, t.start))
 	_drop(guard, t.start)
 	_sim(m, 0.3)
 	_check("Tarin entzuendet sofort", cross.lit)
@@ -470,7 +472,7 @@ func _smithy(m: Node) -> void:
 
 ## Stellt einen Trupp ohne Marsch an einen Ort.
 ## Ueberspringt eine Szene und macht unterwegs Bilder davon.
-func _through(m: Node, name: String, shots: int) -> void:
+func _through(m: Node, name: String, shots: int, tag := "salz") -> void:
 	m.manual = false
 	var n := 0
 	while not m.intro.visible and n < 40:
@@ -481,7 +483,7 @@ func _through(m: Node, name: String, shots: int) -> void:
 		if not m.intro.visible:
 			break
 		await _wait(1.6)
-		await _shot("salz_%s_%d" % [name, i + 1])
+		await _shot("%s_%s_%d" % [tag, name, i + 1])
 		m.intro._t = 9.0
 		m.intro._hold = 0.0
 		await _wait(0.1)
@@ -489,6 +491,136 @@ func _through(m: Node, name: String, shots: int) -> void:
 		m.intro.finish()
 	await _wait(0.1)
 	m.manual = true
+
+
+## Kapitel 8: Nebel, Laternen, Qarrith und seine Abbilder.
+func _swamp(m: Node) -> void:
+	for who: String in Squad.PALS:
+		if "--" + who in OS.get_cmdline_user_args():
+			Lang._store("begleitung", who)
+	m.manual = true
+	m.start()
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var t: Terrain = m.terrain
+	var q := ms.moor
+	_sim(m, 0.3)
+	_check("Gewaehlte Begleitung ist dabei", ms.friend() != null and ms.friend().kind == Roster.mate() and ms.goals().any(func(g: Array) -> bool: return tr(ms._pal()[0]) in g[0] and Roster.mate() == String(ms._pal()[0]).to_lower()))
+	await _look(m, Vector2(0, 20), 190.0, "moor_karte")
+	await _look(m, t.start, 50.0, "moor_start")
+	for i in 3:
+		await _look(m, q.lamps[i].at, 60.0, "moor_laterne_%d" % i)
+	await _look(m, ms.villages[0].at, 60.0, "moor_dorf")
+	for i in q.banks():
+		await _look(m, Vector2(q.bank(i).x, q.bank(i).y), 70.0, "moor_nebel_%d" % i)
+	for l in q.lamps:
+		var way := t.find_path(t.start, l.beside(t, t.start), false)
+		_check("Weg zur " + l.title, not way.is_empty() and way[-1].distance_to(l.at) < Brazier.NEAR)
+	_check("Der Turm ist gesperrt", q.place(1).distance_to(t.find_path(t.start, q.place(1), false)[-1]) > 10.0)
+	# Nebel
+	var guard: Squad = b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind == "guard")[0]
+	var orc: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "orc")[0]
+	var fog := q.bank(0)
+	var mid := Vector2(fog.x, fog.y)
+	for s in b.squads:
+		if s.side == Squad.EVIL and s != orc and s.pos.distance_to(mid) < 60.0:
+			s.hurt(9999.0)
+	_drop(guard, mid + Vector2(4, 0))
+	_drop(orc, mid + Vector2(-10, 0))
+	b._look()
+	_check("Im Nebel sieht man einander nicht", guard.misty and not orc.seen and not guard.seen and b.view(guard) < 10.0)
+	_drop(orc, mid + Vector2(-3, 0))
+	b._look()
+	_check("nur ganz nah", orc.seen)
+	orc.hurt(9999.0)
+	var at := q.bank(0)
+	_sim(m, 10.0)
+	_check("Die Baenke wandern dorthin, wo der Pfeil zeigt", Vector2(q.bank(0).x, q.bank(0).y).distance_to(Vector2(at.x, at.y)) > 14.0)
+	for s in b.squads:
+		if s.side == Squad.EVIL:
+			s.hurt(9999.0)
+	_sim(m, 0.2)
+	# Laternen
+	var r := q._r
+	for i in 3:
+		_drop(guard, q.lamps[i].beside(t, t.start))
+		if i == 2:
+			m.manual = false
+			var n := 0
+			while not q.lamps[i].lit and n < 200:
+				_sim(m, 0.1)
+				n += 1
+			await _through(m, "laternen", 2, "moor")
+		else:
+			_sim(m, 5.0)
+		_check("Laterne %d brennt, die Dunkelheit weicht" % (i + 1), q.lamps[i].lit and q._r < r, "%.0f" % q._r)
+		r = q._r
+		if i < 2:
+			_check("Die Horde antwortet", ms._storm_left() > 0)
+			await _look(m, q.lamps[i].at, 60.0, "moor_licht_%d" % i)
+			await _look(m, q.tower(), 110.0, "moor_dunkel_%d" % i)
+			for s in b.squads:
+				if s.side == Squad.EVIL:
+					s.hurt(9999.0)
+			_sim(m, 0.2)
+	await _look(m, q.tower() + Vector2(0, 12), 80.0, "moor_turm")
+	for i in 4:
+		_check("Platz frei: " + Moor.PLACES[i], t.walkable(q.place(i)) and t.find_path(t.start, q.place(i), false)[-1].distance_to(q.place(i)) < 3.0)
+	# Der General
+	var c := ms.captain()
+	_drop(c, q.tower() + Vector2(0, 37))
+	m.manual = false
+	_sim(m, 0.1)
+	await _through(m, "turm", 3, "moor")
+	_check("Vier Qarriths, einer echt", q.stage == Moor.MASKS and q.figures().size() == 4)
+	_drop(guard, q.tower() + Vector2(0, 46))
+	_sim(m, 3.2)
+	_check("Er verplappert sich", m.hud.hint.text == tr(q.riddle()), m.hud.hint.text)
+	await _look(m, q.tower() + Vector2(0, 16), 78.0, "moor_vier")
+	for round_ in 3:
+		if round_ == 0:
+			var fake := q.fakes[0]
+			guard.hp = guard.cap()
+			_drop(guard, fake.pos + Vector2(0, 14))
+			guard.foe = fake
+			var before := ms.squads_of(Squad.EVIL)
+			_sim(m, 3.0)
+			_check("Das falsche Abbild platzt, die Horde steht da", q.wrong == 1 and q.fakes.filter(func(f: Squad) -> bool: return is_instance_valid(f) and not f.dead).size() == 2 and q.stage == Moor.MASKS, "%d %d" % [before, ms.squads_of(Squad.EVIL)])
+			await _look(m, guard.pos, 60.0, "moor_falsch")
+			for s in b.squads:
+				if s.side == Squad.EVIL and s not in q.figures():
+					s.hurt(9999.0)
+		# Dunkelheit
+		_drop(guard, q.boss.pos + Vector2(0, 12))
+		guard.hp = guard.cap()
+		guard.foe = q.boss
+		_sim(m, 2.0)
+		_check("Der echte ist gefunden, die anderen sind fort", q.stage == Moor.OPEN and q.figures().size() == 1, str(q.stage))
+		if round_ == 0:
+			q.veil_t = 0.05
+			_sim(m, 0.2)
+			_check("Er verraet, wohin die Dunkelheit faellt", q.veil_left > 6.0 and m.hud.hint.text == tr(Moor.WARNS[q.veil_i]))
+			_drop(guard, q.place(q.veil_i) + Vector2(2, 3))
+			_sim(m, 5.4)
+			await _look(m, q.place(q.veil_i), 60.0, "moor_warnung")
+			guard.hp = guard.cap()
+			_sim(m, 1.8)
+			_check("Wer bleibt, wird getroffen", guard.hp < guard.cap() * 0.87, "%.0f von %.0f" % [guard.hp, guard.cap()])
+			await _look(m, q.place(q.veil_i), 60.0, "moor_schleier")
+		for s in b.squads:
+			if s.side == Squad.EVIL and s != q.boss:
+				s.hurt(9999.0)
+		if round_ == 2:
+			m.manual = false
+		q.boss.hurt(9999.0)
+		_sim(m, 0.1)
+		if round_ < 2:
+			_check("Er entkommt, neue Runde", q.turn == round_ + 2 and q.stage == Moor.MASKS and q.figures().size() == 4 and not ms.over)
+	await _through(m, "wachbuch", 7, "moor")
+	_check("Kapitel gewonnen", ms.over and ms.won and q.stage == Moor.DONE)
+	m.start()
+	_check("Neustart setzt alles zurueck", q.burning() == 0 and q.stage == Moor.LAMPS and q._r > 50.0 and not ms.over and not q.met)
+	Lang._store("begleitung", "sileth")
 
 
 ## Kapitel 7: Gewitter, Zweikampf, Raunas Tierform und Qarriths Angriff.
@@ -939,9 +1071,14 @@ func _rules(m: Node) -> void:
 
 ## Jeder Ort der Karte ist erreichbar, und niemand beginnt im Hindernis.
 func _map(m: Node) -> void:
-	_woods(m.terrain)
 	var ms: Mission = m.mission
 	var t: Terrain = m.terrain
+	if ms.moor:
+		# Alle Laternen an, sonst ist der Turm gesperrt. Das prueft --moor
+		for l in ms.moor.lamps:
+			l.lit = true
+		ms.moor._close()
+	_woods(t)
 	if t.lava:
 		# Mit allen Armen erkaltet muss alles zu erreichen sein. Ob die Lava sperrt, prueft --esse
 		for s in t.lava.sluices:
@@ -1584,7 +1721,7 @@ func _roster(m: Node) -> void:
 	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
 		get_window().size = size
 		await _wait(0.3)
-		for step: int in [0, 3]:
+		for step: int in [0, 3, 7]:
 			menu.open(Story.PATH[step])
 			await _wait(0.3)
 			_check("Truppenwahl passt", menu.go.get_global_rect().end.y <= size.y - 2.0 and menu.head.get_global_rect().position.y >= 0.0, "%s %s" % [menu.go.get_global_rect(), menu.head.get_global_rect()])
@@ -2194,6 +2331,9 @@ func _bot(m: Node) -> void:
 	m.manual = true
 	var ms: Mission = m.mission
 	var b: Battle = m.battle
+	for who: String in Squad.PALS:
+		if "--" + who in OS.get_cmdline_user_args():
+			Lang._store("begleitung", who)
 	m.start()
 	var args := OS.get_cmdline_user_args()
 	var answer := "vertrieben" if "--vertrieben" in args else "verschont"
@@ -2252,6 +2392,7 @@ func _bot(m: Node) -> void:
 
 var _trained := 0
 var _hunting := false
+var _heard := -1 # Qarriths letzter Spruch, den der Testspieler schon kennt
 var _first_t := 0.0 # wann das erste und das zweite Dorf fielen
 var _second_t := 0.0
 var _hop := Vector2.INF # naechster Halt der Armee
@@ -2282,7 +2423,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	var fresh := ms.villages.any(func(v: Village) -> bool: return v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "officer"))
 	for v: Village in own:
 		if v.leader and v.queue.size() < 2 and not never:
-			var due := (kind == "duel" or army.size() + ms.in_training() >= 4 and kind == "capture") if trial < 0 else trial > 0 and _trained + ms.in_training() >= trial and kind != "parley"
+			var due := (kind in ["duel", "moor"] or army.size() + ms.in_training() >= 4 and kind == "capture") if trial < 0 else trial > 0 and _trained + ms.in_training() >= trial and kind != "parley"
 			if officer == null and not fresh and due:
 				ms.recruit(v, "officer")
 			elif trial < 0 or _trained + ms.in_training() < trial or (officer and kind != "capture"):
@@ -2328,6 +2469,11 @@ func _command(m: Node, trial: int, never: bool) -> void:
 			if c.inside == null and not own.is_empty() and own[-1].leader == null and c.home.distance_to(own[-1].at) > 1.0:
 				c.order(own[-1].at)
 			return
+	if kind == "moor":
+		order = order.filter(func(v: Village) -> bool: return v.known == Village.NONE)
+		if own.size() >= 2 or order.is_empty() or (ms.moor.burning() > 0 and not own.is_empty()) or ms.moor.stage >= Moor.MASKS:
+			_moor_bot(m, army, own, c)
+			return
 	if kind == "duel":
 		var friend := ms.friend()
 		if friend and friend.foe == null and not army.is_empty() and friend.home.distance_to(army[0].pos) > 8.0:
@@ -2362,7 +2508,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	if order.is_empty():
 		return
 	var next: Village = order[0]
-	var needs := [0, 5, 5, 5] if kind == "duel" else [0, 6, 7, 9] if kind == "capture" else [0, 7, 9, 9]
+	var needs := [0, 5, 5, 5] if kind in ["duel", "moor"] else [0, 6, 7, 9] if kind == "capture" else [0, 7, 9, 9]
 	var home: Array = []
 	if kind == "capture" and trial < 0 and not own.is_empty() and army.size() >= 6:
 		# Zwei Trupps bleiben als Wache am Turm des Dorfs, das der Horde am naechsten liegt
@@ -2391,7 +2537,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	for s: Squad in army:
 		mid += s.pos / army.size()
 	for v: Village in own:
-		if b.nearby(v.at, 26.0 if kind == "duel" else 40.0, Squad.EVIL) > 0 and home.is_empty() and mid.distance_to(next.post) > 45.0 and mid.distance_to(v.at) < mid.distance_to(next.post) and trial != 0:
+		if b.nearby(v.at, 26.0 if kind in ["duel", "moor"] else 40.0, Squad.EVIL) > 0 and home.is_empty() and mid.distance_to(next.post) > 45.0 and mid.distance_to(v.at) < mid.distance_to(next.post) and trial != 0:
 			goal = v.post
 	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
 		print("  spur %d s: Ziel %s (%s), Mitte %s, Halt %s, bereit %s, Armee %s" % [ms.clock, goal, next.title, mid, _hop, ready, army.map(func(s: Squad) -> String: return "%s%d %s %s" % [s.kind, s.men, Vector2i(s.pos), "K" if s.combat_t > 0.0 else ("F" if s.foe else str(s.path.size()))])])
@@ -2406,7 +2552,7 @@ func _command(m: Node, trial: int, never: bool) -> void:
 	for lead: Squad in ms.leaders():
 		var go := Vector2.INF
 		if lead == taker and ready and goal == (next.at if talk else next.post):
-			go = next.at if b.nearby(next.at, 26.0, Squad.EVIL) == 0 and (army.is_empty() or mid.distance_to(next.at) < 40.0 or (kind == "duel" and b.nearby(next.at, 40.0, Squad.GOOD) >= 3)) else mid + (mid - next.at).normalized() * 13.0
+			go = next.at if b.nearby(next.at, 26.0, Squad.EVIL) == 0 and (army.is_empty() or mid.distance_to(next.at) < 40.0 or (kind in ["duel", "moor"] and b.nearby(next.at, 40.0, Squad.GOOD) >= 3)) else mid + (mid - next.at).normalized() * 13.0
 			if go != next.at and not m.terrain.walkable(go):
 				go = mid
 		elif lead.inside == null:
@@ -2425,6 +2571,80 @@ func _command(m: Node, trial: int, never: bool) -> void:
 		lead.hold = true
 		if lead.home.distance_to(go) > (1.0 if go == next.at else 8.0):
 			lead.order(go)
+
+
+## Kapitel 8: Laterne fuer Laterne, dann zuhoeren. Mit --taub raet er nur.
+func _moor_bot(m: Node, army: Array, own: Array, c: Squad) -> void:
+	var ms: Mission = m.mission
+	var q := ms.moor
+	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
+		print("  moor %d s: Stufe %d, Laternen %d, Runde %d, Qarrith %d, Tarin %d, Armee %d, Feinde %d, richtig %d, falsch %d" % [ms.clock, q.stage, q.burning(), q.turn, q.boss.hp if is_instance_valid(q.boss) else 0.0, c.hp, army.size(), ms.squads_of(Squad.EVIL), q.right, q.wrong], " Begleitung %d" % (ms.friend().hp if ms.friend() else 0.0))
+	# Zwei Trupps bleiben bei Tarin, solange er in einem Dorf sitzt
+	if army.size() >= 7 and c.inside:
+		army.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(c.pos) < y.pos.distance_to(c.pos))
+		for i in 2:
+			var by: Vector2 = m.terrain.outside(c.inside.post + Vector2.from_angle(i * PI) * 7.0)
+			if army[i].foe == null and army[i].combat_t <= 0.0 and army[i].home.distance_to(by) > 9.0:
+				army[i].order(by)
+		army = army.slice(2)
+	if army.is_empty():
+		return
+	var mid := Vector2.ZERO
+	for s: Squad in army:
+		mid += s.pos / army.size()
+	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
+		print("     Mitte %s, Halt %s, %s" % [Vector2i(mid / GROW), Vector2i(_hop / GROW) if _hop != Vector2.INF else Vector2i.ZERO, army.map(func(s: Squad) -> String: return "%s %s %s" % [s.kind, Vector2i(s.pos / GROW), "K" if s.combat_t > 0.0 else ("F" if s.foe else str(s.path.size()))])])
+	var pal := ms.friend()
+	for s: Squad in [pal, c]:
+		if s and s.foe == null and s.inside == null and s.home.distance_to(mid) > 12.0 and (s == c or s.health() > 0.9 or s.home.distance_to(mid) < 45.0) and (s == pal or q.stage != Moor.LAMPS):
+			var rear: Vector2 = mid + (m.terrain.start - mid).limit_length(13.0 if s == pal else 8.0)
+			s.order(rear if m.terrain.walkable(rear) else army[0].pos)
+	if pal and pal.fighting:
+		m.battle.use_skill(pal)
+	if pal and pal.health() < 0.6:
+		if pal.home.distance_to(mid) < 22.0 or pal.foe:
+			pal.order(m.terrain.outside(mid + (m.terrain.start - mid).limit_length(32.0)))
+		pal = null
+	_hunting = army.size() >= (4 if _hunting else 7)
+	match q.stage:
+		Moor.LAMPS, Moor.ROAD:
+			var goal: Vector2 = own[-1].post if not own.is_empty() else m.terrain.start
+			if q.stage == Moor.ROAD and _hunting:
+				goal = q.tower() + Vector2(0, 38)
+				if c.inside:
+					ms.leave(c.inside)
+			elif _hunting:
+				var row := q.lamps.duplicate()
+				row.sort_custom(func(x: Brazier, y: Brazier) -> bool: return x.at.distance_to(mid) < y.at.distance_to(mid))
+				for l: Brazier in row:
+					if not l.lit:
+						goal = l.beside(m.terrain, mid)
+						for s: Squad in army:
+							if s.pos.distance_to(l.at) < 25.0 and m.battle.nearby(l.at, Brazier.FREE, Squad.EVIL) == 0 and s.foe == null and s.combat_t <= 0.0 and s.kind != "healer":
+								if s.home.distance_to(goal) > 2.0:
+									s.order(goal)
+								return
+						break
+			_march(m, army, goal)
+			if q.stage == Moor.ROAD and mid.distance_to(goal) < 16.0:
+				c.order(q.tower() + Vector2(0, 36))
+		Moor.MASKS, Moor.OPEN:
+			var who := q.boss
+			if q.stage == Moor.MASKS:
+				if q.hint == _heard and q.misses == 0:
+					return # wartet auf den ersten Spruch
+				if ("--taub" in OS.get_cmdline_user_args() or q.wrong + q.right == 1) and q.figures().size() > 1:
+					who = q.figures()[1]
+			else:
+				_heard = q.hint
+			for s: Squad in army + [c, pal]:
+				if s == null:
+					continue
+				if q.veil_left > 0.0 and s.pos.distance_to(q.place(q.veil_i)) < Moor.VEIL + 1.0:
+					if (int(ms.clock) / 25) % 3 != 2:
+						s.order(q.place(q.veil_i) + (s.pos - q.place(q.veil_i) + Vector2(0, 0.5)).normalized() * (Moor.VEIL + 5.0))
+				elif (s.foe == null or s.foe.truce == Squad.PEACE) and s.kind not in ["healer", "reviver", "engineer"]:
+					s.attack(who)
 
 
 ## Kapitel 7: Tarin in den Kreis, ausweichen, danach die Angriffe abwehren.

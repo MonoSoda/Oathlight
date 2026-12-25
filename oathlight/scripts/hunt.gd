@@ -183,7 +183,7 @@ func _send_dousers(delta: float) -> void:
 		busy = true
 		if s.foe == null and s.combat_t <= 0.0 and s.path.is_empty() and s.pos.distance_to(bowls[s.douse].at) > Brazier.NEAR - 2.0:
 			s.pace = 0.8
-			s.go(_beside(bowls[s.douse], s.pos))
+			s.go(bowls[s.douse].beside(mission.terrain, s.pos))
 	_douse_t -= delta
 	if _douse_t > 0.0 or busy:
 		return
@@ -204,18 +204,8 @@ func _send_dousers(delta: float) -> void:
 		return
 	best.douse = goal
 	best.lair = best.home
-	best.go(_beside(bowls[goal], best.pos))
+	best.go(bowls[goal].beside(mission.terrain, best.pos))
 	mission.news.emit(tr("Ein Trupp der Horde will das Feuer löschen: %s.") % tr(bowls[goal].title))
-
-
-## Standplatz neben der Schale, auf der Seite, von der jemand kommt.
-func _beside(b: Brazier, from: Vector2) -> Vector2:
-	var way := (from - b.at).normalized() if from.distance_to(b.at) > 0.5 else Vector2.DOWN
-	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, PI]:
-		var q := b.at + way.rotated(turn) * 5.0
-		if mission.terrain.walkable(q):
-			return q
-	return b.at
 
 
 func restored() -> void:

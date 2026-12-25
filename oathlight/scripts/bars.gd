@@ -15,6 +15,7 @@ var fires: Array[Brazier] = []
 var hunt: Hunt
 var tally: Tally
 var duel: Duel
+var moor: Moor
 ## Zeichen auf dem Banner je Truppenart
 const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "merrowin": "crown", "odrun": "anvil", "rauna": "wolf", "urshka": "crown", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
 const CLOTH := Vector2(30, 27)
@@ -62,6 +63,8 @@ func _draw() -> void:
 		_draw_fire(f, font)
 	if tally:
 		_draw_forge(font)
+	if moor:
+		_draw_moor(font)
 	if paused:
 		_draw_orders()
 	_draw_boss(font)
@@ -321,6 +324,16 @@ func _draw_fire(f: Brazier, font: Font) -> void:
 		draw_rect(Rect2(p.x - 30, p.y + 5, 60.0 * (1.0 - f.work if f.lit else f.work), 6), Color("ff9a4a") if f.lit else Color("ffd45c"))
 
 
+## Namen der vier Plaetze am Turm, solange Qarrith dort sein Spiel treibt.
+func _draw_moor(font: Font) -> void:
+	if moor.stage not in [Moor.MASKS, Moor.OPEN]:
+		return
+	for i in Moor.PLACES.size():
+		var w := moor._ground(moor.place(i) + Vector2(0, 5.5), 0.5)
+		if not cam.is_position_behind(w):
+			_text(font, cam.unproject_position(w), tr(Moor.PLACES[i]), 17, Color("d9b8ff"))
+
+
 ## Schleusen und Kerker mit Namen und Fortschritt, dazu das Dorf, auf das Merrowin gerade sieht.
 func _draw_forge(font: Font) -> void:
 	var spots: Array = [] # [Ort, Hoehe, Name, Fortschritt]
@@ -348,19 +361,21 @@ func _draw_boss(font: Font) -> void:
 		boss = tally.boss
 	elif duel and duel.met:
 		boss = duel.boss
+	elif moor and moor.met:
+		boss = moor.boss
 	if not is_instance_valid(boss) or boss.dead:
 		return
-	var parts := Hunt.ROUNDS if hunt else 2
+	var parts := Hunt.ROUNDS if hunt or moor else 2
 	var wide := minf(size.x * 0.32, 300.0)
 	var at := Vector2((size.x - wide) / 2.0, 62.0)
 	var box := Rect2(at, Vector2(wide, 11))
 	draw_rect(box.grow(4.0), Color("171022"))
 	draw_rect(box.grow(2.5), Color("bfe4ff"))
 	draw_rect(box, Color("20283c"))
-	draw_rect(Rect2(at, Vector2(wide * boss.hp / float(boss.stats["hp"]), 11)), Color("7f6cf0") if hunt else (Color("e0622e") if duel else Color("18c8b4")))
+	draw_rect(Rect2(at, Vector2(wide * boss.hp / float(boss.stats["hp"]), 11)), Color("7f6cf0") if hunt else Color("a05cf0") if moor else (Color("e0622e") if duel else Color("18c8b4")))
 	for i in range(1, parts):
 		draw_rect(Rect2(at.x + wide * i / parts - 1.5, at.y - 2, 3, 15), Color("171022"))
-	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Ysmeth Halblicht") if hunt else (tr("Urshka Breitnarbe") if duel else tr("Merrowin der Zähler")), 15, Color("dfeaff"))
+	_text(font, Vector2(size.x / 2.0, at.y - 8), tr("Ysmeth Halblicht") if hunt else tr("Qarrith") if moor else (tr("Urshka Breitnarbe") if duel else tr("Merrowin der Zähler")), 15, Color("dfeaff"))
 
 
 ## Name und Ausdauer der Spaehtiere.

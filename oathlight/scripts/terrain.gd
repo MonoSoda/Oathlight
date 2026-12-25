@@ -23,6 +23,8 @@ const GREENS := 37000 # Bueschel auf der hoechsten Grafikstufe
 var level := {}
 var lava: Lava # Lavarinnen mit Schleusen
 var ash := false # Vulkanland: grau, verbrannt, Ascheregen
+var drift: Array[Vector3] = [] # wandernde Nebelbaenke im Moor
+var moor := false # Moor: gedaempfte Farben, Tuempel, kahle Baeume
 var salt := false # Salzebene: hell, flach, fast ohne Gras und Baeume
 var snow := false
 var rain := false
@@ -62,6 +64,8 @@ func _ready() -> void:
 	ash = level.get("ash", false)
 	RenderingServer.global_shader_parameter_set("ash", float(ash))
 	salt = level.get("salt", false)
+	moor = level.has("ponds")
+	RenderingServer.global_shader_parameter_set("moor", float(moor))
 	RenderingServer.global_shader_parameter_set("salt", float(salt))
 	for place: Dictionary in level["places"].values():
 		places.append(place["at"])
@@ -341,6 +345,11 @@ func _shape(x: float, z: float, to_road: float) -> float:
 	var bed := lerpf(-1.0, -2.8, smoothstep(4.0, 7.0, ford))
 	h = lerpf(bed, h, smoothstep(2.5, 9.0, near))
 	h = _wade(p, h, to_road)
+	for q: Vector3 in level.get("ponds", []):
+		var rim_ := p.distance_to(Vector2(q.x, q.y)) + _noise.get_noise_2d(p.x * 3.0 + 40.0, p.y * 3.0) * 6.0
+		if rim_ < q.z:
+			var bank := minf(to_road, trail_dist(p) + 1.0)
+			h = lerpf(h, minf(h, -1.1), (1.0 - smoothstep(q.z * 0.55, q.z, rim_)) * smoothstep(4.0, 9.0, bank))
 	if level.has("lava"):
 		h = lerpf(Lava.FLOOR, h, smoothstep(4.6, 9.5, lava_dist(p)))
 	for plateau: Array in level["plateaus"]:
@@ -619,7 +628,7 @@ func on_road(p: Vector2) -> bool:
 
 ## Steht jemand in einer der Nebelbaenke?
 func in_fog(p: Vector2) -> bool:
-	for bank: Vector3 in level.get("fog", []):
+	for bank: Vector3 in level.get("fog", []) + drift:
 		if p.distance_to(Vector2(bank.x, bank.y)) < bank.z:
 			return true
 	return false
@@ -811,7 +820,7 @@ func _build_loners() -> void:
 	var chunks := {}
 	var spots: Array[Vector2] = []
 	for i in 13000:
-		if spots.size() >= (130 if salt else 440):
+		if spots.size() >= (130 if salt else (200 if moor else 440)):
 			break
 		var p := Vector2(rng.randf_range(8.0 - HALF, HALF - 8.0), rng.randf_range(8.0 - HALF, HALF - 8.0))
 		var h := height(p.x, p.y)
@@ -823,7 +832,7 @@ func _build_loners() -> void:
 			continue
 		if (level.get("dens", []) + level.get("bowls", {}).values()).any(func(v: Vector2) -> bool: return p.distance_to(v) < 13.0 or p.distance_to(v + Vector2(0, 11)) < 10.0):
 			continue # Lager und Feuerschalen bleiben frei
-		if salt and _special(p, 12.0):
+		if (salt or moor) and _special(p, 12.0):
 			continue
 		if in_forest(p) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0) or spots.any(func(q: Vector2) -> bool: return p.distance_squared_to(q) < 24.0):
 			continue
@@ -1370,7 +1379,7 @@ func _build_wonders() -> void:
 		var p := Vector2(rng.randf_range(12.0 - HALF, HALF - 12.0), rng.randf_range(12.0 - HALF, HALF - 12.0))
 		var edge := maxf(absf(p.x), absf(p.y)) > HALF - 30.0
 		var wood := in_forest(p)
-		if not walkable(p) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or trail_dist(p) < 6.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0:
+		if not walkable(p) or (moor and _special(p, 0.0)) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or trail_dist(p) < 6.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0:
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 24.0):
 			continue
@@ -1574,7 +1583,7 @@ func _mood(solid: MeshKit, glow: MeshKit) -> void:
 			break
 		var p := Vector2(rng.randf_range(10.0 - HALF, HALF - 10.0), rng.randf_range(10.0 - HALF, HALF - 10.0))
 		var kind := biome(p, rng.randf())
-		if salt and _special(p, 11.0):
+		if (salt or moor) and _special(p, 11.0):
 			continue
 		if kind < 0 or road_dist(p) < 6.5 or lava_dist(p) < 9.0 or trail_dist(p) < 5.0 or _in_field(p) or in_forest(p) or near_cliff(p) or p.distance_to(start) < 15.0:
 			continue
@@ -1609,7 +1618,7 @@ func _mood(solid: MeshKit, glow: MeshKit) -> void:
 					block(p, 1.2)
 			"lake":
 				if big:
-					_willow(solid, g, Color("86b84a") if not snow else Color("cfe2e6"), rng.randf_range(1.35, 1.8))
+					_willow(solid, g, Color("5f7f42") if moor else Color("86b84a") if not snow else Color("cfe2e6"), rng.randf_range(1.35, 1.8))
 					block(p, 0.8)
 				else:
 					for k in 6:

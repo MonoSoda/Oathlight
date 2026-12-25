@@ -34,6 +34,8 @@ var _frail := false
 var hunt: Hunt # nur im Kapitel mit Ysmeth
 var tally: Tally # nur im Kapitel mit Merrowin und Odrun
 var duel: Duel # nur im Kapitel mit Urshka und Rauna
+var moor: Moor # nur im Kapitel mit Qarrith
+var mate := "sileth" # gewaehlte Begleitung in Kapitel 8
 var thunder: Thunder # Gewitter auf der Salzebene
 var lesson: Lesson # nur in der Uebung
 var topic := "" # mit wem gerade geredet wird
@@ -103,6 +105,11 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		duel = Duel.new()
 		add_child(duel)
 		duel.setup(self)
+	if level["kind"] == "moor":
+		moor = Moor.new()
+		add_child(moor)
+		moor.setup(self)
+		battle.fires.assign(moor.lamps)
 	if level["kind"] == "lesson":
 		lesson = Lesson.new()
 		add_child(lesson)
@@ -134,6 +141,7 @@ func start() -> void:
 	picks.clear()
 	if Roster.on and level["kind"] not in ["waves", "lesson"]:
 		picks.assign(Roster.picks(Story.PATH.find(Levels.current)))
+	mate = Roster.mate()
 	for g: Array in _troops():
 		var at: Vector2 = g[1]
 		if not Squad.KINDS[g[0]].get("mesh", "") in ["hero", "captain"]:
@@ -157,6 +165,8 @@ func start() -> void:
 		hunt.start()
 	if tally:
 		tally.start()
+	if moor:
+		moor.start()
 	if duel:
 		thunder.start()
 		duel.start()
@@ -194,6 +204,8 @@ func start() -> void:
 ## Trupps der Karte. Mit Auswahl stehen an den Plaetzen der eigenen Trupps die gewaehlten.
 func _troops() -> Array:
 	var all: Array = level["troops"]
+	if moor:
+		all = all.map(func(g: Array) -> Array: return [mate, g[1]] if g[0] in Squad.PALS else g)
 	if picks.is_empty():
 		return all
 	var own := func(g: Array) -> bool: return Squad.KINDS[g[0]]["side"] == Squad.GOOD and g[0] in Roster.NEED
@@ -409,6 +421,8 @@ func status() -> String:
 		return tr("Ysmeth: %s · Feuer: %d von %d") % [tr(hunt.where()), hunt.burning(), hunt.bowls.size()]
 	if tally:
 		return tr("Merrowins Buch: %d von %d Toten") % [clampi(tally.debt(), 0, Tally.DEBT), Tally.DEBT]
+	if moor:
+		return moor.status()
 	if duel:
 		return duel.status()
 	if level["kind"] == "escort":
@@ -433,6 +447,8 @@ func goals() -> Array:
 	if tally:
 		out[-1][0] = tr("Stellt gemeinsam Merrowin bei der Großen Esse")
 		out.insert(out.size() - 1, [tr("Befreit Odrun aus dem Kerker im Westen"), tally.freed])
+	if moor and not over:
+		out[-1][0] = moor.aim()
 	if duel:
 		out[-1][0] = duel.aim()
 	if level["kind"] == "hold":
@@ -460,9 +476,9 @@ func friend() -> Squad:
 
 ## Kurzer und voller Name der Heldin dieses Kapitels.
 func _pal() -> Array:
-	if duel:
+	if duel or (moor and mate == "rauna"):
 		return ["Rauna", "Rauna Grauwind"]
-	return ["Odrun", "Odrun Kettengrund"] if tally else ["Sileth", "Sileth vom Haus Silberlaub"]
+	return ["Odrun", "Odrun Kettengrund"] if tally or (moor and mate == "odrun") else ["Sileth", "Sileth vom Haus Silberlaub"]
 
 
 ## Mit Begleiterin: Sie muss wie Tarin ueberleben.
@@ -778,6 +794,10 @@ func step(delta: float) -> void:
 	if tally:
 		tally.step(delta)
 		if phase == "parley":
+			return
+	if moor:
+		moor.step(delta)
+		if over:
 			return
 	if duel:
 		thunder.step(delta)

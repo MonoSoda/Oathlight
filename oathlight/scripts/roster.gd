@@ -63,6 +63,12 @@ static func picks(step: int) -> Array[String]:
 	return sorted(out)
 
 
+## Wer in Kapitel 8 mitkommt.
+static func mate() -> String:
+	var who: String = Lang.read("begleitung", "sileth")
+	return who if who in Squad.PALS else "sileth"
+
+
 static func keep(list: Array[String]) -> void:
 	Lang._store("truppen", list)
 

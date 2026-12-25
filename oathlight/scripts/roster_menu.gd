@@ -17,6 +17,14 @@ var _name := Label.new()
 var _text := Label.new()
 var _row := HFlowContainer.new()
 var _shown := ""
+var mates := {} # Kapitel 8: Wer begleitet Tarin?
+var mate := ""
+var _team := HBoxContainer.new()
+const HELP := {
+	"sileth": "Sileth: Schützen in ihrer Nähe treffen härter. Ihr Silberlicht vertreibt die Dunkelheit.",
+	"odrun": "Odrun: Ihr Ruf lässt die Waffen aller Trupps ringsum glühen und Feinde in Brand geraten.",
+	"rauna": "Rauna: Macht Trupps in ihrer Nähe schneller. In Wolfsform ist sie sehr stark, aber lasst sie dabei nie allein.",
+}
 
 
 func _ready() -> void:
@@ -61,6 +69,18 @@ func _ready() -> void:
 		b.pressed.connect(_tap.bind(kind))
 		_row.add_child(b)
 		medals[kind] = b
+	_team.alignment = BoxContainer.ALIGNMENT_CENTER
+	_team.add_theme_constant_override("separation", 10)
+	col.add_child(_team)
+	for who: String in Squad.PALS:
+		var b := TitleButton.new(Squad.KINDS[who]["name"], 18, "blue", Hud.SIGNS[who])
+		b.custom_minimum_size = Vector2(200, 42)
+		b.pressed.connect(func() -> void:
+			mate = who
+			_shown = who
+			refresh())
+		_team.add_child(b)
+		mates[who] = b
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Slab.panel(1.0))
 	card.custom_minimum_size = Vector2(700, 0)
@@ -81,6 +101,8 @@ func _ready() -> void:
 	moves.add_child(go)
 	go.pressed.connect(func() -> void:
 		Roster.keep(picks)
+		if _team.visible:
+			Lang._store("begleitung", mate)
 		hide()
 		begin.emit(index))
 	out.pressed.connect(func() -> void:
@@ -106,6 +128,8 @@ func open(level: int) -> void:
 	step = Story.PATH.find(level)
 	picks = Roster.picks(step)
 	_shown = ""
+	mate = Roster.mate()
+	_team.visible = Levels.LIST[level]["kind"] == "moor"
 	visible = true
 	refresh()
 
@@ -134,7 +158,14 @@ func refresh() -> void:
 		b.modulate = (Color.WHITE if with else Color(0.8, 0.8, 0.86)) if open_now else Color(0.62, 0.62, 0.72, 0.75)
 		b.badge = str(Mission.COST[kind]) if open_now else ""
 		b.queue_redraw()
-	if _shown == "":
+	if _team.visible:
+		count.text += " " + tr("Und wer begleitet Tarin?")
+	for who: String in mates:
+		mates[who].hue = "green" if who == mate else "blue"
+	if _shown in HELP:
+		_name.text = tr(Squad.KINDS[_shown]["name"])
+		_text.text = tr(HELP[_shown])
+	elif _shown == "":
 		_name.text = tr("Wer kommt mit?")
 		_text.text = tr("Jede gewählte Truppe zieht mit dir los. Nur diese Truppen kannst du in den Dörfern ausbilden. Die Zahl zeigt, wie viele Bewohner ein Trupp kostet.")
 	else:

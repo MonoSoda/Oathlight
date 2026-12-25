@@ -29,7 +29,7 @@ const KINDS := {
 	"sileth": {"name": "Sileth (Haus Silberlaub)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 300.0, "atk": 7.0, "speed": 5.0, "range": 24.0, "shot": 3.6},
 	"rauna": {"name": "Rauna Grauwind", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.4, "range": 0.0, "shot": 0.0},
 	"urshka": {"name": "Urshka Breitnarbe (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1000.0, "atk": 5.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
-	"qarrith": {"name": "Qarrith", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1200.0, "atk": 10.0, "speed": 4.6, "range": 0.0, "shot": 0.0},
+	"qarrith": {"name": "Qarrith", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1500.0, "atk": 10.0, "speed": 4.6, "range": 0.0, "shot": 0.0},
 	"odrun": {"name": "Odrun Kettengrund", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 380.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"merrowin": {"name": "Merrowin der Zähler (General)", "side": EVIL, "men": 1, "cols": 1, "size": 1.2, "hp": 1200.0, "atk": 11.0, "speed": 3.8, "range": 20.0, "shot": 5.0},
 	"ysmeth": {"name": "Ysmeth Halblicht (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.15, "hp": 1350.0, "atk": 10.0, "speed": 4.8, "range": 23.0, "shot": 5.0},

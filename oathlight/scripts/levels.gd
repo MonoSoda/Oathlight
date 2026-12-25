@@ -374,7 +374,72 @@ const LIST: Array[Dictionary] = [
 			["orc", Vector2(72, -20)], ["darkelf", Vector2(66, -36)], ["ogre", Vector2(88, -58)],
 		],
 		"raid": {"first": 220.0, "every": 160.0, "squads": 1, "cap": 19},
+	},	{
+		"sky": "Moor bei Nacht: Nebelbänke ziehen umher, Pfeile zeigen ihre Richtung. Wer darin steckt, ist unsichtbar und sieht selbst kaum etwas. Das gilt für beide Seiten.", "kind": "moor", "symbol": "flame", "seed": 131, "night": true,
+		"first": [], "title": "Der vergessene Turm", "goal": "Zündet die drei Wachlaternen an und stellt Qarrith",
+		"brief": "Mitten im Moor steht der Turm, in dem Vharoth einst Wache hielt. Niemand im Bund spricht darüber. In seinem Wachbuch muss stehen, was damals geschah. Qarrith hütet es, freundlich, höflich und immer einen Satz zu ehrlich.",
+		"hint": "Schicke Trupps oder Tarin zu den drei Wachlaternen, die Reihenfolge ist egal. Im Nebel kommst du ungesehen heran. Brennen alle drei, ist der Weg zum Turm frei.",
+		"start": Vector2(0, 110), "river": Vector3(999, 0, 0), "tower": Vector2(0, -12), "masks": [Vector2(-22, -3), Vector2(-9, 9), Vector2(9, 9), Vector2(22, -3)],
+		"bowls": {"Westlaterne": Vector2(-88, 0), "Ostlaterne": Vector2(90, 8), "Nordlaterne": Vector2(4, -98)},
+		"gates_moor": [Vector2(-112, -60), Vector2(112, -56), Vector2(-40, -114), Vector2(48, -112)],
+		# Wandernder Nebel: Halbmesser, dann der Rundweg
+		"banks": [
+			[21.0, Vector2(-40, 72), Vector2(-92, 34), Vector2(-86, -10), Vector2(-50, 24)],
+			[20.0, Vector2(96, 30), Vector2(48, 78), Vector2(30, 54), Vector2(78, 2)],
+			[21.0, Vector2(-54, -58), Vector2(-14, -92), Vector2(26, -96), Vector2(-24, -62)],
+			[19.0, Vector2(62, -40), Vector2(92, -6), Vector2(104, -44), Vector2(58, -90)],
+			[18.0, Vector2(8, 92), Vector2(18, 50), Vector2(-26, 46), Vector2(-20, 88)],
+			[18.0, Vector2(-104, -36), Vector2(-76, -84), Vector2(-50, -96), Vector2(-66, -44)],
+		],
+		"streams": [
+			[Vector2(-58, 66), Vector2(-46, 44), Vector2(-28, 40), Vector2(-12, 44)],
+			[Vector2(66, 62), Vector2(50, 46), Vector2(36, 48), Vector2(16, 40)],
+		],
+		# Moorloecher (x, z, Radius): flach, man watet hindurch
+		"ponds": [Vector3(-84, 26, 9), Vector3(-52, 2, 8), Vector3(-100, -34, 10), Vector3(-58, -40, 9), Vector3(-26, -62, 10), Vector3(-44, -90, 9), Vector3(24, -64, 9), Vector3(60, -40, 10), Vector3(100, -36, 10), Vector3(52, 4, 8), Vector3(100, 36, 9), Vector3(18, 66, 7), Vector3(-22, 90, 8), Vector3(40, 96, 9), Vector3(66, -92, 9), Vector3(36, 22, 7), Vector3(-34, 20, 7)],
+		"places": {
+			"Torfbruch": {"style": "lake", "at": Vector2(-58, 66), "side": N, "folk": 54.0},
+			"Binsenried": {"style": "lake", "at": Vector2(66, 62), "side": N, "folk": 48.0},
+			"Krähenmoor": {"style": "ruin", "at": Vector2(-84, -72), "side": G, "folk": 46.0},
+			"Schwarzweiher": {"style": "ruin", "at": Vector2(86, -70), "side": G, "folk": 46.0, "main": true},
+		},
+		"plateaus": [],
+		"trails": [
+			[Vector2(-58, 66), Vector2(-100, 52), Vector2(-104, 18), Vector2(-90, 2)],
+			[Vector2(66, 62), Vector2(104, 54), Vector2(106, 26), Vector2(92, 10)],
+			[Vector2(-84, -72), Vector2(-58, -102), Vector2(-24, -108), Vector2(2, -100)],
+		],
+		"roads": [
+			[Vector2(0, 116), Vector2(0, 84), Vector2(-30, 72), Vector2(-58, 66)],
+			[Vector2(0, 84), Vector2(34, 74), Vector2(66, 62)],
+			[Vector2(0, 84), Vector2(-2, 52), Vector2(0, 30), Vector2(0, 4)],
+			[Vector2(-58, 66), Vector2(-60, 36), Vector2(-66, 14), Vector2(-86, 0)],
+			[Vector2(66, 62), Vector2(64, 36), Vector2(68, 16), Vector2(88, 8)],
+			[Vector2(-86, 0), Vector2(-72, -30), Vector2(-84, -72)],
+			[Vector2(88, 8), Vector2(76, -26), Vector2(86, -70)],
+			[Vector2(-72, -30), Vector2(-46, -58), Vector2(-24, -82), Vector2(4, -96)],
+			[Vector2(76, -26), Vector2(48, -56), Vector2(28, -82), Vector2(4, -96)],
+			[Vector2(-2, 52), Vector2(-34, 34), Vector2(-66, 14)],
+			[Vector2(-2, 52), Vector2(34, 36), Vector2(68, 16)],
+		],
+		"groves": [Vector3(-108, 84, 12), Vector3(108, 88, 12), Vector3(-112, -108, 12), Vector3(112, -104, 12), Vector3(-110, -20, 9), Vector3(112, -14, 8), Vector3(-26, 104, 9), Vector3(34, 104, 9), Vector3(-58, -14, 8), Vector3(56, -10, 8), Vector3(52, -98, 9)],
+		"hills": [Vector4(-114, 112, 16, 5.0), Vector4(114, 114, 16, 5.0), Vector4(-20, -122, 12, 4.0), Vector4(116, -118, 14, 5.0)],
+		"troops": [
+			["captain", Vector2(0, 110)], ["sileth", Vector2(6, 104)], ["guard", Vector2(-10, 102)], ["archer", Vector2(-10, 114)], ["dwarf", Vector2(14, 112)], ["engineer", Vector2(-20, 110)], ["spear", Vector2(0, 96)], ["healer", Vector2(8, 118)], ["hunter", Vector2(18, 104)],
+			# Westlaterne
+			["orc", Vector2(-80, 8)], ["darkelf", Vector2(-94, -10)], ["goblin", Vector2(-96, 10)],
+			# Ostlaterne
+			["orc", Vector2(82, 16)], ["undead", Vector2(98, 0)], ["goblin", Vector2(98, 18)],
+			# Nordlaterne
+			["ogre", Vector2(4, -86)], ["darkelf", Vector2(-8, -100)], ["imp", Vector2(16, -100)],
+			# Unterwegs im Moor
+			["goblin", Vector2(-30, 38)], ["goblin", Vector2(38, 38)], ["undead", Vector2(-48, -56)], ["imp", Vector2(50, -54)],
+			# Doerfer der Horde
+			["orc", Vector2(-76, -60)], ["goblin", Vector2(78, -58)],
+		],
+		"raid": {"first": 210.0, "every": 175.0, "squads": 1, "cap": 18},
 	},
+
 ]
 
 static var current := 0
@@ -451,6 +516,17 @@ static func _grow(raw: Dictionary) -> Dictionary:
 		l["camp"] *= GROW
 		l["pillars"] = l["pillars"].map(func(p: Vector2) -> Vector2: return p * GROW)
 		l["glades"] = [Vector3(l["ring"].x, l["ring"].y, 26.0), Vector3(l["camp"].x, l["camp"].y, 24.0)]
+	if "tower" in l:
+		l["tower"] *= GROW
+		l["ponds"] = l["ponds"].map(func(p: Vector3) -> Vector3: return p * GROW)
+		for key: String in ["masks", "gates_moor"]:
+			l[key] = l[key].map(func(p: Vector2) -> Vector2: return p * GROW)
+		l["glades"] = [Vector3(l["tower"].x, l["tower"].y + 6.0, 46.0)]
+		for at: Vector2 in l["bowls"].values():
+			l["glades"].append(Vector3(at.x, at.y, 13.0))
+		for route: Array in l["banks"]:
+			for i in range(1, route.size()):
+				route[i] *= GROW
 	if "dens" in l:
 		l["dens"] = l["dens"].map(func(p: Vector2) -> Vector2: return p * GROW)
 	for t: Array in l["troops"] + l.get("friends", []):

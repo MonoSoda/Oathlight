@@ -11,6 +11,7 @@ const HIGH := 4.5 # ab hier gilt der Boden als Anhoehe
 const SPOT_HIDDEN := 7.5 # so nah muss man an einen versteckten Trupp heran
 const DARK := 0.66 # Anteil der Sicht, der nachts ohne Feuer bleibt
 const PROWL := 1.2 # so viel haerter schlaegt die Horde im Dunkeln zu
+const MURK := 9.0 # in den wandernden Baenken des Moors
 const MIST := 14.0 # Sicht, sobald einer von beiden im Nebel steht
 const PACE := 0.8
 const UP := 2.0 # ab diesem Unterschied schiesst man von oben weiter
@@ -387,10 +388,15 @@ func gloom(p: Vector2) -> bool:
 	return dark and not in_light(p) and not posts.any(func(q: Vector2) -> bool: return q.distance_to(p) < Sight.POST)
 
 
+## Sicht im Nebel. In den dichten Baenken des Moors ist sie noch kuerzer.
+func mist() -> float:
+	return MURK if not terrain.drift.is_empty() else MIST
+
+
 ## Sichtweite eines Trupps. Genau so weit ist auch die Karte um ihn herum hell.
 func view(s: Squad) -> float:
 	if s.misty:
-		return MIST
+		return mist()
 	return (FAR_EYES.get(s.kind, SIGHT) + (10.0 if ground(s) > HIGH else 0.0)) * (DARK if gloom(s.pos) else 1.0)
 
 
@@ -413,7 +419,7 @@ func _sight(a: Squad, b: Squad) -> float:
 		return SPOT_HIDDEN
 	if b.combat_t <= 0.0 and not reaches(a, b):
 		return SPOT_HIDDEN
-	return minf(view(a), MIST) if b.misty else view(a)
+	return minf(view(a), mist()) if b.misty else view(a)
 
 
 func use_skill(s: Squad) -> bool:

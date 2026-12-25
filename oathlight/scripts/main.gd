@@ -846,7 +846,7 @@ func _tap_bowl(q: Vector2) -> bool:
 		if chosen.is_empty():
 			hud.hint.text = tr("%s: Das Feuer brennt. Hier bleibt nichts versteckt.") % tr(b.title) if b.lit else tr("%s: Schicke einen Trupp hierher, er zündet die Schale in ein paar Sekunden an. Tarin schafft es sofort.") % tr(b.title)
 			return true
-		_send(mission.hunt._beside(b, chosen[0].pos))
+		_send(b.beside(terrain, chosen[0].pos))
 		if not b.lit:
 			hud.hint.text = tr("Unterwegs zur Feuerschale. Solange Feinde in der Nähe sind, lässt sie sich nicht anzünden.")
 		return true
@@ -1247,6 +1247,8 @@ func _process(delta: float) -> void:
 	hud.bars.tally = mission.tally
 	hud.bars.duel = mission.duel
 	hud.map.duel = mission.duel
+	hud.bars.moor = mission.moor
+	hud.map.moor = mission.moor
 	hud.map.tally = mission.tally
 	hud.map.hunt = mission.hunt
 	hud.bars.outposts = battle.outposts

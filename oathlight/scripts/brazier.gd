@@ -12,6 +12,7 @@ const QUENCH := 1.0 / 7.0
 var at := Vector2.ZERO
 var title := ""
 var lit := false
+var lamp := false # Wachlaterne im Moor: bleibt an, wenn sie einmal brennt
 var work := 0.0 # Fortschritt beim Anzuenden oder Loeschen
 var _flames: Array[MeshInstance3D] = []
 var _glow := MultiMeshInstance3D.new()
@@ -25,17 +26,20 @@ func setup(terrain: Terrain, name_: String, place: Vector2) -> void:
 	var k := MeshKit.new()
 	var stone := Color("8b8a9c")
 	var iron := Color("4a4660")
-	k.cone(Vector3(0, 0.2, 0), 1.5, 1.3, 0.4, 8, stone.darkened(0.15))
-	k.cone(Vector3(0, 0.55, 0), 1.05, 0.9, 0.4, 8, stone)
-	k.cone(Vector3(0, 1.4, 0), 0.42, 0.34, 1.4, 6, stone.lightened(0.08))
-	k.cone(Vector3(0, 2.4, 0), 0.4, 1.25, 0.7, 8, iron)
-	k.cone(Vector3(0, 2.8, 0), 1.3, 1.3, 0.14, 8, Color("d9a544"))
-	k.cone(Vector3(0, 2.86, 0), 1.05, 0.7, 0.14, 8, Color("2a2030"))
-	for i in 3:
-		k.box(Vector3(0.3 * (i - 1), 2.98, 0.12 * (i % 2)), Vector3(0.18, 0.18, 1.2), Color("6b4a2e"))
-	for i in 4:
-		var side := Vector2.from_angle(i * TAU / 4.0 + 0.4)
-		k.box(Vector3(side.x * 1.75, 0.18, side.y * 1.75), Vector3(0.5, 0.36, 0.42), stone.darkened(0.08 * i))
+	if lamp:
+		_post(k, stone, iron)
+	else:
+		k.cone(Vector3(0, 0.2, 0), 1.5, 1.3, 0.4, 8, stone.darkened(0.15))
+		k.cone(Vector3(0, 0.55, 0), 1.05, 0.9, 0.4, 8, stone)
+		k.cone(Vector3(0, 1.4, 0), 0.42, 0.34, 1.4, 6, stone.lightened(0.08))
+		k.cone(Vector3(0, 2.4, 0), 0.4, 1.25, 0.7, 8, iron)
+		k.cone(Vector3(0, 2.8, 0), 1.3, 1.3, 0.14, 8, Color("d9a544"))
+		k.cone(Vector3(0, 2.86, 0), 1.05, 0.7, 0.14, 8, Color("2a2030"))
+		for i in 3:
+			k.box(Vector3(0.3 * (i - 1), 2.98, 0.12 * (i % 2)), Vector3(0.18, 0.18, 1.2), Color("6b4a2e"))
+		for i in 4:
+			var side := Vector2.from_angle(i * TAU / 4.0 + 0.4)
+			k.box(Vector3(side.x * 1.75, 0.18, side.y * 1.75), Vector3(0.5, 0.36, 0.42), stone.darkened(0.08 * i))
 	var body := MeshInstance3D.new()
 	body.mesh = k.build(MeshKit.paint_material())
 	add_child(body)
@@ -49,7 +53,7 @@ func setup(terrain: Terrain, name_: String, place: Vector2) -> void:
 		mat.albedo_color = Color(f[3])
 		var node := MeshInstance3D.new()
 		node.mesh = tongue.build(mat)
-		node.position = f[0] + Vector3(0, 2.8, 0)
+		node.position = f[0] * (0.7 if lamp else 1.0) + Vector3(0, 6.0 if lamp else 2.8, 0)
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		_flames.append(node)
@@ -71,6 +75,29 @@ func setup(terrain: Terrain, name_: String, place: Vector2) -> void:
 	look()
 
 
+## Hohe Laterne mit Dach auf einem gemauerten Fuss.
+func _post(k: MeshKit, stone: Color, iron: Color) -> void:
+	k.cone(Vector3(0, 0.4, 0), 2.0, 1.7, 0.8, 8, stone.darkened(0.15))
+	k.cone(Vector3(0, 1.1, 0), 1.3, 1.1, 0.7, 8, stone)
+	k.cone(Vector3(0, 3.4, 0), 0.5, 0.4, 4.4, 6, stone.lightened(0.08))
+	k.cone(Vector3(0, 5.7, 0), 0.5, 1.5, 0.5, 6, iron)
+	for i in 6:
+		var side := Vector2.from_angle(i * TAU / 6.0) * 1.3
+		k.box(Vector3(side.x, 7.0, side.y), Vector3(0.16, 2.3, 0.16), Color("d9a544"))
+	k.cone(Vector3(0, 8.5, 0), 2.0, 0.3, 1.2, 6, iron)
+	k.cone(Vector3(0, 9.4, 0), 0.25, 0.0, 0.8, 5, Color("d9a544"))
+
+
+## Standplatz daneben, auf der Seite, von der jemand kommt.
+func beside(terrain: Terrain, from: Vector2) -> Vector2:
+	var way := (from - at).normalized() if from.distance_to(at) > 0.5 else Vector2.DOWN
+	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, PI]:
+		var q := at + way.rotated(turn) * 5.0
+		if terrain.walkable(q):
+			return q
+	return at
+
+
 func reset() -> void:
 	lit = false
 	work = 0.0
@@ -89,7 +116,9 @@ func step(delta: float, squads: Array[Squad]) -> int:
 	if lit:
 		for i in _flames.size():
 			var q := 1.0 + 0.16 * sin(_t * (7.0 + 2.3 * i) + at.x + i * 1.9)
-			_flames[i].scale = Vector3(1.0 / sqrt(q), q, 1.0 / sqrt(q))
+			_flames[i].scale = Vector3(1.0 / sqrt(q), q, 1.0 / sqrt(q)) * (0.62 if lamp else 1.0)
+		if lamp:
+			return 0
 	var mine := Squad.EVIL if lit else Squad.GOOD
 	var speed := 0.0
 	for s in squads:

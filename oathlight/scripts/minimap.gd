@@ -15,6 +15,7 @@ var fires: Array[Brazier] = []
 var hunt: Hunt
 var tally: Tally
 var duel: Duel
+var moor: Moor
 var _held := false
 
 
@@ -115,6 +116,21 @@ func _draw() -> void:
 		if tally.eyed_at() != Vector2.INF:
 			# Hierhin schickt Merrowin seine Trupps
 			draw_arc(_spot(tally.eyed_at()), 9.0 + sin(Time.get_ticks_msec() * 0.005), 0, TAU, 20, Color("18e8d0"), 2.0)
+	if moor:
+		var unit := size.x / Terrain.SIZE
+		for i in moor.banks():
+			var b := moor.bank(i)
+			var mid := _spot(Vector2(b.x, b.y))
+			draw_circle(mid, b.z * unit, Color(0.78, 0.86, 1.0, 0.45))
+			var way := (_spot(moor.heading(i)) - mid).normalized()
+			var tip := mid + way * (b.z * unit + 6.0)
+			var wing := way.orthogonal() * 3.5
+			draw_colored_polygon(PackedVector2Array([tip, tip - way * 5.0 + wing, tip - way * 5.0 - wing]), Color("e4eeff"))
+		var hub := _spot(moor.tower())
+		if moor._r > 0.0:
+			draw_circle(hub, moor._r * unit, Color(0.10, 0.06, 0.20, 0.8))
+		draw_circle(hub, 4.6, Color("171022"))
+		draw_circle(hub, 3.2, Color("c79bff"))
 	if duel:
 		for i in duel.mission.thunder.pillars.size():
 			var q := _spot(duel.mission.thunder.pillars[i])

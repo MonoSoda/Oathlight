@@ -13,15 +13,16 @@ const SKIP := {
 	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants", "_towers", "_look"],
 	"Outpost": ["at", "_t"],
 	"Critter": ["kind", "_wings"],
-	"Mission": ["level", "villages", "hunt", "tally", "duel", "thunder"],
+	"Mission": ["level", "villages", "hunt", "tally", "duel", "thunder", "moor"],
 	"Gate": ["at", "out", "across", "title", "_leaves", "_cracks", "_wreck", "_pool", "_flames", "_shake"],
 	"Hunt": ["mission", "bowls", "_puff"],
 	"Duel": ["mission", "_sign", "_fill"],
+	"Moor": ["mission", "lamps", "_banks", "_dark", "_veil", "_sign", "_shut", "_r", "_puff", "_wisps"],
 	"Thunder": ["mission", "pillars", "_bolt", "_glow", "_ring", "_luck"],
 	"Tally": ["mission", "cage"],
 	"Sluice": ["at", "title", "arms", "says", "first", "_t", "_wheel", "_spin"],
 	"Cage": ["at", "_bars"],
-	"Brazier": ["at", "title", "_flames", "_glow", "_t"],
+	"Brazier": ["at", "title", "_flames", "_glow", "_t", "lamp"],
 	"Site": ["at", "gate", "node", "arm", "field", "rise"],
 	"Battle": ["_arrows", "critters", "eye", "fires", "dark", "smith", "muse", "guide", "flare"],
 }
@@ -115,6 +116,7 @@ static func _collect(m: Node) -> Dictionary:
 		"tally": _fields(m.mission.tally, "Tally") if m.mission.tally else {},
 		"duel": _fields(m.mission.duel, "Duel") if m.mission.duel else {},
 		"thunder": _fields(m.mission.thunder, "Thunder") if m.mission.thunder else {},
+		"moor": _fields(m.mission.moor, "Moor") if m.mission.moor else {},
 		"cage": _fields(m.mission.tally.cage, "Cage") if m.mission.tally else {},
 		"sluices": m.terrain.lava.sluices.map(func(s: Sluice) -> Dictionary: return _fields(s, "Sluice")) if m.terrain.lava else [],
 		"bowls": battle.fires.map(func(b: Brazier) -> Dictionary: return _fields(b, "Brazier")),
@@ -237,6 +239,11 @@ static func apply(m: Node, body: Dictionary) -> void:
 		for i in battle.fires.size():
 			_restore(battle.fires[i], body["bowls"][i])
 		mission.hunt.restored()
+	if mission.moor:
+		_restore(mission.moor, body["moor"])
+		for i in battle.fires.size():
+			_restore(battle.fires[i], body["bowls"][i])
+		mission.moor.restored()
 	if mission.tally:
 		_restore(mission.tally, body["tally"])
 		_restore(mission.tally.cage, body["cage"])
