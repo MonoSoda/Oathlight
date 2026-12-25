@@ -1010,7 +1010,7 @@ func _listen(running: bool) -> void:
 	var out: bool = hud.title.visible or prologue.visible
 	var maps: bool = hud.choice.visible or hud.forge.visible
 	Sound.loop("regen", 0.8 if terrain.rain and not out and not maps else 0.0)
-	Sound.loop("wind", (0.8 if terrain.snow else 0.22) if not terrain.rain and not out and not maps else 0.0)
+	Sound.loop("wind", ((0.6 if terrain.snow else 0.12) + 0.42 * weather.gust) if not terrain.rain and not out and not maps else 0.0)
 	if not running:
 		Sound.heat(0.0)
 		Sound.loop("feuer", 0.0)

@@ -983,6 +983,26 @@ func _running(m: Node, at: Vector2) -> void:
 	_sim(m, 0.2)
 
 
+## Boeen kommen ab und zu, ziehen durch und aendern nichts am Spiel.
+func _gusts(m: Node) -> void:
+	var w: Weather = m.weather
+	w._still()
+	var first := w.gusts
+	var windy := 0
+	var top := 0.0
+	var spread := {}
+	for i in 3600: # drei Minuten
+		w._blow(0.05)
+		windy += int(w.gust > 0.02)
+		top = maxf(top, w.gust)
+		if w.gusts > first:
+			spread[w.gusts] = w._gust_dir
+	_check("Boeen kommen nur ab und zu", w.gusts - first >= 4 and w.gusts - first <= 9 and windy < 3600 * 0.55, "%d in drei Minuten, windig %.0f %%" % [w.gusts - first, windy / 36.0])
+	_check("Boeen sind verschieden", spread.values()[0] != spread.values()[1] and top <= 1.0)
+	w._still()
+	_check("Danach windstill", w.gust == 0.0 and not w._leaves.emitting)
+
+
 ## Truppenwahl: Plaetze, Freischalten, Aufstellung, Ausbildung und die Bedienung.
 func _roster(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -2802,6 +2822,7 @@ func _news(m: Node) -> void:
 		await _shot("fold_%d" % size.x)
 	await _scale(m)
 	await _roster(m)
+	await _gusts(m)
 	for size: Vector2i in [Vector2i(930, 378), Vector2i(823, 707)]:
 		get_window().size = size
 		var tall: float = size.y

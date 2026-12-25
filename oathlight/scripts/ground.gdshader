@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
+#include "res://scripts/gust.gdshaderinc"
 #include "res://scripts/sight.gdshaderinc"
 // Im Pixel-Stil kommt die Bodenfarbe aus einer Karte: weiche, unregelmaessige Raender statt Dreiecke, dazu Halme.
 #include "res://scripts/noise.gdshaderinc"
@@ -213,6 +214,8 @@ void fragment() {
 		float sky = cloud(at * 0.021 + vec2(TIME * 0.018, TIME * 0.011)) * 0.65 + cloud(at * 0.052 + vec2(TIME * 0.03, 0.0)) * 0.35;
 		c *= 1.0 - smoothstep(0.52, 0.72, sky) * 0.17 * rich * (1.0 - night);
 	}
+	// Eine Boee zieht als heller Schimmer ueber die Wiesen
+	c *= 1.0 + 0.10 * breeze(at) * smoothstep(0.0, 0.08, c.g - c.r);
 	c = veil(c, lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ROUGHNESS = 1.0;

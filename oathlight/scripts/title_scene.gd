@@ -311,7 +311,7 @@ func _castle(at: Vector3, g: int) -> void:
 
 func _army(g: int, run: int) -> bool:
 	# Der Hauptmann und sein Bannertraeger
-	_troop("hero", [[ROCK_AT.x, ROCK_AT.y, 168, 1.6]], 0.0, 0.0, 1.0)
+	_troop("hero", [[ROCK_AT.x, ROCK_AT.y, 168, 1.6]], 0.0, 1.0)
 	_flag(Vector3(8.0, _h(8.0, -1.9) - 0.1, -1.9), 5.6, Vector2(2.75, 1.6), Color("2456b8"))
 	_troop("guard", [[8.9, -1.5, 176, 1.05], [3.1, -2.4, 172, 1.05]])
 	_troop("hare", [[2.0, -1.3, 165, 1.0]])
@@ -335,7 +335,7 @@ func _army(g: int, run: int) -> bool:
 		if level < 2:
 			b[4] = maxi(2, b[4] - (2 if level == 0 else 1))
 		var at: Vector2 = step_at.call(b[1], b[2])
-		_block(b[0] + "-", at, yaw.call(b[1]), b[3], b[4], 2.0 if b[0] == "rider" else 1.35, 1.0)
+		_block(b[0] + "-", at, yaw.call(b[1]), b[3], b[4], 2.0 if b[0] == "rider" else 1.35)
 		var f := at + Vector2(0.9, 0.4)
 		_flag(Vector3(f.x, _h(f.x, f.y), f.y), 4.4, Vector2(2.0, 1.15), [Color("2456b8"), Color("c23a3a"), Color("2f9a52")][int(b[1]) % 3])
 		if not await _pause(run):
@@ -795,7 +795,7 @@ static func _small(a: Vector3, b: Vector3, c: Vector3) -> bool:
 
 
 ## Trupp aus gleichen Figuren. list: [x, z, Blickrichtung in Grad (0 = zur Kamera), Groesse, y-Versatz]
-func _troop(kind: String, list: Array, walk := 0.0, fight := 0.0, cape := 0.6) -> void:
+func _troop(kind: String, list: Array, fight := 0.0, cape := 0.6) -> void:
 	if list.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -808,15 +808,15 @@ func _troop(kind: String, list: Array, walk := 0.0, fight := 0.0, cape := 0.6) -
 		var f: Array = list[i]
 		var s: float = f[3] if f.size() > 3 else 1.0
 		var up: float = f[4] if f.size() > 4 else 0.0
-		out.append([Transform3D(Basis(Vector3.UP, deg_to_rad(f[2])).scaled(Vector3.ONE * s), Vector3(f[0], _h(f[0], f[1]) + up - 0.05, f[1])), Color(_rng.randf() * 1.2 if walk > 0.0 else _rng.randf() * 6.0, walk, fight, cape)])
+		out.append([Transform3D(Basis(Vector3.UP, deg_to_rad(f[2])).scaled(Vector3.ONE * s), Vector3(f[0], _h(f[0], f[1]) + up - 0.05, f[1])), Color(_rng.randf() * 6.0, 0.0, fight, cape)])
 	var node := _fill(mm, out, false)
 	node.material_override = _body # auch der Hauptmann aus dem Spiel bekommt das Licht des Titelbilds
 	if level < 2 and kind.ends_with("-"):
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Marschblock: Mitte, Blick, Reihen und Glieder
-func _block(kind: String, mid: Vector2, yaw: float, wide_n: int, deep_n: int, gap := 1.5, s := 1.0, walk := 1.0) -> void:
+## Aufgestellter Block: Mitte, Blick, Reihen und Glieder. Er steht, denn Schritte ohne Weg sehen albern aus.
+func _block(kind: String, mid: Vector2, yaw: float, wide_n: int, deep_n: int, gap := 1.5, s := 1.0) -> void:
 	var list := []
 	var way := Vector2(sin(deg_to_rad(yaw)), cos(deg_to_rad(yaw)))
 	for r in deep_n:
@@ -824,7 +824,7 @@ func _block(kind: String, mid: Vector2, yaw: float, wide_n: int, deep_n: int, ga
 			var p := mid - way * (r - (deep_n - 1) / 2.0) * gap * 1.15 + way.orthogonal() * (c - (wide_n - 1) / 2.0) * gap
 			p += Vector2(_rng.randf_range(-0.12, 0.12), _rng.randf_range(-0.12, 0.12))
 			list.append([p.x, p.y, yaw + _rng.randf_range(-5, 5), s])
-	_troop(kind, list, walk)
+	_troop(kind, list)
 
 
 func _fire(at: Vector3, big: float, kind := "camp", halo := 5.0, glow := 0.42, sparks := 12) -> void:

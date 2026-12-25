@@ -1,8 +1,7 @@
 # Als Nächstes
 
 1. **Tutorial**: freiwillig, eigener Punkt im Hauptmenü. Der Knopf kommt zusammen mit dem Tutorial.
-2. **Missionsmusik auswählen:** Sanfte Entwürfe mit viel Stille (`entwurf/ton/still9.py`), vorläufig ist „Weites Grasland“ im Spiel.
-3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
+2. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Titelbild, Menü und Kampagnenkarte (Entwürfe)
 
@@ -17,11 +16,14 @@
 
 ## Fertig in 0.25
 
+- Missionsmusik „Glut“ in 16 und 8 Bit (`entwurf/ton/still9.py`): leises Zupfmuster mit Pausen, kein Dauerton. Die Kampfmusik „Wuchtig“ (`entwurf/ton/glut_kampf.py`) nimmt dasselbe Motiv im doppelten Tempo auf, mit kräftigem Bass.
 - Truppenwahl vor jedem Kapitel (`roster.gd`, `roster_menu.gd`): drei Plätze am Anfang, nach jedem gewonnenen Kapitel einer mehr und ein neues Volk (Elfen, Zwerge, Tiervolk). Sobald es Generäle gibt, soll das Freischalten an ihnen hängen. Tarin, Unterhauptleute und Pioniere sind immer dabei. Der Wellenmodus bleibt ohne Auswahl.
 - Neue Truppen: Speerträger (doppelt so stark gegen große Gegner, Speerwall) und Jäger (kurze Reichweite, Brandpfeile).
 - Doppelt tippen heißt rennen (`Squad.dash`). Die Puste reicht 9 Sekunden und kommt im Stehen am schnellsten zurück.
 - Die Horde flieht nicht mehr aus Kämpfen (`wits.gd`). Nur wer Schützen nicht erreichen kann, geht aus der Schussbahn.
 - Optionen auch in der Pause. Es sind dieselben Tafeln wie im Startmenü, sie ziehen nur um.
+- Ab und zu zieht eine Böe über die Karte (`weather.gd`, `gust.gdshaderinc`): Gras legt sich um, Kronen biegen sich, Laub fliegt. Rein fürs Auge.
+- Titelbild: Heer und Plünderer stehen, statt auf der Stelle zu gehen.
 - Truppenbilder und Bauzeichen als Pixelbilder aus den Spielfiguren (`entwurf/stil_k/src_spiel/icons_pixel.py`).
 
 ## Fertig in 0.24

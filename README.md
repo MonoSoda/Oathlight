@@ -2,8 +2,8 @@
 <h1 align="center">Oathlight</h1>
 <p align="center"><b>Neun Feuer. Ein gebrochener Eid. Dein Heer.</b><br>Taktik in Echtzeit für Android und Windows, auf Deutsch und Englisch</p>
 <p align="center">
-<a href="download/Oathlight_0.25.apk"><img src="https://img.shields.io/badge/Android-APK_laden-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Für Android laden"></a>
-<a href="download/Oathlight_0.25_Windows.zip"><img src="https://img.shields.io/badge/Windows-ZIP_laden-2b6cb0?style=for-the-badge" alt="Für Windows laden"></a>
+<a href="download/Oathlight_0.25.1.apk"><img src="https://img.shields.io/badge/Android-APK_laden-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Für Android laden"></a>
+<a href="download/Oathlight_0.25.1_Windows.zip"><img src="https://img.shields.io/badge/Windows-ZIP_laden-2b6cb0?style=for-the-badge" alt="Für Windows laden"></a>
 <a href="docs/devblog/2026-12-24-vom-roemer-zum-eidfeuer.md"><img src="https://img.shields.io/badge/Tagebuch-lesen-c9973f?style=for-the-badge" alt="Entwicklungstagebuch lesen"></a>
 </p>
 
@@ -26,11 +26,11 @@ Du baust keine Städte und sammelst kein Holz. Es zählen Gelände, Verstecke un
 
 ## Herunterladen
 
-Aktuelle Version: **0.25**
+Aktuelle Version: **0.25.1**
 
 ### Android
 
-1. [**Oathlight_0.25.apk**](download/Oathlight_0.25.apk) auf dem Handy oder Tablet laden (auf der Seite dann auf „Download raw file“ tippen).
+1. [**Oathlight_0.25.1.apk**](download/Oathlight_0.25.1.apk) auf dem Handy oder Tablet laden (auf der Seite dann auf „Download raw file“ tippen).
 2. Datei öffnen und die Installation aus dieser Quelle erlauben.
 3. Eine neue Version einfach über die alte installieren, der Spielstand bleibt.
 
@@ -38,7 +38,7 @@ Gemacht für Querformat, auch für Klapphandys auf- und zugeklappt.
 
 ### Windows
 
-1. [**Oathlight_0.25_Windows.zip**](download/Oathlight_0.25_Windows.zip) laden und entpacken.
+1. [**Oathlight_0.25.1_Windows.zip**](download/Oathlight_0.25.1_Windows.zip) laden und entpacken.
 2. `Oathlight.exe` starten. Eine Installation ist nicht nötig.
 3. Warnt Windows vor einer unbekannten App: „Weitere Informationen“, dann „Trotzdem ausführen“. Das Programm ist nicht signiert.
 
@@ -62,6 +62,7 @@ Die Windows-Fassung ist neu und noch nicht auf einem echten PC geprüft.
 - **Völker mit eigenen Stärken:** Schildträger, Speerträger, Jäger, Elfen-Bogenschützen, Zwergen-Axtkämpfer, Reiter, Wolfs-Berserker, Katzen-Schleicher, Hasen-Späher mit Fuchs und Kauz, Heiler, Erwecker und Pioniere
 - **Eigene Aufstellungen:** Ausgebildete Heere stehen in Reihen, Wölfe laufen als Rudel, Katzen jagen im Halbkreis, Goblins kommen als Haufen
 - **Lebendige Landschaften:** Zauberwald, Bergland, Feuchtland, Goldwald, Blütenwiese und Ödland, dazu Dörfer in fünf Bauweisen
+- **Wind:** Ab und zu zieht eine Böe über die Karte, Gras und Kronen biegen sich und Laub fliegt
 - **Pioniere,** die Schützentürme, Katapulte und Rammböcke bauen und eingestürzte Brücken aufrichten, sichtbar Stück für Stück
 - **Musik in 8 oder 16 Bit,** im Kampf wird sie bedrohlicher, auf der Feldzugskarte mit jedem Kapitel größer
 - **Grafik nach Wunsch:** vier Stufen von „Sparsam“ bis „Ultra“ und ein eigener Regler für die Pixelgröße

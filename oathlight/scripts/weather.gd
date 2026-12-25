@@ -1,6 +1,7 @@
 class_name Weather
 extends Node3D
-## Wetter einer Mission: einzelne Nebelbaenke und Schnee mit Fussspuren.
+## Wetter einer Mission: einzelne Nebelbaenke, Schnee mit Fussspuren und ab und zu eine Boee.
+## Die Boeen sind nur fuers Auge und Ohr, sie veraendern keine Werte.
 ## Die Regeln stehen in Battle (Sicht) und Squad (Tempo), hier entsteht das Bild.
 
 const PRINTS := 4000
@@ -15,12 +16,27 @@ var _mm := MultiMesh.new()
 var _ink := ShaderMaterial.new()
 var _last := {} # Trupp -> Ort der letzten Abdruecke
 var _flakes: CPUParticles3D
+const GUST_SPEED := 17.0
+const GUST_WAY := 175.0 # Meter, die eine Boee zieht, die Kamera liegt in der Mitte
+var gust := 0.0 # Staerke gerade, 0 bis 1
+var gusts := 0
+var _gust_t := 7.0 # Sekunden bis zur naechsten Boee
+var _gust_far := -1.0 # zurueckgelegter Weg, unter 0 = windstill
+var _gust_power := 0.0
+var _gust_dir := Vector2.RIGHT
+var _gust_from := 0.0
+var _eye := Vector3.ZERO
+var _leaves: CPUParticles3D
+var _luck := RandomNumberGenerator.new() # eigener Zufall, damit das Spiel gleich ablaeuft
 
 
 func setup(t: Terrain) -> void:
 	terrain = t
 	for bank: Vector3 in t.level.get("fog", []):
 		_bank(bank)
+	_luck.randomize()
+	_make_leaves()
+	_still()
 	if t.snow:
 		_make_prints()
 		_make_flakes()
@@ -31,6 +47,7 @@ func setup(t: Terrain) -> void:
 func clear() -> void:
 	prints = 0
 	_last.clear()
+	_still()
 	if terrain.snow:
 		_mm.visible_instance_count = 0
 
@@ -127,15 +144,103 @@ func _make_rain() -> void:
 	add_child(_flakes)
 
 
-## Schneefall haelt in der Pause an und folgt sonst der Kamera.
+func _exit_tree() -> void:
+	_still()
+
+
+func _still() -> void:
+	_gust_far = -1.0
+	_gust_t = _luck.randf_range(5.0, 11.0)
+	gust = 0.0
+	if _leaves:
+		_leaves.emitting = false
+	_tell()
+
+
+func _tell() -> void:
+	RenderingServer.global_shader_parameter_set("gust", Vector4(_gust_dir.x, _gust_dir.y, _gust_from + maxf(_gust_far, 0.0), gust))
+
+
+## Laub, das eine Boee mitreisst, im Schnee aufgewirbelte Flocken
+func _make_leaves() -> void:
+	var leaf := QuadMesh.new()
+	leaf.size = Vector2(0.24, 0.24) if terrain.snow else Vector2(0.56, 0.34)
+	var mat := StandardMaterial3D.new()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	leaf.material = mat
+	_leaves = CPUParticles3D.new()
+	_leaves.mesh = leaf
+	_leaves.amount = 90 if terrain.snow else 60
+	_leaves.lifetime = 3.6
+	_leaves.lifetime_randomness = 0.4
+	_leaves.emitting = false
+	_leaves.local_coords = false
+	_leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_leaves.emission_box_extents = Vector3(24, 2.4, 24)
+	_leaves.spread = 14.0
+	_leaves.gravity = Vector3(0, -0.5, 0)
+	_leaves.initial_velocity_min = 8.0
+	_leaves.initial_velocity_max = 14.0
+	_leaves.particle_flag_rotate_y = true
+	_leaves.angle_max = 360.0
+	_leaves.angular_velocity_min = -420.0
+	_leaves.angular_velocity_max = 420.0
+	var ends := Curve.new()
+	for p: Vector2 in [Vector2(0, 0), Vector2(0.12, 1), Vector2(0.8, 1), Vector2(1, 0)]:
+		ends.add_point(p)
+	_leaves.scale_amount_curve = ends
+	var tones := Gradient.new()
+	tones.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	tones.offsets = PackedFloat32Array([0.0, 0.4, 0.7, 0.88])
+	tones.colors = PackedColorArray([Color("f4f8ff"), Color("dbe8fa"), Color("f4f8ff"), Color("c9daf2")] if terrain.snow else [Color("7fae3c"), Color("c9b23e"), Color("d98a3a"), Color("e7a3c4")])
+	_leaves.color_initial_ramp = tones
+	_leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_leaves)
+
+
+func _blow(delta: float) -> void:
+	if _gust_far < 0.0:
+		_gust_t -= delta
+		if _gust_t > 0.0:
+			return
+		# Meist aus Westen, nie zweimal genau gleich
+		_gust_dir = Vector2.from_angle(_luck.randf_range(-0.55, 0.55))
+		_gust_power = _luck.randf_range(0.55, 1.0)
+		_gust_from = Vector2(_eye.x, _eye.z).dot(_gust_dir) - GUST_WAY * 0.42
+		_gust_far = 0.0
+		gusts += 1
+		_leaves.direction = Vector3(_gust_dir.x, 0.12, _gust_dir.y)
+	_gust_far += delta * GUST_SPEED
+	var part := _gust_far / GUST_WAY
+	gust = _gust_power * smoothstep(0.0, 0.12, part) * smoothstep(1.0, 0.86, part)
+	# Das Laub fliegt mit der Front durchs Bild
+	var near := absf(part - 0.45) < 0.2
+	_leaves.emitting = near
+	if near:
+		var mid := Vector2(_eye.x, _eye.z) - _gust_dir * 14.0
+		_leaves.position = Vector3(mid.x, terrain.height(mid.x, mid.y) + 4.0, mid.y)
+	if part >= 1.0:
+		_gust_far = -1.0
+		_gust_t = _luck.randf_range(12.0, 30.0)
+		gust = 0.0
+	_tell()
+
+
+## Schneefall und Laub halten in der Pause an und folgen sonst der Kamera.
 func follow(at: Vector3, running: bool) -> void:
+	_eye = at
+	_leaves.speed_scale = 1.0 if running else 0.0
 	if _flakes:
 		_flakes.position = at + Vector3(0, 20, 0)
 		_flakes.speed_scale = 1.0 if running else 0.0
+		_flakes.gravity = Vector3(_gust_dir.x, 0, _gust_dir.y) * gust * (4.0 if terrain.snow else 14.0)
 
 
 func step(delta: float, squads: Array[Squad]) -> void:
 	clock += delta
+	_blow(delta)
 	if not terrain.snow:
 		return
 	var eyes := PackedVector3Array()

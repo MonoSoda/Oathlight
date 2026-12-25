@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
-// Figuren des Titelbilds. INSTANCE_CUSTOM: x = Versatz, y = Gehen, z = Waffe heben, w = wehender Umhang.
+// Figuren des Titelbilds. INSTANCE_CUSTOM: x = Versatz, y = frei, z = Waffe heben, w = wehender Umhang.
 #include "res://scripts/detail.gdshaderinc"
 uniform vec3 sun = vec3(0.0, 0.5, -1.0); // Richtung zum Licht
 uniform vec3 rim_tint = vec3(1.0, 0.8, 0.5);
@@ -19,17 +19,16 @@ void vertex() {
 		vec3 lick = vec3(sin(TIME * 7.0 + VERTEX.y * 5.0), sin(TIME * 8.0 + VERTEX.y * 7.0), cos(TIME * 6.0 + VERTEX.y * 6.0));
 		VERTEX += lick * vec3(0.04, 0.06, 0.04) * smoothstep(1.6, 2.6, VERTEX.y);
 	}
-	float beat = TIME * 5.2 + INSTANCE_CUSTOM.x;
-	float walk = INSTANCE_CUSTOM.y;
 	float fight = INSTANCE_CUSTOM.z;
-	float a = abs(UV.x) < 1.5 ? sin(beat) * walk * UV.x * 0.55 : fight * (1.0 + 0.12 * sin(TIME * 1.7 + INSTANCE_CUSTOM.x * 9.0));
+	float a = abs(UV.x) < 1.5 ? 0.0 : fight * (1.0 + 0.12 * sin(TIME * 1.7 + INSTANCE_CUSTOM.x * 9.0));
 	float y = VERTEX.y - UV.y;
 	float z = VERTEX.z;
 	VERTEX.y = UV.y + y * cos(a) - z * sin(a);
 	VERTEX.z = y * sin(a) + z * cos(a);
-	VERTEX.y += abs(cos(beat)) * 0.06 * walk;
 	// Atmen
 	VERTEX.y *= 1.0 + 0.012 * sin(TIME * 1.9 + INSTANCE_CUSTOM.x * 3.0);
+	// Gewicht verlagern, die Fuesse bleiben stehen
+	VERTEX.x += max(VERTEX.y, 0.0) * 0.018 * sin(TIME * 0.7 + INSTANCE_CUSTOM.x * 5.0);
 	// Umhang im Wind
 	float cape = INSTANCE_CUSTOM.w * smoothstep(-0.12, -0.55, own.z) * clamp(1.9 - own.y, 0.0, 1.9);
 	VERTEX.x += cape * (0.16 + 0.10 * sin(TIME * 1.9 + own.y * 2.2));

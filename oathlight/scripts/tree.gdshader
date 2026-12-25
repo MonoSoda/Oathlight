@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled, cull_disabled;
 #include "res://scripts/sight.gdshaderinc"
 #include "res://scripts/noise.gdshaderinc"
+#include "res://scripts/gust.gdshaderinc"
 global uniform float rich;
 varying vec2 at;
 varying float tall;
@@ -20,6 +21,9 @@ void vertex() {
 	cut = UV2;
 	float t = TIME * 1.1 + root.x * 0.13 + root.z * 0.17;
 	VERTEX.x += (sin(t) + 0.4 * sin(t * 2.3)) * 0.022 * max(VERTEX.y - 0.8, 0.0) * rich;
+	float blow = breeze(root.xz);
+	float high = max(own.y - 0.8, 0.0);
+	VERTEX += lean(MODEL_MATRIX, blow * high * (0.115 + 0.04 * sin(TIME * 5.3 + root.x + root.z)));
 	// Einzelne Blaetter zittern
 	VERTEX.y += sin(TIME * 3.1 + VERTEX.x * 7.0 + root.z) * 0.02 * UV.y * step(0.5, fancy);
 }
