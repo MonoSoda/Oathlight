@@ -14,6 +14,7 @@ const TRACKS := { # Bei Titel und Prolog laufen zwei Fassungen gleichzeitig, 16 
 ## Schlachtmusik: Jedes Gefecht beginnt mit einer anderen Fassung von vorn. Ist es vorbei, klingt sie aus,
 ## ein kurzes Stueck ("ausklang") fuehrt zurueck in die friedliche Musik.
 const WARS := {"mission": {"a": ["schlacht_1", "schlacht_2", "schlacht_3"], "b": ["mission_b_kampf"]}, "burg": {"a": ["burg_kampf"], "b": ["burg_kampf"]}}
+const FINAL := "schlacht_vharoth" # laeuft, sobald Vharoth sich stellt
 ## Friedliche Musik im Einsatz: nach jedem Gefecht und nach jedem Durchlauf das naechste Stueck
 const CALM := ["friedlich_1", "friedlich_2", "friedlich_3"]
 const TAIL := 3.0 # so viele Sekunden Nachklang haengen an jedem Stueck, dort setzt schon das naechste ein
@@ -60,6 +61,9 @@ var _want_heat := 0.0
 var _duck := 0.0
 var _war: AudioStreamPlayer
 var _coda: AudioStreamPlayer # der Ausklang
+var _gone: AudioStreamPlayer # verdraengte Schlachtmusik, verklingt rasch
+var _final := false # Vharoth steht im Kampf
+var _war_file := ""
 var _war_now := -1 # Fassung, die gerade oder zuletzt lief
 var _war_vol := 0.0
 var _fighting := false
@@ -293,6 +297,7 @@ func _ready() -> void:
 	for i in 2:
 		_deck.append(_player("musik"))
 	_war = _player("musik")
+	_gone = _player("musik")
 	_coda = _player("musik")
 	for i in 4:
 		_mouths.append(_player("stimmen"))
@@ -398,14 +403,27 @@ func _blend() -> void:
 ## Schlachtmusik starten, aneinanderreihen und ausklingen lassen
 func _march(delta: float) -> void:
 	var list: Array = WARS.get(_song, {}).get(tune(), [])
+	var final := _final and _song == "mission" and tune() == "a"
+	if _war.playing and final != (_war_file == FINAL) and _want_heat > 0.0 and not list.is_empty():
+		var old := _gone
+		_gone = _war
+		_war = old
+		_war.stop()
+		_war_vol = 0.0
+	if _gone.playing:
+		_gone.volume_db = linear_to_db(maxf(db_to_linear(_gone.volume_db) - delta / 1.5, 0.001))
+		if _gone.volume_db <= -59.0:
+			_gone.stop()
 	var on := _want_heat > 0.0 and not list.is_empty()
 	if on and (not _fighting or not _war.playing):
 		if not _war.playing:
-			_war_now = (_war_now + 1 + (randi() % maxi(list.size() - 1, 1))) % list.size() if _war_now >= 0 else randi() % list.size()
-			_war.stream = _stream(list[_war_now] + ".ogg")
+			if not final:
+				_war_now = (_war_now + 1 + (randi() % maxi(list.size() - 1, 1))) % list.size() if _war_now >= 0 else randi() % list.size()
+			_war_file = FINAL if final else list[_war_now]
+			_war.stream = _stream(_war_file + ".ogg")
 			_war.volume_db = -60.0
 			if _war.stream:
-				_war.stream.loop = list.size() == 1
+				_war.stream.loop = final or list.size() == 1
 				_war.play()
 		_fighting = true
 	elif not on and _fighting:
@@ -572,6 +590,9 @@ func _listen(delta: float, battle: Battle, mission: Mission) -> void:
 			hot += 0.34 if s.kind != "wagon" else 0.6
 	if mission.phase == "fight":
 		hot = maxf(hot, 0.55)
+	_final = mission.relief != null and not mission.over and mission.relief.stage in [Relief.BOSS, Relief.LAST]
+	if _final and mission.relief.stage == Relief.BOSS:
+		hot = 1.0 # solange er steht, gibt es keine Ruhe
 	if hot > 0.0:
 		_calm_t = 5.0
 		_want_heat = 1.0

@@ -124,6 +124,33 @@ def burgk():
     return s, "Wellenmodus – Belagerung", 96
 
 
+def vharoth():
+    """Der letzte Waechter: das Motiv des Eids gross und traurig, schwerer Marsch, Chor, in der Mitte eine einsame Geige"""
+    s = Stueck(128, 90)
+    T = "C4 2 G4 2 | F4 1.5 D4 .5 Eb4 2 | Ab4 2 G4 1 F4 1 | G4 3 r 1 | C5 2 Bb4 1 Ab4 1 | G4 1.5 F4 .5 Eb4 2 | F4 1 Eb4 1 D4 1 B3 1 | C4 3 r 1"
+    U = "Eb4 2 C4 2 | D4 1.5 Bb3 .5 C4 2 | F4 2 Eb4 1 C4 1 | B3 3 r 1 | Eb4 2 G4 1 Eb4 1 | Bb4 1.5 Bb4 .5 G4 2 | Ab4 1 G4 1 G4 1 F4 1 | Eb4 3 r 1" # zweite Stimme
+    k = takte("Cm | Bb:2 Cm:2 | Fm:2 Cm:1 Fm:1 | G | Cm:2 Eb:1 Ab:1 | Eb:2 Cm:2 | Fm:1 Cm:1 G:2 | Cm", 4); d = takte("Cm | Ab | Fm | G", 4)
+    def marsch(t, f, v, voll=False):
+        figur(s, "celli", t, f, "00100010", .5, 36, v, .55, (0, 4)); figur(s, "baesse", t, f, "0---0-0-", .5, 24, v + 4, .7, (0,))
+        if voll: figur(s, "bratschen", t, f, "0121012101210121", .25, 48, v - 12, .6, (0, 8)); figur(s, "geigen2", t, f, "2-1-2-0-", .25, 63, v - 22, .6, (0,))
+    def pauk(t, n, v, dicht=False):
+        trommel(s, "gran", t, 4, n, .5, "X...X.x.", 36, v + 4); trommel(s, "taiko", t, 4, n, .5, "X..xX.xx" if dicht else "X...X..x", 43, v)
+        if dicht: trommel(s, "schlag", t, 4, n, .25, "x...x.xxx...x.oo", 38, v - 32); trommel(s, "pauken", t, 4, n, .5, "X...X...", 36, v - 10)
+    # Drei Schlaege wie an ein Tor, der Chor antwortet
+    for z in (0, 4, 8): s.ton("gran", z, 3, 36, 116); s.ton("taiko", z, 2, 41, 108); s.ton("tuba", z, 1.5, 24, 100); s.ton("klavier", z, 2.5, 24, 92); s.ton("klavier", z, 2.5, 36, 88)
+    s.ton("schlag", 0, 4, 57, 92); flaeche(s, "chor", 1, [(0, 2.4, "Cm"), (4, 2.4, "Ab"), (8, 2.4, "G")], 55, 72, 84); figur(s, "celli", 4, takte("Ab | G | G", 4), "0", .5, 36, 72, .5, ()); wirbel(s, "schlag", 12, 16, 38, 20, 96); s.melodie(["hoerner", "posaunen"], 12, "G3 1 B3 1 D4 1.5 r .5", 92)
+    t = 16; s.ton("schlag", t, 4, 57, 102); s.melodie(["hoerner", "posaunen"], t, T, 102); s.melodie("posaunen", t, T, 92, -1); marsch(t, k, 88); pauk(t, 8, 92); s.melodie("geigen", t + 12, "r 1 G5 1 F5 .5 D5 .5 r 1", 78); s.melodie("geigen", t + 28, "r 1 Eb5 1 D5 .5 C5 .5 r 1", 78)
+    t = 48; s.ton("schlag", t, 4, 57, 106); s.melodie(["trompeten", "hoerner"], t, T, 104); s.melodie("geigen", t, T, 98, 1); s.melodie("hoerner", t, U, 88); flaeche(s, "chor", t, k, 55, 73, 88, .8); marsch(t, k, 92, True); pauk(t, 8, 98, True); grund(s, "tuba", t, k, 24, 90, .7)
+    # Der Mensch hinter dem Helm: Geige allein, Harfe, ein muedes Herz
+    t = 80; s.ton("gran", t, 4, 36, 118); s.ton("schlag", t, 4, 57, 90); f = takte("Ab | Eb | Fm | Cm | Ab | Fm | G | G", 4)
+    s.melodie("geige", t, "r 1 C5 1.5 Eb5 1 r .5 | Bb4 1 G4 2 r 1 | r 1 Ab4 1 C5 1.5 r .5 | G4 1 Eb4 2 r 1 | C5 1 Eb5 1 G5 1.5 r .5 | F5 1 C5 .5 Ab4 1.5 r 1 | G4 1 B4 1 D5 1.5 r .5 | F5 1 D5 1 B4 1 r 1", 92); figur(s, "harfe", t, f, "0-2-4-2-", .5, 44, 56, 1.5); trommel(s, "gran", t + 4, 4, 7, .5, "x.o.....", 36, 80); s.melodie("cello", t + 16, "Ab3 2 r 2 | F3 2 r 2 | G3 2 r 2 | G3 2 r 2", 76)
+    figur(s, "celli", t + 24, takte("G | G", 4), "0", .5, 36, 78, .5, ()); wirbel(s, "schlag", t + 24, t + 32, 38, 12, 108); wirbel(s, "pauken", t + 28, t + 32, 43, 24, 104); trommel(s, "taiko", t + 28, 4, 1, .25, "X.X.X.X.XXXXXXXX", 45, 96)
+    for rep in (0, 32):
+        t = 112 + rep; s.ton("schlag", t, 4, 57, 112); s.melodie(["trompeten", "geigen"], t, T, 112, 1 if rep else 0); s.melodie(["trompeten", "hoerner"], t, T, 106); s.melodie("posaunen", t, T, 104, -1); s.melodie("hoerner", t, U, 98); flaeche(s, "chor", t, k, 55, 76, 102, .84); marsch(t, k, 98, True); pauk(t, 8, 104, True); grund(s, "tuba", t, k, 24, 98, .7)
+        if rep: s.melodie("geigen", t, U, 92, 1)
+    return s, "Vharoth – Der letzte Wächter", 176
+
+
 def sieg():
     s = Stueck(96, 60); s.melodie(["trompeten", "hoerner"], 0, "D4 .5 D4 .25 D4 .25 A4 1 G4 .5 A4 .5 B4 1", 104); wirbel(s, "schlag", 3, 4, 38, 30, 96); s.ton("schlag", 0, 3, 57, 100); s.ton("schlag", 4, 4, 57, 108); s.melodie("geigen", 4, "D5 2 C#5 .5 D5 .5 E5 1 F#5 3 r 1", 100); s.melodie(["trompeten", "hoerner"], 4, "D5 2 C#5 .5 D5 .5 E5 1 F#5 3 r 1", 104, -0)
     k = takte("D:2 G:1 A:1 | D", 4); flaeche(s, "chor", 4, k, 57, 76, 94); flaeche(s, "posaunen", 4, k, 45, 60, 92); grund(s, ["baesse", "tuba"], 4, k, 28, 94); trommel(s, "gran", 0, 4, 3, 1, "X...", 40, 104); trommel(s, "pauken", 4, 4, 1, .5, "X.x.X.xx", 38, 92); s.melodie("harfe", 10, "D5 .25 F#5 .25 A5 .25 D6 2", 74)
@@ -143,7 +170,7 @@ def aus():
     return s, "Ausklang der Schlacht", 0
 
 
-STUECKE = dict(fa=fa, fb=fb, fc=fc, prolog=prolog, burg=burg, burgk=burgk, sieg=sieg, niederlage=niederlage, aus=aus, **{f"k{i}": (lambda i=i: karte(i)) for i in range(5)})
+STUECKE = dict(vharoth=vharoth, fa=fa, fb=fb, fc=fc, prolog=prolog, burg=burg, burgk=burgk, sieg=sieg, niederlage=niederlage, aus=aus, **{f"k{i}": (lambda i=i: karte(i)) for i in range(5)})
 RUHIG = {"celli": -2, "zupfen": 3, "taiko": -5, "gran": -4, "baesse": -4, "hoerner": -1, "geige": -1, "schlag": 1}
 WILD = {"streicher": -5, "blech": -3, "celli": 3, "bratschen": 4, "geigen2": 3, "schlag": 2}
 
@@ -167,8 +194,8 @@ if __name__ == "__main__":
         elif kurz[:2] == "sa":
             s, name = sa(int(kurz[2])); s.gain = WILD; x = s.mischen(-15.5)
         else:
-            s, name, ende = STUECKE[kurz](); s.gain = WILD if kurz in ("burgk", "sieg") else RUHIG
-            x = s.mischen(-15.5 if kurz == "burgk" else -17 if kurz in ("sieg", "prolog") else -21)
+            s, name, ende = STUECKE[kurz](); s.gain = WILD if kurz in ("burgk", "sieg", "vharoth") else RUHIG
+            x = s.mischen(-15.5 if kurz in ("burgk", "vharoth") else -17 if kurz in ("sieg", "prolog") else -21)
             if ende: x = rund(x, ende, s.spb)
         np.save(f"{sys.argv[1]}/{kurz}.npy", x.astype("f4")); mp3(x, f"{sys.argv[1]}/{kurz}.mp3", name)
         n = SR * 8; print(kurz, name, round(x.shape[1] / SR, 1), "s", round(float(abs(x).max()), 2), [int(20 * np.log10(np.sqrt((x[:, i:i + n] ** 2).mean()) + 1e-9)) for i in range(0, x.shape[1] - n // 2, n)], flush=True)

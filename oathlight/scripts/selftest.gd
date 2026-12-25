@@ -623,6 +623,8 @@ func _keep(m: Node) -> void:
 	_sim(m, 0.1)
 	await _through(m, "vharoth", 3, "feste")
 	_check("Vharoth stellt sich", q.stage == Relief.BOSS and q.met)
+	Sound._it._listen(0.1, b, ms)
+	_check("Sein Stueck ist dran", Sound._it._final and Sound._it._want_heat == 1.0)
 	var hp := q.boss.hp
 	q.boss.hurt(9999.0)
 	_check("Er laesst sich nicht erschlagen", not q.boss.dead and q.boss.hp == hp)
@@ -4050,6 +4052,14 @@ func _war_song() -> void:
 		run.call(8.0)
 		_check("Danach wieder Frieden", not me._war.playing and me._heat == 0.0)
 	_check("Zwei Gefechte klingen nie gleich", seen[0] != seen[1] and seen[1] != seen[2], str(seen))
+	me._want_heat = 1.0
+	run.call(2.0)
+	me._final = true
+	run.call(3.0)
+	_check("Vharoth bekommt sein eigenes Stueck", me._war_file == Sound.FINAL and me._war.playing and me._war.volume_db > -1.0 and me._war.stream.loop and not me._gone.playing)
+	me._final = false
+	me._want_heat = 0.0
+	run.call(14.0)
 	var calm := [me._calm_now]
 	for i in 3:
 		me._deck[me._on].seek(me._tracks["mission"].get_sync_stream(0).get_length() - 1.0)
