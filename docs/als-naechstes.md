@@ -73,6 +73,9 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
 - Vharoths dunkle Feste im Schneesturm. Alle vier Helden sind dabei.
 - **Wunsch des Nutzers zum Ablauf:** Man steuert Tarin und einen eigenen Trupp. Sileth, Odrun und Rauna sind Verbündete mit eigenen Truppen, die der Computer führt. Alle kämpfen gleichzeitig um die drei Eidfeuer. Die Verbündeten halten sich allein, aber zwischendurch wird einer härter angegriffen und ruft um Hilfe. Dann hat man eine begrenzte Zeit, um hinzukommen und die Welle abzuwehren. Danach geht es zurück zum eigenen Feuer. Man muss alles im Blick behalten. Brennen alle drei Feuer, geht es zu Vharoth.
+- **Eigenes Heer:** Tarin und etwa fünf Trupps, Nachschub aus einem eigenen Dorf. Er steht in der Mitte, die drei Verbündeten erobern und halten je ein Feuer.
+- **Zu spät beim Hilferuf:** Der Held geht verwundet zu Boden, die Horde löscht sein Feuer. Nach einer Weile steht er wieder auf, das Feuer muss gemeinsam zurückgeholt werden.
+- **Gegen Vharoth** ziehen alle Verbündeten mit und kämpfen von selbst. Löscht er einem den Eid, ruft der um Hilfe, und man schützt ihn auf dem Weg zum Feuer.
 - **Schneesturm:** In angekündigten Böen verlieren Trupps im Freien langsam Kraft und werden langsamer, auch die Horde. Feuer, Dörfer und Tarins Flammenschwert schützen.
 - **Vharoth löscht Eide aus:** Er nimmt den Helden nacheinander ihre Kraft und löscht Eidfeuer. Jeder Held holt sich seinen Eid an einem Feuer zurück. Stehen alle vier wieder, kann Tarin zu ihm vordringen und ihn ablösen. Erschlagen kann man ihn nicht.
 - **Letzte Szene:** Tarin liest die letzte Seite des Wachbuchs vor, gibt zu, der Bote gewesen zu sein, und spricht die Worte der Ablösung. Vharoth legt Helm und Waffe ab und darf gehen. Ruhig und traurig.
