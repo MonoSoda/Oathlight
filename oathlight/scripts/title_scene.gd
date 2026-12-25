@@ -906,7 +906,7 @@ func _carpet(run: int, many: int, x0: float, z0: float, near: float, far: float,
 	return true
 
 
-## "guard-" heisst: ohne kleine Zutaten, fuer Bloecke in der Ferne. Der Hauptmann ist derselbe wie im Spiel.
+## "guard-" heisst: schlichte Fassung, fuer Bloecke in der Ferne. Der Hauptmann ist derselbe wie im Spiel.
 func _figure(kind: String) -> Mesh:
 	if kind not in _shapes:
 		var base: ArrayMesh
@@ -914,8 +914,6 @@ func _figure(kind: String) -> Mesh:
 			base = Squad.figure("hero")
 		else:
 			base = KGame.build(kind.trim_suffix("-"), _body, level > 1 and not kind.ends_with("-"))
-			if level > 1 and not kind.ends_with("-"):
-				base = Trim.dress(base, kind, _body)
 		_shapes[kind] = _round(base, 3 if kind == "hero" or level > 2 else 2) if level > 1 and not kind.ends_with("-") else base
 	return _shapes[kind]
 

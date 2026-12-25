@@ -992,8 +992,6 @@ static func _make_meshes() -> void:
 		mat.shader = load("res://scripts/soldier.gdshader")
 	for figure: String in KGame.KINDS:
 		_meshes[figure] = KGame.build(figure, mat, _ornate)
-		if _ornate:
-			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat)
 
 	_meshes["reviver"] = _reviver(_meshes["healer"], mat)
 
