@@ -12,7 +12,7 @@ var weather := Weather.new()
 var sight := Sight.new()
 var daylight := Daylight.new()
 var pixels := PixelView.new()
-const ORDERS := ["strike", "patrol"]
+const ORDERS := ["strike", "patrol", "ward"]
 var ring := RangeRing.new()
 var _arrow := MeshInstance3D.new() # Blickrichtung beim Halten und Ziehen
 var paused := false: set = _set_paused
@@ -182,6 +182,7 @@ func _ready() -> void:
 	hud.saves.leave.connect(_to_title)
 	hud.title.fetch.connect(hud.saves.open_load)
 	hud.use_skill.connect(_use_skill)
+	hud.throw_mode.connect(_throw_mode)
 	hud.roam.connect(_roam)
 	hud.scout.connect(_aim)
 	hud.multi_toggled.connect(func() -> void: _set_multi(not multi))
@@ -221,8 +222,12 @@ func _ready() -> void:
 		pixels.on = on
 		hud.choice.pixel = on)
 	hud.all_squads.connect(func() -> void:
-		var list := battle.squads.filter(_in_view)
+		var whole: bool = mission.level["kind"] == "waves" # in der Burg gilt es fuer die ganze Besatzung
+		var list := battle.squads.filter(_mine if whole else _in_view)
 		_choose(list)
+		if whole:
+			hud.hint.text = tr("Alle %d Trupps ausgewählt.") % list.size()
+			return
 		hud.hint.text = tr("%d Trupps im Bild ausgewählt.") % list.size() if not list.is_empty() else tr("Hier ist keiner deiner Trupps im Bild."))
 	hud.order_mode.connect(_order_mode)
 	hud.card.connect(_card)
@@ -566,15 +571,22 @@ func _choose(list: Array) -> void:
 			s._place(0.0) # Auswahlringe sofort zeigen
 
 
-## Waehlt "Alle" diesen Trupp mit aus? Nur, wenn man ihn gerade sieht.
+## Waehlt "Alle" diesen Trupp in der Burg mit aus? Wer im Dorf sitzt, bleibt dort.
 ## Anfuehrer, die in ein eigenes Dorf unterwegs sind, gehen ungestoert weiter.
-func _in_view(s: Squad) -> bool:
+func _mine(s: Squad) -> bool:
 	if s.side != Squad.GOOD or s.kind == "wagon" or s.ally or s.dead or s.inside:
 		return false
 	if s.leads() and not s.path.is_empty():
 		for v in mission.villages:
 			if v.side == Squad.GOOD and s.path[-1].distance_to(v.at) < v.yard:
 				return false
+	return true
+
+
+## Im Feldzug waehlt "Alle" nur, wen man gerade sieht.
+func _in_view(s: Squad) -> bool:
+	if not _mine(s):
+		return false
 	var screen := get_viewport().get_visible_rect()
 	for m in s._men:
 		var w := Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)
@@ -628,6 +640,9 @@ func _order_mode(what: String) -> void:
 		return
 	aiming = what
 	_set_multi(false)
+	if what == "ward":
+		hud.hint.text = tr("Tippe an, was beschützt werden soll: ein Trupp, ein Dorfturm, eine Brücke oder ein Ort.")
+		return
 	hud.hint.text = tr("Tippe auf das Ziel. Der Trupp rückt dorthin vor und greift unterwegs alle Feinde an.") if what == "strike" else tr("Tippe auf das andere Ende der Strecke. Der Trupp geht zwischen hier und dort hin und her.")
 
 
@@ -675,6 +690,17 @@ func _aim(kind: String) -> void:
 		hud.hint.text = ""
 
 
+## Katapulte wechseln zwischen Einzelschuss und Streuschuss.
+func _throw_mode() -> void:
+	var list := chosen.filter(func(s: Squad) -> bool: return s.kind == "catapult")
+	var on := not list.all(func(s: Squad) -> bool: return s.scatter)
+	for s: Squad in list:
+		if s.scatter != on:
+			s.volley_t = maxf(s.volley_t, 3.0) # umladen
+		s.scatter = on
+	hud.hint.text = tr("Streuschuss: Viele kleine Steine treffen ganze Truppen, gegen Gebautes sind sie schwach.") if on else tr("Einzelschuss: Ein schwerer Felsen, langsamer, aber stark gegen Türme und Kriegsgerät.")
+
+
 ## Hasen erkunden auf eigene Faust, bis ein Befehl kommt.
 func _roam() -> void:
 	var hares := chosen.filter(func(s: Squad) -> bool: return s.kind == "hare")
@@ -700,7 +726,83 @@ func _dash() -> bool:
 	return true
 
 
+## Trupp in Bildschirmnaehe des Fingers, er hat Vorrang vor dem Boden.
+func _finger(at: Vector2, wrong: Callable) -> Squad:
+	var best: Squad = null
+	var reach := 42.0
+	for s in battle.squads:
+		if not s.visible or wrong.call(s):
+			continue
+		for m in s._men:
+			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)).distance_to(at)
+			if d < reach:
+				reach = d
+				best = s
+	return best
+
+
+## Verteidigen: Die ausgewaehlten Trupps stellen sich um das Angetippte, gehen mit und wehren Angreifer ab.
+func _protect(at: Vector2) -> void:
+	var wrong := func(s: Squad) -> bool: return s.side != Squad.GOOD or s in chosen or s.inside != null
+	var who := hud.bars.pick(at)
+	if who == null or wrong.call(who):
+		who = _finger(at, wrong)
+	var mid := Vector2.ZERO
+	for s in chosen:
+		mid += s.pos / chosen.size()
+	var spot := Vector2.INF
+	var room := 7.5
+	var name := ""
+	var bench := Vector2.INF # nur hier ist Platz, etwa vor einer Bruecke
+	if who:
+		spot = who.pos
+		name = tr(who.stats["name"])
+	else:
+		var hit := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
+		if hit == Vector3.INF:
+			return
+		var q := Vector2(hit.x, hit.z)
+		spot = q
+		for v in mission.villages:
+			if v.side == Squad.GOOD and (q.distance_to(v.at) < v.yard - 4.0 or q.distance_to(v.post) < 5.0):
+				spot = v.post if v.towered else v.at
+				name = tr(v.title)
+		for o in battle.outposts:
+			if q.distance_to(o.at) < 5.0:
+				spot = o.at
+				name = tr("Schützenturm")
+		for b in terrain.bridges:
+			var d := q - b.at
+			if absf(d.dot(b.along)) < Bridge.LONG + 3.0 and absf(d.dot(b.along.orthogonal())) < Bridge.WIDE + 1.5:
+				spot = b.at
+				bench = b.bench(mid)
+				name = tr("Brücke")
+		var g: Gate = terrain.castle.gate_at(q) if terrain.castle else null
+		if g:
+			spot = g.at
+			bench = g.bench()
+			name = tr(g.title)
+	var base := (mid - spot).angle() if mid.distance_to(spot) > 1.0 else 0.0
+	var taken: Array[Vector2] = []
+	for i in chosen.size():
+		var want := spot + Vector2.from_angle(base + i * TAU / chosen.size()) * room
+		if bench != Vector2.INF:
+			var out := (bench - spot).normalized()
+			want = bench + out.orthogonal() * (i - (chosen.size() - 1) / 2.0) * 7.0
+		var p := _free_place(terrain.outside(want), bench if bench != Vector2.INF else terrain.outside(spot, mid), taken)
+		taken.append(p)
+		chosen[i].protect(who, spot, p)
+	Sound.troop("befehl", chosen)
+	_mark(spot, Color("7fc4ff"))
+	hud.hint.text = tr("Beschützt jetzt: %s. Angreifer werden abgewehrt, aber nicht verfolgt.") % name if name != "" else tr("Beschützt jetzt diesen Ort. Angreifer werden abgewehrt, aber nicht verfolgt.")
+
+
 func _on_tap(at: Vector2) -> void:
+	if builder.placing():
+		var here := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
+		if here != Vector3.INF:
+			builder.place(Vector2(here.x, here.z))
+		return
 	if aiming == "" and hud.bars.beacon.has_point(at):
 		cam.look_to(mission.relief.beacon().get("at", mission.terrain.start))
 		return
@@ -730,23 +832,14 @@ func _on_tap(at: Vector2) -> void:
 		aiming = ""
 		hud.hint.text = ""
 		return
-	# Trupps in Bildschirmnaehe des Fingers haben Vorrang vor dem Boden
-	var best: Squad = null
-	var reach := 42.0
+	if mode == "ward":
+		_protect(at)
+		return
+	var wrong := func(s: Squad) -> bool: return s.kind == "wagon" or (s.side == Squad.EVIL and chosen.is_empty()) or (s.side == Squad.GOOD and mode != "")
 	var tag := hud.bars.pick(at)
-	if tag and (tag.kind == "wagon" or (tag.side == Squad.EVIL and chosen.is_empty()) or (tag.side == Squad.GOOD and mode != "")):
+	if tag and wrong.call(tag):
 		tag = null
-	for s in battle.squads:
-		if tag:
-			best = tag
-			break
-		if not s.visible or s.kind == "wagon" or (s.side == Squad.EVIL and chosen.is_empty()) or (s.side == Squad.GOOD and mode != ""):
-			continue
-		for m in s._men:
-			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)).distance_to(at)
-			if d < reach:
-				reach = d
-				best = s
+	var best := tag if tag else _finger(at, wrong)
 	# Tipp in den Zaun meint das Dorf, auch wenn Trupps dicht daneben stehen
 	if best and best.side == Squad.GOOD and not multi and tag == null:
 		var on := terrain.hit(cam.project_ray_origin(at), cam.project_ray_normal(at))
@@ -958,6 +1051,9 @@ func _tap_village(v: Village) -> void:
 ## Ziel halten und ziehen: Der Trupp marschiert dorthin und schaut in die gezogene Richtung.
 ## Beginnt der Finger auf dem ausgewaehlten Trupp, dreht er sich auf der Stelle.
 func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
+	if builder.placing():
+		_on_tap(to) # der Vorbau folgt dem Finger
+		return
 	var a := terrain.hit(cam.project_ray_origin(from), cam.project_ray_normal(from))
 	var b := cam._on_plane(to)
 	if a == Vector3.INF:
@@ -983,6 +1079,9 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 		var mode := aiming if aiming in ORDERS else ""
 		if mode != "":
 			aiming = ""
+		if mode == "ward":
+			_protect(from)
+			return
 		_send(spot, _arrow.rotation.y, mode)
 
 

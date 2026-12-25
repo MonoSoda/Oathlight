@@ -24,7 +24,7 @@ const SKIP := {
 	"Sluice": ["at", "title", "arms", "says", "first", "_t", "_wheel", "_spin"],
 	"Cage": ["at", "_bars"],
 	"Brazier": ["at", "title", "_flames", "_glow", "_grown", "_t", "lamp"],
-	"Site": ["at", "gate", "node", "arm", "field", "rise"],
+	"Site": ["at", "gate", "node", "arm", "field", "rise", "open", "cells"],
 	"Battle": ["_arrows", "critters", "eye", "fires", "dark", "smith", "muse", "guide", "flare"],
 }
 
@@ -266,6 +266,7 @@ static func apply(m: Node, body: Dictionary) -> void:
 		s.restored()
 		Squad._bands = maxi(Squad._bands, s.band)
 	if castle:
+		Boons.tidy(mission)
 		castle.restored(battle)
 	for i in mini(body.get("bridges", []).size(), m.terrain.bridges.size()):
 		m.terrain.bridges[i].set_left(body["bridges"][i])

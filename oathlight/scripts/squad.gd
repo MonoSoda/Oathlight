@@ -148,6 +148,11 @@ var firm := false # haelt die Stellung, bis ein neuer Befehl kommt
 var advance := false # rueckt vor und greift unterwegs alles an
 var beat := PackedVector2Array() # die beiden Enden einer Patrouille
 var beat_t := 0.0
+var ward: Squad # diesen Trupp beschuetzt er
+var ward_at := Vector2.INF # Ort, den er beschuetzt. Bei einem Trupp geht der Ort mit
+var ward_off := Vector2.ZERO # sein Platz daneben
+var scatter := false # Katapult: viele kleine Steine statt eines grossen Felsens
+var ring := Vector2.INF # Baustelle, um die sich die Pioniere stellen
 var snub_t := 0.0 # der Feind war nicht zu erreichen, weiter zum Ziel
 var hidden := false
 var seen := true
@@ -291,6 +296,7 @@ func order(target: Vector2) -> bool:
 	if skill_t > 0.0 and standing():
 		end_skill()
 	raze = null
+	unward()
 	crank = -1
 	craft = {}
 	firm = false
@@ -325,6 +331,27 @@ func dash() -> bool:
 	return true
 
 
+## Beschuetzt gerade jemanden oder etwas.
+func warding() -> bool:
+	return ward_at != Vector2.INF
+
+
+## who: Trupp oder null, at: der Ort, spot: wo dieser Trupp dabei stehen soll.
+func protect(who: Squad, at: Vector2, spot: Vector2) -> void:
+	order(spot)
+	if raging():
+		return
+	marching = false # wer unterwegs auf Angreifer trifft, wehrt sie ab
+	ward = who
+	ward_at = at
+	ward_off = spot - at
+
+
+func unward() -> void:
+	ward = null
+	ward_at = Vector2.INF
+
+
 ## Vorruecken: wie ein Marsch, aber unterwegs wird gekaempft. Danach geht es weiter zum Ziel.
 func charge_on(target: Vector2, between := PackedVector2Array()) -> bool:
 	var ok := order(target)
@@ -341,6 +368,7 @@ func charge_on(target: Vector2, between := PackedVector2Array()) -> bool:
 func stand() -> void:
 	if raging():
 		return
+	unward()
 	if not standing():
 		order(pos)
 	path.clear()
@@ -557,6 +585,7 @@ func attack(target: Squad) -> void:
 		end_skill()
 	raze = null
 	craft = {}
+	unward()
 	firm = false
 	advance = false
 	beat.clear()
@@ -692,6 +721,8 @@ func _set_selected(on: bool) -> void:
 
 
 func _slot(i: int) -> Vector2:
+	if ring != Vector2.INF:
+		return ring + Vector2.from_angle(i * TAU / men + 0.3) * (4.7 + 0.5 * (i % 2)) # rund um die Baustelle
 	if post:
 		# Dicht an dicht auf der Plattform
 		var side_by := ceili(sqrt(float(_full)))
@@ -790,6 +821,7 @@ func _place(delta: float) -> void:
 	if _crouch != low:
 		busy = true
 	var tight := terrain.near_cliff(pos) and post == null
+	var mixed: bool = _full > 1 and stats.get("mesh", kind) in KGame.FINE
 	for i in men:
 		var p := _men[i]
 		var to := (terrain.keep(pos, _slot(i)) if tight else _slot(i)) - p
@@ -805,6 +837,8 @@ func _place(delta: float) -> void:
 			_men[i] = p
 			speed = clampf(move / maxf(delta, 0.0001) / _speed, 0.0, 1.35 if running else 1.0)
 		var rest := yaw if fighting or post else yaw + Formation.glance(kind, _spot[i])
+		if ring != Vector2.INF:
+			rest = atan2(ring.x - p.x, ring.y - p.y)
 		var want := atan2(to.x, to.y) if d > 0.9 else rest
 		_yaws[i] = rotate_toward(_yaws[i], want, 6.0 * delta)
 		_walk[i] = move_toward(_walk[i], speed, 5.0 * delta)
@@ -814,13 +848,14 @@ func _place(delta: float) -> void:
 		var s := sin(_yaws[i])
 		var c := cos(_yaws[i])
 		var o := i * FLOATS
-		_buf[o] = c * _size
-		_buf[o + 2] = s * _size
+		var tall := _size * (0.95 + 0.1 * fposmod(_phase[i] * 53.7, 1.0) if mixed else 1.0) # nicht jeder ist gleich gross
+		_buf[o] = c * tall
+		_buf[o + 2] = s * tall
 		_buf[o + 3] = p.x - pos.x
-		_buf[o + 5] = _size
+		_buf[o + 5] = tall
 		_buf[o + 7] = h
-		_buf[o + 8] = -s * _size
-		_buf[o + 10] = c * _size
+		_buf[o + 8] = -s * tall
+		_buf[o + 10] = c * tall
 		_buf[o + 11] = p.y - pos.y
 		for k in 4:
 			_buf[o + 12 + k] = 1.0
@@ -956,7 +991,7 @@ static func _make_meshes() -> void:
 		_paint = mat
 		mat.shader = load("res://scripts/soldier.gdshader")
 	for figure: String in KGame.KINDS:
-		_meshes[figure] = KGame.build(figure, mat)
+		_meshes[figure] = KGame.build(figure, mat, _ornate)
 		if _ornate:
 			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat)
 

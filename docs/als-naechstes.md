@@ -10,6 +10,22 @@
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Waffenhalle in der Burgmitte** (`barracks.gd`): Im Wellenmodus steht statt des Dorfes eine steinerne Halle mit zwei Türmen, Schmiede, Vorratshaus, Fechtkreis und Schießbahn auf einem Platz mit niedriger Mauer. Regeln unverändert.
+- **Durchgesehene Grafik:** Felder mit Furchen, Weizen, Kohl und Garben statt verwaschener Flecken; Schneedecken auf Winterdächern; Moos nur noch, wo es hinpasst; hinter dem Kartenrand geht das Land weiter und versinkt im Dunst (`outland.gd`); schlanke Windstriche statt weißer Zacken an den Nebelbänken.
+- **Feinere Truppen, erste zwei:** Schildträger und Orks neu gebaut, jeder Mann im Trupp etwas anders (`mixed.gdshaderinc`, Bausteine in `k_troops.gd` und `k_mold.gd`). Die übrigen Truppen folgen erst nach Rückmeldung zum Vergleichsbild. Nächste Truppe: Figur umbauen, Namen in `FINE` eintragen (`k_troops.gd`, `k_game.gd`), Eintrag in `trim.gd` entfernen. Bildrate auf dem Handy noch messen.
+- **Rundgang** (`--rundgang`): fotografiert je Kapitel Start und alle Dörfer nah und weit, zum Durchsehen der Grafik.
+- **Bauplatz wählen** (`blueprint.gd`, `builder.gd`): In der Bauauswahl der Pioniere steht ein durchsichtiger Vorbau auf der Karte, grün geht, rot geht nicht, mit Grund. Tippen oder Ziehen verschiebt ihn, Punkte ringsum zeigen, wo sonst Platz ist (`Battle.spot`). Die Pioniere gehen hin und stellen sich im Kreis um die Baustelle (`Squad.ring`), das Katapult bleibt genau dort stehen, wo es gebaut wurde.
+- **Katapult mit zwei Schussarten** (`Squad.scatter`, Werte `SINGLE` und `SPREAD` in `crafts.gd`): Einzelschuss alle 10 Sekunden, stark gegen Kriegsgerät und Türme der Horde. Streuschuss alle 6,5 Sekunden mit sechs kleinen Steinen gegen Truppen. Katapulte treffen jetzt auch die Türme der Hordendörfer (`Mission._batter`).
+- **Verteidigen** (`Squad.protect`, `Battle._stay_by`): Befehl neben Halten. Danach antippen, was beschützt wird: Trupp, Wagen, eigenes Dorf, Schützenturm, Brücke, Tor oder ein Ort. Der Trupp geht mit, wehrt Feinde im Umkreis von 17 Metern ab und kehrt danach zurück.
+- **Titelbild:** Die dunkle Feste steht auf einem Berg in verdorbenem, violettem Land (`title_haze.gdshaderinc`). Der Fels fließt beim Flug nicht mehr, sein Muster hing vorher vom Abstand zur Kamera ab.
+- **Schlachtmusik** spielt nach dem Kampf noch eine Sekunde und gleitet dann in drei Sekunden aus (`AFTER`, `EBB`, `HUSH` in `sound.gd`). Vorher waren es rund 15 Sekunden.
+- **Dörfer lohnen sich:** Ohne Dorf führt man 9 Trupps, jedes eigene Dorf erlaubt 3 mehr (`Mission.most`, `MAX_OWN`, `PER_VILLAGE`). Im Endkampf 4 und 3 je Dorf.
+- **Belohnungen im Wellenmodus** neu rund um die Burg (`boons.gd`, `garrison.gd`): Turmwachen, Fallgruben, Ölfässer, Eichentore, Nachtschicht, Mehr Bauplätze, Sturmglocke. Weg sind Waldschatten, Herren der Höhe, Hornsignal, Schreckmoment. Das Angebot richtet sich nach der Lage (`Boons.need`), eine von dreien stärkt immer die Burg selbst. Alte Spielstände werden bereinigt (`Boons.tidy`).
+- **Burg schöner:** Mauern aus Quadern (`mason` in `paint.gdshader`), Steinplatten im Hof, Gras und Bäume, Brunnen, Marktstände, Heuwagen, Laternen (`bailey.gd`). Ansichten mit `hof g --hof --level 3`. Auf dem Handy noch nicht gemessen.
+- **„Alle“ im Wellenmodus** wählt die ganze Besatzung, im Feldzug weiter nur, was im Bild ist. Wer im Dorf sitzt, bleibt drin.
+- **Automodus:** Die Kamera bleibt bei einem Kampf, auch wenn anderswo ein gleich großer läuft (`Autoplay.focus`).
+- Prüfung für Bauen, Schussarten und Verteidigen: `--bauen`. Bilder des Rundflugs: `--titelflug`, mit `--film` auch Einzelbilder.
+
 ## Fertig in 0.32
 
 - **Absturz behoben:** Fiel ein Trupp durch Blitz oder Kälte, stand er noch in der Liste der Schlacht, obwohl er schon gelöscht war. Das konnte das Spiel beenden (`battle._bury()` in `main.gd`, Prüfung in `--salz`). Alt, seit Kapitel 7.

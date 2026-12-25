@@ -4,10 +4,14 @@ float speck(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
+// Unten und an Unterseiten dunkler
+float settled(vec3 own, vec3 n) {
+	return mix(0.74, 1.0, smoothstep(0.0, 0.6, own.y)) * mix(0.80, 1.06, smoothstep(-0.5, 0.6, n.y));
+}
+
 vec3 finer(vec3 c, vec3 own, vec3 n) {
 	float near = 1.0 - smoothstep(0.022, 0.055, max(fwidth(own.x), max(fwidth(own.y), fwidth(own.z))));
-	float shade = mix(0.74, 1.0, smoothstep(0.0, 0.6, own.y));
-	shade *= mix(0.80, 1.06, smoothstep(-0.5, 0.6, n.y));
+	float shade = settled(own, n);
 	vec3 g = floor(own / 0.032);
 	float top = max(max(c.r, c.g), c.b);
 	float low = min(min(c.r, c.g), c.b);

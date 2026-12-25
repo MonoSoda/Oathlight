@@ -17,7 +17,8 @@ const GUARD := 8.0 # Feinde so nah am Zaun verhindern die Einnahme, Angreifer be
 const COST := {"guard": 24, "spear": 20, "hunter": 14, "dwarf": 20, "archer": 16, "rider": 20, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "reviver": 14, "engineer": 16, "officer": 12}
 const TRAIN := {"guard": 11.0, "spear": 10.0, "hunter": 10.0, "dwarf": 12.0, "archer": 11.0, "rider": 20.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 14.0, "reviver": 18.0, "engineer": 10.0, "officer": 14.0} # Sekunden
 const QUEUE := 3
-const MAX_OWN := 12
+const MAX_OWN := 9 # so viele Trupps fuehrt man ohne Dorf
+const PER_VILLAGE := 3 # und so viele mehr je eigenem Dorf
 const HAIL := 17.0 # so nah muss ein Anfuehrer oder Bote an einen verbuendeten Posten
 const WARNING := 45.0 # so lange vorher kuendigt sich der Angriff auf einen Posten an
 const LEASH := 20.0 # so weit entfernt sich ein Posten im Kampf
@@ -82,6 +83,7 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 	battle.crafts.spawn = make
 	if terrain.castle:
 		terrain.castle.works.told.connect(func(text: String) -> void: news.emit(text))
+	battle.crafts.hit.connect(_batter)
 	battle.crafts.told.connect(func(text: String) -> void: news.emit(text))
 	level = Levels.now()
 	for title: String in level["places"]:
@@ -544,7 +546,7 @@ func _move_in(v: Village) -> void:
 			if s.path[-1].distance_to(v.at) < REACH:
 				return # schon jemand unterwegs
 			continue
-		if s.hold or s.firm or not s.beat.is_empty() or s.left == v or s.foe or s.combat_t > 0.0 or s.pos.distance_to(v.at) > v.yard + NEAR:
+		if s.hold or s.firm or s.warding() or not s.beat.is_empty() or s.left == v or s.foe or s.combat_t > 0.0 or s.pos.distance_to(v.at) > v.yard + NEAR:
 			continue
 		if best == null or s.pos.distance_to(v.at) < best.pos.distance_to(v.at):
 			best = s
@@ -653,7 +655,7 @@ func _bless() -> void:
 				break
 	if Forge.level("gift") > 0:
 		phase = "boon"
-		offered = Boons.offer({}, true)
+		offered = Boons.offer({}, true, Boons.need(self))
 		_omen.call_deferred(run)
 
 
@@ -699,13 +701,16 @@ func refusal(v: Village, kind: String) -> String:
 	if v.queue.size() >= QUEUE:
 		return tr("Hier werden schon drei Trupps ausgebildet.")
 	if squads_of(Squad.GOOD) + in_training() >= most():
-		return tr("Mehr als %d Trupps kannst du nicht führen.") % most()
+		if level["kind"] == "waves" or not villages.any(func(w: Village) -> bool: return w.side != Squad.GOOD):
+			return tr("Mehr als %d Trupps kannst du nicht führen.") % most()
+		return tr("Mehr als %d Trupps kannst du nicht führen. Jedes weitere Dorf erlaubt %d mehr.") % [most(), PER_VILLAGE]
 	return ""
 
 
-## So viele Trupps fuehrt man selbst. Im Endkampf weniger, dort haben die Verbuendeten eigene.
+## So viele Trupps fuehrt man selbst, jedes eigene Dorf erlaubt mehr. Im Endkampf weniger, dort haben
+## die Verbuendeten eigene. Wer ein Dorf verliert, behaelt seine Trupps, bildet aber erst wieder aus, wenn Platz ist.
 func most() -> int:
-	return level.get("most", MAX_OWN)
+	return level.get("most", MAX_OWN) + PER_VILLAGE * villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD and not v.ruined()).size()
 
 
 func in_training() -> int:
@@ -859,6 +864,7 @@ func step(delta: float) -> void:
 		_train(v, delta)
 	battle.posts.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).map(func(v: Village) -> Vector2: return v.post))
 	battle.lairs.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL).map(func(v: Village) -> Vector2: return v.post))
+	battle.targets.assign(villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL and v.known == Squad.EVIL and v.towered and not v.ruined() and not (v == fort() and level["kind"] == "parley")).map(func(v: Village) -> Vector2: return v.post))
 	if terrain.castle:
 		for g: Array in Castle.GATES:
 			battle.posts.append(g[0])
@@ -915,6 +921,18 @@ func _burn(v: Village, delta: float) -> void:
 		var crew := battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead and not s.fighting and s.pos.distance_to(goal) < reach).size()
 		v.damage = maxf(v.damage - delta * (1.0 / 150.0 + crew / 14.0), 0.0)
 	v.flicker(clock)
+
+
+## Ein Felsen der eigenen Katapulte trifft einen Turm der Horde.
+func _batter(p: Vector2, force: float) -> void:
+	for v in villages:
+		if v.side != Squad.EVIL or v.ruined() or p.distance_to(v.post) > 5.0 or v.post not in battle.targets:
+			continue
+		v.damage += force / v.full
+		_sally(v)
+		if v.ruined():
+			_destroy(v)
+		v.flicker(clock)
 
 
 ## Wer zum Angriff geschickt wurde oder untaetig daneben steht, reisst den Turm ein.
@@ -1044,7 +1062,7 @@ func _call_crew(v: Village) -> void:
 		var d := s.pos.distance_to(v.post)
 		if d < SMASH - 1.0 or (not s.path.is_empty() and s.path[-1].distance_to(v.post) < SMASH):
 			return # schon da oder unterwegs
-		if d < CALL and s.path.is_empty() and not s.hold and not s.firm and s.beat.is_empty() and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and s.skill_t <= 0.0 and (best == null or d < best.pos.distance_to(v.post)):
+		if d < CALL and s.path.is_empty() and not s.hold and not s.firm and not s.warding() and s.beat.is_empty() and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and s.skill_t <= 0.0 and (best == null or d < best.pos.distance_to(v.post)):
 			best = s
 	if best:
 		best.order(v.post + (best.pos - v.post).normalized() * 5.0)
@@ -1089,7 +1107,7 @@ func _occupy(v: Village, delta: float) -> void:
 	elif v == fort() and level["kind"] == "capture" and by == Squad.GOOD:
 		_end(true, tr("Sieg! Die Schartenburg ist gefallen, das Tal ist wieder frei."))
 	else:
-		news.emit(tr("Eure Flagge weht über %s! Ein Anführer in der Nähe zieht jetzt ein.") % tr(v.title))
+		news.emit(tr("Eure Flagge weht über %s! Ihr könnt jetzt %d Trupps führen. Ein Anführer in der Nähe zieht ein.") % [tr(v.title), most()])
 
 
 ## Legt fest, woher die naechste Welle kommt, und gibt Zeit zum Aufstellen.
@@ -1099,6 +1117,7 @@ func _prepare(seconds: float) -> void:
 	if terrain.castle:
 		for g in terrain.castle.gates:
 			g.told = false
+		terrain.castle.garrison.refill(battle)
 	gates.assign(_ways.slice(0, ways(wave)))
 	# Wo der Schwerpunkt liegt, wechselt von Welle zu Welle
 	gates.shuffle()
@@ -1157,11 +1176,12 @@ func _waves(delta: float) -> void:
 	gained = Forge.earn(wave, run)
 	earned += gained
 	fort().folk += 10.0 * battle.boon("militia")
+	terrain.castle.patch(0.5 * battle.boon("mason"))
 	if wave == level["waves"]:
 		won = true
 		Lang.mark_won(Levels.current)
 	phase = "boon"
-	offered = Boons.offer(battle.boons, squads_of(Squad.GOOD) < MAX_OWN)
+	offered = Boons.offer(battle.boons, squads_of(Squad.GOOD) < most(), Boons.need(self))
 	reward.emit(offered)
 
 
@@ -1209,6 +1229,7 @@ func pick(id: String) -> void:
 		spawn.call("dwarf", _free_spot(fort()), PI)
 	else:
 		battle.boons[id] = battle.boon(id) + 1
+		terrain.castle.gain(id, battle)
 	_prepare(30.0 if wave > 0 else 40.0)
 	if wave > 0 and ways(wave) > ways(wave - 1):
 		news.emit(tr("Achtung, ein weiteres Tor wird angegriffen: %s! Teile deine Truppen auf.") % tr(_ways[ways(wave) - 1]["name"]))

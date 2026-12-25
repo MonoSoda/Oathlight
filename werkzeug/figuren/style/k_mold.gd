@@ -5,6 +5,8 @@ extends RefCounted
 var k: StyleKit
 ## 1 = Nahansicht, kleiner = weniger Seiten je Ring fuer viele Soldaten
 var detail := 1.0
+## Beulen und Kerben fuer die naechsten Ringe: [Mitte, Reichweite, Schub] oder dazu eine Farbe. Muskeln, Nase, Brauen.
+var bumps := []
 
 
 func _init(kit: StyleKit) -> void:
@@ -63,11 +65,15 @@ func loft(rings: Array, sides := 8, upright := false, fwd := Vector3.BACK, a0 :=
 			var w: float = 1.0 + ((r[5] if r.size() > 5 else 0.0) as float) * (1.0 if j % 2 else -1.0)
 			var push: float = r[4] if r.size() > 4 and (j == 0 and closed) else 0.0
 			var p: Vector3 = r[0] + front * (cos(a) * (r[2] * w + off) + push) + side * (sin(a) * (r[1] * w + off))
+			var c: Color = (r[3][1] as Color).lerp(r[3][0], smoothstep(-0.1, 0.45, cos(a))) if r[3] is Array else r[3]
+			var rest := p
+			for q: Array in bumps:
+				var near := exp(-rest.distance_squared_to(q[0]) / (q[1] * q[1]))
+				p += (q[2] as Vector3) * near
+				if q.size() > 3:
+					c = c.lerp(q[3], minf(near * 1.2, 1.0))
 			pts.append(p)
-			if r[3] is Array:
-				col.append((r[3][1] as Color).lerp(r[3][0], smoothstep(-0.1, 0.45, cos(a))))
-			else:
-				col.append(r[3])
+			col.append(c)
 	var nrm := []
 	for i in m:
 		for j in cols:
@@ -121,6 +127,19 @@ func tube(pts: Array, radii: Array, col: Variant, sides := 6, caps := true) -> v
 		var c: Variant = col[i] if col is Array else col
 		rings.append([pts[i], radii[i], radii[i], c])
 	loft(rings, sides, false, Vector3.BACK if absf(((pts[-1] - pts[0]) as Vector3).normalized().z) < 0.85 else Vector3.UP, 0.0, TAU, 0.0, caps)
+
+
+## Schmales Band ueber eine Form gelegt: Rippe, Riemen, Zeichen. Normale je Punkt, Breite quer dazu.
+func strip(pts: Array, ns: Array, w: Variant, col: Color) -> void:
+	var l := k.limb
+	var side := []
+	for i in pts.size():
+		var t: Vector3 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		side.append((ns[i] as Vector3).cross(t).normalized() * ((w[i] if w is Array else w) as float) / 2.0)
+	for i in pts.size() - 1:
+		var n := [ns[i], ns[i + 1]]
+		tri([pts[i] + side[i], pts[i + 1] + side[i + 1], pts[i + 1] - side[i + 1]], [n[0], n[1], n[1]], [col, col, col], [l, l, l])
+		tri([pts[i] + side[i], pts[i + 1] - side[i + 1], pts[i] - side[i]], [n[0], n[1], n[0]], [col, col, col], [l, l, l])
 
 
 func spike(a: Vector3, b: Vector3, r: float, col: Color, sides := 4, flat := 1.0) -> void:

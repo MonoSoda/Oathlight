@@ -163,6 +163,10 @@ func _h(x: float, z: float) -> float:
 	# Burghuegel
 	var k := Vector2(x, z).distance_to(KEEP_AT)
 	y = lerpf(y, -7.0, smoothstep(41.0, KEEP_FLAT, k))
+	# Schroffer Berg unter der dunklen Feste, sonst schwebt sie
+	var f := Vector2(x, z).distance_to(DOOM_AT) + 9.0 * _noise.get_noise_2d(x * 3.0, z * 3.0)
+	if f < 74.0:
+		y = lerpf(y, maxf(y, -3.0 + 5.0 * _noise.get_noise_2d(x * 5.0, z * 5.0)), smoothstep(74.0, 34.0, f))
 	# Fluss
 	if d > 62.0 and d < 300.0:
 		y = lerpf(y, -20.0, smoothstep(10.0, 5.0, absf(x - _river(z))) * smoothstep(62.0, 72.0, d))
@@ -174,8 +178,6 @@ func _soil(p: Vector3, flat: float) -> Array:
 	var tone := Color(GRASS[_g][0]).lerp(Color(GRASS[_g][1]), 0.5 + 0.9 * _noise.get_noise_2d(p.x * 3.0, p.z * 3.0))
 	var wood := _wood(p.x, p.z)
 	tone = tone.lerp(Color(0.16, 0.27, 0.17).lerp(Color(CROWN[_g][0]).darkened(0.45), 0.4), 0.62 * wood) # Waldboden
-	if _g < 5: # verbrannte Erde rund um die dunkle Feste
-		tone = tone.lerp(Color("4b3c50"), 0.85 * smoothstep(84.0, 40.0, Vector2(p.x, p.z).distance_to(DOOM_AT) + 26.0 * _noise.get_noise_2d(p.x * 3.0, p.z * 3.0)))
 	tone.a = 1.0 - _field(p.x, p.z) * (1.0 - wood) # im Shader werden daraus Aecker
 	var way := absf(p.x - _way(p.z)) - lerpf(1.25, 2.4, smoothstep(0.0, 60.0, d)) if d < 112.0 else 9.0
 	var rock := smoothstep(0.88, 0.62, flat)
@@ -222,13 +224,17 @@ func _forest(g: int, run: int) -> bool:
 			var y := _h(at.x, at.y)
 			if y > 27.0 or not _clear(Vector3(at.x, y, at.y), 9.0):
 				continue
-			var foul := g < 5 and at.distance_to(DOOM_AT) < 72.0
-			if foul and _rng.randf() < 0.45:
+			# Auf spitzen Gipfeln ist das ferne Gelaende grober als die Hoehenformel, dort schwebten Baeume
+			var foot := minf(minf(_h(at.x - 4.0, at.y), _h(at.x + 4.0, at.y)), minf(_h(at.x, at.y - 4.0), _h(at.x, at.y + 4.0)))
+			if d > 110.0 and y - foot > 4.5:
+				continue
+			var foul := g < 5 and at.distance_to(DOOM_AT) + 34.0 * _noise.get_noise_2d(at.x, at.y) < 125.0
+			if foul and _rng.randf() < 0.4:
 				continue
 			var fir := _noise.get_noise_2d(at.x * 0.7 - 200.0, at.y * 0.7) + _rng.randf_range(-0.12, 0.12) + smoothstep(2.0, 16.0, y) * 0.3 > -0.02
 			var tone := Color.WHITE.lerp(Color("e8c890"), _rng.randf() * 0.45) if fir else Color(CROWN[g][_rng.randi() % 3])
 			if foul:
-				tone = tone.lerp(Color("6d5a86"), 0.75)
+				tone = Color("5a4678").lerp(Color("3d2f58"), _rng.randf())
 			_tree("far_fir" if fir else "far_oak", Vector3(at.x, y, at.y), _rng.randf_range(1.15, 1.95), tone)
 		d += gap
 	return true
@@ -370,6 +376,11 @@ func _compose(g: int, run: int) -> bool:
 	land.set_shader_parameter("road", Vector3(0.90, 0.76, 0.52))
 	land.set_shader_parameter("stone", Vector3(0.62, 0.55, 0.62))
 	land.set_shader_parameter("snow", 24.0)
+	for m: ShaderMaterial in [land, _leaf]:
+		m.set_shader_parameter("doom", DOOM_AT)
+		m.set_shader_parameter("foul", float(g < 5))
+		m.set_shader_parameter("haze", Color("ffc9a0").lerp(Color("8a5058"), dread))
+		m.set_shader_parameter("thick", lerpf(0.0024, 0.0034, dread))
 	_path.clear()
 	for i in int(FLIGHT[-1][0] * 2.0):
 		_drive(REST + i * 0.5)
@@ -902,7 +913,7 @@ func _figure(kind: String) -> Mesh:
 		if kind == "hero":
 			base = Squad.figure("hero")
 		else:
-			base = KGame.build(kind.trim_suffix("-"), _body)
+			base = KGame.build(kind.trim_suffix("-"), _body, level > 1 and not kind.ends_with("-"))
 			if level > 1 and not kind.ends_with("-"):
 				base = Trim.dress(base, kind, _body)
 		_shapes[kind] = _round(base, 3 if kind == "hero" or level > 2 else 2) if level > 1 and not kind.ends_with("-") else base
@@ -1249,7 +1260,7 @@ func _doom(at: Vector3, big: float, g: int) -> void:
 			bright.box(p + Vector3(0, tall * y, r * 0.86), Vector3(0.22, 0.55, 0.1) * r, Color("e27bff") if not free else Color("ffd98a"))
 	kit.box(at + Vector3(0, 3.0 * big, 0), Vector3(50, 13, 6) * big, dusk)
 	for i in 9: # Felssockel
-		kit.cone(at + Vector3((i - 4) * 7.5, -11.0 + 3.0 * sin(i * 2.3), 2.0) * big, 9.0 * big, 3.2 * big, 22.0 * big, 6, dusk.darkened(0.15 + 0.1 * (i % 2)))
+		kit.cone(at + Vector3((i - 4) * 7.5, -14.0 + 3.0 * sin(i * 2.3), 2.0) * big, 12.0 * big, 3.2 * big, 28.0 * big, 6, dusk.darkened(0.15 + 0.1 * (i % 2)))
 	var skin := _shader("title_built")
 	if not free: # der Dunst wuerde sie verschlucken
 		skin.shader = Shader.new()

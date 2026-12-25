@@ -19,6 +19,9 @@ var broken := false
 var pitch := 0.0 # brennendes Pech, solange groesser null
 var told := false # Warnung in dieser Welle schon gegeben
 var harried := 0.0 # vor Kurzem beschaedigt
+var pits := 0 # Fallgruben, die noch bereitliegen
+var casks := 0 # Oelfaesser auf der Mauer
+var volley_t := 0.0 # naechste Salve der Turmwachen
 var _knock := false # ein eigener Trupp steht davor
 var _leaves: Array[Node3D] = []
 var _cracks: Array[MeshInstance3D] = []
@@ -103,6 +106,9 @@ func reset(strength: float) -> void:
 	told = false
 	pitch = 0.0
 	harried = 0.0
+	pits = 0
+	casks = 0
+	volley_t = 0.0
 	_pool.visible = false
 	_look()
 
@@ -195,6 +201,12 @@ func hit(amount: float, heavy := false) -> bool:
 	broken = hp <= 0.0
 	_look()
 	return broken
+
+
+## Dauerhaft staerker und gleich wieder heil
+func strengthen(by: float) -> void:
+	full *= by
+	repair(full)
 
 
 func repair(amount: float) -> void:

@@ -59,6 +59,8 @@ func _draw() -> void:
 	for b in bridges:
 		_draw_bridge(b, font)
 	for s in sites:
+		if not s.open:
+			continue
 		_draw_site(s, font)
 	_draw_towers(font)
 	for f in fires:
@@ -127,6 +129,8 @@ func _draw() -> void:
 			note = tr(Squad.SKILLS[s.kind]["name"])
 		elif s.work != "":
 			note = tr(s.work)
+		elif s.warding() and s.selected:
+			note = tr("verteidigt")
 		elif relief and relief.down.has(s.kind):
 			note = tr("verwundet, noch %d s") % ceili(relief.down[s.kind])
 		elif relief and relief.robbed == s.kind:

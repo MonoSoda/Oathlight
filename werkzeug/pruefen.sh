@@ -11,6 +11,7 @@ auto3 h --automodus --level 3
 auto5 h --automodus --level 5
 auto8 h --automodus --level 8
 a2 h --posten --allein --level 2
+bauen g --bauen --level 0
 d0 g --dorf --level 0
 d1 h --dorf --level 1
 d4 h --dorf --level 4
@@ -63,6 +64,7 @@ switch h --switch
 uebfrueh g --uebung --frueh --level 7
 uebspaet g --uebung --spaet --level 7
 wellen g --waves --level 3
+hof g --hof --level 3
 ziele g --ziele --level 0
 touch g --touch
 dark g --dark

@@ -3,11 +3,13 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled;
 // Baeume und Buesche des Titelbilds. INSTANCE_CUSTOM = Laubfarbe, w = 0..1 Leuchten.
 // UV.x = 1 heisst Rinde, UV.y = 1 loses Blatt mit UV2 als Schnittmuster.
 #include "res://scripts/noise.gdshaderinc"
+#include "res://scripts/title_haze.gdshaderinc"
 uniform vec3 sun = vec3(0.0, 0.5, -1.0);
 uniform vec3 back = vec3(0.35, 0.34, 0.14); // Gegenlicht im Laub
 uniform float power = 1.0;
 uniform float crisp = 0.0;
 uniform float glow = 0.0; // Laub im Schatten bleibt farbig
+varying vec2 foot;
 varying float tall;
 varying vec3 own;
 varying vec4 tint;
@@ -17,6 +19,7 @@ varying vec2 cut;
 
 void vertex() {
 	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	foot = root.xz;
 	tall = VERTEX.y;
 	own = VERTEX + vec3(root.x, 0.0, root.z) * 3.0;
 	bark = UV.x;
@@ -58,5 +61,6 @@ void fragment() {
 	}
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	EMISSION = shine + (bark < 0.5 ? ALBEDO * glow : vec3(0.0));
+	FOG = dim(foot, length(VERTEX));
 	ROUGHNESS = 1.0;
 }

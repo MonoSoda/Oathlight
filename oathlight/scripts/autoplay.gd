@@ -99,7 +99,7 @@ func _answer(m: Node, delta: float) -> void:
 
 ## Die nuetzlichste Belohnung zuerst
 func boon(ms: Mission) -> String:
-	for id: String in ["cohort", "folk", "militia", "wall", "reach", "fire", "medic", "pitch", "oath", "signal", "thorns", "crew", "height"]:
+	for id: String in ["cohort", "folk", "militia", "watch", "wall", "oil", "gates", "pits", "reach", "fire", "medic", "pitch", "oath", "mason", "bell", "thorns", "plots", "crew"]:
 		if id in ms.offered:
 			return id
 	return ms.offered[0]
@@ -133,9 +133,12 @@ func focus(m: Node) -> Vector2:
 	if list.is_empty():
 		return c.pos if c else Vector2.INF
 	var best: Squad = list[0]
-	var most := -1
+	var most := -1.0
+	var eye := Vector2(m.cam.target.x, m.cam.target.z)
 	for s: Squad in list:
-		var n := list.filter(func(o: Squad) -> bool: return o.pos.distance_to(s.pos) < 25.0).size()
+		var n: float = list.filter(func(o: Squad) -> bool: return o.pos.distance_to(s.pos) < 25.0).size()
+		# Bei zwei aehnlich grossen Kaempfen bleibt sie, wo sie ist, sonst haengt sie dazwischen
+		n += 2.5 * smoothstep(120.0, 10.0, s.pos.distance_to(eye))
 		if n > most:
 			most = n
 			best = s
@@ -711,7 +714,7 @@ func _crews(m: Node, hands: Array) -> void:
 				s.order(m._free_place(at, at, [] as Array[Vector2]))
 			continue
 		var ms: Mission = m.mission
-		var free: Array = works.sites.filter(func(w: Works.Site) -> bool: return w.kind == "" and ms.gates.any(func(g: Dictionary) -> bool: return g["name"] == ["Süden", "Westen", "Osten"][m.terrain.castle.gates.find(w.gate)]))
+		var free: Array = works.sites.filter(func(w: Works.Site) -> bool: return w.open and w.kind == "" and ms.gates.any(func(g: Dictionary) -> bool: return g["name"] == ["Süden", "Westen", "Osten"][m.terrain.castle.gates.find(w.gate)]))
 		if not free.is_empty() and ms.squads_of(Squad.GOOD) >= 9 and ms.fort().folk > 34.0:
 			ms.raise(free[0], "catapult" if works.sites.find(free[0]) % 2 else "ballista")
 

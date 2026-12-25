@@ -7,8 +7,9 @@ var _flying: Array[Dictionary] = []
 
 
 ## land wird beim Einschlag mit dem Ort aufgerufen. foe: Ziel, dem ein Bolzen folgt.
-func launch(from: Vector3, to: Vector2, stone: bool, land: Callable, foe: Squad = null) -> void:
-	Sound.play("katapult" if stone else "armbrust", Vector2(from.x, from.z))
+func launch(from: Vector3, to: Vector2, stone: bool, land: Callable, foe: Squad = null, big := 1.0, loud := true) -> void:
+	if loud:
+		Sound.play("katapult" if stone else "armbrust", Vector2(from.x, from.z))
 	var kit := MeshKit.new()
 	if stone:
 		kit.cone(Vector3(0, -0.4, 0), 0.6, 0.95, 0.9, 7, Color("83868f"))
@@ -19,8 +20,19 @@ func launch(from: Vector3, to: Vector2, stone: bool, land: Callable, foe: Squad 
 	var node := MeshInstance3D.new()
 	node.mesh = kit.build(MeshKit.paint_material())
 	node.position = from
+	node.scale = Vector3.ONE * big
 	add_child(node)
-	_flying.append({"node": node, "a": from, "b": to, "t": 0.0, "time": flight(Vector2(from.x, from.z).distance_to(to), stone), "stone": stone, "land": land, "foe": foe})
+	_flying.append({"node": node, "a": from, "b": to, "t": 0.0, "time": flight(Vector2(from.x, from.z).distance_to(to), stone), "stone": stone, "land": land, "foe": foe, "big": big})
+
+
+## Das zuletzt geworfene Geschoss sieht anders aus, etwa ein Fass vom Tor.
+func disguise(kit: MeshKit, of: Object) -> void:
+	_flying[-1]["node"].mesh = kit.build(MeshKit.paint_material())
+	_flying[-1]["of"] = of
+
+
+func rolling(of: Object) -> bool:
+	return _flying.any(func(f: Dictionary) -> bool: return f.get("of") == of)
 
 
 static func flight(far: float, stone: bool) -> float:
@@ -39,7 +51,7 @@ func step(delta: float) -> void:
 		f["t"] += delta
 		var node: MeshInstance3D = f["node"]
 		if f.has("dust"):
-			node.scale = Vector3.ONE * (0.5 + f["t"] * 2.4)
+			node.scale = Vector3.ONE * (0.5 + f["t"] * 2.4) * f["big"]
 			node.position.y -= delta * 1.6
 			if f["t"] < 0.7:
 				keep.append(f)

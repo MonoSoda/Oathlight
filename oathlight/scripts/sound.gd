@@ -18,8 +18,9 @@ const FINAL := "schlacht_vharoth" # laeuft, sobald Vharoth sich stellt
 ## Friedliche Musik im Einsatz: nach jedem Gefecht und nach jedem Durchlauf das naechste Stueck
 const CALM := ["friedlich_1", "friedlich_2", "friedlich_3"]
 const TAIL := 3.0 # so viele Sekunden Nachklang haengen an jedem Stueck, dort setzt schon das naechste ein
-const EBB := 7.0 # Sekunden, bis die Schlacht verklungen ist
-const HUSH := 5.0 # erst danach setzt die friedliche Musik wieder ein
+const AFTER := 1.0 # so lange spielt die Schlachtmusik nach dem Kampf noch voll weiter
+const EBB := 3.0 # Sekunden, bis die Schlacht verklungen ist
+const HUSH := 2.5 # erst danach setzt die friedliche Musik wieder ein
 const FADE := 1.4 # Sekunden zwischen zwei Stuecken
 const POOL := 16
 const SAME := 3 # so viele gleiche Effekte zugleich
@@ -458,7 +459,7 @@ func _mix(delta: float) -> void:
 				_heat = 1.0
 			else:
 				_deck[_on].seek(0.0)
-		_heat = move_toward(_heat, aim, delta / (0.3 if _song in ["titel", "prolog"] else (1.2 if aim > _heat else 5.0)))
+		_heat = move_toward(_heat, aim, delta / (0.3 if _song in ["titel", "prolog"] else (1.2 if aim > _heat else 3.0)))
 		_blend()
 	if _wanders() and _heat < 1.0 and _deck[_on].stream:
 		var first := (_deck[_on].stream as AudioStreamSynchronized).get_sync_stream(0) if _tracks["mission"].stream_count > 0 else null
@@ -583,10 +584,10 @@ func _listen(delta: float, battle: Battle, mission: Mission) -> void:
 	if not fights.is_empty() and _due("schwert", maxf(0.38 / sqrt(fights.size()), 0.13)):
 		var s: Squad = fights.pick_random()
 		_effect("schwert" if randf() < 0.68 else "treffer", s.pos, 1.0)
-	# Hitze der Schlacht: schnell da, nach dem letzten Schlag noch eine Weile
+	# Hitze der Schlacht: schnell da. Der Kampf ist vorbei, sobald niemand mehr einen Gegner hat
 	var hot := 0.0
 	for s in battle.squads:
-		if s.side == Squad.GOOD and not s.dead and s.combat_t > 0.0:
+		if s.side == Squad.GOOD and not s.dead and s.combat_t > 0.0 and (s.fighting or s.foe != null or s.combat_t > 2.4):
 			hot += 0.34 if s.kind != "wagon" else 0.6
 	if mission.phase == "fight":
 		hot = maxf(hot, 0.55)
@@ -594,7 +595,7 @@ func _listen(delta: float, battle: Battle, mission: Mission) -> void:
 	if _final and mission.relief.stage == Relief.BOSS:
 		hot = 1.0 # solange er steht, gibt es keine Ruhe
 	if hot > 0.0:
-		_calm_t = 5.0
+		_calm_t = AFTER
 		_want_heat = 1.0
 	else:
 		_calm_t -= delta

@@ -24,6 +24,7 @@ const BODIES := 160
 const BLAZE := 9.0 # so weit greift die Eidflamme auf Feinde ueber
 const MEND := 15.0 # Reichweite der Heiler
 const SEEK := 38.0 # so weit gehen sie von selbst zu Verwundeten
+var targets: Array[Vector2] = [] # Tuerme der Horde, auf die Katapulte von selbst werfen duerfen
 var crafts := Crafts.new() # freies Bauen der Pioniere
 var outposts: Array[Outpost] = []
 var terrain: Terrain
@@ -132,13 +133,34 @@ func _crowds(p: Vector2) -> bool:
 	return terrain.yards.any(func(y: Vector3) -> bool: return p.distance_to(Vector2(y.x, y.y)) < y.z + 9.0)
 
 
-## Freier Bauplatz vor dem Trupp.
+## Bauplatz dort, wo der Trupp steht, sonst gleich daneben.
 func _site(s: Squad) -> Vector2:
+	if spot("tower", s.pos) == "":
+		return s.pos
 	for i in 8:
 		var p := s.pos + Vector2(sin(s.yaw + i * PI / 4.0), cos(s.yaw + i * PI / 4.0)) * 5.0
-		if terrain.walkable(p) and not _crowds(p) and not terrain.in_forest(p) and not terrain.near_cliff(p) and terrain.road_dist(p) > 3.5 and terrain.height(p.x, p.y) > Terrain.WATER and not outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 14.0):
+		if spot("tower", p) == "":
 			return p
 	return Vector2.INF
+
+
+## Warum an diesem Ort nicht gebaut werden kann, sonst leer.
+func spot(what: String, p: Vector2) -> String:
+	if not terrain.walkable(p) or terrain.height(p.x, p.y) <= Terrain.WATER:
+		return tr("Hier ist kein Platz zum Bauen.")
+	if what != "tower":
+		if not terrain.open(p) or range(6).any(func(i: int) -> bool: return not terrain.open(p + Vector2.from_angle(i * TAU / 6.0) * 2.5)):
+			return tr("Hier ist es zu eng.")
+		return tr("Zu nah an einem Schützenturm.") if outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 6.0) else ""
+	if _crowds(p):
+		return tr("Zu nah am Dorf.")
+	if terrain.in_forest(p):
+		return tr("Im Wald ist kein Platz für einen Turm.")
+	if terrain.near_cliff(p):
+		return tr("Zu nah am Hang.")
+	if terrain.road_dist(p) <= 3.5:
+		return tr("Der Weg muss frei bleiben.")
+	return tr("Zu nah an einem Schützenturm.") if outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 14.0) else ""
 
 
 func _raise(s: Squad) -> void:
@@ -149,6 +171,7 @@ func _raise(s: Squad) -> void:
 	add_child(o)
 	o.setup(terrain, p)
 	outposts.append(o)
+	s.go(crafts.aside(s)) # macht dem fertigen Turm Platz
 	Sound.play("turm_fertig", p, 1.2)
 
 
@@ -246,7 +269,7 @@ func _hurts(s: Squad, b: Squad) -> bool:
 ## Befehle des Spielers gehen vor, und wer lauern soll, bleibt stehen.
 func _tend(s: Squad, delta: float) -> void:
 	s.tend_t -= delta
-	if s.tend_t > 0.0 or s.hold or s.firm or s.standing() or not (s.tending or s.path.is_empty()):
+	if s.tend_t > 0.0 or s.hold or s.firm or s.warding() or s.standing() or not (s.tending or s.path.is_empty()):
 		return
 	s.tend_t = 0.7
 	var threat: Squad = null
@@ -358,6 +381,7 @@ func step(delta: float) -> void:
 	for s in squads:
 		s.within = terrain.castle != null and terrain.castle.inside(s.pos)
 		s.work = ""
+		s.ring = Vector2.INF
 	for s in squads:
 		if not s.dead:
 			_think(s, delta)
@@ -417,7 +441,7 @@ func range_of(s: Squad) -> float:
 
 ## So viel weiter fliegen Pfeile von oben nach unten.
 func downhill(s: Squad) -> float:
-	return 1.3 + (0.1 * boon("height") if s.side == Squad.GOOD else 0.0)
+	return 1.3 + (0.15 * boon("reach") if s.side == Squad.GOOD else 0.0)
 
 
 ## Wie weit a den Trupp b sehen kann.
@@ -429,11 +453,11 @@ func _sight(a: Squad, b: Squad) -> float:
 	return minf(view(a), mist()) if b.misty else view(a)
 
 
-func use_skill(s: Squad) -> bool:
+func use_skill(s: Squad, at := Vector2.INF) -> bool:
 	if refusal(s) != "":
 		return false
 	if s.kind == "engineer":
-		s.set_meta("site", _site(s))
+		s.set_meta("site", at if at != Vector2.INF else _site(s))
 	if not s.use_skill():
 		return false
 	Sound.play({"captain": "mut", "odrun": "mut", "wolf": "raserei", "rauna": "raserei", "rider": "sturm", "hunter": "mut", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
@@ -530,9 +554,11 @@ func _think(s: Squad, delta: float) -> void:
 	s.led = s.side == Squad.GOOD and s.kind != "captain" and is_instance_valid(chief) and not chief.dead and chief.inside == null and chief.pos.distance_to(s.pos) < Squad.LEAD
 	if s.kind in Squad.HEROES and s.combat_t <= 0.0:
 		s.heal(1.5 * delta) # erholt sich nach dem Kampf langsam
-	s.combat_t -= delta * (1.0 + (2.0 * boon("shade") if s.side == Squad.GOOD and boon("shade") > 0 and terrain.in_forest(s.pos) else 0.0))
+	s.combat_t -= delta
 	s.drag = 1.0 - 0.2 * boon("thorns") if s.side == Squad.EVIL and s.pos.distance_to(camp) < ward else 1.0
 	s.drag *= crafts.drag(s)
+	if s.side == Squad.GOOD and boon("bell") > 0 and s.within and not s.fighting:
+		s.drag *= 1.0 + 0.25 * boon("bell")
 	var building := s.kind == "engineer" and s.skill_t > 0.0
 	if building and s.combat_t > 0.0:
 		s.skill_t = 0.0
@@ -547,7 +573,7 @@ func _think(s: Squad, delta: float) -> void:
 		s.drag = 0.0
 		s.work = "baut"
 		if s.has_meta("site"):
-			s.face(s.get_meta("site"), delta)
+			s.ring = s.get_meta("site")
 		if s.skill_t <= 0.0:
 			_raise(s)
 	if s.kind == "healer":
@@ -591,6 +617,7 @@ func _think(s: Squad, delta: float) -> void:
 	s.snub_t -= delta
 	s.hidden_t = 2.5 if s.hidden else s.hidden_t - delta
 	s.fighting = false
+	_stay_by(s)
 	if s.kind == "wagon" or (s.stats.has("machine") and crafts.drive(s, delta)):
 		return
 	var ranged: float = s.stats["range"]
@@ -616,6 +643,8 @@ func _think(s: Squad, delta: float) -> void:
 			reach = 26.0 if s.kind == "wolf" else 45.0
 		elif s.standing():
 			reach = maxf(ranged, CONTACT)
+		elif s.warding():
+			reach = maxf(ranged, CONTACT)
 		elif s.firm:
 			reach = 5.5 if s.hold else maxf(ranged, CONTACT)
 		elif s.advance and not s.stats.has("shy"):
@@ -637,13 +666,18 @@ func _think(s: Squad, delta: float) -> void:
 			t = near
 		elif nd < CONTACT:
 			t = near
+	if t == null and s.warding() and s.flee_t <= 0.0 and not s.stats.has("shy"):
+		t = _threat(s)
+		s.foe = t # merken, sonst ruft ihn sein Platz gleich wieder zurueck
 	if t == null:
 		if s.chasing:
 			s.chasing = false
 			s.path.clear()
 			if s.side == Squad.GOOD and s.pos.distance_to(s.home) > 1.5:
 				var facing := s.stand_yaw
-				if s.advance:
+				if s.warding():
+					s.go(s.home)
+				elif s.advance:
 					s.charge_on(s.home, s.beat.duplicate())
 				else:
 					s.order(s.home)
@@ -711,13 +745,7 @@ func _surprise(s: Squad, t: Squad) -> void:
 		s.hidden_t = 0.0
 		s.hidden = false
 		s.ambush_t = 6.0
-		var shock := 6.0
-		if s.side == Squad.GOOD and boon("dread") > 0:
-			shock += 2.0 * boon("dread")
-			for b in squads:
-				if b.side == Squad.EVIL and b.pos.distance_to(t.pos) < 9.0:
-					b.shaken_t = maxf(b.shaken_t, shock)
-		t.shaken_t = shock
+		t.shaken_t = 6.0
 		ambushes += 1
 
 
@@ -746,8 +774,6 @@ func _spirit(s: Squad) -> float:
 		f += 0.25 * boon("oath")
 	if boon("last") > 0 and s.strength() < 0.5:
 		f += 0.3 * boon("last")
-	if boon("signal") > 0 and is_instance_valid(chief) and chief.pos.distance_to(s.pos) < Squad.LEAD:
-		f += 0.15 * boon("signal")
 	if s.led:
 		f += 0.15
 	if tuned(s):
@@ -761,6 +787,55 @@ func _spirit(s: Squad) -> float:
 	elif s.tired_t > 0.0:
 		f *= 0.7
 	return f
+
+
+const WARD := 17.0 # so nah darf ein Feind dem Schuetzling nicht kommen
+
+
+## Wer beschuetzt, geht mit und kehrt nach jedem Kampf auf seinen Platz zurueck.
+func _stay_by(s: Squad) -> void:
+	if not s.warding() or s.post or s.raging():
+		return
+	if s.ward:
+		s.ward_at = s.ward.pos
+	if s.foe and not s.foe.dead:
+		if s.foe.pos.distance_to(s.ward_at) < WARD + 7.0 or s.pos.distance_to(s.foe.pos) < maxf(range_of(s), CONTACT):
+			return
+		# Weglocken laesst er sich nicht
+		s.foe = null
+		s.chasing = false
+		s.path.clear()
+		s.repath_t = 0.0
+	if s.repath_t > 0.0 or s.fighting:
+		return
+	var to := terrain.outside(s.ward_at + s.ward_off)
+	if not terrain.open(to):
+		to = terrain.outside(s.ward_at, s.pos)
+	var moving := s.ward != null and not s.ward.path.is_empty()
+	if s.pos.distance_to(to) < (4.0 if moving else 2.0) or (not s.path.is_empty() and s.path[-1].distance_to(to) < 3.0):
+		return
+	s.repath_t = 0.6
+	s.pace = 1.0
+	s.go(to)
+	if s.path.is_empty() or s.path[-1].distance_to(s.pos) < 1.5:
+		s.path.clear() # naeher heran geht es nicht
+		s.repath_t = 3.0
+	elif s.pos.distance_to(to) > 16.0:
+		s.dash()
+
+
+## Feind, der dem Schuetzling am naechsten ist oder ihn schon angreift.
+func _threat(s: Squad) -> Squad:
+	var best: Squad = null
+	var score := INF
+	for b in squads:
+		if b.side == s.side or b.dead or not b.seen or s.truce != b.truce or s.truce == Squad.PEACE:
+			continue
+		var d := b.pos.distance_to(s.ward_at) - (10.0 if s.ward and b.foe == s.ward else 0.0)
+		if d < WARD and d < score and (float(s.stats["range"]) > 0.0 or not _walled(s, b)):
+			score = d
+			best = b
+	return best
 
 
 ## Rauna in Wolfsform: Ohne Tarin oder einen Trupp in der Naehe verliert sie die Kontrolle.
@@ -860,7 +935,7 @@ func _fly(delta: float) -> void:
 			if foe.side == Squad.EVIL:
 				if is_instance_valid(w["by"]) and not w["by"].dead:
 					wits.under_fire(foe, w["by"])
-			elif foe.foe == null and (not foe.marching or foe.advance and foe.snub_t <= 0.0) and not foe.hold and not foe.firm and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen and (float(foe.stats["range"]) <= 0.0 or reaches(foe, w["by"])):
+			elif foe.foe == null and (not foe.marching or foe.advance and foe.snub_t <= 0.0) and not foe.hold and not foe.firm and not foe.warding() and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen and (float(foe.stats["range"]) <= 0.0 or reaches(foe, w["by"])):
 				foe.foe = w["by"]
 	_arrows = keep
 	_arrow_mm.visible_instance_count = keep.size()
@@ -926,5 +1001,7 @@ func _bury() -> void:
 		return
 	squads = squads.filter(func(s: Squad) -> bool: return not s.dead)
 	for s in squads:
+		if s.ward and s.ward.dead:
+			s.unward()
 		if s.foe and s.foe.dead:
 			s.foe = null

@@ -4,22 +4,27 @@ extends Node3D
 ## das als eigener Trupp zieht.
 
 signal told(text: String)
+signal hit(at: Vector2, force: float) # eigener Felsen, trifft auch Gebaeude
 
 # run: Funktion, die am Ende (oder sofort) ausgefuehrt wird.
 const LIST := {
-	"tower": {"name": "Schützenturm", "short": "Turm", "icon": "tower", "crew": 0, "time": 12.0, "run": "_tower", "text": "Ein Trupp Bogenschützen kann hinauf und sieht und schießt weiter. Er entsteht direkt vor den Pionieren."},
-	"catapult": {"name": "Katapult", "icon": "catapult", "crew": 6, "time": 16.0, "run": "_muster", "text": "6 Pioniere bemannen ein Katapult. Es fährt als eigener Trupp und wirft Felsen auf Feindgruppen."},
+	"tower": {"name": "Schützenturm", "short": "Turm", "icon": "tower", "crew": 0, "time": 12.0, "run": "_tower", "text": "Ein Trupp Bogenschützen kann hinauf und sieht und schießt weiter. Tippe auf die Karte, um den Platz zu wählen."},
+	"catapult": {"name": "Katapult", "icon": "catapult", "crew": 6, "time": 16.0, "run": "_muster", "text": "6 Pioniere bemannen ein Katapult. Es fährt als eigener Trupp und wirft einzelne Felsen oder viele kleine Steine."},
 	"ram": {"name": "Rammbock", "icon": "ram", "crew": 5, "time": 13.0, "run": "_muster", "text": "5 Pioniere schieben einen Rammbock. Er zertrümmert Dörfer der Horde und ihr Kriegsgerät, gegen Fußtruppen ist er schwach."},
 }
 const HORDE := {"ram": "hordram", "catapult": "hurler"} # Bauten der Schanzgoblins
 const LEAST := 4 # bleiben weniger uebrig, gehen alle zum neuen Trupp
 const REACH := 46.0 # Wurfweite der Katapulte
+const SINGLE := [4.0, 46.0, 170.0, 110.0] # ein Felsen: Umkreis, Leute, Kriegsgeraet, Gebaeude
+const SPREAD := [4.2, 11.0, 9.0, 4.0] # dasselbe fuer jeden der kleinen Steine
+const HAIL := 6 # so viele kleine Steine
 const STONES := 12 # so viele Felsen hat ein Katapult der Horde, dann stuermt die Mannschaft
 const YARD := 46.0 # so weit vor dem Tor baut die Horde, ausser Reichweite der Schuetzen
 
 var battle: Battle
 var spawn: Callable # wie in Mission
 var shots := Shots.new()
+var _plans := {} # Trupp -> Vorbau, solange er noch hingeht
 var _yards := {} # Trupp -> Baustelle, wird aus dem Stand der Trupps abgeleitet
 
 
@@ -33,6 +38,9 @@ func clear() -> void:
 	for y: Rise in _yards.values():
 		y.queue_free()
 	_yards.clear()
+	for p: Blueprint in _plans.values():
+		p.queue_free()
+	_plans.clear()
 	shots.clear()
 
 
@@ -40,32 +48,51 @@ static func builds(s: Squad) -> bool:
 	return s.kind in ["engineer", "sapper"]
 
 
-## Warum dieser Trupp das nicht bauen kann, sonst leer.
-func refusal(s: Squad, what: String) -> String:
+## Warum dieser Trupp das (hier) nicht bauen kann, sonst leer.
+func refusal(s: Squad, what: String, at := Vector2.INF) -> String:
 	if what == "tower":
 		if s.skill_wait > 0.0:
 			return tr("Die Pioniere müssen sich noch %d s ausruhen.") % ceili(s.skill_wait)
-		return battle.refusal(s)
+		if at == Vector2.INF:
+			return battle.refusal(s)
+		if battle.outposts.size() >= Outpost.MOST:
+			return tr("Mehr als drei Schützentürme könnt ihr nicht halten.")
 	if s.combat_t > 0.0:
 		return tr("Unter Angriff können Pioniere nicht bauen.")
 	if s.men < LIST[what]["crew"]:
 		return tr("Dafür sind es zu wenige Pioniere.")
-	return ""
+	return battle.spot(what, at) if at != Vector2.INF else ""
 
 
-## Beginnt den Bau. Leute werden erst abgezogen, wenn er fertig ist.
-func start(s: Squad, what: String) -> bool:
-	if refusal(s, what) != "":
+## Beginnt den Bau dort, wo der Trupp steht, oder schickt ihn erst zum gewaehlten Ort.
+## Leute werden erst abgezogen, wenn er fertig ist.
+func start(s: Squad, what: String, at := Vector2.INF) -> bool:
+	if refusal(s, what, at) != "":
 		return false
-	var info: Dictionary = LIST[what]
-	if info["run"] == "_tower":
-		return battle.use_skill(s)
+	if at == Vector2.INF:
+		if what == "tower":
+			return battle.use_skill(s)
+		at = s.pos
+	if s.pos.distance_to(at) < 1.5:
+		return _begin(s, what, at)
+	var way := (at - s.pos).angle()
+	if not s.order(at):
+		return false
+	s.craft = {"what": what, "left": LIST[what]["time"], "time": LIST[what]["time"], "at": at, "yaw": PI / 2.0 - way, "walk": true}
+	return true
+
+
+func _begin(s: Squad, what: String, at: Vector2) -> bool:
+	var yaw: float = s.craft.get("yaw", s.yaw)
+	s.craft = {}
 	s.path.clear()
 	s.marching = false
 	s.foe = null
 	s.chasing = false
 	s.home = s.pos
-	s.craft = {"what": what, "left": info["time"], "time": info["time"]}
+	if what == "tower":
+		return battle.use_skill(s, at)
+	s.craft = {"what": what, "left": LIST[what]["time"], "time": LIST[what]["time"], "at": at, "yaw": yaw}
 	return true
 
 
@@ -82,7 +109,16 @@ func step(delta: float) -> void:
 			continue
 		if not s.path.is_empty():
 			continue
+		if c.get("walk", false):
+			var no := tr("Dort kommen die Pioniere nicht hin.") if s.pos.distance_to(c["at"]) > 3.0 else refusal(s, c["what"], c["at"])
+			if no == "" and not _begin(s, c["what"], c["at"]):
+				no = battle.refusal(s)
+			if no != "":
+				s.craft = {}
+				told.emit(no)
+			continue
 		s.work = "baut"
+		s.ring = c.get("at", s.pos)
 		if s.side == Squad.EVIL:
 			# Das Haemmern verraet sie
 			s.seen = true
@@ -90,6 +126,7 @@ func step(delta: float) -> void:
 		c["left"] -= delta * battle.haste() if s.side == Squad.GOOD else delta
 		if c["left"] <= 0.0:
 			s.craft = {}
+			s.ring = Vector2.INF
 			call(LIST[c["what"]]["run"], s, c)
 	_show_yards()
 	for br in battle.terrain.bridges:
@@ -98,33 +135,42 @@ func step(delta: float) -> void:
 			told.emit(tr("Die Brücke steht wieder! Jetzt führt ein neuer Weg über den Fluss."))
 
 
-## Platz neben dem Trupp, auf dem Kriegsgeraet entsteht.
-func _slip(s: Squad) -> Vector2:
+## Platz neben der Baustelle, auf den die Pioniere danach treten.
+func aside(s: Squad) -> Vector2:
 	for i in 8:
 		var a := s.yaw + PI / 2.0 + (i + 1) / 2 * (PI / 4.0 if i % 2 else -PI / 4.0)
-		var p := s.pos + Vector2(sin(a), cos(a)) * 6.0
-		if battle.terrain.open(p) and not battle.outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 8.0):
+		var p := s.pos + Vector2(sin(a), cos(a)) * 6.5
+		if battle.terrain.open(p) and battle.terrain.linked(s.pos, p) and not battle._fenced(s, p) and not battle.outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(p) < 5.0):
 			return p
 	return s.pos
 
 
 ## Zeigt, wie weit jeder Bau ist. Bricht ein Trupp ab, verschwindet die Baustelle.
+## Solange die Pioniere noch unterwegs sind, steht dort der durchsichtige Vorbau.
 func _show_yards() -> void:
 	for s: Variant in _yards.keys():
 		if not is_instance_valid(s) or s.dead or _share(s) < 0.0:
 			_yards[s].queue_free()
 			_yards.erase(s)
+	for s: Variant in _plans.keys():
+		if not is_instance_valid(s) or s.dead or not s.craft.get("walk", false):
+			_plans[s].queue_free()
+			_plans.erase(s)
 	for s in battle.squads:
+		if not s.dead and s.craft.get("walk", false) and s not in _plans:
+			_plans[s] = Blueprint.new()
+			add_child(_plans[s])
+			_plans[s].put(s.craft["what"], battle.terrain, s.craft["at"], s.craft["yaw"], true)
 		var share := _share(s)
 		if share < 0.0 or s.dead:
 			continue
 		if s not in _yards:
 			var what: String = s.craft.get("what", "tower")
-			var at: Vector2 = _slip(s) if what != "tower" else s.get_meta("site")
+			var at: Vector2 = s.craft.get("at", s.pos) if what != "tower" else s.get_meta("site")
 			var y := Rise.new()
 			add_child(y)
 			y.position = Vector3(at.x, battle.terrain.height(at.x, at.y), at.y)
-			y.rotation.y = s.yaw if what != "tower" else 0.0
+			y.rotation.y = s.craft.get("yaw", s.yaw) if what != "tower" else 0.0
 			var kit := TowerLook.watch() if what == "tower" else Machines.engine(what, s.side == Squad.EVIL)
 			y.setup(kit)
 			_yards[s] = y
@@ -134,6 +180,8 @@ func _show_yards() -> void:
 
 ## Fortschritt des Baus oder -1, wenn der Trupp nichts baut.
 func _share(s: Squad) -> float:
+	if s.craft.get("walk", false):
+		return -1.0
 	if not s.craft.is_empty():
 		return 1.0 - float(s.craft["left"]) / float(s.craft["time"])
 	if s.kind == "engineer" and s.skill_t > 0.0 and s.has_meta("site") and s.get_meta("site") != Vector2.INF:
@@ -141,11 +189,11 @@ func _share(s: Squad) -> float:
 	return -1.0
 
 
-## Aus einem Teil der Leute wird ein neuer Trupp. Er zaehlt nicht zur Obergrenze.
+## Aus einem Teil der Leute wird ein neuer Trupp, genau dort, wo er gebaut wurde. Er zaehlt nicht zur Obergrenze.
 func _muster(s: Squad, c: Dictionary) -> void:
 	var crew: int = LIST[c["what"]]["crew"]
 	var rest := s.men - crew
-	var n: Squad = spawn.call(HORDE[c["what"]] if s.side == Squad.EVIL else c["what"], _slip(s), s.yaw)
+	var n: Squad = spawn.call(HORDE[c["what"]] if s.side == Squad.EVIL else c["what"], c.get("at", s.pos), c.get("yaw", s.yaw))
 	n.band = s.band
 	n.wave = s.wave
 	if s.side == Squad.EVIL:
@@ -156,6 +204,8 @@ func _muster(s: Squad, c: Dictionary) -> void:
 		s.hurt(s.hp + 1.0)
 	else:
 		s.detach(crew)
+		s.go(aside(s))
+		s.marching = s.side == Squad.GOOD and not s.path.is_empty() # sonst schieben sich beide gegenseitig weg
 	if s.side == Squad.GOOD:
 		Sound.play("fertig")
 		told.emit(tr("%s ist bereit und hört auf deine Befehle.") % tr(n.stats["name"]) + (" " + tr("Alle Pioniere fahren mit.") if rest < LEAST else ""))
@@ -196,6 +246,10 @@ func drive(s: Squad, delta: float) -> bool:
 	if s.chasing:
 		s.chasing = false
 		s.path.clear()
+	if s.raze and s.raze.side == Squad.EVIL and s.pos.distance_to(s.raze.post) < REACH - 4.0:
+		s.path.clear() # nah genug, um den Turm zu treffen
+		s.marching = false
+		s.home = s.pos
 	if not s.path.is_empty():
 		return true
 	var to := aim(s)
@@ -203,11 +257,20 @@ func drive(s: Squad, delta: float) -> bool:
 		return true
 	s.face(to, delta)
 	if s.volley_t <= 0.0:
-		s.volley_t = 8.0
 		s.fling_t = 0.7
-		var mine := s.side
 		s.shots += 1
-		shots.launch(Vector3(s.pos.x, battle.ground(s) + 4.0, s.pos.y), to, true, func(p: Vector2) -> void: smash(p, mine))
+		var from := Vector3(s.pos.x, battle.ground(s) + 4.0, s.pos.y)
+		if s.side == Squad.EVIL:
+			s.volley_t = 8.0
+			shots.launch(from, to, true, func(p: Vector2) -> void: smash(p, Squad.EVIL))
+		elif s.scatter:
+			s.volley_t = 6.5
+			for i in HAIL:
+				var off := Vector2.from_angle(i * TAU / (HAIL - 1) + s.shots) * 3.8 if i > 0 else Vector2.ZERO
+				shots.launch(from, to + off, true, func(p: Vector2) -> void: smash(p, Squad.GOOD, 1.0, SPREAD, off == Vector2.ZERO), null, 0.45, i == 0)
+		else:
+			s.volley_t = 10.0
+			shots.launch(from, to, true, func(p: Vector2) -> void: smash(p, Squad.GOOD, 1.0, SINGLE), null, 1.25)
 	return true
 
 
@@ -215,13 +278,15 @@ func drive(s: Squad, delta: float) -> bool:
 func aim(s: Squad) -> Vector2:
 	if s.foe and s.pos.distance_to(s.foe.pos) <= REACH:
 		return s.foe.pos
+	if s.raze and s.raze.side == Squad.EVIL and s.pos.distance_to(s.raze.post) < REACH:
+		return s.raze.post
 	var best := Vector2.INF
 	var score := 0.0
 	for t in battle.squads:
 		var d := s.pos.distance_to(t.pos)
 		if t.side == s.side or t.dead or not t.seen or d > REACH or d < 11.0:
 			continue
-		var v := 1.0 + battle.nearby(t.pos, 7.0, t.side) + (2.5 if float(t.stats["range"]) > 0.0 or t.stats.has("machine") else 0.0) + (2.0 if battle.ground(t) > battle.ground(s) + Battle.UP else 0.0)
+		var v := 1.0 + battle.nearby(t.pos, 7.0, t.side) * (2.0 if s.scatter else 1.0) + (3.0 if t.stats.has("machine") and s.side == Squad.GOOD and not s.scatter else 0.0) + (2.5 if float(t.stats["range"]) > 0.0 or t.stats.has("machine") else 0.0) + (2.0 if battle.ground(t) > battle.ground(s) + Battle.UP else 0.0)
 		if v > score:
 			score = v
 			best = t.pos
@@ -231,6 +296,10 @@ func aim(s: Squad) -> Vector2:
 			if v > score and s.pos.distance_to(w.at) < REACH:
 				score = v
 				best = w.at
+	if best == Vector2.INF and s.side == Squad.GOOD:
+		for p in battle.targets:
+			if s.pos.distance_to(p) < REACH and s.pos.distance_to(p) > 11.0:
+				return p
 	if best == Vector2.INF and s.side == Squad.EVIL and battle.terrain.castle:
 		var g := near_gate(s.pos)
 		if not g.broken and s.pos.distance_to(g.at) < REACH:
@@ -238,12 +307,17 @@ func aim(s: Squad) -> Vector2:
 	return best
 
 
-## Einschlag eines Felsens.
-func smash(p: Vector2, by: int, power := 1.0) -> void:
-	Sound.play("fels", p)
+## Einschlag eines Felsens. blow: Umkreis, Schaden an Leuten, Kriegsgeraet und Gebaeuden.
+func smash(p: Vector2, by: int, power := 1.0, blow: Array = [], loud := true) -> void:
+	if loud:
+		Sound.play("fels", p)
+	if blow.is_empty():
+		blow = [6.0, 34.0 if by == Squad.GOOD else 22.0, 90.0, 0.0]
 	for t in battle.squads:
-		if t.side != by and not t.dead and t.pos.distance_to(p) < 6.0:
-			battle._wound(t, (90.0 if t.stats.has("machine") else (34.0 if by == Squad.GOOD else 22.0)) * power)
+		if t.side != by and not t.dead and t.pos.distance_to(p) < blow[0]:
+			battle._wound(t, (blow[2] if t.stats.has("machine") else blow[1]) * power)
+	if by == Squad.GOOD and blow[3] > 0.0:
+		hit.emit(p, blow[3])
 	if by == Squad.EVIL and battle.terrain.castle:
 		battle.terrain.castle.shake(p)
 
