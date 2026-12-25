@@ -65,6 +65,7 @@ switch h --switch
 uebfrueh g --uebung --frueh --level 7
 uebspaet g --uebung --spaet --level 7
 wellen g --waves --level 3
+hof g --hof --level 3
 ziele g --ziele --level 0
 touch g --touch
 dark g --dark

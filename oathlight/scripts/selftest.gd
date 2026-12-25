@@ -118,6 +118,15 @@ func _run() -> void:
 		await _outfits(m)
 	elif "--neu" in OS.get_cmdline_user_args():
 		await _news(m)
+	elif "--rundgang" in OS.get_cmdline_user_args():
+		await _walkabout(m)
+	elif "--hof" in OS.get_cmdline_user_args():
+		m.manual = true
+		Gfx.apply(2, m.terrain, m.pixels)
+		for i in 20:
+			await get_tree().process_frame
+		await _yard_views(m)
+		Gfx.apply(Gfx.stored(), m.terrain, m.pixels)
 	elif "--waves" in OS.get_cmdline_user_args():
 		await _wave_ui(m)
 	else:
@@ -3766,11 +3775,35 @@ func _castle(m: Node) -> void:
 	_stored(m)
 	await _forge(m)
 	m.start()
-	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
-		await _look(m, shot[1], shot[2], shot[0])
+	await _yard_views(m)
 	m.manual = false
 	m.start()
 	await _wait(0.2)
+
+
+## Alle Doerfer und Wege eines Kapitels in hoher Grafik, zum Durchsehen von Hand
+func _walkabout(m: Node) -> void:
+	m.manual = true
+	Gfx.apply(2, m.terrain, m.pixels)
+	for i in 20:
+		await get_tree().process_frame
+	m.hud.hint.text = ""
+	var n := Levels.current
+	m.sight.shown.assign([Vector3(0, 0, 900)])
+	_sim(m, 4.0)
+	await _look(m, m.terrain.start, 60.0, "rund_%d_start" % n)
+	var i := 0
+	for v: Village in m.mission.villages:
+		await _look(m, v.at, 55.0, "rund_%d_dorf%d" % [n, i])
+		await _look(m, v.at + Vector2(34, 30), 75.0, "rund_%d_weit%d" % [n, i])
+		i += 1
+	Gfx.apply(Gfx.stored(), m.terrain, m.pixels)
+
+
+## Ansichten der Burg, einzeln mit --hof
+func _yard_views(m: Node) -> void:
+	for shot: Array in [["burg_weit", Vector2(0, 6), 140.0], ["burg_mittel", Vector2(0, 20), 80.0], ["burg_halle", Vector2(0, 1), 50.0], ["burg_nah", Vector2(0, 46), 40.0], ["burg_west", Vector2(-54, 0), 50.0], ["burg_ost", Vector2(54, 0), 50.0], ["burg_nord", Vector2(0, -36), 55.0], ["burg_boden", Vector2(-22, 48), 20.0]]:
+		await _look(m, shot[1], shot[2], shot[0])
 
 
 ## Bedienung des Wellenmodus und Wirkung der Boons.

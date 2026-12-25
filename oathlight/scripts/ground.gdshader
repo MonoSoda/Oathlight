@@ -14,6 +14,7 @@ uniform sampler2D relief : filter_linear, repeat_disable; // Hoehe, fuer weiche 
 uniform float size;
 uniform float cell;
 uniform bool snow;
+uniform sampler2D crops : filter_linear, repeat_disable; // 1 = Feld, dazu welche Frucht
 uniform bool paved; // Burg: Wege ohne Fahrspuren
 varying vec2 at;
 varying float up;
@@ -21,7 +22,7 @@ varying float tall;
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	at = w.xz;
+	at = fold(w.xz);
 	tall = w.y;
 	up = NORMAL.y;
 }
@@ -71,6 +72,17 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 		g *= mix(vec3(0.70, 0.77, 0.90), vec3(0.90, 0.92, 0.95), smoothstep(0.25, 0.75, drift));
 		g += step(0.988, rnd(bud)) * 0.12 * near;
 	}
+	// Acker: Furchen mit Stoppeln, am Rand ausgefranst
+	vec2 crop = texture(crops, (q + warp * 1.6) / size + 0.5).rg;
+	float field = smoothstep(0.42, 0.62, crop.r);
+	if (field > 0.01) {
+		float furrow = 0.5 + 0.5 * sin((q.y + (puff(q * vec2(0.25, 0.8)) - 0.5) * 0.5) * 5.6);
+		vec3 earth = mix(vec3(0.40, 0.27, 0.17), vec3(0.52, 0.37, 0.23), puff(q * 3.0));
+		vec3 straw = mix(vec3(0.72, 0.55, 0.24), vec3(0.86, 0.70, 0.34), puff(q * vec2(9.0, 2.0)));
+		vec3 bed = mix(earth, straw, smoothstep(0.45, 0.85, furrow + (grit.x + grit.y) * 0.35) * (crop.g > 0.5 ? 0.25 : 0.85));
+		bed = mix(bed, earth * 0.72, smoothstep(0.30, 0.02, furrow) * 0.8);
+		g = mix(g, snow ? mix(bed, vec3(0.80, 0.86, 0.94), 0.45 + 0.4 * furrow) : bed, field);
+	}
 	bump = vec3(slope.x, 1.0, slope.y);
 	bump.xz += (vec2(puff(q * 0.16 + 20.0), puff(q * 0.16 + 60.0)) - 0.5) * 0.7;
 	bump.xz += (vec2(tuft - 0.5, wave - 0.5)) * 0.35 * near;
@@ -81,6 +93,16 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 	float rough = path.x + (puff(q * 0.55 + 3.0) - 0.5) * 1.2 + (puff(q * 2.4) - 0.5) * 0.7 + grit.x * 0.2;
 	float dry = smoothstep(-0.35, -0.05, tall);
 	float on_way = paved ? dry * (1.0 - smoothstep(3.2, 3.7, rough)) : dry * smoothstep(0.22, 0.78, 1.0 - smoothstep(2.4, 4.6, rough) + (puff(q * 3.1 + 11.0) - 0.5) * 0.55);
+	if (paved && tall > 0.4) {
+		// Hof und Wehrgaenge: unregelmaessige Platten mit Gras in den Fugen
+		float dull = 1.0 - smoothstep(0.07, 0.15, max(max(g.r, g.g), g.b) - min(min(g.r, g.g), g.b));
+		if (dull > 0.01) {
+			vec2 s = near > 0.01 ? stones(q * 0.62) : stones_far(q * 0.62);
+			vec3 flag = mix(vec3(0.60, 0.57, 0.53), vec3(0.50, 0.50, 0.53), s.y) * (0.86 + 0.30 * fract(s.y * 7.0)) * (0.90 + 0.2 * puff(q * 3.0));
+			vec3 seam = mix(vec3(0.34, 0.33, 0.30), vec3(0.32, 0.46, 0.20), smoothstep(0.42, 0.6, puff(q * 0.22 + 33.0)));
+			g = mix(g, mix(seam, flag, smoothstep(0.05, 0.15, s.x)), dull * 0.92);
+		}
+	}
 	if (paved) {
 		g *= 1.0 - 0.22 * dry * (1.0 - smoothstep(3.6, 4.7, rough));
 	} else if (!snow) {
@@ -223,7 +245,9 @@ void fragment() {
 		vec3 sky = mix(vec3(0.46, 0.55, 0.70), vec3(0.66, 0.72, 0.82), puff(s * vec2(0.25, 0.9) + TIME * 0.05));
 		crust = mix(crust, sky, pool * 0.72 * off);
 		// Wege: grauer, zertretener Salzmatsch
-		vec3 mud = vec3(0.62, 0.55, 0.53) * (0.90 + 0.2 * puff(s * 1.9));
+		vec2 clod = stones(s * 1.5);
+		vec3 mud = mix(vec3(0.60, 0.53, 0.51), vec3(0.72, 0.65, 0.63), puff(s * 0.5 + 8.0)) * (0.95 + 0.08 * puff(at * 3.1));
+		mud = mix(mud, vec3(0.88, 0.83, 0.81) * (0.86 + 0.2 * clod.y), step(0.62, clod.y) * smoothstep(0.10, 0.20, clod.x) * 0.75); // Salzbrocken
 		crust = mix(mud, crust, off);
 		c = mix(c, crust, smoothstep(0.60, 0.85, up));
 	}

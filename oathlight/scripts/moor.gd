@@ -162,10 +162,15 @@ func _make_bank(route: Array) -> void:
 	for i in 3:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# Schlanker Windstrich mit Spitze, das Ende verliert sich
+		var solid := Color.WHITE
+		var gone := Color(1, 1, 1, 0)
 		for side: float in [-1.0, 1.0]:
-			for q: Vector2 in [Vector2(0, 1.6), Vector2(2.6 * side, -1.0), Vector2(2.6 * side, -2.6), Vector2(0, 1.6), Vector2(2.6 * side, -2.6), Vector2(0, 0.0)]:
-				st.add_vertex(Vector3(q.x, 0, q.y))
-		var chalk := Thunder._light(Color(0.82, 0.92, 1.0, 0.8 - 0.2 * i))
+			for q: Array in [[Vector2(0, 0.6), solid], [Vector2(0.22 * side, 0.6), solid], [Vector2(0, -4.2), gone], [Vector2(0, 1.9), solid], [Vector2(1.25 * side, 0.0), solid], [Vector2(0, 0.55), solid]]:
+				st.set_color(q[1])
+				st.add_vertex(Vector3(q[0].x, 0, q[0].y))
+		var chalk := Thunder._light(Color(0.82, 0.92, 1.0, 0.75 - 0.18 * i))
+		chalk.vertex_color_use_as_albedo = true
 		chalk.render_priority = 3
 		chalk.no_depth_test = true
 		st.set_material(chalk)

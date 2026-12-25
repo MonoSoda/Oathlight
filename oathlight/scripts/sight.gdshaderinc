@@ -19,8 +19,13 @@ vec3 cinder(vec3 c) {
 	return mix(c, vec3(0.93, 0.88, 0.86) * (0.42 + 0.62 * g), salt * 0.72);
 }
 
+// Hinter dem Kartenrand laeuft das Land gespiegelt weiter
+vec2 fold(vec2 p) {
+	return sign(p) * (201.6 - abs(201.6 - abs(p)));
+}
+
 float lit(vec2 at) {
-	vec2 uv = at / 403.2 + 0.5;
+	vec2 uv = fold(at) / 403.2 + 0.5;
 	return mix(texture(sight_a, uv).r, texture(sight_b, uv).r, sight_mix);
 }
 

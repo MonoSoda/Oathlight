@@ -73,13 +73,19 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	var flags := MeshKit.new()
 	_choose_hall(fort)
 	var look_of := VillageLook.new(self, kit, flags) if style != "" else null
-	if look_of:
+	var armory: Barracks = Barracks.new(self, kit, flags) if t.castle else null # in der Burg steht kein Dorf
+	if armory:
+		hall_at = at + Vector2(Barracks.HALL.x, Barracks.HALL.z)
+		armory.build()
+		_make_seat(armory)
+	elif look_of:
 		look_of.build()
 	else:
 		_fence(kit, flags, FENCE_FORT if fort else FENCE, fort)
 		_houses(kit, 14.0 if fort else 9.8, fort)
 		_square(kit)
-	_hall(kit, flags, fort, look_of)
+	if armory == null:
+		_hall(kit, flags, fort, look_of)
 	kit.box(Vector3(0, 3.5, 0), Vector3(0.16, 7.0, 0.16), Color("6b4d31"))
 	for i in 8: # in Streifen, damit das Tuch wehen kann (UV.x = 1)
 		flags.box(Vector3(0.2 + i * 0.3, 6.1, 0), Vector3(0.3, 1.5, 0.08), Color.WHITE, Vector2(1, 0))
@@ -509,6 +515,17 @@ func _hall(kit: MeshKit, flags: MeshKit, fort: bool, look_of: VillageLook = null
 	part.call(glow, staff + Vector3(-1.3, 6.0, 0), Vector3(0.18, 6.6, 0.18), Color("e9c46a"))
 	part.call(glow, staff + Vector3(-2.6, 8.3, 0), Vector3(2.5, 1.9, 0.12), Color("d8262e"))
 	part.call(glow, staff + Vector3(-2.6, 8.3, 0), Vector3(1.0, 0.8, 0.2), gold)
+	_light_seat(glow)
+
+
+func _make_seat(armory: Barracks) -> void:
+	var glow := MeshKit.new()
+	armory.seat(glow)
+	_light_seat(glow)
+
+
+## Banner und helle Fenster, solange der Anfuehrer im Haus ist
+func _light_seat(glow: MeshKit) -> void:
 	var lit := StandardMaterial3D.new()
 	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lit.vertex_color_use_as_albedo = true

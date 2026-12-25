@@ -205,6 +205,7 @@ func _ready() -> void:
 	word.add_child(_aside)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	word.add_child(hint)
+	_shade_hint()
 	var bottom := HBoxContainer.new()
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	low.add_child(bottom)
@@ -636,3 +637,26 @@ func show_camp(v: Village, m: Mission) -> void:
 		camp_buttons[kind].disabled = m.refusal(v, kind) != ""
 	if not v.queue.is_empty():
 		camp_buttons[v.queue[0]["kind"]].progress = 1.0 - v.queue[0]["left"] / v.queue[0]["time"]
+
+
+## Dunkler Untergrund hinter dem Hinweis, genau so breit wie der Text, damit man ihn ueberall lesen kann.
+func _shade_hint() -> void:
+	var back := Control.new()
+	back.show_behind_parent = true
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hint.add_child(back)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.09, 0.07, 0.14, 0.62)
+	box.set_corner_radius_all(7)
+	hint.draw.connect(back.queue_redraw)
+	back.draw.connect(func() -> void:
+		if hint.text == "":
+			return
+		var large := hint.get_theme_font_size("font_size")
+		var wide := hint.get_theme_font("font").get_multiline_string_size(hint.text, HORIZONTAL_ALIGNMENT_CENTER, hint.size.x, large).x
+		var tall := hint.get_line_count() * float(hint.get_line_height() + hint.get_theme_constant("line_spacing")) + 2.0
+		var top := (hint.size.y - tall) / 2.0 if hint.size.y > tall else 0.0
+		if hint.vertical_alignment == VERTICAL_ALIGNMENT_TOP:
+			top = -1.0
+		back.draw_style_box(box, Rect2((hint.size.x - wide) / 2.0 - 9.0, top - 1.0, wide + 18.0, tall + 2.0)))
