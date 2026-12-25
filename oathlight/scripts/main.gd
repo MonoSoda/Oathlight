@@ -40,6 +40,9 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--level" in args and Levels.ask: # nur beim ersten Start
 		Levels.current = int(args[args.find("--level") + 1])
+	Gfx.prepare()
+	if OS.has_feature("mobile"):
+		Engine.max_fps = 60 # gleichmaessig statt auf und ab, und das Handy bleibt kuehler
 	add_child(daylight)
 	_light()
 	add_child(sight)
@@ -1030,13 +1033,14 @@ var _crown_t := 0.0
 func _process(delta: float) -> void:
 	# Die Schatten reichen immer bis zum oberen Bildrand, in groben Stufen, damit sie beim Zoomen ruhig bleiben
 	sun.directional_shadow_max_distance = ceilf((cam.dist * 1.62 + 14.0) / 40.0) * 40.0
-	pixels.asleep = prologue.visible or hud.choice.visible or (hud.title.visible and not hud.title.peek)
+	pixels.asleep = prologue.visible or hud.choice.visible or hud.title.visible
 	var running := not intro.visible and not prologue.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.story.visible and not hud.boons.visible and not hud.saves.visible and not paused
 	_listen(running)
 	if intro.visible:
 		sight.step(delta, battle, mission)
 	weather.follow(cam.target, running)
 	terrain.see_from(cam.dist)
+	pixels.busy = running and "--test" not in OS.get_cmdline_user_args()
 	_crown_t -= delta
 	if _crown_t <= 0.0:
 		_crown_t = 0.08

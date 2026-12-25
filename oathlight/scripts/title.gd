@@ -26,7 +26,6 @@ var sound_button := TitleButton.new("Sound", 20, "violet", "horn")
 var sounds := SoundMenu.new()
 var grade := HSlider.new() # wie fein die Pixel sind
 var quality := HSlider.new() # Grafikstufe
-var peek := false: set = _set_peek # zeigt beim Verstellen das Spiel im Hintergrund
 var options := GridContainer.new()
 var _grade_box := PanelContainer.new()
 var _grade_note := Label.new()
@@ -110,14 +109,12 @@ func _ready() -> void:
 	_make_slider(_quality_box, _quality_note, quality, Gfx.LIST.size(), Gfx.stored())
 	quality.value_changed.connect(func(value: float) -> void:
 		Lang._store("grafik", int(value))
-		peek = true
 		richer.emit(int(value))
 		_label())
 	_make_slider(_grade_box, _grade_note, grade, PixelView.FINE.size(), Lang.read("feinheit", 2))
 	grade.value_changed.connect(func(value: float) -> void:
 		Lang._store("feinheit", int(value))
 		fine = int(value)
-		peek = true
 		finer.emit(int(value))
 		_label())
 	for b: Control in [_quality_box, _grade_box, look, shade, tongue, unlock, sound_button, back_button]:
@@ -218,19 +215,6 @@ func _knob() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Blendet Titelbild und Bedienung aus, damit man die Wirkung am Spiel sieht.
-func _set_peek(on: bool) -> void:
-	if peek == on or on and not is_visible_in_tree(): # aus der Pause heraus sieht man das Spiel ohnehin
-		return
-	peek = on
-	_dark.visible = not on
-	_live.visible = not on
-	_wake()
-	for c in get_parent().get_children():
-		if c is CanvasItem and c != self:
-			c.modulate.a = 0.0 if on else 1.0
-
-
 func open() -> void:
 	visible = true
 	_show(false)
@@ -239,28 +223,37 @@ func open() -> void:
 ## Das Bild zeigt den Stand des Feldzugs, breit oder hoch je nach Bildschirm.
 ## Die Szene rechnet nur, solange man sie sieht.
 func _wake() -> void:
-	var on := is_visible_in_tree() and not peek
+	var on := is_visible_in_tree() and (scene.stage >= 0 or _live.modulate.a == 0.0)
 	scene.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or peek:
+	if not is_visible_in_tree():
 		return
 	var g := Story.stage()
-	if _want != g or _rich != Gfx.stored():
+	if _want != g or _rich != int(quality.value):
 		_want = g
-		_rich = Gfx.stored()
-		_live.modulate.a = 0.0
-		scene.show_stage(g)
+		_rich = int(quality.value)
+		if g != scene.stage:
+			_live.modulate.a = 0.0
+		scene.show_stage(g, _rich)
+	# Beim Umbau auf eine andere Grafikstufe bleibt das letzte Bild stehen, bis das neue fertig ist
+	_wake()
+	if scene.stage != g and _live.modulate.a > 0.0:
+		return
 	var win := get_window().size
-	# Das Titelbild ist immer scharf, "Stil: Pixel" gilt nur fuer das Spiel
+	# Sonst ist das Titelbild immer scharf. In den Optionen zeigt es Stil und Feinheit wie im Spiel
+	var dotted := options.visible and _pixel_on
 	var grain := 1.0 if _rich > 0 else 1.4
-	if not scene.crisp:
-		scene.crisp = true
+	if dotted:
+		grain = maxf(1.0, mini(win.x, win.y) / (300.0 * PixelView.FINE[fine]))
+	if scene.crisp == dotted:
+		scene.crisp = not dotted
+	scene.shade(_shadow_on)
 	var want := Vector2i((Vector2(win) / grain).ceil())
 	if scene.size != want:
 		scene.size = want
-	(_live.material as ShaderMaterial).set_shader_parameter("dots", 0.0)
+	(_live.material as ShaderMaterial).set_shader_parameter("dots", float(dotted))
 	scene.step(delta)
 	scene.dress_show(_live.material)
 	if scene.stage == g:
@@ -279,7 +272,6 @@ func back() -> bool:
 
 
 func _show(more: bool) -> void:
-	peek = false
 	options.visible = more
 	sounds.visible = false
 	_main.visible = not more

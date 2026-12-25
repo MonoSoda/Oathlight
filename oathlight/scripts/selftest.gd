@@ -1072,7 +1072,7 @@ func _roster(m: Node) -> void:
 		t.shade.pressed.emit()
 		t.quality.value_changed.emit(t.quality.value)
 		await _wait(0.2)
-		_check("Umstellen blendet nichts aus", not t.peek and is_equal_approx(pm.modulate.a, 1.0) and pm.visible)
+		_check("Umstellen blendet nichts aus", is_equal_approx(pm.modulate.a, 1.0) and pm.visible)
 		t.shade.pressed.emit()
 		await _tap(t.sound_button.get_global_rect().get_center())
 		await _wait(0.2)
@@ -1591,6 +1591,8 @@ func _touching(m: Node) -> void:
 		await _tap(play.global_position + play.size / 2.0)
 		var team: RosterMenu = m.hud.roster
 		await _wait(0.1)
+		_check("Tarin jubelt beim Aufbruch", m.hud.choice.world.cheer >= 0.0 and not team.visible)
+		await _wait(1.5)
 		_check("Erst die Truppenwahl", team.visible and not m.intro.visible)
 		_check("Truppenwahl passt ins Bild", team.go.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y - 2.0 and team.head.get_global_rect().position.y >= 2.0)
 		await _tap(team.go.global_position + team.go.size / 2.0)
@@ -3043,7 +3045,32 @@ func _scale(m: Node) -> void:
 	t._show(true)
 	await _wait(0.2)
 	t.grade.value = 5
-	_check("Regler wirkt sofort", m.pixels.fine == 5 and t.peek)
+	_check("Regler wirkt sofort", m.pixels.fine == 5)
+	# Das Titelbild zeigt jede Einstellung selbst
+	for i in 600:
+		if t.scene.stage >= 0:
+			break
+		await get_tree().process_frame
+	await _wait(0.1)
+	_check("Optionen: Titelbild im Pixel-Stil", not t.scene.crisp)
+	var full: int = t.scene.size.y
+	t.grade.value = 0
+	await _wait(0.1)
+	_check("Optionen: groebere Pixel im Titelbild", t.scene.size.y < full, "%d %d" % [t.scene.size.y, full])
+	t.shade.pressed.emit()
+	await _wait(0.1)
+	_check("Optionen: Schatten im Titelbild aus", not t.scene._lamp.shadow_enabled)
+	t.shade.pressed.emit()
+	t.quality.value = 3
+	await get_tree().process_frame
+	_check("Optionen: altes Bild bleibt beim Umbau stehen", t._live.modulate.a > 0.0)
+	for i in 900:
+		if t.scene.stage >= 0 and t.scene.level == 3:
+			break
+		await get_tree().process_frame
+	_check("Optionen: Titelbild auf Ultra", t.scene.stage >= 0 and t.scene.level == 3 and t.scene._lamp.shadow_enabled)
+	t.quality.value = Gfx.stored()
+	t.grade.value = 5
 	_check("Regler passt ins Bild", t.back_button.get_global_rect().end.y <= 378, str(t.back_button.get_global_rect().end))
 	# Grafikstufen: Aussehen wechselt sofort und wieder zurueck, die Regeln bleiben
 	var ground: Terrain = m.terrain
@@ -3058,6 +3085,8 @@ func _scale(m: Node) -> void:
 	_check("Ultra: weit weg leichtere Kronen", ground._shown == 1)
 	ground.see_from(30.0)
 	_check("Ultra: nah wieder dichte Kronen", ground._shown == 2)
+	_pace()
+	_hero_moves()
 	Gfx.apply(2, ground, m.pixels)
 	_check("Hoch: eigene Baeume", ground._leafage == 1 and troop._mm.mesh != simple)
 	Gfx.apply(0, ground, m.pixels)
@@ -3066,7 +3095,11 @@ func _scale(m: Node) -> void:
 	Gfx.apply(Gfx.stored(), ground, m.pixels)
 	t.grade.value = before
 	t._show(false)
-	_check("Startbild ist wieder da", t._dark.visible and t._live.visible and not t.peek)
+	for i in 900:
+		if t.scene.stage >= 0 and t.scene.crisp:
+			break
+		await get_tree().process_frame
+	_check("Startbild ist wieder scharf", t._live.visible and t.scene.crisp)
 	t.hide()
 	get_window().size = Vector2i(1280, 950)
 	m.manual = true
@@ -3234,3 +3267,46 @@ func _flicker(m: Node) -> void:
 			await get_tree().process_frame
 			await get_tree().process_frame
 			await _shot("flacker_%d_%d" % [int(far), i])
+
+
+## Bildrate halten: spart bei Ruckeln, wird bei Luft wieder schaerfer, gibt auf, wenn es nichts bringt
+func _pace() -> void:
+	var p := Pace.new()
+	p.aim(57.5, 59.0)
+	for i in 60 * 6:
+		p.feed(1.0 / 60.0)
+	_check("Tempo: bei 60 Bildern volle Schaerfe", p.scale == 1.0)
+	for i in 60 * 40: # je weniger Bildpunkte, desto schneller
+		p.feed(1.0 / minf(60.0, 45.0 / p.scale))
+	_check("Tempo: spart, bis es fluessig ist", p.scale < 0.8 and 45.0 / p.scale >= 57.5, str(p.scale))
+	for i in 60 * 200:
+		p.feed(1.0 / 60.0)
+	_check("Tempo: wird wieder scharf", p.scale == 1.0, str(p.scale))
+	p.aim(57.5, 59.0)
+	for i in 30 * 12: # etwas anderes bremst
+		p.feed(1.0 / 30.0)
+	_check("Tempo: spart nicht umsonst", p.scale == 1.0, str(p.scale))
+	for i in Gfx.LIST.size():
+		var g: Dictionary = Gfx.LIST[i]
+		_check("Stufe %d hat ein Ziel" % i, g["low"] >= (30.0 if i == 3 else 56.0) and g["points"] <= 2.5)
+
+
+func _hero_moves() -> void:
+	var w := WorldMap.new()
+	add_child(w)
+	w.build()
+	w.hero(0, 0.0)
+	w._clock = 4.8
+	_check("Karte: Tarin hebt das Schwert", w.pose().b > 0.9 and w.pose().g == 0.0)
+	w._clock = 1.0
+	_check("Karte: Tarin steht ruhig", w.pose().b == 0.0 and w.pose().g == 0.0)
+	w.rally(0)
+	w.step(0.5)
+	_check("Karte: Aufbruch", w.pose().b > 1.0 and w.pose().a == 1.0 and w._hero.position.y > w._stand.y)
+	w.cheer = -1.0
+	w.hero(0, 0.5)
+	_check("Karte: Tarin geht auf Reisen", w.pose().g == 1.0)
+	var before: float = w._alive.get_shader_parameter("clock") if w._alive.get_shader_parameter("clock") != null else 0.0
+	w.step(0.5)
+	_check("Karte: seine Uhr laeuft", w._alive.get_shader_parameter("clock") > before)
+	w.queue_free()

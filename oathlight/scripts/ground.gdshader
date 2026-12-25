@@ -47,13 +47,15 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 	g *= 0.88 + 0.20 * soft;
 	g *= mix(1.0, 0.86 + 0.26 * smoothstep(0.25, 0.75, tuft), green * (0.45 + 0.55 * near));
 	g = mix(g, g * vec3(1.16, 1.08, 0.70), green * smoothstep(0.55, 0.8, tuft) * 0.5);
-	// Einzelne Halme: schmale, versetzte Striche mit heller Spitze
-	float lane = floor(q.x / 0.085);
-	float run = q.y / 0.42 + rnd(vec2(lane, 2.0)) * 9.0;
-	float one = rnd(vec2(lane, floor(run)));
-	float along = fract(run);
-	float blade = step(0.35, one) * smoothstep(0.0, 0.12, along) * (1.0 - smoothstep(0.75, 1.0, along));
-	g *= 1.0 + green * near * (blade * mix(0.17, -0.13, along) * (0.6 + 0.8 * one) - 0.03);
+	if (near > 0.01 && green > 0.01) {
+		// Einzelne Halme: schmale, versetzte Striche mit heller Spitze
+		float lane = floor(q.x / 0.085);
+		float run = q.y / 0.42 + rnd(vec2(lane, 2.0)) * 9.0;
+		float one = rnd(vec2(lane, floor(run)));
+		float along = fract(run);
+		float blade = step(0.35, one) * smoothstep(0.0, 0.12, along) * (1.0 - smoothstep(0.75, 1.0, along));
+		g *= 1.0 + green * near * (blade * mix(0.17, -0.13, along) * (0.6 + 0.8 * one) - 0.03);
+	}
 	// Grosse Flaechen: satte Mulden und sonnige Kuppen. Erde gibt es nur auf Wegen
 	float dale = puff(q * 0.075 + 310.0) * 0.6 + puff(q * 0.19 + 90.0) * 0.4;
 	g = mix(g, g * vec3(0.66, 0.84, 0.72), green * smoothstep(0.52, 0.34, dale) * 0.75);
@@ -88,10 +90,12 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 	if (on_way > 0.01) {
 		vec3 sand = snow ? mix(vec3(0.60, 0.55, 0.52), vec3(0.70, 0.67, 0.66), wave) : mix(vec3(0.77, 0.64, 0.43), vec3(0.65, 0.52, 0.34), wave);
 		sand *= 0.90 + 0.18 * puff(q * 4.5);
-		vec2 s = stones(q * 2.3);
-		float pebble = smoothstep(0.10, 0.22, s.x) * step(0.72, s.y);
-		sand = mix(sand, mix(sand, vec3(0.72, 0.68, 0.62), 0.7) * (0.80 + 0.35 * s.y), pebble * near);
-		sand *= 1.0 - 0.20 * smoothstep(0.0, 0.10, s.x) * (1.0 - smoothstep(0.10, 0.22, s.x)) * step(0.72, s.y) * near;
+		if (near > 0.01) {
+			vec2 s = stones(q * 2.3);
+			float pebble = smoothstep(0.10, 0.22, s.x) * step(0.72, s.y);
+			sand = mix(sand, mix(sand, vec3(0.72, 0.68, 0.62), 0.7) * (0.80 + 0.35 * s.y), pebble * near);
+			sand *= 1.0 - 0.20 * smoothstep(0.0, 0.10, s.x) * (1.0 - smoothstep(0.10, 0.22, s.x)) * step(0.72, s.y) * near;
+		}
 		sand *= 1.0 - (paved ? 0.0 : 0.20) * smoothstep(0.6, 0.1, abs(way - 1.3 + (puff(q * 1.1) - 0.5) * 0.5)) * smoothstep(0.30, 0.6, puff(q * 0.21 + 60.0));
 		g = mix(g, sand, on_way);
 	}
@@ -118,10 +122,7 @@ float hash(vec2 p) {
 }
 
 float cloud(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+	return puff(p);
 }
 
 void fragment() {
@@ -181,23 +182,25 @@ void fragment() {
 	}
 	if (pixel_style > 0.5 && !paved) {
 		// Ufer: Sand und Kies nach der Hoehe statt kantiger Dreiecke
-		vec2 s = floor(at / 0.24);
 		float shore = 1.0 - smoothstep(-0.30, 0.02, tall + (cloud(at * 0.8 + 30.0) - 0.5) * 0.35);
-		vec3 pebble = mix(vec3(0.70, 0.62, 0.46), vec3(0.52, 0.49, 0.47), smoothstep(0.35, 0.7, cloud(s * 0.55)));
-		pebble *= 0.88 + 0.24 * hash(s);
-		if (fine) {
-			// Runde Kiesel im Sand, am Wasser nass und dunkel, darunter tanzendes Licht
-			vec2 k = stones(at * 2.1);
-			vec3 beach = mix(vec3(0.80, 0.71, 0.52), vec3(0.70, 0.60, 0.43), cloud(at * 1.7));
-			float big = step(0.45, k.y + (cloud(at * 0.6) - 0.5) * 0.8);
-			pebble = mix(beach, mix(vec3(0.56, 0.54, 0.54), vec3(0.76, 0.70, 0.62), fract(k.y * 7.0)), big * smoothstep(0.06, 0.16, k.x));
-			pebble *= 1.0 - 0.28 * big * (1.0 - smoothstep(0.0, 0.14, k.x));
-			pebble *= mix(0.62, 1.0, smoothstep(-0.62, -0.30, tall));
-			vec2 sway = vec2(puff(at * 0.9 + TIME * 0.35), puff(at * 0.9 + 50.0 - TIME * 0.3)) * 1.5;
-			float net = pow(1.0 - smoothstep(0.0, 0.42, stones(at * 0.85 + sway).x), 3.0) * smoothstep(0.25, 0.7, puff(at * 0.3 + TIME * 0.05));
-			pebble += net * vec3(0.26, 0.32, 0.26) * (1.0 - smoothstep(-0.85, -0.6, tall)) * (1.0 - night * 0.7);
+		if (shore > 0.005) {
+			vec2 s = floor(at / 0.24);
+			vec3 pebble = mix(vec3(0.70, 0.62, 0.46), vec3(0.52, 0.49, 0.47), smoothstep(0.35, 0.7, cloud(s * 0.55)));
+			pebble *= 0.88 + 0.24 * hash(s);
+			if (fine) {
+				// Runde Kiesel im Sand, am Wasser nass und dunkel, darunter tanzendes Licht
+				vec2 k = stones(at * 2.1);
+				vec3 beach = mix(vec3(0.80, 0.71, 0.52), vec3(0.70, 0.60, 0.43), cloud(at * 1.7));
+				float big = step(0.45, k.y + (cloud(at * 0.6) - 0.5) * 0.8);
+				pebble = mix(beach, mix(vec3(0.56, 0.54, 0.54), vec3(0.76, 0.70, 0.62), fract(k.y * 7.0)), big * smoothstep(0.06, 0.16, k.x));
+				pebble *= 1.0 - 0.28 * big * (1.0 - smoothstep(0.0, 0.14, k.x));
+				pebble *= mix(0.62, 1.0, smoothstep(-0.62, -0.30, tall));
+				vec2 sway = vec2(puff(at * 0.9 + TIME * 0.35), puff(at * 0.9 + 50.0 - TIME * 0.3)) * 1.5;
+				float net = pow(1.0 - smoothstep(0.0, 0.42, stones(at * 0.85 + sway).x), 3.0) * smoothstep(0.25, 0.7, puff(at * 0.3 + TIME * 0.05));
+				pebble += net * vec3(0.26, 0.32, 0.26) * (1.0 - smoothstep(-0.85, -0.6, tall)) * (1.0 - night * 0.7);
+			}
+			c = mix(c, snow ? mix(pebble, vec3(0.75, 0.80, 0.88), 0.45) : pebble, shore * 0.95);
 		}
-		c = mix(c, snow ? mix(pebble, vec3(0.75, 0.80, 0.88), 0.45) : pebble, shore * 0.95);
 	}
 	// Dunkler Waldboden mit klarem Rand, damit man sieht, wo das Versteck beginnt
 	float trees = texture(wood, at / size + 0.5).r + (cloud(at * 1.3) - 0.5) * 0.25;
@@ -211,8 +214,8 @@ void fragment() {
 		// Grosse Farbfelder und langsam ziehende Wolkenschatten
 		float field = cloud(at * 0.045 + 3.0);
 		c *= mix(vec3(1.0), mix(vec3(0.90, 0.98, 1.0), vec3(1.05, 1.02, 0.92), field), rich * (snow ? 0.4 : 1.0));
-		float sky = cloud(at * 0.021 + vec2(TIME * 0.018, TIME * 0.011)) * 0.65 + cloud(at * 0.052 + vec2(TIME * 0.03, 0.0)) * 0.35;
-		c *= 1.0 - smoothstep(0.52, 0.72, sky) * 0.17 * rich * (1.0 - night);
+		float shade = overcast(at) * rich * (1.0 - night);
+		c *= fancy > 1.5 ? mix(vec3(1.07, 1.04, 0.96), vec3(0.62, 0.68, 0.80), shade) : vec3(1.0 - shade * 0.17);
 	}
 	// Eine Boee zieht als heller Schimmer ueber die Wiesen
 	c *= 1.0 + 0.10 * breeze(at) * smoothstep(0.0, 0.08, c.g - c.r);

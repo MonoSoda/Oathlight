@@ -7,8 +7,8 @@ extends SubViewport
 signal built
 
 const SLICE := 14000 # so viele Mikrosekunden je Bild wird gebaut
-const LUSH := [0.22, 0.42, 0.85, 1.0] # Bewuchs je Grafikstufe
-const WOODS := [420, 800, 1500, 1500] # so viele Versuche, im Tal einen Baum zu setzen
+const LUSH := [0.22, 0.42, 0.72, 1.4] # Bewuchs je Grafikstufe
+const WOODS := [420, 800, 1200, 2200] # so viele Versuche, im Tal einen Baum zu setzen
 const STONE := Color("a9a5b2")
 const ROOF := Color("2f69b3")
 const GOLD := Color("e0b85a")
@@ -28,6 +28,7 @@ var _run := 0
 var _until := 0
 var _clock := 0.0
 var _root: Node3D
+var _lamp: DirectionalLight3D
 var _halos: Array[Node3D] = []
 var _birds: Array[Node3D] = []
 var _shapes := {}
@@ -145,13 +146,13 @@ func _free(x: float, z: float) -> bool:
 	return absf(x - _way(z)) > 1.9 and Vector2(x, z).distance_to(ROCK_AT) > 1.2 and (z > -62.0 or absf(x - _river(z)) > 13.0)
 
 
-func show_stage(g: int) -> void:
-	if g == stage and level == Gfx.stored():
+func show_stage(g: int, rich := Gfx.stored()) -> void:
+	if g == stage and level == rich:
 		built.emit()
 		return
-	if level != Gfx.stored():
+	if level != rich:
 		_shapes.clear()
-	level = Gfx.stored()
+	level = rich
 	_run += 1
 	var run := _run
 	stage = -1
@@ -164,11 +165,10 @@ func show_stage(g: int) -> void:
 	_woods.clear()
 	_plants.clear()
 	_rng.seed = 5
-	crisp = crisp # Kantenglaettung haengt an der Grafikstufe
 	_until = Time.get_ticks_usec() + SLICE
 	if not await _compose(g, run):
 		return
-	_clock = 0.0
+	crisp = crisp # Kantenglaettung haengt an der Grafikstufe
 	stage = g
 	step(0.0)
 	built.emit()
@@ -362,7 +362,13 @@ func _look(from: Vector3, to: Vector3, fov: float, t: float, sway := Vector3(1.2
 	eye.fov = fov
 
 
-## Schreibt Leuchten und Lichtstrahlen in den Bildschirm-Shader.
+## Schatten an oder aus, sofort
+func shade(on: bool) -> void:
+	if is_instance_valid(_lamp):
+		_lamp.shadow_enabled = on and level > 0
+
+
+## Schreibt Leuchten und Lichtstrahlen in den Bildschirm-Shader. Je Grafikstufe kommt etwas dazu.
 func dress_show(mat: ShaderMaterial) -> void:
 	var at := Vector2(-3, -3)
 	var far := eye.global_position + sun_to * 400.0
@@ -370,7 +376,7 @@ func dress_show(mat: ShaderMaterial) -> void:
 		at = eye.unproject_position(far) / Vector2(size)
 	mat.set_shader_parameter("sun_at", at)
 	for key: String in show:
-		mat.set_shader_parameter(key, show[key] if key not in ["rays", "bloom"] or level > 0 else 0.0)
+		mat.set_shader_parameter(key, show[key] * ([0.0, 0.0, 0.6, 2.2][level] if key == "rays" else [0.0, 0.7, 0.9, 1.35][level]) if key in ["rays", "bloom"] else show[key])
 
 
 func _air(sky: Dictionary, sun: Array, ambient: Array, fog: Array, light_dir := Vector3.ZERO) -> void:
@@ -399,6 +405,7 @@ func _air(sky: Dictionary, sun: Array, ambient: Array, fog: Array, light_dir := 
 	light.light_color = sun[0]
 	light.light_energy = sun[1]
 	light.shadow_enabled = level > 0
+	_lamp = light
 	light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if level < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	light.directional_shadow_max_distance = 70.0 if level > 1 else 45.0
 	light.directional_shadow_split_1 = 0.3

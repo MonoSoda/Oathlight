@@ -20,7 +20,13 @@ var _sky := ShaderMaterial.new()
 var _sun := DirectionalLight3D.new()
 var _state: Node3D # Tuerme, Feuer und Weg, haengt vom Stand ab
 var _fires: Array[Node3D] = []
-var _hero := MeshInstance3D.new()
+var _hero := MultiMeshInstance3D.new() # als Schar mit einer Figur, damit der Shader weiss, ob er geht
+var _alive := ShaderMaterial.new()
+var _walks := false
+var _stand := Vector3.ZERO
+var _face := 0.0
+var cheer := -1.0 # Sekunden seit dem Aufbruch, -1 = keiner
+const CHEER := 1.3
 var _ring := MeshInstance3D.new()
 var _clock := 0.0
 var _isles: Array[Node3D] = []
@@ -66,7 +72,17 @@ func build() -> void:
 	add_child(_node(falls, _flow(Vector3.DOWN, 9.0, 0.7, 0.3)))
 	add_child(_node(trees, _wall))
 	_sky_life()
-	_hero.mesh = Squad.figure("hero")
+	_alive.shader = load("res://scripts/world_hero.gdshader")
+	_hero.material_override = _alive
+	var one := MultiMesh.new()
+	one.transform_format = MultiMesh.TRANSFORM_3D
+	one.use_colors = true
+	one.use_custom_data = true
+	one.mesh = Squad.figure("hero")
+	one.instance_count = 1
+	one.set_instance_transform(0, Transform3D())
+	one.set_instance_color(0, Color.WHITE)
+	_hero.multimesh = one
 	_hero.scale = Vector3.ONE * 3.0
 	var torus := TorusMesh.new()
 	torus.inner_radius = 3.0
@@ -469,9 +485,28 @@ func hero(i: int, k := 0.0) -> void:
 	var b: Vector2 = beside.call(spots[mini(i + 1, spots.size() - 1)])
 	var mid := road(i, k)
 	var p := a.lerp(mid, smoothstep(0.0, 0.15, k)).lerp(b, smoothstep(0.85, 1.0, k))
-	_hero.position = _place(p) + Vector3(0, absf(sin(_clock * 11.0)) * 0.5 if k > 0.0 and k < 1.0 else 0.0, 0)
+	_walks = k > 0.0 and k < 1.0
+	_stand = _place(p)
+	_hero.position = _stand
 	var way := b - a if k > 0.0 and k < 1.0 else a
-	_hero.rotation.y = atan2(way.x, way.y)
+	_face = atan2(way.x, way.y)
+	_hero.rotation.y = _face
+
+
+## Aufbruch: Der Hauptmann springt an den Turm, wendet sich zum Spieler und reisst das lodernde Schwert hoch.
+func rally(i: int) -> void:
+	hero(i)
+	cheer = 0.0
+
+
+## Haltung des Hauptmanns: y = geht, z = hebt das Schwert, alle sieben Sekunden einmal, w = Flamme lodert
+func pose() -> Color:
+	if cheer >= 0.0:
+		var high := smoothstep(0.15, 0.4, cheer)
+		return Color(0, 0, high * 1.5, high)
+	var t := fposmod(_clock, 7.0)
+	var up := smoothstep(3.6, 4.2, t) * (1.0 - smoothstep(5.4, 6.2, t))
+	return Color(0, 1, 0, 0) if _walks else Color(0, 0, up, 0)
 
 
 func step(delta: float) -> void:
@@ -495,6 +530,18 @@ func step(delta: float) -> void:
 		_birds[i].position = Vector3(sin(a) * r, 17.0 + sin(_clock * 0.5 + i) * 1.2, cos(a) * r)
 		_birds[i].rotation.y = a + PI / 2.0
 		TitleScene.flap(_birds[i], _clock * 6.0 + i * 1.7)
+	if cheer >= 0.0:
+		cheer += delta
+		# Zwei Spruenge, der zweite kleiner
+		var hop := absf(sin(clampf(cheer / 0.42, 0.0, 2.0) * PI)) * (1.5 if cheer < 0.42 else 0.6)
+		_hero.position = _stand + Vector3(0, hop, 0)
+		_hero.rotation.y = lerp_angle(_face, turn, smoothstep(0.0, 0.25, cheer))
+	elif not _walks:
+		# Schaut sich um
+		_hero.rotation.y = _face + 0.38 * sin(_clock * 0.55) * smoothstep(0.2, 0.7, absf(sin(_clock * 0.275)))
+	if _hero.multimesh:
+		_alive.set_shader_parameter("clock", _clock)
+		_hero.multimesh.set_instance_custom_data(0, pose())
 	_ring.scale = Vector3.ONE * (1.0 + 0.06 * sin(_clock * 4.0))
 	var place := Basis(Vector3.UP, turn)
 	eye.basis = place * Basis.from_euler(Vector3(deg_to_rad(-33.4), 0, 0))

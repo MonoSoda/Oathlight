@@ -103,7 +103,7 @@ func _ready() -> void:
 		l.custom_minimum_size.x = 300
 		col.add_child(l)
 	col.add_child(play)
-	play.pressed.connect(func() -> void: chosen.emit(Story.PATH[step]))
+	play.pressed.connect(_set_out)
 	close_button.pressed.connect(hide)
 	home_button.pressed.connect(func() -> void: home.emit())
 	visibility_changed.connect(func() -> void:
@@ -114,6 +114,8 @@ func _ready() -> void:
 ## result ist der Ausgang der letzten Mission oder leer.
 func open(result: String, running: bool) -> void:
 	world.build()
+	world.cheer = -1.0
+	_card.visible = true
 	_head.text = result
 	_head.visible = result != ""
 	close_button.visible = running
@@ -174,7 +176,24 @@ func pick(i: int) -> void:
 	_card.reset_size()
 
 
+## Erst jubelt der Hauptmann, dann geht es zur Truppenwahl. Antippen kuerzt das ab.
+func _set_out() -> void:
+	if _tour >= 0.0:
+		_end_tour()
+	world.rally(step)
+	_card.visible = false
+	Sound.play("mut")
+
+
+func _depart() -> void:
+	world.cheer = -1.0
+	_card.visible = true
+	chosen.emit(Story.PATH[step])
+
+
 func _go(i: int) -> void:
+	if world.cheer >= 0.0:
+		return
 	if _tour >= 0.0:
 		_end_tour()
 	pick(clampi(i, 0, Story.BEACONS - 1))
@@ -187,7 +206,10 @@ func spot(i: int) -> Vector2:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		if e.pressed:
+		if world.cheer >= 0.0:
+			if e.pressed:
+				_depart()
+		elif e.pressed:
 			_from = e.position
 			_turn_from = world.turn
 			_dragged = false
@@ -255,6 +277,8 @@ func _process(delta: float) -> void:
 	elif _from == Vector2.INF:
 		world.turn = lerpf(world.turn, step * WorldMap.STEP, 1.0 - exp(-6.0 * delta))
 	world.step(delta)
+	if world.cheer > WorldMap.CHEER:
+		_depart()
 	_tags.queue_redraw()
 
 

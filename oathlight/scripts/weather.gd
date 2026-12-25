@@ -27,6 +27,7 @@ var _gust_dir := Vector2.RIGHT
 var _gust_from := 0.0
 var _eye := Vector3.ZERO
 var _leaves: CPUParticles3D
+var _motes: CPUParticles3D # Ultra: Pollen in der Sonne, nachts Gluehwuermchen
 var _luck := RandomNumberGenerator.new() # eigener Zufall, damit das Spiel gleich ablaeuft
 
 
@@ -200,6 +201,39 @@ func _make_leaves() -> void:
 	add_child(_leaves)
 
 
+func set_motes(on: bool) -> void:
+	if on and _motes == null and not terrain.rain:
+		var dot := QuadMesh.new()
+		dot.size = Vector2(0.13, 0.13)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.albedo_color = Color("fff3c0") if not terrain.snow else Color.WHITE
+		dot.material = mat
+		_motes = CPUParticles3D.new()
+		_motes.mesh = dot
+		_motes.amount = 90
+		_motes.lifetime = 7.0
+		_motes.preprocess = 7.0
+		_motes.local_coords = false
+		_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_motes.emission_box_extents = Vector3(30, 2.2, 24)
+		_motes.direction = Vector3(1, 0.3, 0.3)
+		_motes.spread = 80.0
+		_motes.gravity = Vector3.ZERO
+		_motes.initial_velocity_min = 0.3
+		_motes.initial_velocity_max = 1.1
+		var ends := Curve.new()
+		for p: Vector2 in [Vector2(0, 0), Vector2(0.25, 1), Vector2(0.45, 0.3), Vector2(0.65, 1), Vector2(1, 0)]:
+			ends.add_point(p)
+		_motes.scale_amount_curve = ends
+		_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_motes)
+	if _motes:
+		_motes.visible = on
+		_motes.emitting = on
+
+
 func _blow(delta: float) -> void:
 	if _gust_far < 0.0:
 		_gust_t -= delta
@@ -232,6 +266,9 @@ func _blow(delta: float) -> void:
 func follow(at: Vector3, running: bool) -> void:
 	_eye = at
 	_leaves.speed_scale = 1.0 if running else 0.0
+	if _motes:
+		_motes.position = at + Vector3(0, 2.6, 0)
+		_motes.speed_scale = 1.0 if running else 0.0
 	if _flakes:
 		_flakes.position = at + Vector3(0, 20, 0)
 		_flakes.speed_scale = 1.0 if running else 0.0

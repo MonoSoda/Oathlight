@@ -14,6 +14,19 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.26
+
+- **Bildrate**: Ziel sind 60 Bilder auf Sparsam, Mittel und Hoch, mindestens 30 auf Ultra, auch ganz herausgezoomt. Rechenaufwand herausgezoomt, gemessen am Rechner ohne Grafikchip: Mittel -25 %, Hoch -48 %, Ultra -40 %. Hoch kostet damit weniger als Mittel in 0.25.1. Auf dem Handy noch zu bestätigen.
+- **Tempo-Wächter** (`pace.gd`): Wird es zu langsam, rechnet das Spiel mit etwas weniger Bildpunkten, bei Luft wieder mit mehr.
+- **Hoch und Ultra** unterscheiden sich deutlich: Ultra hat Lichtbahnen, kräftige Wolkenschatten, Pollen in der Sonne, spiegelndes Wasser und den dichtesten Bewuchs.
+- **Geisterschatten** rund um Banner und Stangen sind weg.
+- **Tarin beim Kapitelstart**: Er hebt das Schwert, bevor es losgeht.
+- **GitHub auf Englisch**: Startseite, neues Entwicklungstagebuch und Truppenseite als Bildtafeln (`entwurf/github/seiten.py`), dazu drei Profilbilder.
+- **Entwurf**: drei fliessende Prologmusiken (`entwurf/ton/prolog10.py`). Die Auswahl steht noch aus, im Spiel laeuft noch die alte.
+- **Titelbild als Vorschau**: In den Optionen zeigt es Grafikstufe, Schatten, Stil und Feinheit sofort.
+- **Truppen im Stehen**: Einzelne Soldaten schauen sich ab und zu um, heben die Waffe, verlagern ihr Gewicht oder wippen. Das rechnet allein die Grafikkarte.
+- **Tarin auf der Weltkarte** atmet, schaut sich um, hebt das Schwert, geht auf Reisen und jubelt, wenn man ein Kapitel startet.
+
 ## Fertig in 0.25
 
 - Missionsmusik „Glut“ in 16 und 8 Bit (`entwurf/ton/still9.py`): leises Zupfmuster mit Pausen, kein Dauerton. Die Kampfmusik „Wuchtig“ (`entwurf/ton/glut_kampf.py`) nimmt dasselbe Motiv im doppelten Tempo auf, mit kräftigem Bass.

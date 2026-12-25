@@ -1,0 +1,194 @@
+"""Baut die Bildtafeln fuer README und Entwicklungstagebuch im Stil des Spiels.
+Aufruf: python3 seiten.py <Ordner mit Bildschirmfotos> <Arbeitsordner>
+Eine lange Seite wird mit Chromium gerendert und an den Abschnitten (.cut) zerschnitten, so laeuft der Himmel durch."""
+import sys, os, json, subprocess, random, math
+from PIL import Image
+RAW, TMP = [os.path.abspath(p) for p in sys.argv[1:3]]
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+W = 1000
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+def sky(path, high, seed):
+    """Pixelhimmel: oben tiefe Nacht mit Sternen, unten Daemmerung, Berge und Feuertuerme"""
+    w, h = W // 4, high // 4
+    stops = [(0, (13, 10, 30)), (.35, (24, 18, 56)), (.7, (44, 26, 78)), (.9, (92, 40, 100)), (1, (206, 98, 84))]
+    img = Image.new('RGB', (w, h)); px = img.load(); rnd = random.Random(seed)
+    long = max(1, h - 120) # die Daemmerung bleibt am unteren Rand
+    for y in range(h):
+        t = .7 * y / long if y < long else .7 + .3 * (y - long) / 120
+        for x in range(w):
+            q = t + (BAYER[y % 4][x % 4] / 16 - .5) * (.05 if y < long else .10)
+            q = min(max(round(q * 24) / 24, 0), 1)
+            for (a, c), (b, d) in zip(stops, stops[1:]):
+                if q <= b:
+                    k = (q - a) / (b - a); px[x, y] = tuple(int(c[i] + (d[i] - c[i]) * k) for i in range(3)); break
+    for _ in range(w * h // 260):
+        x, y = rnd.randrange(w), rnd.randrange(max(1, h - 70))
+        c = rnd.choice([(120, 110, 170), (170, 165, 215), (240, 235, 255), (255, 220, 150)]); px[x, y] = c
+        if c[0] > 200 and rnd.random() < .12 and 0 < x < w - 1 and 0 < y < h - 1:
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): px[x + a, y + b] = (110, 100, 160)
+    for layer, (base, amp, col) in enumerate([(46, 14, (74, 34, 92)), (30, 11, (48, 24, 70)), (13, 6, (23, 14, 40))]):
+        for x in range(w):
+            top = base + amp * (math.sin(x * .045 + layer * 2 + seed) * .6 + math.sin(x * .13 + layer) * .4)
+            for y in range(int(h - top), h): px[x, y] = col
+        if layer == 1:
+            for x in (30, 88, 150, 214):
+                for y in range(h - 58, h - 20):
+                    for a in range(x, x + 7): px[a, y] = (33, 18, 52)
+                for a, b, c in [(3, 60, (255, 160, 50)), (2, 60, (240, 110, 40)), (4, 60, (240, 110, 40)), (3, 62, (255, 220, 120)), (3, 64, (255, 160, 50)), (2, 61, (255, 190, 80)), (4, 62, (240, 110, 40))]:
+                    for d in (0, 1): px[x + a, h - b - d] = c
+    img.resize((w * 4, h * 4), 0).save(path)
+
+CSS = """
+@font-face{font-family:J;src:url('file://%s/oathlight/fonts/Jersey15.ttf')}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1000px;font-family:J;color:#efe6ff;font-size:27px;line-height:1.28;background-color:#0d0a1e;background-image:url('%%s');background-repeat:no-repeat;-webkit-font-smoothing:none}
+.cut{padding:20px 44px;overflow:hidden}
+.slab{background:rgba(23,16,34,.90);padding:26px 34px 30px;position:relative;box-shadow:0 0 0 4px #171022,0 0 0 8px #c98a34,0 0 0 12px #171022;margin:12px}
+.slab:before,.slab:after{content:'';position:absolute;width:16px;height:16px;background:#ffd98a;border:4px solid #171022;transform:rotate(45deg);top:-14px;left:calc(50%% - 8px)}
+.slab:after{top:auto;bottom:-14px}
+h1{font-weight:400;font-size:62px;line-height:1.05;color:#ffe2a0;text-shadow:4px 4px 0 #171022,0 0 24px #ff9a3a66;text-align:center}
+h2{font-weight:400;font-size:42px;line-height:1.1;color:#ffd98a;text-shadow:3px 3px 0 #0a0614;margin-bottom:10px}
+p+p{margin-top:12px}.mid{text-align:center}.dim{color:#b7a8dc;font-size:24px}
+b{font-weight:400;color:#ffd98a}
+.pic{display:block;width:100%%;border:4px solid #c98a34;outline:4px solid #171022;margin-top:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:4px}.two .pic{margin-top:14px;height:226px;object-fit:cover}
+.two p{margin-top:8px;text-align:center;font-size:24px;color:#cdbff0}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:16px 34px}.list div{padding-left:26px;position:relative}
+.list div:before{content:'';position:absolute;left:2px;top:11px;width:10px;height:10px;background:#ff9a3a;transform:rotate(45deg)}
+table{width:100%%;font-size:27px;border-collapse:collapse}td,th{font-weight:400;text-align:left;padding:7px 10px;border-bottom:3px solid #3a2858}th{color:#ffd98a}
+.unit{display:grid;grid-template-columns:236px 1fr;gap:28px}.fig{height:236px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(#4a2f78,#1d1236 72%%);border:4px solid #c98a34;outline:4px solid #171022;align-self:start;padding:10px}
+.fig img{width:200px;height:200px;object-fit:contain;image-rendering:pixelated}.tag{float:right;font-size:24px;color:#171022;padding:2px 14px;margin-top:6px}
+.bar{display:grid;grid-template-columns:96px 1fr 62px;align-items:center;gap:12px;font-size:24px;color:#cdbff0;height:30px}.seg{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:16px}.seg i{background:#35254f}
+.skill{margin-top:16px;padding:10px 16px;background:#2b1b45;border-left:6px solid #ff9a3a}.foes{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.foes .fig{height:200px}.foes .fig img{width:170px;height:170px}.foes p{margin-top:12px;text-align:center;font-size:25px}
+.btn{height:96px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff6dc;text-shadow:3px 3px 0 #0a0614;margin:10px 14px;box-shadow:0 0 0 4px #171022,0 0 0 8px #e0a848,0 0 0 12px #171022;border-top:4px solid #ffffff44}
+""" % ROOT.replace('%', '%%')
+
+def shot(name, body, seed):
+    os.makedirs(TMP, exist_ok=True); page = os.path.join(TMP, name + '.html'); bg = os.path.join(TMP, name + '_bg.png'); js = os.path.join(TMP, 'shot.js')
+    open(js, 'w').write("""const {chromium}=require('playwright');(async()=>{const [,,f,o]=process.argv;const b=await chromium.launch();
+const p=await b.newPage({viewport:{width:1000,height:900},deviceScaleFactor:1.6});await p.goto('file://'+f);await p.evaluate(()=>document.fonts.ready);
+const r=await p.evaluate(()=>({h:document.body.scrollHeight,c:[...document.querySelectorAll('.cut')].map(e=>{const q=e.getBoundingClientRect();return [e.id,q.x,q.y+scrollY,q.width,q.height]})}));
+if(o)await p.screenshot({path:o,fullPage:true});console.log(JSON.stringify(r));await b.close()})()""")
+    def go(out=''):
+        open(page, 'w').write('<meta charset=utf-8><style>' + CSS.replace('%s', 'file://' + bg) + '</style>' + body)
+        return json.loads(subprocess.run(['node', js, page] + ([out] if out else []), check=True, capture_output=True, text=True).stdout)
+    sky(bg, 400, seed); info = go(); sky(bg, math.ceil(info['h'] / 4) * 4, seed)
+    out = os.path.join(TMP, name + '.png'); info = go(out)
+    return Image.open(out).convert('RGB'), info['c']
+
+def slices(name, body, seed, where):
+    img, cuts = shot(name, body, seed); where = os.path.join(ROOT, where); os.makedirs(where, exist_ok=True)
+    for i, x, y, w, h in cuts:
+        a = [round(v * 1.6) for v in (x, y, x + w, y + h)]
+        img.crop(a).save(os.path.join(where, i + '.webp'), quality=88, method=6)
+    return img
+
+def pic(f): return 'file://' + (f if f.startswith('/') else os.path.join(ROOT, f))
+def raw(f): return pic(os.path.join(RAW, f))
+def cut(i, inner, style=''): return f'<div class=cut id={i} style="{style}">{inner}</div>'
+def slab(i, inner): return cut(i, '<div class=slab>' + inner + '</div>')
+def two(*items): return '<div class=two>' + ''.join(f'<div><img class=pic src="{u}" style="{s}"><p>{t}</p></div>' for u, t, s in items) + '</div>'
+
+LOGO = pic('oathlight/art/schriftzug.png')
+def hero(i, src, head, line, tall):
+    return cut(i, f'''<div style="position:relative;height:{tall}px;background:linear-gradient(#0d0a1e00 60%,#0d0a1ee0 80%,#0d0a1e 100%),url('{src}') center 30%/cover no-repeat #0d0a1e">
+<div style="position:absolute;inset:auto 0 26px;text-align:center">{head}<p style="font-size:30px;margin-top:10px;text-shadow:3px 3px 0 #0a0614">{line}</p></div></div>''', 'padding:0')
+
+readme = (
+ hero('hero', raw('title_clean.png'), f'<img src="{LOGO}" style="width:560px;image-rendering:pixelated">', '<b>Nine fires. A broken oath. Your army.</b><br>Real-time tactics for Android and Windows, in English and German', 860)
+ + '<div style="display:flex">'
+ + ''.join(cut(i, f'<div class=btn style="background:{c}">{t}</div>', 'width:33.333%;padding:12px 4px') for i, t, c in [('android', 'Get it for Android', '#2f7d5a'), ('windows', 'Get it for Windows', '#2b5fa8'), ('diary', 'Read the dev diary', '#7a3fa0')]) + '</div>'
+ + slab('story', f'''<h2>The oath is broken</h2><p>For two hundred years an oath held the peoples together, and nine fires protected the land. Then they went out in a single night, and out of the darkness came the horde.</p>
+<p>As <b>Captain Tarin Wehrfeld</b> you lead humans, elves, dwarves and beastfolk from beacon to beacon and light the fires again.</p>
+<p>You build no cities and chop no wood. What counts is terrain, hiding places and the right squad in the right spot.</p><img class=pic src="{raw('play.png')}">''')
+ + slab('pictures', '<h2>From the game</h2>' + two(
+   (pic('docs/bilder/dorf.jpg'), 'Take villages and train troops', ''), (pic('docs/bilder/burg.jpg'), 'Hold Oathwatch castle in wave mode', ''),
+   (pic('docs/bilder/pfahldorf.jpg'), 'Brookfold, held by the horde', ''), (pic('docs/bilder/schnee.jpg'), 'Winter on Hoarfrost Hill', ''),
+   (raw('p7.png'), 'The prologue in moving pixel art', 'object-position:top'), (raw('map.png'), 'The campaign map, a world you can turn', '')))
+ + slab('features', '<h2>What is in it</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('Campaign:', 'a prologue and four of nine chapters so far, with weather, day and night, narrated camera flights and choices that matter'),
+   ('Wave mode:', 'ten attacks on Oathwatch castle with breakable gates, siege engines, rewards and lasting upgrades'),
+   ('Pick your troops:', 'three kinds to start with, then one more slot and a new people for each chapter you win'),
+   ('Twelve kinds of troops:', 'from shieldbearers and elf archers to wolf berserkers, cat stalkers and hare scouts'),
+   ('Their own formations:', 'armies stand in rows, wolves run as a pack, goblins come as a mob'),
+   ('Living landscapes:', 'enchanted forest, mountains, wetland, golden woods, meadows and wasteland, with gusts of wind'),
+   ('Pioneers', 'build archer towers, catapults and rams and raise fallen bridges, plank by plank'),
+   ('Music in 8 or 16 bit,', 'calm on the march, heavy in battle'),
+   ('Graphics your way:', 'four levels from Low to Ultra and a slider for pixel size, previewed live on the title screen'),
+   ('Three save slots,', 'plus autosave when you leave')]) + '</div>')
+ + slab('play', '<h2>How it plays</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('Take villages:', 'tear down the horde\u2019s flag tower, let pioneers build yours, then the captain moves in and trains troops'),
+   ('Protect Tarin:', 'if he falls, the chapter is lost'),
+   ('Use high ground:', 'you see and shoot farther from above'),
+   ('Hide in forests:', 'attack from hiding and you catch the enemy off guard'),
+   ('Find secret paths:', 'small stone towers off the road give them away, often with guards'),
+   ('Heal and revive:', 'healers mend the wounded, only the elf reviver brings back the fallen'),
+   ('Sprint:', 'double-tap a target and the squad runs until it is out of breath'),
+   ('The horde thinks too:', 'under fire it storms your archers, and it never runs from a fight')]) + f'</div><img class=pic src="{pic("docs/bilder/kampf.jpg")}">')
+ + slab('controls', '''<h2>Controls</h2><table><tr><th></th><th>Phone and tablet</th><th>PC</th></tr>
+<tr><td>Pick a squad, give a target</td><td>tap</td><td>left click</td></tr><tr><td>Move the map</td><td>swipe</td><td>drag, WASD or arrow keys</td></tr>
+<tr><td>Zoom</td><td>two fingers</td><td>mouse wheel</td></tr><tr><td>Pause, back</td><td>pause button, back gesture</td><td>Esc</td></tr><tr><td>Full screen</td><td></td><td>F11</td></tr></table>''')
+ + slab('install', '''<h2>Install</h2><div class=two style="gap:34px;font-size:26px"><div><b>Android</b><br>1. Tap \u201cGet it for Android\u201d above, then \u201cDownload raw file\u201d.<br>2. Open the file and allow installing from this source.<br>3. Install new versions right over the old one. Your saves stay.<br><span class=dim>Made for landscape, and for foldables open or closed.</span></div>
+<div><b>Windows</b><br>1. Click \u201cGet it for Windows\u201d above, download and unzip.<br>2. Start Oathlight.exe. No setup needed.<br>3. If Windows warns you: \u201cMore info\u201d, then \u201cRun anyway\u201d. The program is not signed.<br><span class=dim>New and not yet tried on a real PC.</span></div></div>''')
+ + cut('end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Light the fires.</p>', 'height:380px'))
+
+diary = (
+ hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 25, 2026 &nbsp;·&nbsp; Version 0.26', 760)
+ + slab('02_playtest', '<h2>A small playtest</h2><p>It all began with one question: can an old-school tactics game feel good on a phone? Small armies, real terrain, ambushes in the woods, and all of it steered with a thumb.</p><p>The first playtest was tiny: a ford, a forest and a handful of squads. It ran smoothly, but the forest was only scenery. So it became a <b>hiding place</b>. Attack from it and you catch the enemy off guard. That is still one of the most important rules today.</p>' + f'<img class=pic src="{pic("docs/bilder/wald.jpg")}">')
+ + slab('03_world', '<h2>A world of its own</h2><p>Then came the story. Humans, elves, dwarves and beastfolk swore each other an oath, and as long as it holds, nine fires burn above the land. One night they all go out. That gave the game its name: <b>Oathlight</b>, the light of the oath.</p>' + two((raw('p0.png'), 'Nine fires above the land', 'object-position:top'), (raw('p5.png'), 'Vharoth and the horde', 'object-position:top')))
+ + slab('04_look', '<h2>Pixels, but in 3D</h2><p>After many drafts the choice fell on bold 3D figures in a pixel grid. You decide how fine the pixels are. High and Ultra add leafy trees, flowers, rocks and undergrowth, and Ultra lets the light play across it all.</p>' + f'<img class=pic src="{raw("ultra.png")}" style="height:470px;object-fit:cover">')
+ + slab('05_villages', '<h2>Villages worth fighting for</h2><p>At first you simply walked into a village. Now a flag tower guards it. Tear down the one of the horde and let your pioneers build your own. Until it stands, the garrison may strike back. And no two villages look the same.</p>' + two((pic('docs/bilder/dorf.jpg'), 'Oakstead beneath the light tree', ''), (pic('docs/bilder/pfahldorf.jpg'), 'Brookfold on its stilts', '')))
+ + slab('06_castle', '<h2>Oathwatch must not fall</h2><p>In wave mode you defend a castle with three gates. Gates can break, and pioneers patch them up again. After every wave you pick a reward, and the Oath Sparks you earn make the castle stronger for good.</p>' + f'<img class=pic src="{pic("docs/bilder/burg.jpg")}">')
+ + slab('07_pioneers', '<h2>Pioneers build things up</h2><p>We dropped traps that you could place anywhere. They did not fit the game. Instead, pioneers raise fallen bridges and open new ways across the river. Everything they build grows before your eyes, plank by plank.</p>' + f'<img class=pic src="{pic("docs/bilder/bruecke.jpg")}" >')
+ + slab('08_tarin', '<h2>Tarin</h2><p>For a long time the captain was just a figure with a crown. Now he has a face, a name and a burning sword: <b>Tarin Wehrfeld</b>. Squads near him hit harder, and his Oathflame sets the enemies around him on fire. Leaving him in camp is safe. Taking him along is worth it.</p>' + f'<img class=pic src="{raw("troops.png")}">')
+ + slab('09_formations', '<h2>Not everyone was in the army</h2><p>Shieldbearers, elves and dwarves learned to march and stand in neat rows. A wolf pack did not. So every people has its own formation: wolves follow their leader, cats hunt in a half circle, goblins run as a mob, orcs push forward as a wedge, and the undead shuffle along as they please.</p>' + f'<img class=pic src="{pic("docs/bilder/kampf.jpg")}">')
+ + cut('09b_troops', '<div class=btn style="background:#7a3fa0">Meet the troops: open the skill sheets</div>')
+ + slab('10_new', '<h2>New in 0.26</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('Lighter on your phone:', 'zoomed out, High now needs about half the work it did before'), ('High and Ultra', 'finally look different'),
+   ('The title screen', 'previews every graphics setting live'), ('Tarin comes alive', 'on the world map and cheers when a chapter begins'),
+   ('Clean shadows', 'around banners and spears'), ('Also recent:', 'troop choice before each chapter, spearmen, hunters, sprinting and gusts of wind')]) + '</div>' + two((raw('map.png'), 'Tarin on the world map', ''), (raw('options.png'), 'Options with live preview', '')))
+ + slab('11_next', '<h2>What comes next</h2><div class=list><div>An optional tutorial for new players</div><div>Chapter 5 with the first general of the horde</div><div>Stone slingers</div><div>Troops on the castle walls</div></div>')
+ + cut('12_end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Thank you for reading. Light the fires.</p>', 'height:380px'))
+
+import re
+KINDS = {k: {a: float(b) for a, b in re.findall(r'"(men|hp|atk|speed|range|shot)": ([0-9.]+)', v)} for k, v in re.findall(r'^\t"(\w+)": \{"name"(.*)\},$', open(os.path.join(ROOT, 'oathlight/scripts/squad.gd')).read(), re.M) if '"men"' in v}
+PEOPLE = {'Humans': '#5aa0ff', 'Elves': '#5fd07a', 'Dwarves': '#ff9f4a', 'Beastfolk': '#ffd24a'}
+UNITS = [ # Truppe, Name, Volk, ab wann, wozu, Faehigkeit, was sie tut
+ ('captain', 'Captain Tarin', 'Humans', 'Always with you', 'The hero of the story. Squads near him fight harder. If he falls, the chapter is lost.', 'Oathflame', 'Enemies around him catch fire. For 8 seconds he strikes twice as hard, and nearby squads move faster.'),
+ ('guard', 'Shieldbearers', 'Humans', 'From the start', 'They stand in front and can take a lot.', 'Shield wall', 'They stand firm and take far less damage, above all from arrows.'),
+ ('spear', 'Spearmen', 'Humans', 'From the start', 'They hit ogres and other big single foes twice as hard.', 'Spear wall', 'They stand firm, hit much harder and take less damage.'),
+ ('hunter', 'Hunters', 'Humans', 'From the start', 'Quick archers with a shorter range.', 'Fire arrows', 'For 8 seconds their arrows set enemies on fire.'),
+ ('rider', 'Riders', 'Humans', 'From the start', 'The fastest troop. Two squads at most, and they cannot enter forests.', 'Charge', 'They surge forward. The first impact hits twice as hard.'),
+ ('healer', 'Healers', 'Humans', 'From the start', 'They mend wounded squads nearby. Two at most.', 'Circle of light', 'The healer stands still and slowly heals everyone nearby, even in battle.'),
+ ('engineer', 'Pioneers', 'Humans', 'Always with you', 'They build flag towers, catapults and rams, and raise fallen bridges.', 'Archer tower', 'They build a tower for archers in 12 seconds, unless the enemy attacks them.'),
+ ('archer', 'Archers', 'Elves', 'After chapter 1', 'They shoot the farthest, but are weak up close.', 'Kneel', 'They hold their place and shoot a third farther.'),
+ ('reviver', 'Reviver', 'Elves', 'After chapter 1', 'The only one who brings the fallen back to their squad. One at most, and never in the middle of a fight.', '', ''),
+ ('dwarf', 'Axemen', 'Dwarves', 'After chapter 2', 'Tough and strong, but slow.', 'Anvil stance', 'They stand firm and take only half damage.'),
+ ('wolf', 'Wolf berserkers', 'Beastfolk', 'After chapter 3', 'They hit very hard and run as a pack.', 'Frenzy', 'They transform and charge the nearest enemy. Until it is over they take no orders.'),
+ ('cat', 'Cat stalkers', 'Beastfolk', 'After chapter 3', 'Fast and quiet.', 'Shadowpaw', 'They stay hidden even outside forests until they attack, but move more slowly.'),
+ ('hare', 'Hare scouts', 'Beastfolk', 'After chapter 3', 'Two animal whisperers who explore the map and see farther than anyone. Their fox and owl find hidden foes.', '', '')]
+FOES = [('goblin', 'Goblins', 'come as a mob'), ('orc', 'Orcs', 'push forward as a wedge'), ('undead', 'Undead', 'slow, and in no hurry'), ('imp', 'Imps', 'many, small and fast'), ('darkelf', 'Dark elf archers', 'shoot from afar'), ('ogre', 'Ogre', 'alone, but huge. Send spearmen')]
+def bars(k):
+    s = KINDS[k]; out = ''
+    for name, v, top, col in [('Health', s['men'] * s['hp'], 340, '#5fd07a'), ('Melee', s['men'] * s['atk'], 18, '#ff6a4a'), ('Speed', s['speed'], 8.4, '#5aa0ff'), ('Range', s['range'], 24, '#ffd24a')]:
+        n = max(1, round(12 * v / top)) if v else 0
+        out += f'<div class=bar>{name}<div class=seg>' + f'<i style="background:{col}"></i>' * n + '<i></i>' * (12 - n) + f'</div><span>{("%.1f" % v) if name == "Speed" else round(v) if v else "–"}</span></div>'
+    return out
+def unit(k, name, folk, when, text, skill, does):
+    fig = raw('t_%s.png' % {'captain': 'hero'}.get(k, k)); men = int(KINDS[k]['men'])
+    return slab('t_' + k, f'<div class=unit><div class=fig><img src="{fig}"></div><div><span class=tag style="background:{PEOPLE[folk]}">{folk}</span><h2>{name}</h2><p class=dim style="margin:-6px 0 8px">{when} · {"works alone" if men == 1 else "%d in a squad" % men}</p>{bars(k)}</div></div><p style="margin-top:16px">{text}</p>' + (f'<div class=skill><b>{skill}:</b> {does}</div>' if skill else ''))
+troops = (cut('t_start', '<div style="padding-top:44px"><h1>Meet the troops</h1><p class=mid style="font-size:30px;margin-top:10px">Who marches with you, and who stands in your way</p><p class=mid style="margin-top:14px">The numbers are for a whole squad, straight from version 0.26.</p></div>')
+ + ''.join(unit(*u) for u in UNITS)
+ + slab('t_foes', '<h2>The horde</h2><div class=foes>' + ''.join(f'<div><div class=fig><img src="{raw("t_%s.png" % k)}"></div><p><b>{n}</b><br>{t}</p></div>' for k, n, t in FOES) + '</div>')
+ + cut('t_end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Pick your squads and light the fires.</p>', 'height:380px'))
+def troops_md():
+    out = '<p align="center"><img src="troops/t_start.webp" width="100%" align="top" alt="Meet the troops">'
+    for k, n, folk, when, text, skill, does in UNITS:
+        out += f'<img src="troops/t_{k}.webp" width="100%" align="top" alt="{n} ({folk}). {when}. {text} {skill + ": " + does if skill else ""}">'
+    out += '<img src="troops/t_foes.webp" width="100%" align="top" alt="The horde: ' + '. '.join(f'{n}, {t}' for _, n, t in FOES) + '."><img src="troops/t_end.webp" width="100%" align="top" alt="Pick your squads and light the fires."></p>\n\n<p align="center"><a href="README.md">Back to the dev diary</a> · <a href="../../README.md">Back to the game</a></p>\n'
+    open(os.path.join(ROOT, 'docs/devlog/TROOPS.md'), 'w').write(out)
+
+if __name__ == '__main__':
+    slices('troops', troops, 5, 'docs/devlog/troops'); troops_md()
+    slices('readme', readme, 3, 'docs/page'); slices('diary', diary, 8, 'docs/devlog/page')

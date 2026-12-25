@@ -18,6 +18,12 @@ var _step := 0
 var fine := 2: set = _set_fine
 var taps := 0: set = _set_taps # weiche Schatten in Ecken
 var _edge := ShaderMaterial.new()
+var points := 2.0 # Millionen Bildpunkte, mehr rechnet die Grafikstufe nicht
+var msaa := Viewport.MSAA_DISABLED: set = _set_msaa
+var pace := Pace.new()
+var busy := false # die Schlacht laeuft, nur dann zaehlt die Bildrate
+var _small := SubViewport.new() # verkleinertes Leuchten
+var _soft := ColorRect.new()
 
 
 func _ready() -> void:
@@ -42,9 +48,18 @@ func _ready() -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.layers = 1 << 19
 	_eye.add_child(node)
+	var glow := ShaderMaterial.new()
+	glow.shader = load("res://scripts/glow_small.gdshader")
+	glow.set_shader_parameter("view", view.get_texture())
+	_soft.material = glow
+	_soft.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_small.disable_3d = true
+	_small.add_child(_soft)
+	add_child(_small)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/pixel_show.gdshader")
 	mat.set_shader_parameter("view", view.get_texture())
+	mat.set_shader_parameter("small", _small.get_texture())
 	_show.material = mat
 	_show.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_show.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -61,7 +76,10 @@ func _set_on(value: bool) -> void:
 	visible = on
 	RenderingServer.global_shader_parameter_set("pixel_style", 1.0 if on else 0.0)
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on and not asleep else SubViewport.UPDATE_DISABLED
+	_small.render_target_update_mode = view.render_target_update_mode
 	get_viewport().disable_3d = on or asleep
+	_set_msaa(msaa)
+	pace.rest()
 	_process(0.0)
 
 
@@ -69,6 +87,13 @@ func _set_fine(value: int) -> void:
 	fine = clampi(value, 0, FINE.size() - 1)
 	# Auch die Tupfen am Boden werden feiner
 	RenderingServer.global_shader_parameter_set("pixel_dot", 0.2 / minf(FINE[fine], 3.6))
+
+
+## Kantenglaettung braucht nur der glatte Stil. Im Pixel-Stil waere sie verschenkte Arbeit.
+func _set_msaa(value: Viewport.MSAA) -> void:
+	msaa = value
+	if is_inside_tree():
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED if on else msaa
 
 
 func _set_taps(value: int) -> void:
@@ -89,11 +114,21 @@ func _exit_tree() -> void:
 ## Kantenlaenge eines Pixels in echten Bildschirmpunkten
 func grain() -> float:
 	var s := get_window().size
+	return maxf(_plain(), sqrt(s.x * s.y / (points * pace.scale * 1000000.0)))
+
+
+func _plain() -> float:
+	var s := get_window().size
 	return maxf(1.0, mini(s.x, s.y) / (STEPS[_step].y * FINE[fine]))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var full := get_window().size
+	if busy and not asleep and delta > 0.0:
+		var native := full.x * full.y / (_plain() * _plain() if on else 1.0)
+		pace.feed(delta, minf(1.0, native / (points * 1000000.0)))
 	if not on:
+		get_viewport().scaling_3d_scale = minf(1.0, sqrt(points * pace.scale * 1000000.0 / maxf(1.0, full.x * full.y)))
 		return
 	var d: float = cam.dist
 	# Etwas Spielraum, damit das Bild an der Grenze nicht hin und her springt
@@ -104,6 +139,7 @@ func _process(_delta: float) -> void:
 	var want := Vector2i((Vector2(get_window().size) / grain()).ceil())
 	if view.size != want:
 		view.size = want
+		_small.size = Vector2i(maxi(2, want.x / 6), maxi(2, want.y / 6))
 		# Sehr feine Bilder brauchen einen breiteren Rand, sonst verschwindet er
 		_edge.set_shader_parameter("thick", float(maxi(1, roundi(mini(want.x, want.y) / 900.0))))
 	_eye.global_transform = cam.global_transform

@@ -75,6 +75,11 @@ void fragment() {
 		// Licht scheint durch den Rand der Krone
 		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
 		shine = c * vec3(0.30, 0.34, 0.14) * rim * smoothstep(-0.2, 0.7, sun) * (1.0 - night) * lit(at);
+		if (fancy > 1.5) {
+			float shade = overcast(at) * (1.0 - night);
+			c *= mix(vec3(1.10, 1.05, 0.92), vec3(0.62, 0.68, 0.80), shade);
+			shine *= mix(2.6, 0.5, shade);
+		}
 	}
 	c = veil(vivid(c), lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));

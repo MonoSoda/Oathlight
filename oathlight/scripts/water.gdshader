@@ -37,6 +37,11 @@ void fragment() {
 		float crest = smoothstep(0.030, 0.0, abs(h - 1.12)) + 0.6 * smoothstep(0.022, 0.0, abs(h - 0.86));
 		c += crest * mix(vec3(0.10, 0.13, 0.13), vec3(0.10, 0.14, 0.22), night) * (0.4 + 0.6 * puff(at * 0.13));
 		float glint = pow(max(dot(n, normalize(SUN + to_eye)), 0.0), 220.0);
+		if (fancy > 1.5) {
+			// Ultra: Wolken spiegeln sich, und die Sonne streut Funken ueber die Wellen
+			c = mix(c, vec3(0.93, 0.96, 1.0), smoothstep(0.50, 0.75, puff(at * 0.05 + lean * 1.5 + vec2(TIME * 0.02, 0.0))) * 0.30 * (1.0 - night));
+			glint = max(glint, smoothstep(0.80, 0.95, puff(at * 5.0 + TIME * 0.9)) * smoothstep(0.55, 0.8, puff(at * 4.0 - TIME * 0.7)));
+		}
 		c += smoothstep(0.35, 0.8, glint) * mix(vec3(0.75, 0.70, 0.55), vec3(0.4, 0.45, 0.7), night);
 		// Schaum: ein fester Saum und Linien, die an Land laufen
 		float edge = shore + (puff(at * 1.4 + vec2(TIME * 0.12, 0.0)) - 0.5) * 0.12;

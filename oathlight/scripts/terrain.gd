@@ -35,6 +35,7 @@ var looks := {} # Dorf -> besondere Bauweise
 var yards: Array[Vector3] = [] # Doerfer mit Zaun: x, z, Radius
 var homes: Array[Vector3] = [] # eigene Doerfer, in denen noch kein Anfuehrer wohnt
 var tree_material := ShaderMaterial.new()
+var _shade_material := ShaderMaterial.new()
 var greens: Array[MultiMesh] = [] # Gras und Blumen, Gfx zeigt je nach Stufe mehr oder weniger davon
 var _forest := PackedByteArray()
 var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
@@ -720,11 +721,10 @@ func _build_loners() -> void:
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, chunks[key][i][0])
 			mm.set_instance_color(i, chunks[key][i][1])
-			_loners.append([mm, i, chunks[key][i][2], 1.0])
 		_groves.append([mm, key.z])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = mm
-		add_child(node)
+		var shade := _shaded(mm, key.z)
+		for i in mm.instance_count:
+			_loners.append([mm, i, chunks[key][i][2], 1.0, shade])
 
 
 ## Freie Kronen verdecken keine Trupps: Steht einer dahinter, werden sie durchscheinend.
@@ -742,6 +742,7 @@ func thin_crowns(spots: Array[Vector2]) -> void:
 			var c: Color = l[0].get_instance_color(l[1])
 			c.a = l[3]
 			l[0].set_instance_color(l[1], c)
+			l[4].set_instance_color(l[1], c)
 
 
 ## In Kamerafahrten verschwinden einzelne Baeume zwischen Kamera und Motiv ganz.
@@ -758,6 +759,7 @@ func clear_view(eye: Vector2, look: Vector2) -> void:
 			var c: Color = l[0].get_instance_color(l[1])
 			c.a = want
 			l[0].set_instance_color(l[1], c)
+			l[4].set_instance_color(l[1], c)
 
 
 ## Wo gebaut wird, muss ein einzelner Baum weichen.
@@ -1074,6 +1076,8 @@ var _tree_meshes: Array = [] # je Grafikstufe Tanne, Laubbaum und frei stehender
 var _clutter: Clutter # zusaetzlicher Schmuck, erst gebaut, wenn er gebraucht wird
 var _leafage := 0
 var _shown := 0
+var _far := false
+var _share := 0.0
 var _groves: Array = [] # [MultiMesh, Baumart]
 
 
@@ -1093,6 +1097,7 @@ func _build_trees() -> void:
 	ball.rings = 3
 	oak.add(ball, Transform3D(Basis(), Vector3(0, 2.3, 0)), Color.WHITE)
 	tree_material.shader = load("res://scripts/tree.gdshader")
+	_shade_material.shader = load("res://scripts/tree_shade.gdshader")
 	var chunks := {} # Vector3i(Teil x, Teil z, Baumart) -> Lagen
 	var w := N / CHUNKS
 	var rng := RandomNumberGenerator.new()
@@ -1146,9 +1151,23 @@ func _build_trees() -> void:
 				shade = FIRS[land + 1]
 			mm.set_instance_color(i, shade)
 		_groves.append([mm, key.z])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = mm
-		add_child(node)
+		_shaded(mm, key.z)
+
+
+## Zeigt ein Stueck Wald. Den Schatten wirft immer die schlichte Form, das spart auf Hoch und Ultra viele Dreiecke.
+func _shaded(mm: MultiMesh, kind: int) -> MultiMesh:
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	var dark: MultiMesh = mm.duplicate()
+	dark.mesh = _tree_meshes[0][kind]
+	var caster := MultiMeshInstance3D.new()
+	caster.multimesh = dark
+	caster.material_override = _shade_material
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(caster)
+	return dark
 
 
 ## Baeume der Grafikstufe: 0 = schlicht, 1 = belaubt, 2 = dicht belaubt.
@@ -1158,7 +1177,8 @@ func show_trees(level_of: int) -> void:
 		add_child(_clutter)
 		_clutter.setup(self)
 	if _clutter:
-		_clutter.show_part([0.0, 0.55, 1.0][level_of])
+		_share = [0.0, 0.55, 1.0][level_of]
+		_clutter.show_part(_share)
 	while _tree_meshes.size() <= level_of:
 		var more := _tree_meshes.size()
 		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more), Foliage.oak(tree_material, more, true)])
@@ -1168,16 +1188,23 @@ func show_trees(level_of: int) -> void:
 		g[0].mesh = _tree_meshes[level_of][g[1]]
 
 
-## Weit weg sieht man einzelne Blaetter nicht: dann reicht auf Ultra die leichtere Krone.
+## Weit weg sieht man einzelne Blaetter und Halme nicht: dann reichen leichtere Kronen und weniger Bewuchs.
 func see_from(dist: float) -> void:
-	if _leafage < 2:
+	if _leafage < 1:
 		return
-	var want := 1 if dist > (62.0 if _shown == 1 else 68.0) else 2
+	var want := 1
+	if _leafage == 2 and dist <= (62.0 if _shown == 1 else 68.0):
+		want = 2
 	if want != _shown:
 		_shown = want
 		for g: Array in _groves:
 			g[0].mesh = _tree_meshes[want][g[1]]
-		_clutter.show_part(1.0 if want == 2 else 0.6)
+	var far := dist > (86.0 if _far else 92.0)
+	var share: float = [[0.55, 0.22], [1.0, 0.45]][_leafage - 1][int(far)]
+	if far != _far or share != _share:
+		_far = far
+		_share = share
+		_clutter.show_part(share)
 
 
 ## Leuchtkristalle, Pilze, Ruinen, Riesenbaeume und am Kartenrand schwebende Felsen.

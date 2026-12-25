@@ -8,11 +8,19 @@ float rnd(vec2 p) {
 	return fract((p.x + p.y) * p.x * 7.13 + p.y);
 }
 
+// Weiches Rauschen aus einer vorberechneten Karte (Gfx.prepare). Selbst gerechnet kostet es ein Vielfaches.
+global uniform sampler2D grain_map : filter_linear, repeat_enable;
+
 float puff(vec2 p) {
 	vec2 i = floor(p);
-	vec2 f = fract(p);
+	vec2 f = p - i;
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(rnd(i), rnd(i + vec2(1.0, 0.0)), f.x), mix(rnd(i + vec2(0.0, 1.0)), rnd(i + vec2(1.0, 1.0)), f.x), f.y);
+	return textureLod(grain_map, (i + f + 0.5) / 256.0, 0.0).r;
+}
+
+// Ziehende Wolken: 0 = Sonne, 1 = Schatten
+float overcast(vec2 p) {
+	return smoothstep(0.52, 0.72, puff(p * 0.021 + vec2(TIME * 0.018, TIME * 0.011)) * 0.65 + puff(p * 0.052 + vec2(TIME * 0.03, 0.0)) * 0.35);
 }
 
 // Steine: x = Abstand zur Fuge, y = Zufallswert des Steins
