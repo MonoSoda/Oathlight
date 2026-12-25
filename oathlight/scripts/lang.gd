@@ -4,6 +4,8 @@ extends RefCounted
 
 const FILE := "user://einstellungen.cfg"
 const EN := {
+	"%d Trupps im Bild ausgewählt.": "%d squads on screen selected.",
+	"Hier ist keiner deiner Trupps im Bild.": "None of your squads are on screen here.",
 	"Sileth (Haus Silberlaub)": "Sileth (House Silverleaf)",
 	"Silberlicht": "Silver Light",
 	"Silberlicht: 12 Sekunden lang ist es rund um Sileth hell. Nichts bleibt dort versteckt, und die Horde verliert im Dunkeln ihre Stärke.": "Silver Light: for 12 seconds it is bright around Sileth. Nothing stays hidden there, and the horde loses its strength in the dark.",

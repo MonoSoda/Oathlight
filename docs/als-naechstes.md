@@ -1,6 +1,6 @@
 # Als Nächstes
 
-1. **Tutorial**: freiwillig, eigener Punkt im Hauptmenü. Der Knopf kommt zusammen mit dem Tutorial.
+1. **Tutorial, direkt nach Kapitel 6**: Spieletester tun sich am Anfang noch schwer. Freiwillig, eigener Punkt im Hauptmenü. Der Knopf kommt zusammen mit dem Tutorial.
 2. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 ## Titelbild, Menü und Kampagnenkarte (Entwürfe)
@@ -20,7 +20,19 @@
 - Jeder Held kommt in einem Kapitel mit einem General dazu, stärkt Trupps in seiner Nähe, hat eine eigene Fähigkeit und muss dort überleben.
 - Im Endkampf stehen alle vier gemeinsam gegen Vharoth, mit dem Heer dahinter.
 - Tiermensch: **Rauna Grauwind**, die Wölfin, die ihre eigene Tierform fürchtet.
-- Zwerg, noch offen: Brumdar Kettengrund oder seine Tochter Odrun. Vorschlag: Odrun.
+- Zwerg: **Odrun Kettengrund**, Tochter des Schmieds Brumdar. Kommt in Kapitel 6 dazu, sobald sie befreit ist.
+
+## Kapitel 6, entschieden
+
+- Zwergenstadt am Vulkan. General ist Merrowin der Zähler, ein höflicher Untoter, der Buch über jeden Toten führt. Er schickt seine Truppen dorthin, wo eure Linie am dünnsten ist.
+- Ablauf: erst Odrun aus dem Kerker befreien, danach gemeinsam den General stellen. Ab der Befreiung muss sie überleben.
+- Odrun: Trupps in ihrer Nähe halten mehr aus. Auf Knopfdruck glühen deren Waffen und setzen Feinde in Brand.
+- Lava teilt die Stadt. Schleusen lenken sie um, das öffnet und versperrt Wege. Auch die Horde kann sie umstellen.
+
+## Fertig in 0.29
+
+- **Zielmarken**: Was eigene Trupps angreifen, bekommt einen roten Kreis und gekreuzte Schwerter. Von ausgewählten Trupps führen Linien zum Ziel. Gilt für Trupps und Türme.
+- **Alle** wählt nur noch Trupps, die im Bild sind, und lässt Anführer auf dem Weg ins Dorf in Ruhe.
 
 ## Fertig in 0.28
 

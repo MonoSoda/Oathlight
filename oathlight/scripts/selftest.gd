@@ -87,6 +87,8 @@ func _run() -> void:
 		await _claims(m)
 	elif "--jagd" in OS.get_cmdline_user_args():
 		await _chase(m)
+	elif "--ziele" in OS.get_cmdline_user_args():
+		await _aims(m)
 	elif "--posten" in OS.get_cmdline_user_args():
 		await _posts(m)
 	elif "--bot" in OS.get_cmdline_user_args():
@@ -3608,3 +3610,64 @@ func _posts(m: Node) -> void:
 		mi.captain().pos = t.pos + Vector2(6, 0)
 		m.advance(0.1)
 		_check("Auch Tarin holt Posten ab", not t.vigil and mi.joined == 2)
+
+
+## Zielmarken an Truppen und Tuermen, und "Alle" waehlt nur, was im Bild ist.
+func _aims(m: Node3D) -> void:
+	var ms: Mission = m.mission
+	var cam: CameraRig = m.cam
+	var bars: Bars = m.hud.bars
+	var own := ms.battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.ally and s.kind != "wagon")
+	cam.look_to(own[0].pos)
+	await _wait(0.4)
+	m.hud.all_squads.emit()
+	_check("Alle waehlt die Trupps im Bild", m.chosen.size() >= own.size() - 1 and m.chosen.size() > 2, "%d von %d" % [m.chosen.size(), own.size()])
+	var away: Squad = own.filter(func(s: Squad) -> bool: return not s.leads())[0]
+	var lair: Village = ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL)[0]
+	_put(away, m.terrain.outside(lair.at + Vector2(0, 60)))
+	await _wait(0.2)
+	m.hud.all_squads.emit()
+	_check("Wer nicht im Bild ist, bleibt stehen", away not in m.chosen and m.chosen.size() > 1)
+	var home: Village = ms.villages[0]
+	home.side = Squad.GOOD
+	await _wait(0.2)
+	var c := ms.captain()
+	c.order(home.at)
+	m.hud.all_squads.emit()
+	_check("Tarin geht ungestoert ins Dorf", c not in m.chosen, "%s %s" % [c.path, home.at])
+	cam.look_to(Vector2(-150, -150))
+	await _wait(0.4)
+	m.hud.all_squads.emit()
+	_check("Leeres Bild waehlt niemanden", m.chosen.is_empty() and m.hud.hint.text != "", m.hud.hint.text)
+	# Angriff auf den Turm
+	for s: Squad in m.squads:
+		if s.side == Squad.EVIL:
+			s.hurt(99999.0)
+	await _wait(0.1)
+	var men := own.filter(func(s: Squad) -> bool: return not s.leads())
+	for i in men.size():
+		_put(men[i], m.terrain.outside(lair.post + Vector2(-14 + i * 12, 20)))
+	m._choose([men[0], men[1]])
+	cam.look_to(lair.post)
+	await _wait(0.5)
+	m._tap_village(lair)
+	await _wait(0.5)
+	_check("Turm ist als Ziel markiert", bars._aimed.has(lair) and bars._targets()[lair].size() == 2)
+	await _shot("ziel_turm")
+	# Angriff auf einen Trupp
+	var foe: Squad = ms.spawn.call("goblin", men[0].pos + Vector2(10, 16), 0.0)
+	await _wait(0.3)
+	m._choose([men[0], men[1]])
+	for s: Squad in m.chosen:
+		s.attack(foe)
+	cam.look_to(foe.pos)
+	await _wait(0.4)
+	_check("Trupp ist als Ziel markiert", bars._aimed.has(foe) and not bars._aimed.has(lair))
+	await _shot("ziel_trupp")
+	m._choose([])
+	await _wait(0.2)
+	_check("Marke bleibt ohne Auswahl", bars._aimed.has(foe) and bars._targets()[foe].is_empty())
+	await _shot("ziel_blass")
+	foe.hurt(99999.0)
+	await _wait(0.2)
+	_check("Marke verschwindet mit dem Ziel", bars._aimed.is_empty(), str(bars._aimed.size()))

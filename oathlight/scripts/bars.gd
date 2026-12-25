@@ -18,6 +18,7 @@ const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "
 const CLOTH := Vector2(30, 27)
 var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
 var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
+var _aimed := {} # angegriffener Trupp oder Dorf -> seit wann (ms), fuer das Aufblitzen
 var paused := false # dann sind die Marschbefehle eingezeichnet
 
 
@@ -40,6 +41,9 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
+	var aims := _targets()
+	for what: Node3D in aims:
+		_draw_ring(what, aims[what])
 	for v in villages:
 		_draw_village(v, font)
 	_draw_critters(font)
@@ -124,6 +128,94 @@ func _draw() -> void:
 			note += " · " + duty if note != "" else duty
 		if note != "":
 			_text(font, Vector2(p.x, p.y - CLOTH.y - 8), note, 13, Color("ffe08a") if s.ambush_t > 0.0 else Color("fff6dc"))
+	for what: Node3D in aims:
+		_draw_aim(what, aims[what])
+
+
+## Was eigene Trupps gerade angreifen: Trupp oder Dorf -> die ausgewaehlten Angreifer (kann leer sein).
+func _targets() -> Dictionary:
+	var out := {}
+	for s in squads:
+		if s.side != Squad.GOOD or s.dead or s.inside:
+			continue
+		var what: Node3D = null
+		if is_instance_valid(s.foe) and not s.foe.dead and s.foe.visible:
+			what = s.foe
+		elif s.raze and s.raze.side == Squad.EVIL and s.raze.towered:
+			what = s.raze
+		if what:
+			out.get_or_add(what, [])
+			if s.selected:
+				out[what].append(s)
+	var now := Time.get_ticks_msec()
+	for old: Variant in _aimed.keys():
+		if not is_instance_valid(old) or old not in out:
+			_aimed.erase(old)
+	for what: Node3D in out:
+		_aimed.get_or_add(what, now)
+	return out
+
+
+## Mitte und Halbmesser des Ziels am Boden.
+func _foot(what: Node3D) -> Vector4:
+	if what is Village:
+		var at: Vector3 = what._mast.global_position
+		return Vector4(at.x, at.y, at.z, 4.6)
+	var s := what as Squad
+	return Vector4(s.position.x, s.position.y, s.position.z, 4.4 if s.men > 4 else 2.8)
+
+
+## Roter Kreis am Boden um das Ziel. Kraeftig, wenn die Angreifer ausgewaehlt sind.
+func _draw_ring(what: Node3D, by: Array) -> void:
+	var f := _foot(what)
+	var mid := Vector3(f.x, f.y, f.z)
+	if cam.is_position_behind(mid) or not Rect2(Vector2.ZERO, size).grow(120.0).has_point(cam.unproject_position(mid)):
+		return
+	var pop := clampf((Time.get_ticks_msec() - int(_aimed[what])) / 300.0, 0.0, 1.0)
+	var wide := f.w * (1.8 - 0.8 * pop) * (1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.007))
+	var line := PackedVector2Array()
+	for i in 29:
+		var a := i * TAU / 28.0
+		var q := mid + Vector3(cos(a) * wide, 0.3, sin(a) * wide)
+		if cam.is_position_behind(q):
+			return
+		line.append(cam.unproject_position(q))
+	draw_polyline(line, Color("171022b0"), 6.5 if by else 4.5, true)
+	draw_polyline(line, Color("ff4a36") if by else Color("ff4a36a0"), 3.5 if by else 2.0, true)
+
+
+## Ueber dem Ziel: gekreuzte Schwerter und Klammern um das Banner, dazu Linien von den Angreifern.
+func _draw_aim(what: Node3D, by: Array) -> void:
+	var f := _foot(what)
+	var foot := Vector3(f.x, f.y + 0.6, f.z)
+	var tip := Vector3(f.x, f.y + (12.4 if what is Village else 4.6), f.z)
+	if cam.is_position_behind(foot) or cam.is_position_behind(tip):
+		return
+	var to := cam.unproject_position(foot)
+	for s: Squad in by:
+		if not cam.is_position_behind(s.position):
+			var a := cam.unproject_position(s.position)
+			draw_line(a, to, Color("171022a0"), 5.0, true)
+			draw_dashed_line(a, to, Color("ff6a4a"), 2.5, 11.0)
+	var p := cam.unproject_position(tip)
+	var pop := 1.0 + 0.9 * (1.0 - clampf((Time.get_ticks_msec() - int(_aimed[what])) / 300.0, 0.0, 1.0))
+	if what is Squad:
+		var box := Rect2(p.x - 34, p.y - CLOTH.y - 10, 68, CLOTH.y + 24)
+		box = box.grow(box.size.x * (pop - 1.0) * 0.4)
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var at := box.position + box.size * c
+			var into := Vector2(1, 1) - c * 2.0
+			for pen: Array in [[Color("171022"), 6.0], [Color("ff4a36"), 3.0]]:
+				draw_polyline(PackedVector2Array([at + Vector2(11 * into.x, 0), at, at + Vector2(0, 11 * into.y)]), pen[0], pen[1])
+	if "swords" not in _signs:
+		_signs["swords"] = Medal.image("swords")
+	# Beim Trupp neben dem Banner, damit Hinweise wie "brennt" lesbar bleiben
+	var mid := p if what is Village else p + Vector2(48, -CLOTH.y / 2.0)
+	var r := (15.0 if by else 12.0) * pop
+	draw_circle(mid, r + 2.5, Color("171022"))
+	draw_circle(mid, r, Color("c8281e") if by else Color("8c2a26"))
+	if _signs["swords"]:
+		draw_texture_rect(_signs["swords"], Rect2(mid - Vector2(r, r) * 0.85, Vector2(r, r) * 1.7), false)
 
 
 ## Banner mit Zeichen der Truppe: blau eigene, gold der Hauptmann, gruen Verbuendete, rot die Horde.
@@ -324,7 +416,7 @@ func _draw_post(v: Village, font: Font) -> void:
 			return
 		full = v.progress
 		color = Color("ffd45c") if v.taker == Squad.GOOD else Color("ff8a4a")
-	elif v.damage <= 0.0:
+	elif v.damage <= 0.0 and v not in _aimed:
 		return
 	draw_rect(Rect2(p.x - 35, p.y, 70, 9), Color("20281acc"))
 	draw_rect(Rect2(p.x - 34, p.y + 1, 68.0 * full, 7), color)
