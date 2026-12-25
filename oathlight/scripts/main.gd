@@ -222,8 +222,12 @@ func _ready() -> void:
 		pixels.on = on
 		hud.choice.pixel = on)
 	hud.all_squads.connect(func() -> void:
-		var list := battle.squads.filter(_in_view)
+		var whole: bool = mission.level["kind"] == "waves" # in der Burg gilt es fuer die ganze Besatzung
+		var list := battle.squads.filter(_mine if whole else _in_view)
 		_choose(list)
+		if whole:
+			hud.hint.text = tr("Alle %d Trupps ausgewählt.") % list.size()
+			return
 		hud.hint.text = tr("%d Trupps im Bild ausgewählt.") % list.size() if not list.is_empty() else tr("Hier ist keiner deiner Trupps im Bild."))
 	hud.order_mode.connect(_order_mode)
 	hud.card.connect(_card)
@@ -567,15 +571,22 @@ func _choose(list: Array) -> void:
 			s._place(0.0) # Auswahlringe sofort zeigen
 
 
-## Waehlt "Alle" diesen Trupp mit aus? Nur, wenn man ihn gerade sieht.
+## Waehlt "Alle" diesen Trupp in der Burg mit aus? Wer im Dorf sitzt, bleibt dort.
 ## Anfuehrer, die in ein eigenes Dorf unterwegs sind, gehen ungestoert weiter.
-func _in_view(s: Squad) -> bool:
+func _mine(s: Squad) -> bool:
 	if s.side != Squad.GOOD or s.kind == "wagon" or s.ally or s.dead or s.inside:
 		return false
 	if s.leads() and not s.path.is_empty():
 		for v in mission.villages:
 			if v.side == Squad.GOOD and s.path[-1].distance_to(v.at) < v.yard:
 				return false
+	return true
+
+
+## Im Feldzug waehlt "Alle" nur, wen man gerade sieht.
+func _in_view(s: Squad) -> bool:
+	if not _mine(s):
+		return false
 	var screen := get_viewport().get_visible_rect()
 	for m in s._men:
 		var w := Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)

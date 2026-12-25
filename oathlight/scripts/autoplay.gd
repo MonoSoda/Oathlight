@@ -133,9 +133,12 @@ func focus(m: Node) -> Vector2:
 	if list.is_empty():
 		return c.pos if c else Vector2.INF
 	var best: Squad = list[0]
-	var most := -1
+	var most := -1.0
+	var eye := Vector2(m.cam.target.x, m.cam.target.z)
 	for s: Squad in list:
-		var n := list.filter(func(o: Squad) -> bool: return o.pos.distance_to(s.pos) < 25.0).size()
+		var n: float = list.filter(func(o: Squad) -> bool: return o.pos.distance_to(s.pos) < 25.0).size()
+		# Bei zwei aehnlich grossen Kaempfen bleibt sie, wo sie ist, sonst haengt sie dazwischen
+		n += 2.5 * smoothstep(120.0, 10.0, s.pos.distance_to(eye))
 		if n > most:
 			most = n
 			best = s

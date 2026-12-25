@@ -17,7 +17,8 @@ const GUARD := 8.0 # Feinde so nah am Zaun verhindern die Einnahme, Angreifer be
 const COST := {"guard": 24, "spear": 20, "hunter": 14, "dwarf": 20, "archer": 16, "rider": 20, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "reviver": 14, "engineer": 16, "officer": 12}
 const TRAIN := {"guard": 11.0, "spear": 10.0, "hunter": 10.0, "dwarf": 12.0, "archer": 11.0, "rider": 20.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 14.0, "reviver": 18.0, "engineer": 10.0, "officer": 14.0} # Sekunden
 const QUEUE := 3
-const MAX_OWN := 12
+const MAX_OWN := 9 # so viele Trupps fuehrt man ohne Dorf
+const PER_VILLAGE := 3 # und so viele mehr je eigenem Dorf
 const HAIL := 17.0 # so nah muss ein Anfuehrer oder Bote an einen verbuendeten Posten
 const WARNING := 45.0 # so lange vorher kuendigt sich der Angriff auf einen Posten an
 const LEASH := 20.0 # so weit entfernt sich ein Posten im Kampf
@@ -700,13 +701,16 @@ func refusal(v: Village, kind: String) -> String:
 	if v.queue.size() >= QUEUE:
 		return tr("Hier werden schon drei Trupps ausgebildet.")
 	if squads_of(Squad.GOOD) + in_training() >= most():
-		return tr("Mehr als %d Trupps kannst du nicht führen.") % most()
+		if level["kind"] == "waves" or not villages.any(func(w: Village) -> bool: return w.side != Squad.GOOD):
+			return tr("Mehr als %d Trupps kannst du nicht führen.") % most()
+		return tr("Mehr als %d Trupps kannst du nicht führen. Jedes weitere Dorf erlaubt %d mehr.") % [most(), PER_VILLAGE]
 	return ""
 
 
-## So viele Trupps fuehrt man selbst. Im Endkampf weniger, dort haben die Verbuendeten eigene.
+## So viele Trupps fuehrt man selbst, jedes eigene Dorf erlaubt mehr. Im Endkampf weniger, dort haben
+## die Verbuendeten eigene. Wer ein Dorf verliert, behaelt seine Trupps, bildet aber erst wieder aus, wenn Platz ist.
 func most() -> int:
-	return level.get("most", MAX_OWN)
+	return level.get("most", MAX_OWN) + PER_VILLAGE * villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD and not v.ruined()).size()
 
 
 func in_training() -> int:
@@ -1103,7 +1107,7 @@ func _occupy(v: Village, delta: float) -> void:
 	elif v == fort() and level["kind"] == "capture" and by == Squad.GOOD:
 		_end(true, tr("Sieg! Die Schartenburg ist gefallen, das Tal ist wieder frei."))
 	else:
-		news.emit(tr("Eure Flagge weht über %s! Ein Anführer in der Nähe zieht jetzt ein.") % tr(v.title))
+		news.emit(tr("Eure Flagge weht über %s! Ihr könnt jetzt %d Trupps führen. Ein Anführer in der Nähe zieht ein.") % [tr(v.title), most()])
 
 
 ## Legt fest, woher die naechste Welle kommt, und gibt Zeit zum Aufstellen.
@@ -1175,7 +1179,7 @@ func _waves(delta: float) -> void:
 		won = true
 		Lang.mark_won(Levels.current)
 	phase = "boon"
-	offered = Boons.offer(battle.boons, squads_of(Squad.GOOD) < MAX_OWN)
+	offered = Boons.offer(battle.boons, squads_of(Squad.GOOD) < most())
 	reward.emit(offered)
 
 

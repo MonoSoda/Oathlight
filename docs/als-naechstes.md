@@ -15,6 +15,9 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 - **Verteidigen** (`Squad.protect`, `Battle._stay_by`): Befehl neben Halten. Danach antippen, was beschützt wird: Trupp, Wagen, eigenes Dorf, Schützenturm, Brücke, Tor oder ein Ort. Der Trupp geht mit, wehrt Feinde im Umkreis von 17 Metern ab und kehrt danach zurück.
 - **Titelbild:** Die dunkle Feste steht auf einem Berg in verdorbenem, violettem Land (`title_haze.gdshaderinc`). Der Fels fließt beim Flug nicht mehr, sein Muster hing vorher vom Abstand zur Kamera ab.
 - **Schlachtmusik** spielt nach dem Kampf noch eine Sekunde und gleitet dann in drei Sekunden aus (`AFTER`, `EBB`, `HUSH` in `sound.gd`). Vorher waren es rund 15 Sekunden.
+- **Dörfer lohnen sich:** Ohne Dorf führt man 9 Trupps, jedes eigene Dorf erlaubt 3 mehr (`Mission.most`, `MAX_OWN`, `PER_VILLAGE`). Im Endkampf 4 und 3 je Dorf.
+- **„Alle“ im Wellenmodus** wählt die ganze Besatzung, im Feldzug weiter nur, was im Bild ist. Wer im Dorf sitzt, bleibt drin.
+- **Automodus:** Die Kamera bleibt bei einem Kampf, auch wenn anderswo ein gleich großer läuft (`Autoplay.focus`).
 - Prüfung für Bauen, Schussarten und Verteidigen: `--bauen`. Bilder des Rundflugs: `--titelflug`, mit `--film` auch Einzelbilder.
 
 ## Fertig in 0.32

@@ -130,10 +130,36 @@ func _run() -> void:
 			await _touching(m)
 
 
+## Zwei gleich grosse Gruppen weit auseinander: Die Kamera entscheidet sich, statt dazwischen zu haengen
+func _two_fights(m: Node) -> void:
+	var bot: Autoplay = m.pilot
+	var men := bot.army(m.battle)
+	if men.size() < 4:
+		return
+	men = men.slice(0, 4)
+	var was := men.map(func(s: Squad) -> Vector2: return s.pos)
+	for i in 4:
+		men[i].fighting = true
+		men[i].pos = Vector2(-90 + 180 * (i / 2), 0) + Vector2(i % 2 * 4, 0)
+	var eye: Vector3 = m.cam.target
+	m.cam.target = Vector3(-20, 0, 0)
+	for i in 80:
+		men.reverse()
+		men[i % 4].pos += Vector2(0.1, 0)
+		bot._film(m, 0.1)
+	_check("Automodus: Zwei Kaempfe zugleich, die Kamera bleibt bei einem", absf(absf(m.cam.target.x) - 88.0) < 12.0, str(m.cam.target))
+	for i in 4:
+		men[i].fighting = false
+	for s: Squad in men:
+		s.pos = was[men.find(s)]
+	m.cam.target = eye
+
+
 ## Der Automodus im echten Ablauf, mit Gespraechen und Belohnungen, nur schneller
 func _auto(m: Node) -> void:
 	var ms: Mission = m.mission
 	var bot: Autoplay = m.pilot
+	_two_fights(m)
 	m.manual = false
 	Autoplay.on = true
 	Engine.time_scale = 10.0
@@ -3263,6 +3289,13 @@ func _gates(m: Node) -> void:
 	guard.order(Vector2(0, 35))
 	_sim(m, 16.0)
 	_check("Und wieder herein, Tor geht zu", guard.pos.distance_to(Vector2(0, 35)) < 2.0 and g.open == 0.0, str(guard.pos))
+	var eye: Vector3 = m.cam.target
+	m.cam.look_to(Vector2(-150, -150))
+	m.hud.all_squads.emit()
+	var crowd: Array = m.battle.squads.filter(func(q: Squad) -> bool: return q.side == Squad.GOOD and not q.dead and not q.ally and q.inside == null and q.kind != "wagon")
+	_check("In der Burg waehlt Alle die ganze Besatzung", m.chosen.size() >= crowd.size() - 1 and m.chosen.size() > 0 and m.chosen.all(func(q: Squad) -> bool: return q.inside == null), "%d von %d" % [m.chosen.size(), crowd.size()])
+	m.cam.target = eye
+	m._choose([])
 	# Alle zwoelf Trupps durch jedes Tor hinaus und zurueck
 	for kind: String in ["guard", "archer", "rider", "dwarf", "wolf", "healer", "cat", "hare"]:
 		ms.spawn.call(kind, ms._free_spot(ms.fort()), 0.0)
@@ -4501,6 +4534,10 @@ func _aims(m: Node3D) -> void:
 	await _wait(0.4)
 	m.hud.all_squads.emit()
 	_check("Leeres Bild waehlt niemanden", m.chosen.is_empty() and m.hud.hint.text != "", m.hud.hint.text)
+	var most := ms.most()
+	home.side = Village.NONE
+	_check("Jedes Dorf erlaubt drei Trupps mehr", most == ms.most() + 3 and ms.most() == 9 + 3 * ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD).size(), "%d %d" % [most, ms.most()])
+	home.side = Squad.GOOD
 	# Angriff auf den Turm
 	for s: Squad in m.squads:
 		if s.side == Squad.EVIL:
