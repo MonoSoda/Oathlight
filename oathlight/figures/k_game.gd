@@ -5,8 +5,8 @@ extends RefCounted
 const LIGHT := ["guard", "spear", "hunter", "dwarf", "archer", "hare", "wolf", "cat", "rider", "captain", "hero", "hero_blaze", "healer", "engineer", "frost", "wolf_beast", "sileth", "odrun", "rauna", "rauna_beast"]
 const DARK := ["goblin", "darkelf", "orc", "undead", "imp", "ogre", "ysmeth", "merrowin", "urshka", "qarrith", "vharoth", "vharoth_frei"]
 const KINDS := LIGHT + DARK
-## Fein gebaute Truppen: eigenes Netz "_fein" fuer Hoch und Ultra (statt Trim), jeder Mann etwas anders
-const FINE := ["guard", "orc"]
+## Fein gebaute Truppen: eigenes Netz "_fein" fuer Hoch und Ultra, jeder Mann etwas anders
+const FINE := ["guard", "orc", "spear", "hunter", "dwarf", "archer", "captain", "rider", "healer", "engineer", "frost", "hare", "wolf", "wolf_beast", "cat", "goblin", "darkelf", "undead", "imp", "ogre"]
 ## Klassische Figuren aus dem Ordner "alt", umschaltbar in den Optionen
 static var classic: bool = Lang.read("figuren_alt", false)
 

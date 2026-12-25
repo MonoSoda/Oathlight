@@ -906,7 +906,7 @@ func _carpet(run: int, many: int, x0: float, z0: float, near: float, far: float,
 	return true
 
 
-## "guard-" heisst: ohne kleine Zutaten, fuer Bloecke in der Ferne. Der Hauptmann ist derselbe wie im Spiel.
+## "guard-" heisst: schlichte Fassung, fuer Bloecke in der Ferne. Der Hauptmann ist derselbe wie im Spiel.
 func _figure(kind: String) -> Mesh:
 	if kind not in _shapes:
 		var base: ArrayMesh

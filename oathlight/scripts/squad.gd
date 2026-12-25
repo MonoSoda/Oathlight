@@ -1007,7 +1007,7 @@ static func _make_meshes() -> void:
 	for figure: String in KGame.KINDS:
 		_meshes[figure] = KGame.build(figure, mat, _ornate)
 		if _ornate:
-			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat)
+			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat) # nur bei den klassischen Figuren
 
 	_meshes["reviver"] = _reviver(_meshes["healer"], mat)
 
