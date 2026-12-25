@@ -161,8 +161,6 @@ func tint(at: Vector3, col: Color, road: bool) -> Color:
 		return Color("93958f").lerp(Color("7f8288"), lot)
 	if road:
 		return Color("b59c70").darkened(lot * 0.1)
-	if p.length() < 14.0:
-		return col
 	for g in GARDENS:
 		if g.has_point(p):
 			return [Color("6b4d31"), Color("5f9a45"), Color("7a5836")][posmod(floori(p.y / Terrain.CELL), 3)]
