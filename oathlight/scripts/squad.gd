@@ -23,6 +23,7 @@ const KINDS := {
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
 	"captain": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
 	"officer": {"name": "Unterhauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 110.0, "atk": 5.0, "size": 0.78, "speed": 5.2, "range": 0.0, "shot": 0.0, "mesh": "captain"},
+	"herald": {"name": "Falk (Bote)", "side": GOOD, "men": 1, "cols": 1, "size": 1.1, "hp": 130.0, "atk": 3.0, "speed": 9.0, "range": 0.0, "shot": 0.0, "mesh": "rider", "shy": true},
 	"wagon": {"name": "Kristallwagen", "side": GOOD, "men": 1, "cols": 1, "hp": 780.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0},
 	"ogre": {"name": "Oger", "side": EVIL, "men": 1, "cols": 1, "hp": 300.0, "atk": 11.0, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
@@ -89,6 +90,11 @@ var scouting := false # Hasen erkunden auf eigene Faust
 var left: Village # hier hat der Spieler den Anfuehrer herausgeholt, er geht nicht von selbst zurueck
 var raze: Village # dieses Dorf soll der Trupp zerstoeren
 var ally := false # Verbuendete, die fuer sich entscheiden
+var vigil := false # Verbuendete, die einen Weg bewachen, bis ein Anfuehrer oder Bote sie abholt
+var spot := Vector2.INF # Platz eines Postens
+var siege_t := INF # dann greift die Horde den Posten an
+var bonus := false # hat sich unterwegs angeschlossen und zaehlt nicht zur Truppengrenze
+var faint := false # nur Verbuendete auf fernem Posten sehen ihn, der Spieler noch nicht
 var mend_t := 0.0 # wird gerade geheilt
 var tending := false # Heiler ist von selbst zu einem Verwundeten unterwegs
 var tend_t := 0.0
@@ -324,7 +330,7 @@ func turn_to(angle: float) -> void:
 
 ## Weg zu einem Ort. Reiter kommen nicht durch den Wald, in Doerfer nur Anfuehrer.
 func way(target: Vector2) -> PackedVector2Array:
-	return terrain.find_path(pos, target, enters(target), kind == "rider")
+	return terrain.find_path(pos, target, enters(target), mounted())
 
 
 ## Lebenspunkte, die der Trupp mit den Leuten haben kann, die er noch hat.
@@ -384,6 +390,15 @@ static func _aura(blaze := false) -> MeshInstance3D:
 	node.position.y = 0.2
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+
+func mounted() -> bool:
+	return kind in ["rider", "herald"]
+
+
+## Wen die Verbuendeten auf ihren Posten anhoeren
+func calls() -> bool:
+	return leads() or kind == "herald"
 
 
 func leads() -> bool:

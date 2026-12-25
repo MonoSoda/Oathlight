@@ -12,7 +12,7 @@ var bridges: Array[Bridge] = []
 var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
 ## Zeichen auf dem Banner je Truppenart
-const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
+const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "sapper": "hammer", "goblin": "goblin", "orc": "orc", "undead": "skull", "imp": "imp"}
 const CLOTH := Vector2(30, 27)
 var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
 var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
@@ -83,7 +83,7 @@ func _draw() -> void:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -13) * q, c + Vector2(5.5, -3) * q, c + Vector2(6, 2) * q, c + Vector2(0, 7) * q, c + Vector2(-6, 2) * q, c + Vector2(-4.5, -4) * q]), f[1])
 		if s.kind == "captain":
 			_text(font, Vector2(p.x, p.y + 24), tr(s.stats["name"]), 17, Color("ffd45c"))
-		elif (s.selected and alone) or s.leads():
+		elif (s.selected and alone) or s.calls():
 			_text(font, Vector2(p.x, p.y + 20), tr(s.stats["name"]), 13, Color("ffd45c"))
 		_draw_cloth(s, p)
 		_draw_health(s, p)
@@ -100,6 +100,8 @@ func _draw() -> void:
 			note = tr("brennt")
 		elif s.shaken_t > 0.0:
 			note = tr("überrumpelt")
+		elif s.vigil:
+			note = tr("bewacht den Weg")
 		elif s.hidden:
 			note = tr("versteckt")
 		elif s.post:

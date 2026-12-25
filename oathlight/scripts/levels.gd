@@ -40,8 +40,11 @@ const LIST: Array[Dictionary] = [
 		],
 		"groves": [Vector3(-34, 54, 10), Vector3(-38, 20, 10), Vector3(38, 62, 9), Vector3(28, -50, 11), Vector3(-26, -56, 12), Vector3(94, 6, 13), Vector3(54, -14, 9), Vector3(-88, 30, 11)],
 		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(20, -112, 18, 5.0), Vector4(112, -20, 14, 5.0)],
+		# Verbuendete auf Posten: folgen, sobald Tarin, ein Unterhauptmann oder der Bote bei ihnen ist.
+		# Mit Zeitangabe (Sekunden) liegt der Posten im Feindgebiet und wird dann angegriffen.
+		"friends": [["spear", Vector2(-90, 64)], ["hunter", Vector2(-2, 12)]],
 		"troops": [
-			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)], ["engineer", Vector2(-106, 96)],
+			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)], ["engineer", Vector2(-106, 96)], ["herald", Vector2(-88, 94)],
 			# Wachen vor der Steinkuppe: Wegposten, Fuss der Rampe und oben
 			["goblin", Vector2(-66, 12)], ["orc", Vector2(-59, -8)], ["goblin", Vector2(-58, -40)], ["darkelf", Vector2(-44, -42)], ["undead", Vector2(-72, -42)],
 			# Furt, Anhoehe und Bachweiler
@@ -126,8 +129,9 @@ const LIST: Array[Dictionary] = [
 		],
 		"groves": [Vector3(-48, 58, 10), Vector3(-44, 24, 8), Vector3(14, 40, 9), Vector3(10, 2, 9), Vector3(44, 32, 9), Vector3(72, -14, 7), Vector3(104, -28, 9), Vector3(72, -50, 11), Vector3(-70, -50, 15)],
 		"hills": [Vector4(-100, -100, 26, 8.0), Vector4(50, -106, 20, 6.0), Vector4(-60, 104, 22, 7.0), Vector4(40, 100, 24, 6.0), Vector4(-108, 0, 16, 6.0)],
+		"friends": [["hunter", Vector2(-64, 14)], ["dwarf", Vector2(6, 58), 200.0]],
 		"troops": [
-			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)], ["engineer", Vector2(-96, 56)], ["rider", Vector2(-72, 52)], ["healer", Vector2(-86, 46)],
+			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)], ["engineer", Vector2(-96, 56)], ["rider", Vector2(-72, 52)], ["healer", Vector2(-86, 46)], ["herald", Vector2(-70, 60)],
 			["goblin", Vector2(-48, 58)], ["goblin", Vector2(10, 2)], ["darkelf", Vector2(14, 41)], ["goblin", Vector2(45, 32)],
 			["orc", Vector2(62, 14)], ["darkelf", Vector2(56, -16)], ["undead", Vector2(86, -18)], ["goblin", Vector2(72, -50)], ["orc", Vector2(92, -48)],
 			# Posten an den Schleichwegen
@@ -258,7 +262,7 @@ static func _grow(raw: Dictionary) -> Dictionary:
 	for i in l.get("fog", []).size():
 		var f: Vector3 = l["fog"][i]
 		l["fog"][i] = Vector3(f.x * GROW, f.y * GROW, f.z * 1.25)
-	for t: Array in l["troops"]:
+	for t: Array in l["troops"] + l.get("friends", []):
 		t[1] *= GROW
 	for g: Dictionary in l.get("gates", []):
 		g["at"] *= GROW

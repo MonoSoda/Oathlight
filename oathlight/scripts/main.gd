@@ -673,6 +673,9 @@ func _on_tap(at: Vector2) -> void:
 		_mark(best.pos, Color("ff6a4a"))
 		hud.hint.text = tr("Angriff!")
 		return
+	if best and best.vigil:
+		hud.hint.text = tr("%s bewachen diesen Weg. Schick Tarin, einen Unterhauptmann oder den Boten zu ihnen, dann folgen sie dir.") % tr(best.stats["name"])
+		return
 	if best and best.ally:
 		hud.hint.text = tr("%s kämpfen für sich. Sie folgen Tarin und helfen, wo Feinde sind.") % tr(best.stats["name"])
 		return
@@ -854,7 +857,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2}
+const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2, "herald": 2}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -965,7 +968,7 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 	if mode != "":
 		hud.hint.text = tr("Vorrücken! Unterwegs wird alles angegriffen.") if mode == "strike" else tr("Der Trupp geht Patrouille, bis ein neuer Befehl kommt.")
 		return
-	if terrain.in_forest(target) and chosen.any(func(s: Squad) -> bool: return s.kind == "rider"):
+	if terrain.in_forest(target) and chosen.any(func(s: Squad) -> bool: return s.mounted()):
 		hud.hint.text = tr("Reiter kommen nicht in den Wald. Sie halten davor.")
 	elif terrain.in_forest(target):
 		hud.hint.text = tr("Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.")
@@ -1050,7 +1053,7 @@ func _process(delta: float) -> void:
 		_crown_t = 0.08
 		var spots: Array[Vector2] = []
 		for s in squads:
-			if not s.dead and (s.side == Squad.GOOD or s.seen):
+			if not s.dead and (s.side == Squad.GOOD or (s.seen and not s.faint)):
 				spots.append(s.pos)
 		if intro.visible:
 			terrain.clear_view(Vector2(cam.position.x, cam.position.z), Vector2(cam.target.x, cam.target.z))
@@ -1112,7 +1115,7 @@ func _process(delta: float) -> void:
 	hud.horn.visible = mission.phase == "build"
 	hud.light.visible = mission.phase == "fight" and Forge.level("light") > 0
 	hud.light.disabled = not mission.lit
-	hud.map.alarms = mission.gates if mission.phase == "build" else ([] as Array[Dictionary])
+	hud.map.alarms = mission.gates if mission.phase == "build" else mission.pleas()
 	_marker_t -= delta
 	_marker.visible = _marker_t > 0.0
 	_marker.scale = Vector3.ONE * (0.6 + maxf(_marker_t, 0.0))

@@ -15,6 +15,7 @@ const WHO := {
 	"chronik": ["Aus der Eidchronik", ""],
 	"tarin": ["Tarin Wehrfeld (Hauptmann)", "captain"],
 	"soldat": ["Bote des Bundes", "guard"],
+	"bote": ["Falk (Bote)", "rider"],
 	"tier": ["Fennik Langspur (Späher)", "hare"],
 	"zwerg": ["Dagna (Grubenmeisterin)", "dwarf"],
 }
@@ -93,6 +94,8 @@ func play(card: Dictionary, shots: Array) -> void:
 	for s: Node in get_tree().get_nodes_in_group("squads"):
 		if s is Squad and s.side == Squad.EVIL:
 			s.visible = false # die echte Horde verraet sich noch nicht
+		elif s is Squad and s.kind == "herald":
+			s.visible = not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == "herald")) # sonst waere er doppelt da
 	for i in shots.size():
 		_cast[i] = []
 		if not shots[i].get("follow", false):
@@ -135,6 +138,9 @@ func finish() -> void:
 	visible = false
 	says.emit("", "", "")
 	_clear()
+	for s: Node in get_tree().get_nodes_in_group("squads"):
+		if s is Squad and s.kind == "herald":
+			s.visible = true
 	sight.shown.clear()
 	cam.swing = 0.0
 	cam.lean = 0.0

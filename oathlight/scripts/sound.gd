@@ -30,7 +30,7 @@ const WHO := {
 }
 # Trupps: Stimme und Tonhoehe. Woelfe, Raubkatzen und Wagen haben nur ihr Geraeusch.
 const CALLS := {
-	"guard": ["soldat", 1.0], "spear": ["soldat", 1.06], "hunter": ["soldat", 0.96], "rider": ["soldat", 1.04], "engineer": ["soldat", 1.08], "officer": ["soldat", 0.93], "captain": ["tarin", 1.0],
+	"guard": ["soldat", 1.0], "spear": ["soldat", 1.06], "hunter": ["soldat", 0.96], "rider": ["soldat", 1.04], "engineer": ["soldat", 1.08], "officer": ["soldat", 0.93], "herald": ["soldat", 1.04], "captain": ["tarin", 1.0],
 	"dwarf": ["zwerg", 1.0], "archer": ["elf", 1.0], "healer": ["elf", 0.95], "reviver": ["elf", 1.05], "hare": ["tier", 1.0], "pikk": ["pikk", 1.0],
 }
 const ORDERS := {"wahl": "fragend", "befehl": "entschlossen", "angriff": "schrei"}
@@ -479,7 +479,7 @@ func _listen(delta: float, battle: Battle, mission: Mission) -> void:
 		elif s.work != "" or (s.kind == "engineer" and s.skill_t > 0.0) or not s.craft.is_empty() and s.path.is_empty():
 			what = "bauen"
 		elif not s.path.is_empty() and s.post == null:
-			what = "hufe" if s.kind == "rider" else ("ruf_wagen" if AS.get(s.kind, "") == "wagen" else "marsch")
+			what = "hufe" if s.mounted() else ("ruf_wagen" if AS.get(s.kind, "") == "wagen" else "marsch")
 		for w: String in [what, "heilung" if s.mend_t > 0.0 else ""]:
 			if w != "":
 				var h := hearing(s.pos)

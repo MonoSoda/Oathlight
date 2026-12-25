@@ -14,6 +14,12 @@
 - Hauptmenü und Bedienung im Spiel sollen denselben Stil haben.
 - Entschieden: Vor jeder Mission wählt man die Truppen aus, die man mitnimmt. Am Anfang drei Truppenarten, nach jedem besiegten General eine mehr. Der Hauptmann ist immer dabei und zählt nicht mit. Die Auswahl gilt auch für die Ausbildung in den Dörfern.
 
+## Fertig in 0.27
+
+- **Falk (Bote)** bleibt nach dem Vorspann auf der Karte und ist spielbar, aber nicht ausbildbar. Dabei in Kapitel 1 und 3.
+- **Verbündete Posten** bewachen Anhöhen und Schleichwege. Sie folgen, sobald Tarin, ein Unterhauptmann oder Falk bei ihnen ist, und zählen nicht zur Truppengrenze. Für den Spieler leuchtet nur ein kleiner Kreis um sie, im Kampf gelten ihre normalen Reichweiten.
+- Nur in einigen Kapiteln: In Kapitel 1 steht ein Posten nah am Start, keiner ist bedroht. In Kapitel 3 greift die Horde den Posten im Feindgebiet nach einer Warnung an, mit vorhandenen statt neuen Feinden. Jede Mission bleibt ohne sie schaffbar.
+
 ## Fertig in 0.26.1
 
 - **Bis 120 Bilder** auf Sparsam und Mittel, abschaltbar in den Optionen. Reicht es dafür nicht, läuft es ruhig mit 60. Hoch und Ultra zielen auf 60.

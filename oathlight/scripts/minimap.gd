@@ -74,7 +74,7 @@ func _draw() -> void:
 		if s.visible and not s.dead:
 			var big := 3.6 if s.kind == "captain" else 2.6
 			draw_circle(_spot(s.pos), big + 1.0, Color("20281a"))
-			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind == "captain" else (Color("7cc8ff") if s.side == Squad.GOOD else Color("ff6a4a")))
+			draw_circle(_spot(s.pos), big, Color("ffd45c") if s.kind == "captain" else (Color("8fe07a") if s.ally else Color("7cc8ff") if s.side == Squad.GOOD else Color("ff6a4a")))
 	for c in critters:
 		if c.visible:
 			draw_circle(_spot(c.pos), 3.0, Color("20281a"))

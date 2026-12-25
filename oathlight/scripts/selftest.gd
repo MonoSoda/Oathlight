@@ -85,6 +85,8 @@ func _run() -> void:
 		await _told(m)
 	elif "--dorf" in OS.get_cmdline_user_args():
 		await _claims(m)
+	elif "--posten" in OS.get_cmdline_user_args():
+		await _posts(m)
 	elif "--bot" in OS.get_cmdline_user_args():
 		await _bot(m)
 	elif "--flacker" in OS.get_cmdline_user_args():
@@ -636,7 +638,7 @@ func _orders(m: Node) -> void:
 		_check("Schuss %s des Kreises" % ("innerhalb" if gap < 0 else "ausserhalb"), (bow.combat_t > 0.0) == (gap < 0), "%.1f" % bow.combat_t)
 		foe.hurt(99999.0)
 	var goals := ms.goals()
-	_check("Zielliste offen", goals.size() == 3 and not goals[0][1] and not goals[1][1])
+	_check("Zielliste offen", goals.size() == 4 and not goals[0][1] and not goals[1][1])
 	for v in ms.villages:
 		if v.title == "Eichenhof":
 			v.side = Squad.GOOD
@@ -1031,7 +1033,7 @@ func _roster(m: Node) -> void:
 		menu.hide()
 	Roster.on = true
 	m.start()
-	var own := func() -> Array: return m.battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind in Roster.NEED).map(func(s: Squad) -> String: return s.kind)
+	var own := func() -> Array: return m.battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.ally and s.kind in Roster.NEED).map(func(s: Squad) -> String: return s.kind)
 	_check("Kapitel 1 beginnt mit der Auswahl", own.call() == ["guard", "spear", "hunter"], str(own.call()))
 	var spots: Array = m.battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD)
 	var near := INF
@@ -1684,7 +1686,7 @@ var _hop_t := 0.0
 
 
 func _army(b: Battle) -> Array:
-	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind != "wagon")
+	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald"])
 
 
 ## Entscheidet alle zwei Sekunden fuer die Missionen mit Karte und Doerfern.
@@ -3321,3 +3323,81 @@ func _hero_moves() -> void:
 	w.step(0.5)
 	_check("Karte: seine Uhr laeuft", w._alive.get_shader_parameter("clock") > before)
 	w.queue_free()
+
+
+## Der Bote und die verbuendeten Posten
+func _posts(m: Node) -> void:
+	m.manual = true
+	var b: Battle = m.battle
+	var mi: Mission = m.mission
+	var posts := b.squads.filter(func(s: Squad) -> bool: return s.vigil)
+	var bote: Squad = mi.bote
+	_check("Bote ist da und waehlbar", bote != null and not bote.ally and bote.visible)
+	_check("Bote ist nicht ausbildbar", "herald" not in Mission.COST and "herald" not in Roster.NEED)
+	_check("Verbuendete auf Posten", posts.size() == mi.level["friends"].size() and posts.size() > 0)
+	for s: Squad in posts:
+		_check("Posten steht frei " + s.kind, m.terrain.open(s.pos) and not m.terrain.find_path(bote.pos, s.pos, false, true).is_empty(), str(s.pos))
+		var close := b.squads.filter(func(e: Squad) -> bool: return e.side == Squad.EVIL and e.pos.distance_to(s.pos) < 28.0)
+		_check("Kein Feind gleich daneben", close.is_empty(), str(close.map(func(e: Squad) -> String: return e.kind)))
+	var had := mi.squads_of(Squad.GOOD)
+	for i in 600:
+		m.advance(0.1)
+	_check("Nach einer Minute halten alle ihren Posten", posts.all(func(s: Squad) -> bool: return s.vigil and not s.dead and s.pos.distance_to(s.spot) < 4.0), str(posts.map(func(s: Squad) -> float: return s.pos.distance_to(s.spot))))
+	# Bedrohter Posten: ohne Hilfe faellt er, dazu kommen keine neuen Feinde
+	var risky := posts.filter(func(p: Squad) -> bool: return p.siege_t != INF)
+	_check("Bedrohte Posten erst ab Kapitel 3", risky.size() == (0 if Levels.current == 0 else 1), str(risky.size()))
+	if "--allein" in OS.get_cmdline_user_args():
+		var r: Squad = risky[0]
+		var foes := b.squads.filter(func(e: Squad) -> bool: return e.side == Squad.EVIL and not e.wave).size()
+		var warned := false
+		r.siege_t = 60.0 # frueher, damit der Wagenzug nicht vorher verliert
+		for i in 3600:
+			m.advance(0.1)
+			warned = warned or not mi.pleas().is_empty()
+			if r.dead or mi.over:
+				break
+		m.hud.bars.squads = b.squads # ohne Bild dazwischen kennen sie noch Gefallene
+		m.hud.map.squads = b.squads
+		print("POSTEN %s tot=%s nach %.0f s, Leute %d, Angriff ab %.0f s" % [r.kind, r.dead, mi.clock, r.men, mi.clock + r.siege_t])
+		_check("Warnung kam", warned)
+		_check("Keine neuen Feinde", b.squads.filter(func(e: Squad) -> bool: return e.side == Squad.EVIL and not e.wave).size() <= foes)
+		_check("Ohne Hilfe faellt der Posten", r.dead)
+		return
+	var s: Squad = posts[0]
+	# Sicht: Der Posten kaempft auf volle Weite, der Spieler sieht nur den kleinen Kreis
+	m.sight.reset(b, mi)
+	_check("Posten ist hell", m.sight.at(s.pos) > 0.9)
+	var foe: Squad = m._spawn("goblin", s.pos + Vector2(20, 0), 0.0)
+	if foe not in b.squads:
+		b.squads.append(foe) # die Liste des Kampfes wird erst im naechsten Schritt erneuert
+	b._look()
+	var dark: bool = m.sight.at(foe.pos) < 0.3 or b.squads.any(func(o: Squad) -> bool: return o.side == Squad.GOOD and not o.vigil and o.pos.distance_to(foe.pos) < 40.0)
+	_check("Zwanzig Schritt weiter ist es dunkel", dark, str(m.sight.at(foe.pos)))
+	_check("Posten sieht den Feind, der Spieler nicht", foe.hidden or (foe.seen and foe.faint and not foe.visible), "%s %s %s" % [foe.seen, foe.faint, foe.hidden])
+	foe.pos = s.pos + Vector2(12, 0)
+	b._look()
+	_check("Im Lichtkreis sieht ihn auch der Spieler", foe.visible or foe.hidden)
+	m.squads.erase(foe)
+	b.squads.erase(foe)
+	foe.queue_free()
+	m.cam.look_to(s.pos)
+	await _wait(0.6)
+	await _shot("posten_wach_%d" % Levels.current)
+	# Der Bote reitet wirklich hin
+	bote.order(s.pos)
+	for i in 900:
+		m.advance(0.1)
+		if not s.vigil or bote.dead:
+			break
+	if s.vigil and bote.dead:
+		print("BOTE gefallen auf dem Weg nach ", s.pos)
+	_check("Bote holt den ersten Posten ab", not s.vigil and not s.ally and s.bonus)
+	_check("Zaehlt nicht zur Truppengrenze", mi.squads_of(Squad.GOOD) <= had, "%d %d" % [had, mi.squads_of(Squad.GOOD)])
+	_check("Ziel zaehlt mit", mi.joined == 1 and mi.goals()[-1][0].contains("1 von"), mi.goals()[-1][0])
+	s.order(s.pos + Vector2(-6, 0))
+	_check("Hoert auf Befehle", not s.path.is_empty())
+	if posts.size() > 1:
+		var t: Squad = posts[1]
+		mi.captain().pos = t.pos + Vector2(6, 0)
+		m.advance(0.1)
+		_check("Auch Tarin holt Posten ab", not t.vigil and mi.joined == 2)

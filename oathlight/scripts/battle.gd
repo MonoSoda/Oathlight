@@ -3,6 +3,7 @@ extends Node3D
 ## Kampfregeln: Sicht, Verstecke, Nahkampf, Pfeile und Anhoehen.
 ## Wer oben steht, sieht und schiesst weiter. Von unten trifft man nur, wer nah an der Kante steht.
 
+const GLIMPSE := 15.0 # so weit leuchtet fuer den Spieler ein verbuendeter Posten
 const CONTACT := 4.6
 const SIGHT := 30.0
 const FAR_EYES := {"hare": 42.0} # Spaeher sehen von Natur aus weiter
@@ -451,20 +452,27 @@ func _look() -> void:
 	for s in squads:
 		var wood := terrain.in_forest(s.pos)
 		var shadow := s.kind == "cat" and s.skill_t > 0.0
-		s.hidden = ((wood and s.kind != "rider") or shadow) and s.combat_t <= 0.0
+		s.hidden = ((wood and not s.mounted()) or shadow) and s.combat_t <= 0.0
 		s.behind = eye != Vector3.INF and s.visible and terrain.blocks_view(eye, Vector3(s.pos.x, ground(s) + 1.2, s.pos.y))
 		s.set_cover(wood or shadow)
 		s.seen = s.spotted_t > 0.0 # Schuesse verraten den Schuetzen
 		s.misty = terrain.in_fog(s.pos)
+		s.faint = false
 	for a in squads:
 		for b in squads:
-			if a.side != b.side and not b.seen:
-				b.seen = (b.within and b.side == Squad.EVIL) or a.pos.distance_to(b.pos) < _sight(a, b)
+			if a.side == b.side or (b.seen and not b.faint):
+				continue
+			var far := a.pos.distance_to(b.pos)
+			if (b.within and b.side == Squad.EVIL) or far < _sight(a, b):
+				b.faint = a.vigil and far > GLIMPSE # der Posten kaempft, der Spieler sieht nur seinen Lichtkreis
+				b.seen = true
 	for b in squads:
-		if b.side == Squad.EVIL and not b.seen:
-			b.seen = critters.any(func(c: Critter) -> bool: return c.sees(b)) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
+		if b.side == Squad.EVIL and (not b.seen or b.faint):
+			var spotted: bool = critters.any(func(c: Critter) -> bool: return c.sees(b)) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
+			b.seen = b.seen or spotted
+			b.faint = b.faint and not spotted
 	for s in squads:
-		s.visible = s.side == Squad.GOOD or s.seen
+		s.visible = s.side == Squad.GOOD or (s.seen and not s.faint)
 
 
 func _think(s: Squad, delta: float) -> void:
@@ -622,7 +630,7 @@ func _think(s: Squad, delta: float) -> void:
 		s.foe = null # der Schuetze bleibt oben, statt hinterherzulaufen
 	elif s.repath_t <= 0.0:
 		s.repath_t = 0.5
-		s.path = terrain.find_path(s.pos, t.pos, false, s.kind == "rider")
+		s.path = terrain.find_path(s.pos, t.pos, false, s.mounted())
 		if s.advance and (s.path.is_empty() or s.path[-1].distance_to(t.pos) > CONTACT + 2.0):
 			# Kommt dort nicht hin, etwa auf einen Felsen: weiter zum Ziel
 			s.snub_t = 4.0
@@ -801,7 +809,7 @@ func _separate(delta: float) -> void:
 
 
 func _may(s: Squad, to: Vector2) -> bool:
-	return terrain.open(to, s.enters(to), s.kind == "rider") and not terrain.bars(s, to)
+	return terrain.open(to, s.enters(to), s.mounted()) and not terrain.bars(s, to)
 
 
 func _bury() -> void:

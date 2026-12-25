@@ -17,6 +17,9 @@ const COST := {"guard": 24, "spear": 20, "hunter": 14, "dwarf": 20, "archer": 16
 const TRAIN := {"guard": 11.0, "spear": 10.0, "hunter": 10.0, "dwarf": 12.0, "archer": 11.0, "rider": 20.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 14.0, "reviver": 18.0, "engineer": 10.0, "officer": 14.0} # Sekunden
 const QUEUE := 3
 const MAX_OWN := 12
+const HAIL := 17.0 # so nah muss ein Anfuehrer oder Bote an einen verbuendeten Posten
+const WARNING := 45.0 # so lange vorher kuendigt sich der Angriff auf einen Posten an
+const LEASH := 20.0 # so weit entfernt sich ein Posten im Kampf
 const OFFICERS := 3 # so viele Unterhauptleute zugleich
 const NEAR := 28.0 # so nah am Zaun zieht ein Anfuehrer von selbst ein
 const FAST := 1.0 / 8.0 # Pioniere bauen den Turm in 8 Sekunden
@@ -26,6 +29,8 @@ const CALL := 34.0 # aus dieser Naehe kommen Pioniere von selbst zum Turmplatz
 const SALLY := 70.0 # Pause zwischen zwei Ausfaellen eines Hordendorfs
 const SIEGE := 0.8 # Schaden an Gebaeuden im Vergleich zum Nahkampf
 
+var bote: Squad # Falk, solange er dabei ist
+var joined := 0 # abgeholte Verbuendete
 var level := {}
 var picks: Array[String] = [] # gewaehlte Truppen, leer heisst ohne Auswahl (Wellenmodus)
 var wagons: Array[Squad] = []
@@ -104,6 +109,17 @@ func start() -> void:
 			at = _beside(at)
 		var s: Squad = spawn.call(g[0], at, 0.0 if Squad.KINDS[g[0]]["side"] == Squad.EVIL else PI * 0.75)
 		s.home = at
+	bote = null
+	for s in battle.squads:
+		if s.kind == "herald":
+			bote = s
+	joined = 0
+	for g: Array in level.get("friends", []):
+		var f := _befriend(g[0], g[1])
+		f.vigil = true
+		f.home = f.pos
+		f.spot = f.pos
+		f.siege_t = g[2] if g.size() > 2 else INF
 	wave = 0
 	phase = ""
 	gates.clear()
@@ -225,6 +241,13 @@ func _events(delta: float) -> void:
 func _lead_allies() -> void:
 	var c := captain()
 	for s in battle.squads:
+		if s.vigil and not s.dead:
+			# Posten verfolgen niemanden weit und kehren danach zurueck
+			var far := s.pos.distance_to(s.spot)
+			var busy := s.foe != null or s.combat_t > 0.0
+			if far > LEASH or (far > 3.0 and not busy and s.path.is_empty()):
+				s.order(s.spot)
+			continue
 		if not s.ally or s.dead or s.foe or s.combat_t > 0.0:
 			continue
 		var goal := c.pos if c else fort().at
@@ -239,6 +262,51 @@ func _lead_allies() -> void:
 		if s.foe == null and s.pos.distance_to(goal) > 16.0 + room and s.home.distance_to(goal) > 12.0 + room:
 			var spot := terrain.outside(goal + (s.pos - goal).normalized() * 9.0)
 			s.order(spot if terrain.walkable(spot) else goal)
+
+
+## Ein Anfuehrer oder der Bote erreicht einen Posten: Ab jetzt hoert der Trupp auf den Spieler.
+func _gather() -> void:
+	for s in battle.squads:
+		if not s.vigil or s.dead:
+			continue
+		for a in battle.squads:
+			if a.side == Squad.GOOD and a.calls() and not a.dead and a.pos.distance_to(s.pos) < HAIL:
+				s.vigil = false
+				s.ally = false
+				s.bonus = true
+				s.home = s.pos
+				s.foe = null
+				joined += 1
+				Sound.play("horn", s.pos)
+				news.emit(tr("%s schließen sich euch an und hören jetzt auf deine Befehle.") % tr(s.stats["name"]))
+				break
+
+
+## Posten im Feindgebiet halten nicht ewig: Die naechsten Wachen der Horde ruecken gegen sie vor.
+## Es kommen keine zusaetzlichen Feinde, wer die Posten auslaesst, hat es nicht schwerer.
+func _besiege(delta: float) -> void:
+	for s in battle.squads:
+		if not s.vigil or s.dead or s.siege_t == INF:
+			continue
+		var before := s.siege_t
+		s.siege_t -= delta
+		if before > WARNING and s.siege_t <= WARNING:
+			Sound.play("alarm")
+			news.emit(tr("Die Horde hat verbündete %s im Feindgebiet entdeckt. Hol sie heraus, bevor sie fallen!") % tr(s.stats["name"]))
+		if before > 0.0 and s.siege_t <= 0.0:
+			var near := battle.squads.filter(func(e: Squad) -> bool: return e.side == Squad.EVIL and not e.dead and not e.wave and e.post == null and e.foe == null and e.craft.is_empty() and not e.stats.has("machine") and not e.stats.has("shy") and e.pos.distance_to(s.pos) < 130.0)
+			near.sort_custom(func(a: Squad, b: Squad) -> bool: return a.pos.distance_to(s.pos) < b.pos.distance_to(s.pos))
+			for e: Squad in near.slice(0, 3):
+				e.charge_on(s.spot)
+
+
+## Bedrohte Posten fuer die Uebersichtskarte
+func pleas() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s in battle.squads:
+		if s.vigil and not s.dead and s.siege_t <= WARNING:
+			out.append({"at": s.pos, "name": s.stats["name"]})
+	return out
 
 
 ## In diese Doerfer duerfen Anfuehrer hinein.
@@ -290,6 +358,13 @@ func goals() -> Array:
 	elif level["kind"] == "waves":
 		out.append([tr("Die Eidwacht darf nicht fallen"), false])
 	out.append([tr("Tarin (Hauptmann) muss überleben"), false])
+	var posts: int = level.get("friends", []).size()
+	var lost := posts - joined - battle.squads.filter(func(s: Squad) -> bool: return s.vigil and not s.dead).size()
+	if posts > 0:
+		var line := tr("Freiwillig: Verbündete retten (%d von %d)") % [joined, posts]
+		if lost > 0:
+			line += tr(", %d gefallen") % lost
+		out.append([line, joined >= posts])
 	return out
 
 
@@ -390,7 +465,7 @@ func _gate(v: Village) -> Vector2:
 
 
 func squads_of(side: int) -> int:
-	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
+	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind != "herald" and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
 
 
 ## Gebautes Geraet zaehlt nicht mit. Haben sich die Pioniere ganz aufgeteilt, belegt es zusammen
@@ -577,6 +652,11 @@ func step(delta: float) -> void:
 			news.emit(tr("Tarin ist schwer verletzt. Zieh ihn zurück!"))
 		elif battle.chief.health() > 0.6:
 			_hurt = false
+	_gather()
+	_besiege(delta)
+	if bote and bote.dead:
+		bote = null
+		news.emit(tr("Falk ist schwer verletzt und reitet ins Lager zurück."))
 	_open_doors()
 	for s in battle.squads:
 		if s.left and s.pos.distance_to(s.left.at) > s.left.yard + 45.0:
