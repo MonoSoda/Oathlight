@@ -14,6 +14,7 @@ uniform sampler2D relief : filter_linear, repeat_disable; // Hoehe, fuer weiche 
 uniform float size;
 uniform float cell;
 uniform bool snow;
+uniform sampler2D crops : filter_linear, repeat_disable; // 1 = Feld, dazu welche Frucht
 uniform bool paved; // Burg: Wege ohne Fahrspuren
 varying vec2 at;
 varying float up;
@@ -21,7 +22,7 @@ varying float tall;
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	at = w.xz;
+	at = fold(w.xz);
 	tall = w.y;
 	up = NORMAL.y;
 }
@@ -70,6 +71,17 @@ vec3 painted(vec2 q, vec2 grit, float near, out vec3 bump) {
 		float drift = puff(q * vec2(0.45, 1.5) + warp * 1.5) * 0.65 + puff(q * vec2(1.6, 4.0)) * 0.35;
 		g *= mix(vec3(0.70, 0.77, 0.90), vec3(0.90, 0.92, 0.95), smoothstep(0.25, 0.75, drift));
 		g += step(0.988, rnd(bud)) * 0.12 * near;
+	}
+	// Acker: Furchen mit Stoppeln, am Rand ausgefranst
+	vec2 crop = texture(crops, (q + warp * 1.6) / size + 0.5).rg;
+	float field = smoothstep(0.42, 0.62, crop.r);
+	if (field > 0.01) {
+		float furrow = 0.5 + 0.5 * sin((q.y + (puff(q * vec2(0.25, 0.8)) - 0.5) * 0.5) * 5.6);
+		vec3 earth = mix(vec3(0.40, 0.27, 0.17), vec3(0.52, 0.37, 0.23), puff(q * 3.0));
+		vec3 straw = mix(vec3(0.72, 0.55, 0.24), vec3(0.86, 0.70, 0.34), puff(q * vec2(9.0, 2.0)));
+		vec3 bed = mix(earth, straw, smoothstep(0.45, 0.85, furrow + (grit.x + grit.y) * 0.35) * (crop.g > 0.5 ? 0.25 : 0.85));
+		bed = mix(bed, earth * 0.72, smoothstep(0.30, 0.02, furrow) * 0.8);
+		g = mix(g, snow ? mix(bed, vec3(0.80, 0.86, 0.94), 0.45 + 0.4 * furrow) : bed, field);
 	}
 	bump = vec3(slope.x, 1.0, slope.y);
 	bump.xz += (vec2(puff(q * 0.16 + 20.0), puff(q * 0.16 + 60.0)) - 0.5) * 0.7;

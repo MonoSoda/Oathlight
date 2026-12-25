@@ -63,6 +63,7 @@ func _ready() -> void:
 	rain = level.get("rain", false)
 	ash = level.get("ash", false)
 	RenderingServer.global_shader_parameter_set("ash", float(ash))
+	RenderingServer.global_shader_parameter_set("frost", float(snow))
 	salt = level.get("salt", false)
 	moor = level.has("ponds")
 	RenderingServer.global_shader_parameter_set("moor", float(moor))
@@ -107,6 +108,9 @@ func _ready() -> void:
 	_build_greens()
 	_build_wonders()
 	_build_loners()
+	_build_crops()
+	_groves.append_array(outland.plant(_edge_trees, _tree_meshes[0]))
+	_edge_trees.clear()
 	if salt:
 		_build_salt()
 	if castle:
@@ -776,6 +780,17 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("cell", float(CELL))
 	mat.set_shader_parameter("snow", snow)
 	mat.set_shader_parameter("paved", castle != null)
+	var crops := Image.create_empty(N, N, false, Image.FORMAT_RG8)
+	for k in fields.size():
+		var from := cell_of(fields[k].position)
+		var to := cell_of(fields[k].end)
+		for z in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				if _in_field(cell_pos(Vector2i(x, z))):
+					crops.set_pixel(x, z, Color(1.0, float(k % 3 == 1), 0.0))
+	mat.set_shader_parameter("crops", ImageTexture.create_from_image(crops))
+	add_child(outland)
+	outland.build(self, mat)
 
 
 ## Wege sind keine Baender: Sie weiten sich, laufen aus, bilden an Kreuzungen Plaetze und haben Grasinseln.
@@ -999,7 +1014,7 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 
 func _build_water() -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(SIZE, SIZE)
+	plane.size = Vector2.ONE * (SIZE + 2.0 * Outland.FAR)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/water.gdshader")
 	var bed := Image.create_empty(N + 1, N + 1, false, Image.FORMAT_L8)
@@ -1080,6 +1095,63 @@ func _build_greens() -> void:
 			mm.set_instance_transform(i, chunks[key][i][0])
 			mm.set_instance_color(i, chunks[key][i][1])
 		greens.append(mm)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+
+
+## Auf den Feldern: Weizen in Reihen, Kohl oder gebundene Garben. Man laeuft einfach hindurch.
+func _build_crops() -> void:
+	if fields.is_empty():
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/grass.gdshader")
+	var wheat := MeshKit.new()
+	for i in 4:
+		var a := i * 1.7 + 0.3
+		var foot := Vector3(sin(a), 0, cos(a)) * 0.17
+		var side := Vector3(cos(a), 0, -sin(a)) * 0.05
+		var tip := foot * 1.7 + Vector3(0, 0.85 + 0.12 * (i % 2), 0)
+		wheat.tri(foot - side, tip, foot + side, Color(0.80, 0.74, 0.42))
+		wheat.tri(tip - side * 2.0 - Vector3(0, 0.26, 0), tip + Vector3(0, 0.14, 0), tip + side * 2.0 - Vector3(0, 0.26, 0), Color.WHITE)
+	var cabbage := MeshKit.new()
+	for i in 6:
+		var a := i * TAU / 6.0
+		var out := Vector3(sin(a), 0, cos(a))
+		var side := Vector3(out.z, 0, -out.x) * 0.24
+		cabbage.tri(out * 0.08 - side, out * 0.48 + Vector3(0, 0.34, 0), out * 0.08 + side, Color(0.78, 0.86, 0.7) if i % 2 else Color(0.95, 1.0, 0.85))
+	cabbage.cone(Vector3(0, 0.2, 0), 0.2, 0.1, 0.36, 5, Color(1.0, 1.0, 0.8))
+	var stook := MeshKit.new()
+	for i in 6:
+		var a := i * TAU / 6.0
+		var out := Vector3(sin(a), 0, cos(a))
+		var side := Vector3(out.z, 0, -out.x) * 0.34
+		stook.tri(out * 0.55 - side, Vector3(0, 1.05, 0), out * 0.55 + side, Color.WHITE if i % 2 else Color(0.86, 0.82, 0.76))
+		stook.tri(Vector3(0, 0.75, 0) - side * 0.4, out * 0.34 + Vector3(0, 1.4, 0), Vector3(0, 0.75, 0) + side * 0.4, Color(1.0, 0.96, 0.8))
+	var meshes: Array[Mesh] = [wheat.build(mat), cabbage.build(mat), stook.build(mat)]
+	var tones: Array[Color] = [Color("e8bd4c"), Color("7fae58"), Color("dcae48")]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = level["seed"] + 77
+	for k in fields.size():
+		var f := fields[k]
+		var kind := k % 3
+		var gap: Vector2 = [Vector2(0.62, 1.12), Vector2(1.15, 1.12), Vector2(3.4, 3.36)][kind]
+		var spots: Array[Vector2] = []
+		for j in int((f.size.y - 1.2) / gap.y) + 1:
+			for i in int((f.size.x - 1.2) / gap.x) + 1:
+				var p := f.position + Vector2(0.7 + i * gap.x, 0.7 + j * gap.y) + Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.1, 0.1)) * (4.0 if kind == 2 else 1.0)
+				if f.has_point(p) and rng.randf() > 0.06 and road_dist(p) > 4.0 and height(p.x, p.y) > 0.0:
+					spots.append(p)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = meshes[kind]
+		mm.instance_count = spots.size()
+		for i in spots.size():
+			var s := rng.randf_range(0.85, 1.2) * (1.3 if kind == 2 else 1.0)
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(spots[i].x, height(spots[i].x, spots[i].y) - 0.03, spots[i].y)))
+			mm.set_instance_color(i, tones[kind].lerp(Color("dfe9f5"), 0.6 if snow else 0.0).darkened(rng.randf() * 0.14))
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1232,6 +1304,8 @@ var _leafage := 0
 var _shown := 0
 var _far := false
 var _share := 0.0
+var _edge_trees: Array = [] # [Transform3D, Farbe, Baumart] fuer das Land hinter dem Rand
+var outland := Outland.new()
 var _groves: Array = [] # [MultiMesh, Baumart]
 
 
@@ -1304,6 +1378,8 @@ func _build_trees() -> void:
 			elif not snow:
 				shade = FIRS[land + 1]
 			mm.set_instance_color(i, shade)
+			if maxf(absf(spot.x), absf(spot.z)) > HALF - Outland.WOODS:
+				_edge_trees.append([chunks[key][i][0], shade, key.z])
 		_groves.append([mm, key.z])
 		_shaded(mm, key.z)
 

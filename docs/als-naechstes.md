@@ -11,6 +11,7 @@
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
 - **Waffenhalle in der Burgmitte** (`barracks.gd`): Im Wellenmodus steht statt des Dorfes eine steinerne Halle mit zwei Türmen, Schmiede, Vorratshaus, Fechtkreis und Schießbahn auf einem Platz mit niedriger Mauer. Regeln unverändert.
+- **Durchgesehene Grafik:** Felder mit Furchen, Weizen, Kohl und Garben statt verwaschener Flecken; Schneedecken auf Winterdächern; Moos nur noch, wo es hinpasst; hinter dem Kartenrand geht das Land weiter und versinkt im Dunst (`outland.gd`); schlanke Windstriche statt weißer Zacken an den Nebelbänken.
 - **Rundgang** (`--rundgang`): fotografiert je Kapitel Start und alle Dörfer nah und weit, zum Durchsehen der Grafik.
 - **Bauplatz wählen** (`blueprint.gd`, `builder.gd`): In der Bauauswahl der Pioniere steht ein durchsichtiger Vorbau auf der Karte, grün geht, rot geht nicht, mit Grund. Tippen oder Ziehen verschiebt ihn, Punkte ringsum zeigen, wo sonst Platz ist (`Battle.spot`). Die Pioniere gehen hin und stellen sich im Kreis um die Baustelle (`Squad.ring`), das Katapult bleibt genau dort stehen, wo es gebaut wurde.
 - **Katapult mit zwei Schussarten** (`Squad.scatter`, Werte `SINGLE` und `SPREAD` in `crafts.gd`): Einzelschuss alle 10 Sekunden, stark gegen Kriegsgerät und Türme der Horde. Streuschuss alle 6,5 Sekunden mit sechs kleinen Steinen gegen Truppen. Katapulte treffen jetzt auch die Türme der Hordendörfer (`Mission._batter`).
