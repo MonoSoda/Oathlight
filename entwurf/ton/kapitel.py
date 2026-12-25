@@ -74,7 +74,7 @@ def k1(kampf):
             for i in range(12): # Sechzehntel aus Laute und kurzen Streichern
                 if stop and i>9: break
                 q=(0,2,1,3,2,4,0,2,1,3,4,2)[i]
-                s.n("lute",L[q],b+i*.25,.3,.14*(1.25 if i%3==0 else .8),(-.45,.45)[i%2],.2)
+                s.n("lute",L[q],b+i*.25,.3,.115*(1.25 if i%3==0 else .8),(-.45,.45)[i%2],.2)
                 if i%3==0 or (part in(1,3) and i%3==2): s.n("spicc",g+12,b+i*.25,.2,.27 if i%6==0 else .19,.1,.15)
             for q in(0,1.5): s.n("wucht",g,b+q,1.1,.2,0,.04); s.n("bass",g,b+q,1.1,.2,0,.05)
             k.beat("frame","x-oo.o x-ooxo" if not stop else "x-oo.o xxxxxx",b,.25,.34,-.2,.2,bar=3)
@@ -86,7 +86,7 @@ def k1(kampf):
     if not kampf:
         s.mel(M1,"lute",.25,0,.05,.5,0,1.4,.008,0,24); s.mel(M1,"flute",.1,0,.15,.7,0,1.,.01,24,32); s.mel(M1,"flute",.05,0,-.25,.75,0,1.,.01,8,16)
         return s,(1.8,.75,.1,1.5),-22
-    s.mel(M1,"horn",.24,0,-.1,.35,-12,.95,0,0,24); s.mel(M1,"horn",.2,0,-.1,.35,-12,.95,0,24,32); s.mel(M1,"drehleier",.12,0,.3,.3,0,.95,0,8,32); s.mel(M1,"strings",.12,0,.1,.4,0,.98,0,16,32)
+    s.mel(M1,"horn",.29,0,-.1,.35,-12,.95,0,0,24); s.mel(M1,"horn",.2,0,-.1,.35,-12,.95,0,24,32); s.mel(M1,"drehleier",.15,0,.3,.3,0,.95,0,0,32); s.mel(M1,"strings",.12,0,.1,.4,0,.98,0,16,32)
     for t in(0,8,16,24): k.beat("crash","x",t*3,1,.22)
     # schnelle Fiedel: das Motiv als kurzer Ruf in den langen Toenen
     for b,l in((9,"D5 A5 G5 E5 F#5"),(21,"A5 D5 A5 C6 A5"),(33,"E5 B5 A5 F#5 G5"),(45,"D5 A5 G5 E5 F#5"),(57,"D5 A5 G5 E5 F#5"),(69,"G5 D6 C6 A5 B5"),(81,"G5 D6 C6 A5 B5"),(99,"C5 G5 F5 D5 E5"),(105,"D5 A5 G5 E5 F#5")):
@@ -131,7 +131,7 @@ def k6(kampf):
     s.mel(M6,"chor",.3,0,-.1,.4,0,.97); s.mel(M6,"horn",.22,0,.2,.35,0,.95,0,8,24); s.mel(M6,"trumpet",.13,0,.3,.35,12,.92,0,16,24); s.mel(M6,"strings",.13,0,-.3,.4,12,.97,0,8,16)
     for t in(0,8,16): k.beat("crash","x",t*4,1,.25)
     for t in(3,7,11,15,19,22): # Antwort der Blaeser: das Motiv gehaemmert
-        for i,m in enumerate(("A3 E4 D4 Bb3 C4" if t in(7,15) else "D4 A4 G4 Eb4 F4").split()): s.n("trumpet",midi(m),t*4+2+(0,.25,.75,1.,1.25)[i],(.2,.45,.2,.2,.6)[i],.17,.3,.3)
+        for i,m in enumerate({"A":"A3 E4 D4 Bb3 C#4","C":"C4 G4 F4 D4 E4","F":"F4 C5 Bb4 G4 A4","Gm":"G4 D5 C5 A4 Bb4","Dm":"D4 A4 G4 Eb4 F4"}[s.c[t]].split()): s.n("trumpet",midi(m),t*4+2+(0,.25,.75,1.,1.25)[i],(.2,.45,.2,.2,.6)[i],.17,.3,.3)
     return s,(1.6,.75,.08,.75),-18
 
 # --- Kapitel 8, Der vergessene Turm: Fuenfertakt, eine Spieluhr, die nicht mehr richtig geht
@@ -146,7 +146,7 @@ def k8(kampf):
         if not kampf:
             s.n("filz",g,b,4.5,.17,-.1,.6,.3,.01)
             if t%3!=1: s.n("filz",L[2],b+3,2,.075,.2,.6,.25,.02)
-            if t%4==0: s.n("wind",(620,480,740,540,660)[t//4],b,17,.3,(-.6,.6)[t//4%2],.5)
+            if t%4==0: s.n("wind",(75,71,78,73,76)[t//4],b,17,.3,(-.6,.6)[t//4%2],.5)
             if t%2: [s.n("atem",m,b,5.5,.03,p,.6) for m,p in((L[1],-.5),(L[3],.5))]
             if t%4==2: s.n("uhr",L[5]+13,b+4.3,1,.025,.7,.9) # ein Ton, der nicht dazugehoert
             k.beat("tick","x----" if t%2 else "--.--",b,1,.045,-.5,.8,bar=5)
@@ -166,12 +166,18 @@ def k8(kampf):
             if t%4==3: k.beat("swell","x",b+(3.5 if stop else 3.4),1,.35)
             if part!=0: [s.n("oh",m,b,4.6,.07,p,.5) for m,p in((L[1],-.5),(L[2]+0,.5))]
     if not kampf:
-        s.mel(M8,"leier",.13,0,.2,.8,12,1.,.015); s.mel(M8,"filz",.09,0,-.2,.6,0,1.,.02,8,16)
+        s.mel(M8,"leier",.17,0,.2,.8,12,1.,.015); s.mel(M8,"filz",.09,0,-.2,.6,0,1.,.02,8,16)
         return s,(4.2,1.05,.15,1.5),-23
     s.mel(M8,"drehleier",.2,0,.1,.3,0,.95); s.mel(M8,"leier",.13,0,-.3,.5,12); s.mel(M8,"low",.2,0,-.2,.3,-12,.95,0,8,20); s.mel(M8,"trumpet",.1,0,.2,.35,0,.9,0,8,16)
     for t in(8,1,12,17): # in den Pausen lacht jemand leise: Motiv rueckwaerts und zu schnell
         for i,m in enumerate("D6 C6 E6 F#6 B5".split()): s.n("pizz",midi(m),t*5+3+i*.25,.2,.16,.5-.25*i,.4)
     return s,(2.,.8,.1,.75),-18
+
+def klangbild(x,kampf):
+    """Kampf: weniger Bass, mehr Glanz, damit die Melodie auch aus dem Handylautsprecher kommt"""
+    fr=np.fft.rfftfreq(x.shape[1],1/SR); h=1/(1+(36/np.maximum(fr,1))**6)/(1+(fr/(9500 if kampf else 7500))**4)
+    if kampf: h=h*(.5+.5/(1+(130/np.maximum(fr,1))**4))*(1+.9/(1+(1300/np.maximum(fr,1))**2))
+    return np.fft.irfft(np.fft.rfft(x)*h,x.shape[1])
 
 ALLE={"1":k1,"6":k6,"8":k8}
 if __name__=="__main__":
@@ -179,7 +185,7 @@ if __name__=="__main__":
     for nr in sys.argv[2:] or ALLE:
         for kampf in(0,1):
             s,d,ziel=ALLE[nr](kampf); x=s.k.done(*d)
-            fr=np.fft.rfftfreq(x.shape[1],1/SR); x=np.fft.irfft(np.fft.rfft(x)/(1+(36/np.maximum(fr,1))**6)/(1+(fr/(9500 if kampf else 7500))**4),x.shape[1])
+            x=klangbild(x,kampf); fr=np.fft.rfftfreq(x.shape[1],1/SR)
             x=level(x,ziel,.8); np.save(f"{out}/k{nr}{'b' if kampf else 'a'}.npy",x.astype("f4"))
             m=s.bar*4*s.k.spb; P=np.abs(np.fft.rfft(x.mean(0)))**2; band=lambda a,b:round(10*np.log10(P[(fr>=a)&(fr<b)].sum()/P.sum()),1)
             print(nr,"Kampf" if kampf else "ruhig",round(x.shape[1]/SR,1),"s LUFS",round(float(lufs(x)),1),"Spitze",round(float(np.abs(x).max()),2),"je 4 Takte",[int(lufs(x[:,int(i*m):int((i+1)*m)])) for i in range(len(s.c)//4)],"Tief/Mitte/Hoch",band(30,150),band(150,1500),band(1500,9000),"Naht",round(float(np.abs(x[:,0]-x[:,-1]).max()),3),flush=True)
