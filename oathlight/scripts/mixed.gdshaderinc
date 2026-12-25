@@ -1,6 +1,8 @@
 // Kleine Unterschiede zwischen den Maennern eines Trupps. Alles haengt am Versatz des Mannes (custom.x),
 // deshalb rechnen Figur, Schatten und Umriss gleich und es kostet keinen eigenen Zeichenaufruf.
 // COLOR.a der Netze traegt ein Kennzeichen, 1.0 = keines: Nummer = Faerbung + 8 * Auswahl, siehe mark() in k_troops.gd.
+const int STILL = 160; // ab hier: Haut und Fell der Helden, glatt und ohne Unterschiede
+
 int mark_of(float a) {
 	return int(255.5 - a * 255.0);
 }
@@ -12,7 +14,7 @@ float luck(float who, float lot) {
 // Traegt dieser Mann das Teil? Auswahl 1..18: drei Lose zu je vier Vierteln und zwei Haelften.
 bool wears(int mark, float who) {
 	int pick = mark / 8 - 1;
-	if (pick < 0) {
+	if (pick < 0 || mark >= STILL) {
 		return true;
 	}
 	int mine = int(luck(who, float(pick / 6) + 1.0) * 3.999);
@@ -22,13 +24,13 @@ bool wears(int mark, float who) {
 
 bool is_flesh(int mark) {
 	int tone = mark % 8;
-	return tone == 1 || tone == 2 || tone >= 5; // 6 = Haut und Fell der Helden, ohne Unterschiede
+	return tone == 1 || tone == 2 || tone == 5 || mark >= STILL;
 }
 
 // Haut, Haar, Tuch und Metall jedes Mannes ein wenig anders. Die Leitfarbe bleibt.
 vec3 own_tone(vec3 c, int mark, float who) {
 	int tone = mark % 8;
-	if (tone == 0 || tone == 6) {
+	if (tone == 0 || mark >= STILL) {
 		return c;
 	}
 	float t = luck(who, float(tone) + 5.0);

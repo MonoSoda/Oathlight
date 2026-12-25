@@ -828,7 +828,7 @@ func _captain() -> void:
 # ---------- Bausteine der Helden und Generaele ----------
 
 ## Haut und Fell ohne Unterschiede je Mann: Der Shader legt dort keine Maserung darueber
-const SMOOTH := 6
+const SMOOTH := 200 # weit ueber allen anderen Kennzeichen, siehe STILL in mixed.gdshaderinc
 
 
 ## Netz aus Punktreihen. bands = je Zwischenraum eine Farbe oder [unten, oben]. Kanten ueber der Schwelle bleiben scharf.
