@@ -490,7 +490,8 @@ func _step_critters(delta: float) -> void:
 			c.queue_free()
 		else:
 			c.step(delta, self)
-	critters = critters.filter(func(c: Critter) -> bool: return not c.is_queued_for_deletion())
+	# Dieselbe Liste behalten: Karte und Leisten halten sie auch
+	critters.assign(critters.filter(func(c: Critter) -> bool: return not c.is_queued_for_deletion()))
 
 
 ## Ein paar Pfeile, die nur zu sehen sind und niemanden verletzen.

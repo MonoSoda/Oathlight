@@ -772,7 +772,7 @@ func _roam() -> void:
 			s.marching = false
 			s.home = s.pos
 		s.scouting = on
-	hud.hint.text = tr("Die Hasen erkunden die Karte allein und machen einen Bogen um Feinde. Jeder Befehl beendet das.") if on else tr("Die Hasen warten wieder auf Befehle.")
+	hud.hint.text = tr("Auf Erkundung: Hasen-Späher ziehen allein umher und machen einen Bogen um Feinde. Jeder Befehl beendet das.") if on else tr("Die Erkundung ist beendet.")
 
 
 ## Doppelt getippt: Die ausgewaehlten Trupps rennen zum Ziel des ersten Tippens.

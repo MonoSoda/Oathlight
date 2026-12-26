@@ -182,7 +182,7 @@ func _ready() -> void:
 	trades.add_theme_constant_override("h_separation", 4)
 	trades.add_theme_constant_override("v_separation", 2)
 	sheet.add_child(trades)
-	for kind: String in ["guard", "spear", "hunter", "dwarf", "archer", "rider", "hare", "wolf", "cat", "healer", "reviver", "engineer", "officer"]:
+	for kind: String in ["guard", "spear", "hunter", "dwarf", "archer", "rider", "wolf", "cat", "healer", "reviver", "engineer", "hare", "officer"]:
 		var b := _button(trades, kind, "Unter-Hauptmann" if kind == "officer" else Squad.KINDS[kind]["name"])
 		b.custom_minimum_size = Vector2(84, 86)
 		b.split = true

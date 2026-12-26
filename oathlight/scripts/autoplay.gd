@@ -180,7 +180,7 @@ func castle(m: Node) -> void:
 	for s: Squad in b.squads:
 		if s.side == Squad.EVIL:
 			continue
-		if s.leads() or s.kind == "engineer":
+		if s.leads() or s.kind in ["engineer", "hare"]:
 			continue
 		var n := gates.find(ms.gates[i % ms.gates.size()])
 		var g: Array = Castle.GATES[n]
@@ -228,7 +228,7 @@ func _core(list: Array, other: Vector2) -> Vector2:
 
 
 func army(b: Battle) -> Array:
-	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "sileth", "odrun", "rauna"])
+	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "hare", "sileth", "odrun", "rauna"])
 
 
 ## Entscheidet alle zwei Sekunden fuer die Missionen mit Karte und Doerfern.

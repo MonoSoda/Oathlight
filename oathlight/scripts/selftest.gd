@@ -1213,6 +1213,19 @@ func _drop(s: Squad, at: Vector2) -> void:
 
 ## Kamerafahrt vor der Mission: laeuft, haelt das Spiel an, laesst sich weitertippen und ueberspringen.
 func _told(m: Node) -> void:
+	if Levels.current in Story.PATH: # mit Truppenwahl, wie im echten Spiel
+		var cfg := ConfigFile.new() # Lang._store schreibt in Pruefungen nichts
+		cfg.load(Lang.FILE)
+		var plain := cfg.encode_to_text()
+		cfg.set_value("spiel", "alles_offen", true)
+		cfg.set_value("spiel", "truppen", ["guard", "archer", "wolf", "dwarf", "rider", "healer"])
+		cfg.save(Lang.FILE)
+		Roster.on = true
+		m.start()
+		cfg.clear()
+		cfg.parse(plain)
+		cfg.save(Lang.FILE)
+		_check("Gewaehlte Truppen sind da", "wolf" in m.mission.picks and "rider" in m.mission.picks)
 	m._tell()
 	var shots: Array = m.intro._shots
 	_check("Kapitelkarte zuerst", m.intro.visible and not m.hud.visible and m.intro.step == -1 and shots.size() >= 4)
@@ -1248,6 +1261,15 @@ func _told(m: Node) -> void:
 				var hero: Squad = m.mission.captain()
 				var to := hero.pos - falk.pos
 				_check("Falk steht vor Tarin", falk.visible and falk.path.is_empty() and to.length() < 8.0 and absf(angle_difference(falk.yaw, atan2(to.x, to.y))) < 0.4, "%.1f m, %s" % [to.length(), falk.pos])
+	# Wer im Film stehen bleibt, steht in keinem Trupp
+	for a: Squad in m.intro.actors:
+		if a.side == Squad.GOOD and a.get_meta("stay"):
+			for o: Squad in m.squads:
+				if o.side == Squad.GOOD and o.visible and o.kind != a.kind:
+					var gap := INF
+					for one: Vector2 in o._men:
+						gap = minf(gap, one.distance_to(a.path[-1] if not a.path.is_empty() else a.pos))
+					_check("%s steht frei von %s" % [a.kind, o.kind], gap > 1.6, "%.1f m" % gap)
 	m.intro.step = 0
 	await _tap(Vector2(300, 300))
 	_check("Tippen geht zum naechsten Satz", m.intro.step >= 1 and shots[m.intro.step].has("text"), str(m.intro.step))
@@ -1396,7 +1418,7 @@ func _claims(m: Node) -> void:
 		for e: Squad in b.squads:
 			if e.side == Squad.EVIL and not e.dead:
 				near = minf(near, e.pos.distance_to(hare.pos))
-	_check("Hasen ueberleben die Erkundung", not hare.dead and hare.men == 2, "naechster Feind %.1f" % near)
+	_check("Hasen ueberleben die Erkundung", not hare.dead and hare.men == 1, "naechster Feind %.1f" % near)
 	_check("Hasen kommen weit herum", fields.size() >= 25 and trail > 700.0, "%d Felder, %d m" % [fields.size(), trail])
 	if not hare.dead:
 		hare.order(hare.pos + Vector2(3, 0))
@@ -2424,6 +2446,7 @@ func _roster(m: Node) -> void:
 	for i in spots.size():
 		for j in i:
 			near = minf(near, spots[i].pos.distance_to(spots[j].pos))
+	_check("Ein Spaeher ist immer dabei", spots.filter(func(s: Squad) -> bool: return s.kind == "hare" and s.men == 1).size() == 1)
 	_check("Alle haben Platz", near > 5.0, "%.1f m" % near)
 	var home: Village = ms.villages[0]
 	home.side = Squad.GOOD
@@ -2433,7 +2456,7 @@ func _roster(m: Node) -> void:
 	m.camp = home
 	await _wait(0.3)
 	var shown: Array = m.hud.camp_buttons.keys().filter(func(k: String) -> bool: return m.hud.camp_buttons[k].visible)
-	_check("Das Dorf zeigt nur Gewaehltes", shown == ["guard", "spear", "hunter", "engineer", "officer"], str(shown))
+	_check("Das Dorf zeigt nur Gewaehltes", shown == ["guard", "spear", "hunter", "engineer", "hare", "officer"], str(shown))
 	await _shot("wahl_dorf")
 	m.camp = null
 	_check("Mehr Plaetze als Arten: Trupps doppelt", Roster.muster(["guard", "healer"] as Array[String], 4) == ["guard", "guard", "guard", "healer"])
@@ -4423,23 +4446,23 @@ func _limits(m: Node, v: Village) -> void:
 	var had := b.squads.duplicate()
 	v.queue.clear()
 	for s: Squad in had:
-		if s.side == Squad.GOOD and (s.kind in Mission.FOOT or s.kind in ["engineer", "healer", "reviver"]):
+		if s.side == Squad.GOOD and (s.kind in Mission.FOOT or s.kind in ["engineer", "healer", "reviver", "hare"]):
 			s.hurt(99999.0)
 	_sim(m, 0.2)
 	while ms.squads_of(Squad.GOOD) < ms.most():
 		ms.spawn.call("archer", v.at + Vector2(30, 30), 0.0)
 	v.folk = 500.0
 	_check("Voll: keine Schuetzen mehr", ms.refusal(v, "archer") != "")
-	_check("Voll: Unterhauptmann, Heiler und Erwecker gehen noch", ["officer", "healer", "reviver"].all(func(k: String) -> bool: return ms.refusal(v, k) == ""))
+	_check("Voll: Unterhauptmann, Heiler und Erwecker gehen noch", ["officer", "healer", "reviver", "hare"].all(func(k: String) -> bool: return ms.refusal(v, k) == ""))
 	_check("Voll: ein Fusstrupp und Pioniere gehen, wenn sie fehlen", ms.refusal(v, "guard") == "" and ms.refusal(v, "engineer") == "")
 	ms.recruit(v, "guard")
 	_check("Der zweite Fusstrupp braucht Platz", ms.refusal(v, "dwarf") != "" and ms.refusal(v, "engineer") == "")
 	v.queue.clear()
 	var before := ms.squads_of(Squad.GOOD)
 	var extra: Array[Squad] = []
-	for k: String in ["healer", "healer", "healer", "reviver", "reviver"]:
+	for k: String in ["healer", "healer", "healer", "reviver", "reviver", "hare", "hare"]:
 		extra.append(ms.spawn.call(k, v.at + Vector2(-30, 30), 0.0))
-	_check("Drei Heiler und zwei Erwecker, sie zaehlen nicht mit", ms.squads_of(Squad.GOOD) == before and ms.refusal(v, "healer") != "" and ms.refusal(v, "reviver") != "")
+	_check("Drei Heiler, zwei Erwecker und zwei Spaeher, sie zaehlen nicht mit", ms.squads_of(Squad.GOOD) == before and ms.refusal(v, "hare") != "" and ms.refusal(v, "healer") != "" and ms.refusal(v, "reviver") != "")
 	for s: Squad in b.squads.duplicate():
 		if s not in had and s.side == Squad.GOOD:
 			s.hurt(99999.0)
@@ -4603,16 +4626,13 @@ func _scale(m: Node) -> void:
 	var b: Battle = m.battle
 	var h: Squad = m.mission.spawn.call("hare", m.terrain.start + Vector2(4, 2), 0.3)
 	_sim(m, 0.5)
-	_check("Zwei Hasen, zwei Tiere", h.men == 2 and b.critters.size() == 2 and b.critters.all(func(c: Critter) -> bool: return c.visible))
+	_check("Ein Spaeher, zwei Tiere", h.men == 1 and b.critters.filter(func(c: Critter) -> bool: return c.keeper == h).size() == 2 and b.critters.all(func(c: Critter) -> bool: return c.visible))
 	_check("Fuchs zieht los, Kauz bleibt", b.critter(h, "fox").send(h.pos + Vector2(20, 0)))
 	_sim(m, 1.0)
 	_check("Nur der Fuchs ist unterwegs", b.critter(h, "owl").state == Critter.HOME and b.critter(h, "fox").state != Critter.HOME)
-	h.hurt(h.cap() * 0.82)
+	h.hurt(h.cap() + 1.0)
 	_sim(m, 0.15)
-	_check("Ein Hase weniger, ein Tier weniger", h.men == 1 and h.pets.size() == 1 and b.critters.size() == 1, str(h.pets))
-	h.revive(1)
-	_sim(m, 0.15)
-	_check("Erweckt sind beide zurueck", h.men == 2 and b.critters.size() == 2)
+	_check("Faellt der Spaeher, gehen auch seine Tiere", h.dead and b.critters.all(func(c: Critter) -> bool: return c.keeper != h))
 	m.start()
 	m.manual = false
 

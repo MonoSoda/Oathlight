@@ -22,7 +22,7 @@ const PER_VILLAGE := 3 # und so viele mehr je eigenem Dorf
 const HAIL := 17.0 # so nah muss ein Anfuehrer oder Bote an einen verbuendeten Posten
 const WARNING := 45.0 # so lange vorher kuendigt sich der Angriff auf einen Posten an
 const LEASH := 20.0 # so weit entfernt sich ein Posten im Kampf
-const APART: Array[String] = ["officer", "healer", "reviver"] # haben eine eigene Grenze und zaehlen nicht zur Truppengrenze
+const APART: Array[String] = ["officer", "healer", "reviver", "hare"] # haben eine eigene Grenze und zaehlen nicht zur Truppengrenze
 const FOOT: Array[String] = ["guard", "spear", "dwarf", "wolf"] # davon ist immer wenigstens ein Trupp zu bekommen, ebenso Pioniere
 const NEAR := 28.0 # so nah am Zaun zieht ein Anfuehrer von selbst ein
 const FAST := 1.0 / 8.0 # Pioniere bauen den Turm in 8 Sekunden
@@ -218,24 +218,28 @@ func _troops() -> Array:
 	var all: Array = level["troops"]
 	if moor:
 		all = all.map(func(g: Array) -> Array: return [mate, g[1]] if g[0] in Squad.PALS else g)
+	if level["kind"] != "lesson" and not all.any(func(g: Array) -> bool: return g[0] == "hare"):
+		all = all + [["hare", _seat(all)]] # ein Spaeher ist immer dabei
 	if picks.is_empty():
 		return all
 	var own := func(g: Array) -> bool: return Squad.KINDS[g[0]]["side"] == Squad.GOOD and g[0] in Roster.NEED
 	var seats := all.filter(own)
 	seats.sort_custom(func(a: Array, b: Array) -> bool: return Roster.NEED.keys().find(a[0]) < Roster.NEED.keys().find(b[0]))
 	var out := all.filter(func(g: Array) -> bool: return not own.call(g))
-	var lead: Vector2 = out.filter(func(g: Array) -> bool: return g[0] == "captain")[0][1]
 	var team := Roster.muster(picks, seats.size())
 	for i in team.size():
-		var at: Vector2 = seats[i][1] if i < seats.size() else Vector2.INF
-		var turn := 0
-		while at == Vector2.INF: # mehr Truppen als Plaetze: Platz neben Tarin suchen
-			var p := lead + Vector2.from_angle(turn * 2.4) * (8.0 + turn * 0.35)
-			turn += 1
-			if turn > 90 or terrain.open(p) and terrain.yard(p) == Vector3.ZERO and not out.any(func(g: Array) -> bool: return g[1].distance_to(p) < 7.5) and not seats.any(func(g: Array) -> bool: return g[1].distance_to(p) < 7.5):
-				at = p
-		out.append([team[i], at])
+		out.append([team[i], seats[i][1] if i < seats.size() else _seat(out + seats)])
 	return out
+
+
+## Freier Platz neben Tarin, mit Abstand zu allen anderen
+func _seat(taken: Array) -> Vector2:
+	var lead: Vector2 = taken.filter(func(g: Array) -> bool: return g[0] == "captain")[0][1]
+	for turn in 90:
+		var p := lead + Vector2.from_angle(turn * 2.4) * (8.0 + turn * 0.35)
+		if terrain.open(p) and terrain.yard(p) == Vector3.ZERO and not taken.any(func(g: Array) -> bool: return g[1].distance_to(p) < 7.5):
+			return p
+	return lead + Vector2(8, 0)
 
 
 ## Kann diese Truppe hier ausgebildet werden?

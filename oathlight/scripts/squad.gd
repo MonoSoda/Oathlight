@@ -12,7 +12,7 @@ const KINDS := {
 	"spear": {"name": "Menschen-Speerträger", "side": GOOD, "men": 20, "cols": 7, "hp": 10.5, "atk": 0.72, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"hunter": {"name": "Menschen-Jäger", "side": GOOD, "men": 16, "cols": 8, "hp": 6.5, "atk": 0.35, "speed": 5.0, "range": 18.0, "shot": 0.34},
 	"dwarf": {"name": "Zwergen-Axtkämpfer", "side": GOOD, "men": 20, "cols": 7, "hp": 14.0, "atk": 0.8, "speed": 3.6, "range": 0.0, "shot": 0.0},
-	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 2, "cols": 2, "gap": 2.6, "size": 1.3, "hp": 40.0, "atk": 1.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
+	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 80.0, "atk": 3.2, "speed": 7.0, "range": 0.0, "shot": 0.0, "limit": 2},
 	"wolf": {"name": "Wolfs-Berserker", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
 	"cat": {"name": "Katzen-Schleicher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
@@ -201,7 +201,7 @@ var tired_t := 0.0 # erschoepft nach der Raserei
 var wind := WIND # Puste zum Rennen, kommt im Stehen und langsam auch im Gehen zurueck
 var running := false
 
-var pets: Array[String] = [] # Spaehtiere, je Hase eines, in der Reihenfolge der Leute
+var pets: Array[String] = [] # Spaehtiere, der Spaeher fuehrt beide
 var _size := 1.0
 var _cols := 8
 var _full := 0 # Sollstaerke
@@ -634,8 +634,6 @@ func hurt(damage: float) -> PackedVector2Array:
 	while men > left:
 		var i := randi_range(0, men - 1)
 		fallen.append(_men[i])
-		if i < pets.size():
-			pets.remove_at(i)
 		_men.remove_at(i)
 		_yaws.remove_at(i)
 		_walk.remove_at(i)
@@ -680,11 +678,6 @@ func revive(n: int) -> void:
 		return
 	var before := men
 	while men < _full and men < before + n:
-		if kind == "hare":
-			for pet: String in Critter.KINDS:
-				if pet not in pets:
-					pets.append(pet)
-					break
 		_men.append(pos)
 		_yaws.append(yaw)
 		_walk.append(0.0)
@@ -703,6 +696,16 @@ func revive(n: int) -> void:
 
 ## Nach dem Laden: Darstellung an die gesicherten Werte anpassen.
 func restored() -> void:
+	if kind == "hare" and men > 1: # Stand aus der Zeit, als sie zu zweit unterwegs waren
+		_full = 1
+		men = 1
+		_men.resize(1)
+		_yaws.resize(1)
+		_walk.resize(1)
+		_phase.resize(1)
+		_spot.resize(1)
+		_spot[0] = 0
+		pets.assign(Critter.KINDS.keys())
 	if _mm.instance_count != _full:
 		_buf.resize(_full * FLOATS)
 		_disc_buf.resize(_full * 12)
@@ -982,8 +985,7 @@ func _scorch() -> void:
 
 ## Wo der Hase steht, dem dieses Tier gehoert.
 func pet_spot(kind_of: String) -> Vector2:
-	var i := pets.find(kind_of)
-	return _men[i] + Vector2(cos(yaw), -sin(yaw)) * (-0.55 if kind_of == "owl" else (1.5 if i > 0 else -1.5)) if i >= 0 and i < _men.size() else pos
+	return (pos if _men.is_empty() else _men[0]) + Vector2(cos(yaw), -sin(yaw)) * (-0.55 if kind_of == "owl" else 1.5)
 
 
 ## Nach dem Auswaehlen einmal neu setzen, damit die Ringe an der richtigen Stelle liegen.
