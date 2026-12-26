@@ -105,7 +105,7 @@ readme = (
  + slab('pictures', '<h2>From the game</h2>' + two(
    (pic('docs/bilder/dorf.jpg'), 'Take villages and train troops', ''), (pic('docs/bilder/burg.jpg'), 'Hold Oathwatch castle in wave mode', ''),
    (pic('docs/bilder/pfahldorf.jpg'), 'Brookfold, held by the horde', ''), (pic('docs/bilder/schnee.jpg'), 'Winter on Hoarfrost Hill', ''),
-   (raw('p7.png'), 'The prologue, a film in 3D', 'object-position:top'), (raw('map.png'), 'The campaign map, a world you can turn', '')))
+   (raw('p5.png'), 'The prologue, a film in 3D', ''), (raw('map.png'), 'The campaign map, a world you can turn', '')))
  + slab('features', '<h2>What is in it</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Campaign:', 'a prologue and all nine chapters, with weather, day and night, narrated camera flights and choices that shape the ending'),
    ('Generals of the horde:', 'hunt Ysmeth through a dark forest, outwit Merrowin, duel Urshka and listen closely to Qarrith, who always says one word too many'),

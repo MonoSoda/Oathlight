@@ -1,12 +1,16 @@
 # Als Nächstes
 
-1. **0.36 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
+1. **0.37 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
 2. **Eigene Musik je Kapitel**, entschieden: jedes Kapitel mit eigenem Stück (ruhig und Kampf, gleiche Melodie, gleicher Takt), dazu überall das kurze Motiv des Eids. Charakter: 1 warm mit Zupfsaiten, 2 frech mit Holz, 3 gläsern, 4 karg mit Spieluhr, 5 Harfe und Flöte, 6 Amboss und tiefer Chor, 7 weit mit Rahmentrommeln, 8 leise und schief, 9 das Motiv groß und traurig. Nur Vharoth bekommt ein eigenes Kampfstück, die Generäle eine gesteigerte Fassung ihrer Kapitelmusik. Rückmeldung zur ersten Hörprobe: Kampfmusik aus großen Trommeln und Trompeten, dazu hohe Streicher und einzelne Klaviertöne, etwas schneller als der Titel, wird immer epischer. **Keine liegenden Dauertöne**, auch nicht in den friedlichen Stücken und im Titel. Zweite Hörprobe `epos.py` war „viel zu fröhlich“, gewünscht ist Schlachtmusik: kein Dur, keine steigenden Fanfaren, keine hüpfenden Rhythmen. Dritte Hörprobe: `entwurf/ton/schlacht.py` (Kampf), `kapitel.py` (friedlich), `titel_orchester.py` (Titel: gleiche Melodie, wenig Trommeln und Bass, Klaviersolo in der Mitte; `titel_klar.py` war zu basslastig). Nach dem Ja die übrigen Kapitel und die 8-Bit-Fassungen. Im Spiel muss die Kampfmusik dann bei jedem Gefecht von vorn beginnen und danach auf Takt 4 zurückspringen, bisher läuft sie stumm mit.
 3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
-## Gesammelt für 0.37
+## Gesammelt für 0.38
+
+- Noch nichts.
+
+## Fertig in 0.37
 
 - **Alter Wald neu gemalt** (nach dem Bild vom Handy): Bäume, Büsche, Schilf, Farn und Halme sind gemalte Pixelbilder in drei Schichten (`entwurf/wald_bilder/malen.py`, `art/wald/pflanzen.png`, `look_sprite.gdshaderinc`, `look_plant.gdshaderinc`), aus der Nähe entsteht Tiefe. Truppen sind flach, in acht Blickrichtungen und etwas größer (`flat_of` in `stance.gdshaderinc`), aus der Nähe wieder räumlicher. Pflanzen vor Trupps im Freien werden durchscheinend (Truppenkarte `troop_map`, `tree_ghost.gdshader`), im Wald bleibt alles dicht. Neuer Boden, helles Quaderwerk, eigene Häuser (`old_home.gd`).
 - Übung: Heiler wird dort nicht mehr angeboten.

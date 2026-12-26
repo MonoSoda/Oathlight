@@ -1744,7 +1744,7 @@ func _map(m: Node) -> void:
 		for i in road.size() - 1:
 			for k in 41:
 				var p: Vector2 = road[i].lerp(road[i + 1], k / 40.0)
-				if not t.walkable(p):
+				if maxf(absf(p.x), absf(p.y)) < Terrain.RIM - 8.0 and not t.walkable(p): # draussen laeuft die Strasse nur zum Schein weiter
 					bad.append(p / GROW)
 		_check("Weg ohne Hindernis", bad.is_empty(), str(bad))
 	for br in t.bridges:

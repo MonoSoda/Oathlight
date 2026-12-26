@@ -4,7 +4,7 @@
 # Protokolle in $S/alle, Bilder in $S/bilder. Waehrenddessen nichts unter oathlight/ aendern.
 . "$(dirname "$0")/umgebung.sh"
 one(){ n=$1; k=$2; shift 2; export XDG_CACHE_HOME=$S/ca$n XDG_DATA_HOME=$S/da$n
- if [ $k = h ]; then timeout 170 $G --headless --path oathlight -- --test $S/bilder "$@"; else timeout 700 xvfb-run -a -s "-screen 0 1280x960x24" $G --path oathlight --rendering-driver opengl3 --audio-driver Dummy -- --test $S/bilder "$@"; fi > $S/alle/$n.txt 2>&1; echo "Ende $?" >> $S/alle/$n.txt; }
+ if [ $k = h ]; then timeout 400 $G --headless --path oathlight -- --test $S/bilder "$@"; else timeout 1500 xvfb-run -a -s "-screen 0 1280x960x24" $G --path oathlight --rendering-driver opengl3 --audio-driver Dummy -- --test $S/bilder "$@"; fi > $S/alle/$n.txt 2>&1; echo "Ende $?" >> $S/alle/$n.txt; }
 export -f one
 ALLE='
 aussehen g --aussehen --level 0

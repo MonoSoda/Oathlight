@@ -1,11 +1,11 @@
 # Übergabe
 
-Stand: Version **0.36** (Code 40). Neu sind zwei Aussehen für das ganze Spiel (Original und „Alter Wald“, Knopf „Aussehen“ in den Optionen, auch auf Titelbild und Weltkarte), ein ruhigeres Original, Hasen-Späher als Spezialtruppe, Türme nur noch außerhalb der Felder und selbsttätige Sparstufen für Hoch und Ultra. Der Feldzug ist mit neun Kapiteln vollständig. Die Fassung liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Alter Wald und die Bildrate, danach Rückmeldungen sammeln.
+Stand: Version **0.37** (Code 41). Neu sind der Prolog als 3D-Film, Vharoths Vorgeschichte (geopfertes Tal Hellgrund), neue Eidtürme und Vharoths Burg um seinen alten Turm, eine Szene am Turm nach jedem Sieg, Kartenränder mit Felswall und runden Ecken, neu gebaute Hauptfiguren mit Gesten und Mienen, kurze echte Laute mit Textton, der neu gemalte Alte Wald, Flüsse mit einer Furt und ferner Brücke und Heiler als Spezialtruppe. Der Feldzug ist mit neun Kapiteln vollständig. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Prolog, Kartenränder, Alter Wald, Bildrate und Akku.
 
 ## So arbeiten wir
 
 - Erst planen und mehrere Neuerungen sammeln, dann **eine größere Version** bauen. Keine APK zwischendurch. Wer etwas zeigen will, schickt ein Bild oder ein kurzes Video.
-- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.37“ in `docs/als-naechstes.md` eintragen.
+- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.38“ in `docs/als-naechstes.md` eintragen.
 - Während des Bauens gezielt prüfen, was sich geändert hat. Alle Prüfungen laufen vor jeder Version.
 - Bei Musik, Figuren und Oberflächen kurz zwei bis drei Varianten zeigen. Bei klaren Aufträgen direkt bauen.
 - Knöpfe, Tafeln und Schrift (Jersey 15) sind entschieden. Neues folgt diesem Stil.
