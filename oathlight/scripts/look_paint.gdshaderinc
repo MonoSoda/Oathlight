@@ -79,7 +79,7 @@ void fragment() {
 		float col = p.x / block.x + rnd(vec2(row, 1.0));
 		vec2 f = vec2(fract(col), fract(p.y / block.y));
 		mark = (0.74 + 0.30 * floor(rnd(vec2(floor(col), row)) * 3.0) / 2.0) * (f.x < 0.10 || f.y < 0.16 ? 0.52 : (f.y > 0.80 ? 1.16 : 1.0));
-		c = mix(c * vec3(0.86, 0.85, 0.78), vec3(0.27, 0.34, 0.18), step(0.60, moss) * 0.8 * float(frost < 0.5));
+		c = mix(c * vec3(0.86, 0.85, 0.78), vec3(0.27, 0.34, 0.18), step(0.60, moss) * 0.8 * (1.0 - max(frost, max(ash, salt))));
 	} else if (timber) {
 		vec2 b = abs(n.y) > 0.6 ? p.yx : p;
 		float plank = floor(b.x / 0.34);
@@ -96,14 +96,14 @@ void fragment() {
 		float row = floor(p.y / 0.42);
 		float who = rnd(vec2(floor(p.x / 0.5 + 0.5 * mod(row, 2.0)), row));
 		mark = (0.66 + 0.28 * who) * (fract(p.y / 0.42) < 0.24 ? 0.58 : 1.0);
-		c = mix(c * vec3(0.86, 0.78, 0.74), vec3(0.28, 0.33, 0.17), step(0.62, moss) * 0.75 * float(frost < 0.5));
+		c = mix(c * vec3(0.86, 0.78, 0.74), vec3(0.28, 0.33, 0.17), step(0.62, moss) * 0.75 * (1.0 - max(frost, max(ash, salt))));
 	} else {
 		mark = 0.84 + 0.12 * step(0.5, moss);
 	}
 	c = min(c, vec3(0.60, 0.55, 0.47)); // Putz und Fahnen strahlen nicht ueber
 	c *= mix(0.80, mark, near) * (own.y < 0.45 ? 0.72 : 1.0);
 	if (drift && heap > 0.44) {
-		c = vec3(0.68, 0.74, 0.80);
+		c = heap > 0.60 ? vec3(0.50, 0.55, 0.62) : vec3(0.40, 0.45, 0.53);
 	}
 	if (COLOR.r > 0.84 && COLOR.g > 0.66 && COLOR.b < 0.56 && own.y > 2.0) {
 		c = vec3(1.0, 0.66, 0.26);

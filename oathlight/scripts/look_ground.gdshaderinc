@@ -235,7 +235,7 @@ void fragment() {
 	// Erde: zwei nahe Brauntoene, kaum Muster
 	vec3 soil = mix(vec3(0.225, 0.165, 0.130), vec3(0.310, 0.230, 0.170), floor((soft * 0.6 + mid * 0.4) * 7.0) / 7.0);
 	if (snow) {
-		soil = mix(vec3(0.42, 0.47, 0.54), vec3(0.60, 0.65, 0.70), floor((soft * 0.5 + mid * 0.5) * 7.0) / 7.0);
+		soil = mix(vec3(0.285, 0.330, 0.400), vec3(0.420, 0.470, 0.535), floor((soft * 0.5 + mid * 0.5) * 7.0) / 7.0);
 	}
 	soil *= seed > 0.965 ? 1.22 : (seed < 0.03 ? 0.84 : 1.0);
 	vec2 path = path_at(q);
@@ -298,7 +298,7 @@ void fragment() {
 		g = pebble > 0.90 ? bank * 1.55 : bank;
 	}
 	if (salt > 0.5) {
-		g = mix(vec3(0.50, 0.45, 0.42), vec3(0.62, 0.57, 0.53), floor((mid * 0.5 + soft * 0.5) * 6.0) / 6.0) * mix(1.0, 0.78, way);
+		g = mix(vec3(0.345, 0.310, 0.300), vec3(0.455, 0.415, 0.390), floor((mid * 0.5 + soft * 0.5) * 6.0) / 6.0) * mix(1.0, 0.78, way);
 	}
 	// Unter den Baeumen: fast schwarzes Laub, einzelne rostrote Blaetter
 	float trees = smoothstep(0.30, 0.55, texture(wood, q / size + 0.5).r + (mid - 0.5) * 0.35);
