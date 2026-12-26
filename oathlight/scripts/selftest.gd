@@ -4504,6 +4504,7 @@ func _news(m: Node) -> void:
 		_check("Prolog laeuft", m.prologue.visible and m.prologue.step == 0 and m.prologue._text.get_minimum_size().y <= 60.0)
 		for i in Prologue.SCENES.size():
 			m.prologue._show(i)
+			_check("Prologtext %d laesst Zeit zum Lesen" % (i + 1), Sound.left() <= Prologue.SCENES[i]["secs"] * 0.65 and m.prologue._hold == Prologue.SCENES[i]["secs"], str(Sound.left()))
 			_check("Prologbild %d ist gemalt" % (i + 1), m.prologue.paint.visible and m.prologue.film == null and not m.prologue.paint._layers.is_empty())
 			_check("Prologtext %d passt in den Balken" % (i + 1), m.prologue._text.get_minimum_size().y <= 60.0)
 			for part: float in ([0.1, 0.3, 0.5, 0.7, 0.92] if size.x == 930 else [0.3, 0.8]):

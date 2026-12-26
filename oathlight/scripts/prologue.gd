@@ -6,6 +6,7 @@ extends CanvasLayer
 signal finished
 
 const FADE := 0.55
+const READ := 0.6 # spaetestens dann steht der ganze Text da
 const LOW := 88.0 # unterer Balken mit dem Text
 const TOP := 40.0
 # name: ab hier erscheint der Name des Spiels. secs: Die Schnitte passen zur Musik (audio/prolog_*.ogg), am Ende klingt sie aus
@@ -23,7 +24,7 @@ const SCENES := [
 const ENDS := {
 	"wache": {"secs": 14.0, "name": 5.0, "text": "Somnar schläft. Und solange jede Nacht jemand kommt und ablöst, wird er nie wieder träumen.",
 		"shots": [{"bild": "ende_wache", "ab": 0.0, "feuer": 0.5, "von": [300, 124], "bis": [300, 96], "fahrt": 5.0}]},
-	"allein": {"secs": 14.0, "name": 5.0, "text": "Somnar schläft. Tarin wacht über ihm, Nacht für Nacht, und wartet auf Ablösung.",
+	"allein": {"secs": 14.0, "sky": true, "name": 5.0, "text": "Somnar schläft. Tarin wacht über ihm, Nacht für Nacht, und wartet auf Ablösung.",
 		"shots": [{"bild": "ende_allein", "ab": 0.0, "feuer": 0.4, "wind": 0.35, "von": [262, 118], "bis": [306, 100], "fahrt": 7.0}]},
 }
 ## Nach einem Sieg springt das Feuer dieses Kapitels an, siehe Kindling
@@ -159,7 +160,9 @@ func _show(i: int) -> void:
 		paint.open(_shots(i), _shots(i + 1) if i + 1 < scenes.size() else [])
 	_text.text = tr(scenes[i]["text"])
 	Sound.voice("chronik", _text.text)
-	_hold = maxf(scenes[i]["secs"], Sound.left() + 0.5)
+	_hold = scenes[i]["secs"]
+	if Sound.left() > _hold * READ: # sonst bliebe kaum Zeit zum Lesen, und die Schnitte liefen der Musik davon
+		Sound.voice("chronik", _text.text, "", _hold * READ)
 	_place()
 
 
@@ -263,11 +266,12 @@ func _place() -> void:
 	_screen.modulate = Color(1, 1, 1, clampf(light, 0.0, 1.0) if _drawn > 2 and (flat or (film and film.ready_for(step))) else 0.0)
 	paint.modulate = _screen.modulate
 	var name_at: float = scenes[step].get("name", INF)
-	var grow := minf(room.x * 0.62 / _name.custom_minimum_size.x, room.y * 0.34 / _name.custom_minimum_size.y)
+	var grow := minf(room.x * 0.62 / _name.custom_minimum_size.x, room.y * 0.27 / _name.custom_minimum_size.y)
 	_name.visible = _t > name_at
 	_name.size = _name.custom_minimum_size
 	_name.scale = Vector2.ONE * grow
-	_name.position = Vector2((s.x - _name.size.x * grow) / 2.0, TOP + room.y * 0.10).round()
+	# unten im Bild (mit sky im leeren Himmel), damit Gesichter, Schwert und Sonne frei bleiben
+	_name.position = Vector2((s.x - _name.size.x * grow) / 2.0, TOP + (room.y * 0.12 if scenes[step].has("sky") else room.y * 0.97 - _name.size.y * grow)).round()
 	_name.modulate.a = clampf(minf((_t - name_at) / 1.4, (_hold - _t) / 1.2), 0.0, 1.0)
 	_page.queue_redraw()
 
