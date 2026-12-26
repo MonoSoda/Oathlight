@@ -857,7 +857,7 @@ const EN := {
 	"Bote des Bundes": "Messenger of the alliance",
 	"Fennik Langspur (Späher)": "Fennik Langspur (Scout)",
 	"Dagna (Grubenmeisterin)": "Dagna (Mine Mistress)",
-	"Zweihundert Jahre lang brannten die Eidfeuer über dem Tal am Grauen Fluss. Dann sind sie in einer einzigen Nacht erloschen.": "For two hundred years the oath fires burned above the valley of the Grey River. Then, in a single night, they went out.",
+	"Zweihundert Jahre lang brannten die Eidfeuer über dem Tal am Grauen Fluss. Dann erloschen sie in einer einzigen Nacht. Nur an Tarins Schwert brennt noch eine Flamme.": "For two hundred years the oath fires burned above the valley of the Grey River. Then they went out in a single night. Only on Tarin's sword does a flame still burn.",
 	"Noch vor dem Morgen kam die Horde. Zuerst über die Straße, dann in die Häuser.": "The horde came before dawn. First along the road, then into the houses.",
 	"Wer in Bachweiler nicht fliehen konnte, dient ihr jetzt.": "Those in Brookfold who could not flee now serve it.",
 	"Ihr Anführer sitzt in der Schartenburg und zählt seine Beute. Fällt der Turm vor seinen Mauern, ist das Tal frei.": "Its leader sits in Jagged Hold, counting his spoils. If the tower outside his walls falls, the valley is free.",

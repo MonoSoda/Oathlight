@@ -9,7 +9,8 @@
 ## Gesammelt für 0.38
 
 - Fuchs und Kauz: Der Fuchs bleibt am Ziel sitzen, bis man ihn zurückruft (Knopf nochmals tippen). Der Kauz kreist dreimal und kommt heim. Ihre Ausdauer sinkt mit der Entfernung zum Späher, und auf dem Rückweg holen sie ihn auch im Laufen ein.
-- **Prolog neu gemalt** (`painting.gd`, Bilder aus `entwurf/prolog/bilder.py`): acht Szenen mit Tiefe statt des 3D-Films, gleiche Musik und Schnitte. Neue Geschichte um Somnar, den Gott der Albträume, siehe `ideen.md`.
+- **Prolog neu gemalt** (`painting.gd`, Bilder aus `entwurf/prolog/bilder.py`): neun Szenen mit Tiefe statt des 3D-Films, rund 80 Sekunden. Kampf am Turm (`der_sturm`), letzte Flamme (`letzter_turm`), Musik ab Sekunde 55 neu, kein Feuerknistern und kein Textton über der Musik. Neue Geschichte um Somnar, den Gott der Albträume, siehe `ideen.md`.
+- **Waffen der Hüter:** Nur sie können Eidfeuer tragen. Tarin nahm die letzte Flamme seines Turms auf sein Schwert. Vharoths Glefe brennt violett, auch im Spiel (`Flame.blade`), weil Hass und Somnar sein Feuer verdorben haben.
 - **Zwei Endbilder** nach dem letzten Feuer: Tarin mit allen, die nach den Entscheidungen zu ihm halten, oder allein auf Wache.
 - **Somnar in den Kapiteln:** gemalte Zwischenbilder in Kapitel 8 (Auge) und Kapitel 9 (Ausbruch, Bann). Texte in Kapitel 2, 3, 5, 7, 8 und 9 angeglichen, die sich mit Turmszenen und Prolog widersprachen.
 - **Raunas Schwanz** sticht nicht mehr durch den Umhang.

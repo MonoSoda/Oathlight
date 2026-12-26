@@ -10,7 +10,7 @@ const TINTS := {
 
 const GRIP := Vector3(-0.4, 1.1, 0.31) # Tarins Schwert, wie in k_troops.gd
 const EDGE := Vector3(-0.3015, 0.9045, 0.3015)
-const HILT := Vector3(-1.436, 2.982, 0.531) # Klinge von Vharoths Glefe
+const HILT := Vector3(-1.33, 2.982, 0.531) # Klinge von Vharoths Glefe
 const POINT := Vector3(-0.2016, 0.9776, 0.0605)
 
 static var _looks := {}
@@ -112,11 +112,11 @@ static func blade(wild := false, glaive := false) -> ArrayMesh:
 		var f := Flame.new()
 		f._luck.seed = 5
 		var grip := HILT if glaive else GRIP
-		var edge := POINT * 1.35 if glaive else EDGE
-		var more := 1.55 if wild else (1.35 if glaive else 1.0)
-		f._card(grip + edge * 0.75, Vector2.ONE * 1.9 * more, 0.25, 0.5)
+		var edge := POINT * 1.52 if glaive else EDGE
+		var more := 1.55 if wild else (2.1 if glaive else 1.0)
+		f._card(grip + edge * 0.75, Vector2.ONE * 1.9 * minf(more, 1.6), 0.25, 0.5)
 		# Eine lange Flamme huellt die Klinge ein, kleinere zuengeln daran nach oben
-		f._card(grip + edge * 0.12, Vector2(0.50, 1.62 if not glaive else 1.45) * Vector2(more, lerpf(1.0, more, 0.6)), 0.0, 0.0, edge)
+		f._card(grip + edge * 0.12, Vector2(0.50, 1.62) * Vector2(more, lerpf(1.0, more, 0.6)), 0.0, 0.0, edge)
 		for i in 7:
 			var t := 0.25 + i * 0.145
 			var way := (edge + Vector3(0.35 * sin(i * 2.4), 0.55, 0.35 * cos(i * 2.4))).normalized()

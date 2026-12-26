@@ -382,7 +382,7 @@ static func _tale(level: int) -> Array:
 	match level:
 		0:
 			return [
-				{"from": [Vector2(-20, 34), 74.0, 0.45], "to": [Vector2(12, 32), 58.0, 0.2], "text": "Zweihundert Jahre lang brannten die Eidfeuer über dem Tal am Grauen Fluss. Dann sind sie in einer einzigen Nacht erloschen."},
+				{"from": [Vector2(-20, 34), 74.0, 0.45], "to": [Vector2(12, 32), 58.0, 0.2], "text": "Zweihundert Jahre lang brannten die Eidfeuer über dem Tal am Grauen Fluss. Dann erloschen sie in einer einzigen Nacht. Nur an Tarins Schwert brennt noch eine Flamme."},
 				{"follow": true, "from": [Vector2(0, -6), 36.0, -0.5], "to": [Vector2(0, -6), 30.0, -0.15],
 					"cast": [{"kind": "goblin", "at": Vector2(73, -14), "way": [Vector2(72, 8), Vector2(66, 38)]}, {"kind": "orc", "at": Vector2(73.5, -21), "way": [Vector2(73, 2), Vector2(71, 20)]}, {"kind": "ogre", "at": Vector2(73.7, -27), "way": [Vector2(73, -6), Vector2(72, 14)]}],
 					"text": "Noch vor dem Morgen kam die Horde. Zuerst über die Straße, dann in die Häuser."},

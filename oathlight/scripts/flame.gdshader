@@ -69,6 +69,9 @@ void vertex() {
 		up = normalize(up + INV_VIEW_MATRIX[1].xyz * lean);
 		at += to_eye * room.x * ahead;
 	}
+	if (bearer > 0 && joint.x > 2.0) {
+		at += to_eye * 0.35 * size; // vor die breite Klinge der Glefe
+	}
 	vec3 side = normalize(cross(up, to_eye));
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + side * q.x * room.x + up * q.y * room.y, 1.0);
 }
