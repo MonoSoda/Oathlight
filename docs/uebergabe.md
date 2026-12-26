@@ -1,6 +1,6 @@
 # Übergabe
 
-Stand: Version **0.33** (Code 35) ist fertig, alle Prüfungen fehlerfrei. Neu sind alle Figuren, die Gesprächsbilder, die Waffenhalle, „Verteidigen“ und mehr Truppen durch Dörfer. Texturpakete ruhen auf dem Zweig `arbeit/pakete`. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Kapitel 7 bis 9 auf dem Handy spielen, Schwierigkeit und Flüssigkeit beurteilen.
+Stand: Version **0.34** (Code 36) ist fertig, alle Prüfungen fehlerfrei. Neu sind die längere Übung (20 Schritte), Verteidigen aus dem Stand, die dreifarbige Lebensleiste, fester Stand am Felsrand und einfachere Figuren bei weitem Blick. Texturpakete ruhen auf dem Zweig `arbeit/pakete`. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Der Auftraggeber testet länger auf dem Handy, danach Rückmeldungen sammeln.
 
 ## So arbeiten wir
 
