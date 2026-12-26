@@ -7,11 +7,17 @@ uniform float mason = 0.0; // 1: grosse Quader fuer die Burg
 varying vec2 at;
 varying vec3 own;
 varying vec3 stance;
+#if LOOK == 4
+varying vec2 cut; // Blattbueschel, siehe Crowns.tufted
+#endif
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	own = VERTEX;
 	stance = NORMAL;
+#if LOOK == 4
+	cut = UV;
+#endif
 }
 
 // Maserung im Holz, Fugen im Stein, Schindeln auf Daechern. Grundfarben bleiben.

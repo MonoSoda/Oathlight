@@ -280,6 +280,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 		add_child(_sword)
 	add_to_group("squads")
 	_disc_node.multimesh = _discs
+	Looks.sign(_disc_node, Color("ffe08a"), Vector2(0.46, 0.05), 3.0, true, 0.3)
 	_disc_node.custom_aabb = _body.custom_aabb
 	_disc_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_disc_node.visible = false
@@ -290,6 +291,7 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	if type in HEROES:
 		halo = _aura(false, type == "sileth")
 		add_child(halo)
+		Looks.sign(halo, Color("b9dcff") if type == "sileth" else Color("ffd45c"), Vector2(1.68, 0.10), 4.0)
 		_wave = _aura(true, type == "sileth")
 		_wave.visible = false
 		add_child(_wave)
@@ -1092,6 +1094,7 @@ static func _make_meshes() -> void:
 		if not _classic:
 			for figure: String in KGame.FAR:
 				_meshes[figure] = KGame.build_far(figure, _paint)
+				Looks.enroll(_meshes[figure], [], true)
 		return
 	var blue := Color("2f69b3")
 	var gold := Color("e0b85a")

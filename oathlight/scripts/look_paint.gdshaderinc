@@ -83,14 +83,22 @@ void fragment() {
 	} else if (timber) {
 		vec2 b = abs(n.y) > 0.6 ? p.yx : p;
 		float plank = floor(b.x / 0.34);
-		mark = (0.70 + 0.24 * rnd(vec2(plank, 3.0))) * (fract(b.x / 0.34) < 0.14 ? 0.55 : 1.0) * (puff(vec2(b.x * 9.0, b.y * 1.1)) > 0.58 ? 0.84 : 1.0);
+		mark = (0.62 + 0.46 * floor(rnd(vec2(plank, 3.0 + floor(b.y / 1.9 + 3.0 * rnd(vec2(plank, 8.0))))) * 4.0) / 3.0) * (fract(b.x / 0.34) < 0.14 ? 0.55 : 1.0) * (puff(vec2(b.x * 9.0, b.y * 1.1)) > 0.58 ? 0.84 : 1.0);
 		c *= vec3(0.86, 0.76, 0.68);
 	} else if (leaf) {
 		// Laubdaecher aus denselben Blattbuescheln wie die Baeume
-		vec2 a = p / vec2(0.44, 0.34);
-		a.x += 0.5 * mod(floor(a.y), 2.0);
+		vec2 a = own.xz / 0.40;
+		if (cut.x > 50.0) {
+			a = cut;
+			vec2 f = fract(cut) - 0.5;
+			float t = rnd(floor(cut) + 0.5) * 6.283;
+			f = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * f;
+			if (abs(f.x) > 0.30 * (1.0 - pow(abs(f.y) / 0.52, 1.8))) {
+				discard;
+			}
+		}
 		float who = rnd(floor(a));
-		float v = 0.42 + 0.34 * n.y + (who - 0.5) * 0.36 + (moss - 0.5) * 0.8 + 0.16 * (fract(a.y) - 0.5);
+		float v = (cut.x > 50.0 ? 0.50 : 0.22) + 0.34 * n.y + (who - 0.5) * 0.36 + (moss - 0.5) * 0.8 + 0.16 * (fract(a.y) - 0.5);
 		c = mix(vec3(0.060, 0.085, 0.050), vec3(0.340, 0.390, 0.190), floor(clamp(v, 0.0, 1.0) * 5.0) / 5.0);
 	} else if (n.y > 0.25 && n.y < 0.95) {
 		float row = floor(p.y / 0.42);

@@ -21,7 +21,8 @@ const LIGHT: Array[Dictionary] = [
 static var now := PLAIN
 static var raw := false # Netze entstehen als Zutat fuer ein anderes und bleiben, wie sie sind
 static var _codes := {} # Name -> [Shader, Urtext]
-static var _made: Array[WeakRef] = [] # Netze, die in der Kloetzchenwelt eine andere Form haben
+static var _signs: Array = [] # [Knoten, Zeichnung am Boden] fuer den Alten Wald
+static var _made: Array[WeakRef] = [] # Netze, die in Kloetzchenwelt oder Altem Wald eine andere Form haben
 
 
 static func stored() -> int:
@@ -47,10 +48,50 @@ static func begin(what: int) -> void:
 			code = "#define LOOK %d\n" % now + code
 		if _codes[file][0].code != code:
 			_codes[file][0].code = code
-	if (before == BLOCKS) != (now == BLOCKS):
+	for s: Array in _signs:
+		_chalk(s)
+	if before != now and (before in [BLOCKS, WILDS] or now in [BLOCKS, WILDS]):
 		_made.assign(_made.filter(func(r: WeakRef) -> bool: return r.get_ref() != null))
 		for r in _made:
 			_shape(r.get_ref())
+
+
+## Ringe am Boden: Im Alten Wald liegt eine duennere, unterbrochene Zeichnung darueber, sonst bleibt alles, wie es ist.
+static func sign(node: GeometryInstance3D, tint: Color, band: Vector2, cuts: float, low := false, gap := 0.2) -> void:
+	_signs.assign(_signs.filter(func(s: Array) -> bool: return s[0].get_ref() != null))
+	_signs.append([weakref(node), tint, band, cuts, low, gap])
+	_chalk(_signs[-1])
+
+
+static func _chalk(s: Array) -> void:
+	var node: GeometryInstance3D = s[0].get_ref()
+	if node == null:
+		return
+	if now != WILDS:
+		node.material_override = null
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/mark_low.gdshader" if s[4] else "res://scripts/mark.gdshader")
+	mat.set_shader_parameter("band", s[2])
+	mat.set_shader_parameter("cuts", s[3])
+	mat.set_shader_parameter("gap", s[5])
+	node.material_override = mat
+	dye(node, s[1])
+
+
+## Neue Farbe fuer eine Zeichnung am Boden
+static func dye(node: GeometryInstance3D, tint: Color) -> void:
+	if now == WILDS and node.material_override is ShaderMaterial:
+		(node.material_override as ShaderMaterial).set_shader_parameter("tint", aged(tint))
+
+
+## Farben der Anzeigen: im Alten Wald gedeckt wie altes Email, sonst unveraendert
+static func aged(c: Color) -> Color:
+	if now != WILDS:
+		return c
+	var grey := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+	var out := Color(grey, grey, grey).lerp(c, 0.68)
+	return Color(out.r * 0.88, out.g * 0.80, out.b * 0.72, c.a)
 
 
 ## Wechsel im laufenden Spiel
@@ -83,7 +124,7 @@ static func enroll(mesh: ArrayMesh, parts: Array, figure := false) -> void:
 	_made.append(weakref(mesh))
 	if _made.size() % 512 == 0:
 		_made.assign(_made.filter(func(r: WeakRef) -> bool: return r.get_ref() != null))
-	if now == BLOCKS:
+	if now in [BLOCKS, WILDS]:
 		_shape(mesh)
 
 
@@ -94,14 +135,22 @@ static func plain(mesh: ArrayMesh) -> Array:
 
 static func _shape(mesh: ArrayMesh) -> void:
 	var mat := mesh.surface_get_material(0)
-	if now != BLOCKS:
-		if mesh.has_meta("plain"):
-			_fill(mesh, mesh.get_meta("plain"), mat)
-			mesh.remove_meta("plain")
-		return
-	if mesh.has_meta("plain"):
+	if mesh.has_meta("plain"): # erst zurueck zur Urform
+		_fill(mesh, mesh.get_meta("plain"), mat)
+		mesh.remove_meta("plain")
+	if not now in [BLOCKS, WILDS]:
 		return
 	var plain := mesh.surface_get_arrays(0)
+	if now == WILDS:
+		var other: Array = []
+		if (mesh.get_meta("parts") as Array).is_empty():
+			other = Crowns.lanky(plain)
+		elif mat is ShaderMaterial and mat.shader and mat.shader.resource_path.get_file() == "paint.gdshader":
+			other = Crowns.tufted(plain, mesh.get_meta("parts"))
+		if not other.is_empty():
+			mesh.set_meta("plain", plain)
+			_fill(mesh, other, mat)
+		return
 	mesh.set_meta("plain", plain)
 	var parts: Array = mesh.get_meta("parts")
 	if parts.is_empty():

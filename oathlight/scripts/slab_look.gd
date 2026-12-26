@@ -79,27 +79,25 @@ static func _brick(s: Slab, to: RID, top: Rect2, high: Color, low: Color) -> voi
 	_rect(s, to, Rect2(face.position + Vector2(face.size.x - edge, 0), Vector2(edge, face.size.y)), low.darkened(0.24))
 
 
-## Alter Wald: dunkles Holz mit Stufenecken, Tafeln wie rauchgeschwaerzte Bretter
+## Alter Wald: fast schwarze Tafel, Kupferrand mit Stufenecken, bei Knoepfen etwas Farbe des Knopfs
 static func _plank(s: Slab, to: RID, top: Rect2, high: Color, low: Color) -> void:
 	var board := s.hue == "panel"
-	var rim := Color("0c0d10")
-	var sock := s.depth - (3.0 if s.down else 0.0)
-	_fill(s, to, _notched(Rect2(top.position + Vector2(0, sock), top.size).grow(0.5), 2.5), rim, rim)
+	var rim := Color("08070a")
+	var copper := Color("5a3a30") if s.off else (Color("d29a6c") if s.down else Color("9c6650"))
+	_fill(s, to, _notched(Rect2(top.position + Vector2(0, s.depth - (3.0 if s.down else 0.0)), top.size).grow(0.5), 2.5), rim, rim)
 	_fill(s, to, _notched(top, 2.5), rim, rim)
-	var wood := Color("231d19") if board else Color("3b2c20").lerp(high.lerp(low, 0.4), 0.42)
-	var face := top.grow(-2.5)
-	_rect(s, to, face, wood)
-	for p in Slab._flecks(face.size): # Maserung
-		var q := (p / 3.0).floor() * 3.0
-		if q.x > 3 and q.y > 6 and q.x < face.size.x - 20 and q.y < face.size.y - 8:
-			_rect(s, to, Rect2(face.position + q, Vector2(15, 3)), Color(0, 0, 0, 0.16))
-	_rect(s, to, Rect2(face.position, Vector2(face.size.x, 3)), wood.lightened(0.14 if board else 0.30))
-	_rect(s, to, Rect2(face.position + Vector2(0, face.size.y - 4), Vector2(face.size.x, 4)), wood.darkened(0.40))
-	if board:
-		for i in 4: # Eisennaegel
-			var at := face.position + Vector2(5 if i % 2 == 0 else face.size.x - 10, 6 if i < 2 else face.size.y - 12)
-			_rect(s, to, Rect2(at, Vector2(5, 5)), Color("6d6f6c"))
-			_rect(s, to, Rect2(at + Vector2(2.5, 2.5), Vector2(2.5, 2.5)), Color("2c2e30"))
+	_fill(s, to, _notched(top.grow(-1.5), 2.5), copper.lightened(0.12), copper.darkened(0.30))
+	var fill := Color("131014") if board else Color("1b1618").lerp(high.lerp(low, 0.5), 0.30)
+	var face := top.grow(-3.5)
+	_fill(s, to, _notched(face, 2.5), rim, rim)
+	_fill(s, to, _notched(face.grow(-1.0), 2.5), fill.lightened(0.05), fill.darkened(0.18))
+	if minf(top.size.x, top.size.y) > 44.0: # geknickte Zierecken
+		for i in 4:
+			var a := Vector2(face.position.x + 5.0 if i % 2 == 0 else face.end.x - 5.0, face.position.y + 5.0 if i < 2 else face.end.y - 5.0)
+			var dx := 7.0 if i % 2 == 0 else -7.0
+			var dy := 7.0 if i < 2 else -7.0
+			_rect(s, to, Rect2(a, Vector2(dx, signf(dy) * 1.8)).abs(), Color(copper, 0.75))
+			_rect(s, to, Rect2(a, Vector2(signf(dx) * 1.8, dy)).abs(), Color(copper, 0.75))
 
 
 ## Von Hand gezogener Umriss, fuer jede Groesse immer gleich

@@ -5258,6 +5258,7 @@ func _outfits(m: Node) -> void:
 	var way := t.find_path(t.start, home.at + Vector2(0, 30))
 	var tall := t.height(field.x, field.y)
 	var ground: Mesh = t._lands[14][0].mesh
+	Squad.see_from(30.0, m.get_tree()) # sonst zaehlt je nach Kamera die einfache Fassung
 	var figure: int = Squad.figure("guard").surface_get_array_len(0)
 	var paint: Shader = load("res://scripts/ground.gdshader")
 	var plain := paint.code
@@ -5274,6 +5275,7 @@ func _outfits(m: Node) -> void:
 		_check("%s: Regeln unveraendert" % Looks.NAMES[look], t.height(field.x, field.y) == tall and t.find_path(t.start, home.at + Vector2(0, 30)) == way)
 		_check("%s: Shader" % Looks.NAMES[look], (paint.code == plain) == (look == Looks.PLAIN))
 		_check("%s: Stufen im Gelaende" % Looks.NAMES[look], (t._lands[14][0].mesh != ground) == (look == Looks.BLOCKS))
+		Squad.see_from(30.0, m.get_tree())
 		_check("%s: Figuren" % Looks.NAMES[look], (Squad.figure("guard").surface_get_array_len(0) != figure) == (look == Looks.BLOCKS), "%d statt %d Ecken" % [Squad.figure("guard").surface_get_array_len(0), figure])
 		if DisplayServer.get_name() == "headless" or (look == Looks.PLAIN and "--nur" in a):
 			continue

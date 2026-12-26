@@ -216,3 +216,111 @@ static func _saga(k: Foliage.Leafy, kind: int, fine: bool, snow: bool) -> void:
 			var q := mid + Vector3(cos(b1) * rb, -0.16 * ((s + 1) % 2), sin(b1) * rb)
 			var up := (p + q) / 2.0 - mid + Vector3(0, r, 0)
 			k.tri([p, q, mid + Vector3(0, r * 0.62, 0)], [up.normalized(), up.normalized(), Vector3.UP], tone)
+
+
+## Alter Wald: dieselbe Figur schlanker, mit kleinerem Kopf und laengeren Beinen. Waffen in der Hand bleiben, wie sie sind.
+## Das Gelenk des Waffenarms (UV.x = 2) verraet, wie hoch die Schultern sitzen.
+static func lanky(plain: Array) -> Array:
+	var v: PackedVector3Array = plain[Mesh.ARRAY_VERTEX].duplicate()
+	var uv: PackedVector2Array = plain[Mesh.ARRAY_TEX_UV].duplicate()
+	var arm := 0.0
+	var hip := 0.0
+	var fire := false
+	for u in uv:
+		if absf(u.x - 2.0) < 0.05:
+			arm = u.y
+		elif u.x > 8.5:
+			fire = true # das Feuer am Schwert rechnet mit dem alten Gelenk
+		elif absf(u.x) > 0.1:
+			hip = u.y
+	if arm < 0.5 or arm > 2.5:
+		return [] # Maschinen und Riesen
+	var tall := 0.0 if fire or arm > 1.6 or hip < 0.4 else 0.26 # so viel laenger werden die Beine
+	var neck := arm + 0.10
+	for i in v.size():
+		var p := v[i]
+		var u := uv[i]
+		if absf(u.x) < 0.1 and p.y > neck and absf(p.z) < 0.75:
+			# Kopf, Helm, Haar. Was seitlich in der Hand liegt, bleibt
+			var much := 1.0 - smoothstep(0.42, 0.60, absf(p.x))
+			p = p.lerp(Vector3(p.x * 0.74, neck + (p.y - neck) * 0.78, p.z * 0.76), much)
+		if tall > 0.0:
+			if absf(u.x) > 1.5 or p.y > hip:
+				p.y += tall * hip
+			else:
+				p.y *= 1.0 + tall
+			if absf(u.x) < 1.5 and p.y < neck + tall * hip:
+				p.x *= 0.90
+				p.z *= 0.92
+			if absf(u.x) > 0.1:
+				uv[i].y = u.y * (1.0 + tall) if absf(u.x) < 1.5 else u.y + tall * hip
+		v[i] = p
+	var out := plain.duplicate()
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_TEX_UV] = uv
+	return out
+
+
+## Alter Wald: glatte Laubkugeln an Haeusern, Weiden und Riesenbaeumen bekommen Blattbueschel, der Umriss franst aus.
+## Die Tafeln erkennt look_paint an UV.x > 50.
+static func tufted(plain: Array, parts: Array) -> Array:
+	var v: PackedVector3Array = plain[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = plain[Mesh.ARRAY_COLOR]
+	var spots := []
+	var all := 0.0
+	for part: Array in parts:
+		if not part[2] in [Blocks.BALL, Blocks.CONE]:
+			continue
+		var tint := c[part[0]]
+		if not (absf(tint.a - MeshKit.LEAF) < 0.05 or (tint.g > tint.r and tint.g > tint.b * 0.9 and maxf(tint.r, tint.b) < tint.g - 0.10)):
+			continue
+		var mid: Vector3 = (part[4] as Transform3D).origin
+		for i in range(part[0], part[0] + part[1], 3):
+			var area := (v[i + 1] - v[i]).cross(v[i + 2] - v[i]).length() * 0.5
+			all += area
+			spots.append([i, area, mid])
+	if spots.is_empty():
+		return []
+	var out := plain.duplicate(true)
+	out[Mesh.ARRAY_TANGENT] = null # rechnet die Engine selbst dazu, hier braucht sie niemand
+	var rng := RandomNumberGenerator.new()
+	rng.seed = v.size()
+	var per := maxf(0.22, all / 1400.0) # hoechstens 1400 Tafeln je Netz
+	var due := 0.0
+	var nv := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var nc := PackedColorArray()
+	var nu := PackedVector2Array()
+	for s: Array in spots:
+		due += s[1] / per
+		while due >= 1.0:
+			due -= 1.0
+			var a := rng.randf()
+			var b := rng.randf()
+			if a + b > 1.0:
+				a = 1.0 - a
+				b = 1.0 - b
+			var at: Vector3 = v[s[0]] + (v[s[0] + 1] - v[s[0]]) * a + (v[s[0] + 2] - v[s[0]]) * b
+			var away: Vector3 = (at - s[2]).normalized()
+			var face := (away + Vector3(0, 0.5, 0) + Vector3(rng.randf_range(-0.35, 0.35), 0, rng.randf_range(-0.35, 0.35))).normalized()
+			var x := face.cross(Vector3(0.2, 1.0, 0.1)).normalized().rotated(face, rng.randf_range(-0.5, 0.5))
+			var r := rng.randf_range(0.36, 0.50) * maxf(1.0, sqrt(per / 0.22) * 0.8)
+			var y := x.cross(face) * r
+			x *= r
+			at += away * 0.10
+			var plot := Vector2(60 + 3 * rng.randi_range(0, 40), 60 + 3 * rng.randi_range(0, 40))
+			var pts := [at - x - y, at + x - y, at + x + y, at - x + y]
+			var ends := [Vector2(0, 0), Vector2(3, 0), Vector2(3, 3), Vector2(0, 3)]
+			var turn := [0, 1, 2, 0, 2, 3]
+			if (pts[2] - pts[0]).cross(pts[1] - pts[0]).dot(away) < 0.0:
+				turn = [0, 2, 1, 0, 3, 2]
+			for k: int in turn:
+				nv.append(pts[k])
+				nn.append(away)
+				nc.append(c[s[0]])
+				nu.append(plot + ends[k])
+	out[Mesh.ARRAY_VERTEX].append_array(nv)
+	out[Mesh.ARRAY_NORMAL].append_array(nn)
+	out[Mesh.ARRAY_COLOR].append_array(nc)
+	out[Mesh.ARRAY_TEX_UV].append_array(nu)
+	return out

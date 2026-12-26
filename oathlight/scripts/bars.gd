@@ -212,6 +212,12 @@ func _draw_ring(what: Node3D, by: Array) -> void:
 		if cam.is_position_behind(q):
 			return
 		line.append(cam.unproject_position(q))
+	if Looks.now == Looks.WILDS: # Boegen statt eines ganzen Kreises
+		for k in 4:
+			var arc := line.slice(k * 7 + 1, k * 7 + 7)
+			draw_polyline(arc, Color("0c090bb0"), 4.0)
+			draw_polyline(arc, Color("c4513ce0") if by else Color("c4513c90"), 2.0)
+		return
 	draw_polyline(line, Color("17102280"), 4.0 if by else 3.5, true)
 	draw_polyline(line, Color("ff4a36c0") if by else Color("ff4a3690"), 2.0 if by else 1.5, true)
 
@@ -237,7 +243,7 @@ func _draw_leads(aims: Dictionary) -> void:
 			if cam.is_position_behind(from) or cam.is_position_behind(to):
 				continue
 			var fresh := 1.0 - smoothstep(900.0, 1800.0, float(now - int(kept[s][1])))
-			var tint := Color("ff7a5c")
+			var tint := Looks.aged(Color("ff7a5c"))
 			tint.a = lerpf(0.22, 0.9, fresh) * clampf((bare - 3.0) / 4.0, 0.0, 1.0)
 			draw_dashed_line(cam.unproject_position(from), cam.unproject_position(to), tint, 2.0, 8.0)
 	_sent = kept
@@ -259,7 +265,7 @@ func _draw_aim(what: Node3D, by: Array) -> void:
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			var at := box.position + box.size * c
 			var into := Vector2(1, 1) - c * 2.0
-			for pen: Array in [[Color("171022", fade), 6.0], [Color("ff4a36", fade), 3.0]]:
+			for pen: Array in [[Color("171022", fade), 6.0], [Looks.aged(Color("ff4a36", fade)), 3.0]]:
 				draw_polyline(PackedVector2Array([at + Vector2(11 * into.x, 0), at, at + Vector2(0, 11 * into.y)]), pen[0], pen[1])
 	if "swords" not in _signs:
 		_signs["swords"] = Medal.image("swords")
@@ -267,7 +273,9 @@ func _draw_aim(what: Node3D, by: Array) -> void:
 	var mid := p if what is Village else p + Vector2(48, -CLOTH.y / 2.0)
 	var r := (12.0 if by else 10.0) * pop
 	draw_circle(mid, r + 2.5, Color("171022"))
-	draw_circle(mid, r, Color("c8281e") if by else Color("8c2a26"))
+	if Looks.now == Looks.WILDS:
+		draw_circle(mid, r + 1.0, Color("9c6650"))
+	draw_circle(mid, r - (0.5 if Looks.now == Looks.WILDS else 0.0), Looks.aged(Color("c8281e") if by else Color("8c2a26")))
 	if _signs["swords"]:
 		draw_texture_rect(_signs["swords"], Rect2(mid - Vector2(r, r) * 0.85, Vector2(r, r) * 1.7), false)
 
@@ -279,6 +287,9 @@ func _draw_cloth(s: Squad, p: Vector2) -> void:
 		tint = Color("3f8f52") if s.ally else (Color("c98a22") if s.leads() or s.kind in Squad.HEROES else Color("2f62d8"))
 	var box := Rect2(p.x - CLOTH.x / 2.0, p.y - CLOTH.y - 4.0, CLOTH.x, CLOTH.y)
 	_tags.append([box.grow_individual(8, 5, 8, 10), s])
+	if Looks.now == Looks.WILDS:
+		_draw_pennant(s, box, Looks.aged(tint).darkened(0.12))
+		return
 	for a: Array in [[2.0, Color("171022")], [0.5, Color("ffe08a") if s.selected else tint.lightened(0.35)], [-1.5, tint]]:
 		var b := box.grow(a[0])
 		draw_colored_polygon(PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), Vector2(b.end.x, b.end.y - 5), Vector2(p.x, b.end.y), Vector2(b.position.x, b.end.y - 5)]), a[1])
@@ -289,8 +300,26 @@ func _draw_cloth(s: Squad, p: Vector2) -> void:
 		draw_texture_rect(art, Rect2(p.x - 11.5, box.position.y + 0.5, 23, 23), false)
 
 
+## Alter Wald: ausgefranster Wimpel an einer Kupferstange, das Zeichen wie Knochen
+func _draw_pennant(s: Squad, box: Rect2, tint: Color) -> void:
+	var copper := Color("f0c07a") if s.selected else Color("9c6650")
+	for a: Array in [[2.0, Color("0c090b")], [0.0, copper if s.selected else tint.darkened(0.35)], [-1.5, tint]]:
+		var b := box.grow(a[0])
+		var mid := b.get_center().x
+		draw_colored_polygon(PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), Vector2(b.end.x, b.end.y), Vector2(mid + 6, b.end.y - 4), Vector2(mid, b.end.y - 7),
+			Vector2(mid - 6, b.end.y - 4), Vector2(b.position.x, b.end.y)]), a[1])
+	draw_rect(Rect2(box.position.x - 5, box.position.y - 4, box.size.x + 10, 5), Color("0c090b"))
+	draw_rect(Rect2(box.position.x - 4, box.position.y - 3, box.size.x + 8, 3), copper)
+	if s.kind not in _signs:
+		_signs[s.kind] = Medal.image(SIGNS.get(s.kind, "banner"))
+	if _signs[s.kind]:
+		draw_texture_rect(_signs[s.kind], Rect2(box.get_center().x - 10.5, box.position.y + 1.0, 21, 21), false, Color("e6d6b4"))
+
+
 static func tone(s: Squad) -> Color:
 	var h := s.health()
+	if Looks.now == Looks.WILDS:
+		return Color("86a244") if h > Squad.YELLOW else (Color("d09a38") if h > Squad.RED + 0.02 else Color("bb4030"))
 	return Color("6fd35f") if h > Squad.YELLOW else (Color("f4c53c") if h > Squad.RED + 0.02 else Color("ec4632"))
 
 
@@ -300,7 +329,7 @@ func _draw_health(s: Squad, p: Vector2) -> void:
 	var rim := (Color("8fe07a") if s.ally else (Color("ffd45c") if s.kind in Squad.HEROES else Color("6fb8ff"))) if s.side == Squad.GOOD else Color("b3283c")
 	var box := Rect2(p.x - 26, p.y, 52, 6)
 	draw_rect(box.grow(2.5), Color("171022"))
-	draw_rect(box.grow(1.5), rim)
+	draw_rect(box.grow(1.5), rim if Looks.now != Looks.WILDS else Looks.aged(rim).darkened(0.25))
 	draw_rect(box, Color("20281a"))
 	draw_rect(Rect2(box.position, Vector2(52.0 * minf(s.bar(), float(s.men) / s._full), 6)), tone(s))
 	if s.men < s._full:

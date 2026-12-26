@@ -25,7 +25,14 @@ void fragment() {
 	EMISSION = ALBEDO * (0.10 + night * 0.42);
 #elif LOOK == 4
 	// Kraeftige Grundfarbe ohne Muster, unten dunkel, schmale warme Lichtkante. So bleibt jede Truppe klar lesbar
-	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.80) * vec3(0.92, 0.88, 0.82);
+	// Gefaerbtes Leinen, Leder und altes Eisen: Weiss wird Knochen, Blau wird Schiefer, Gold wird Messing
+	float top = max(max(c.r, c.g), c.b);
+	float bare = 1.0 - smoothstep(0.10, 0.22, top - min(min(c.r, c.g), c.b));
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.62);
+	c *= mix(vec3(0.86, 0.80, 0.72), vec3(0.66, 0.64, 0.62), bare * smoothstep(0.45, 0.85, top));
+	// Falten und Schmutz in groben Tupfen
+	float worn = puff(vec2(own.x + own.z * 0.7, own.y * 0.6) * 5.5);
+	c *= worn > 0.62 ? 1.10 : (worn < 0.40 ? 0.80 : 1.0);
 	c *= own.y < 0.35 ? 0.66 : (own.y < 0.8 ? 0.86 : 1.0);
 	c *= FRONT_FACING ? 1.0 : 0.6;
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
