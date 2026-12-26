@@ -2262,7 +2262,8 @@ func _merrowin_finery() -> void:
 		z_gem(V(s * 0.255, 1.465, 0.05), V(s * 0.6, 0.6, 0.5).normalized(), 0.036, GOLD)
 		for i in 3:
 			h_lock(V(s * 0.27, 1.445, 0.02 + 0.04 * i), V(s * 0.315, 1.39, 0.03 + 0.045 * i), V(s * 0.325, 1.29, 0.03 + 0.05 * i), 0.018, GOLD, GOLD.lightened(0.3), V(s, 0, 0.4), 0.5, 0.8)
-	z_gem(V(0, 1.475, 0.165), V(0, 0.2, 1).normalized(), 0.034, soul, 1.4)
+	m.disc(V(0, 1.462, 0.142), V(0, 0.2, 1), 0.03, 0.036, GOLD, 8)
+	z_gem(V(0, 1.462, 0.146), V(0, 0.2, 1).normalized(), 0.023, soul, 1.4, 6)
 	var c := [1.52, 0.14, Vector2(0.15, 0.13), Vector2(0.57, 0.51), PI * 0.62, TAU - PI * 0.62, 7, -0.02, 0.1]
 	z_cape_line(c, 0.83, 0.85, GOLD)
 	for i in 8: # Siegel: offenes Auge, das zaehlt
@@ -3976,8 +3977,8 @@ func _goblin() -> void:
 func _pikk() -> void:
 	var old := fine
 	fine = true
-	var green := Color("b8f82c")
-	var deep := Color("78bc18")
+	var green := Color("a6e030")
+	var deep := Color("6aa81e")
 	var plum := Color("9640d4")
 	var pink := Color("e070ff")
 	var red := Color("c8403a")
@@ -4007,12 +4008,24 @@ func _pikk() -> void:
 		var x := V(cos(a), 0, -sin(a)) * 0.075
 		var t := V(0, 0.08, 0) - n * 0.02
 		m._flat([c - x - t, c + x - t, c + x * 0.9 + t, c - x * 1.05 + t], n, patches[i])
-	# Pelzkragen und Knochenkette
-	up([[1.02, 0.27, 0.23, Color("c8b088"), 0.05, 0.14], [1.1, 0.26, 0.22, Color("efe2c4"), 0.06, 0.12], [1.17, 0.14, 0.14, Color("d8c49c"), 0.1]], 12)
-	for i in 5:
-		var a := (i - 2) * 0.36
-		var c := V(sin(a) * 0.235, 1.0 - cos(a) * 0.09, 0.09 + cos(a) * 0.19)
-		m.loft([[c, 0.026, 0.02, BONE], [c + V(0, -0.1 - (0.05 if i == 2 else 0.0), 0.02), 0, 0, BONE.darkened(0.12)]], 4, false, Vector3.BACK, 0, TAU, 0, false)
+	# Pelzkragen aus Zotteln, darauf Perlen, Zaehne und ein geschnitzter Knochen
+	up([[1.0, 0.235, 0.2, Color("a88f68"), 0.05], [1.1, 0.235, 0.2, Color("d8c49c"), 0.07], [1.17, 0.14, 0.14, Color("d8c49c"), 0.1]], 12)
+	for q: Array in [[15, 1.08, 0.215, 0.115, 0.038, Color("cbb48a"), Color("9c8258")], [13, 1.145, 0.165, 0.11, 0.04, Color("e8dabb"), Color("c0a87c")]]:
+		for i: int in q[0]:
+			var a := (i + 0.5) * TAU / int(q[0])
+			var out := V(sin(a), 0, cos(a) * 0.86)
+			var c := V(0, q[1], 0.08) + out * float(q[2])
+			var low := float(q[3]) * (1.0 if i % 2 else 0.8)
+			h_lock(c, c + out * 0.055 + V(0.012 if i % 2 else -0.012, -low * 0.4, 0), c + out * 0.06 + V(0, -low, 0), q[4], q[5], q[6], out + V(0, 0.5, 0), 0.5, 0.9)
+	for i in 9:
+		var a := (i - 4) * 0.23
+		var c := V(sin(a) * 0.265, 1.035 - cos(a) * 0.1, 0.09 + cos(a) * 0.225)
+		var n := V(sin(a), 0.1, cos(a)).normalized()
+		if i % 2:
+			h_form([[c + V(0, 0.012, 0), 0.02, 0.018, BONE.darkened(0.1)], [c + V(0, -0.05, 0) + n * 0.018, 0.022, 0.018, BONE], [c + V(0, -0.115 if absi(i - 4) > 1 else -0.14, 0) + n * 0.012, 0, 0, BONE.darkened(0.15)]], 5)
+		else:
+			m.ball(c, Vector3.ONE * 0.021, [Color("4ad0c0"), red, GOLD][i / 2 % 3], 5, 3)
+	z_chain(V(-0.25, 1.04, 0.14), V(0.25, 1.04, 0.14), 0.1, 0.007, LEATHER, V(0, 0, 0.18), 8)
 	# Hornstab mit Gloeckchen und Federn
 	arm_on()
 	var hand := V(-0.44, 0.86, 0.3)
@@ -4027,7 +4040,9 @@ func _pikk() -> void:
 	m.tube([V(x + 0.15, 1.84, 0.3), V(x + 0.155, 1.72, 0.31)], [0.008, 0.008], LEATHER, 3, false)
 	m.loft([[V(x + 0.155, 1.74, 0.31), 0.018, 0.018, GOLD], [V(x + 0.155, 1.69, 0.31), 0.045, 0.045, GOLD], [V(x + 0.155, 1.63, 0.31), 0.06, 0.06, GOLD.darkened(0.15)]], 6)
 	for i in 3:
-		lock(V(x - 0.03, 1.46, 0.32 - i * 0.03), V(x - 0.15 - 0.03 * i, 1.24 - 0.07 * i, 0.34 - i * 0.05), 0.045, [pink, Color("4ad0c0"), WHITE][i], plum)
+		_pikk_feder(V(x - 0.03, 1.46, 0.33 - i * 0.03), V(x - 0.14 - 0.05 * i, 1.12 - 0.06 * i, 0.36 - i * 0.06), 0.05, V(-0.2, 0, 1), [pink, Color("4ad0c0"), WHITE][i], plum, V(-0.03, 0, 0.03))
+	for y: float in [1.425, 1.485, 1.545]:
+		m.tube([V(x, y - 0.008, 0.3), V(x, y + 0.008, 0.3)], [0.057, 0.057], GOLD if y > 1.43 and y < 1.5 else red.darkened(0.25), 6, false)
 	off()
 	# Linke Hand auf der Trommel
 	limb_arm(1, V(0.23, 0.97, 0.05), V(0.44, 0.84, 0.0), V(0.42, 0.8, 0.24), 0.078, green, green, green, V(1, 0, 0.2), 1.05, false)
@@ -4040,36 +4055,195 @@ func _pikk() -> void:
 	part(HEAD)
 	var h := V(0, 1.29, 0.2)
 	var r := 0.255
-	imp_face(h, r, green, deep, glow(Color("ffd000")), 2.0, 0.95)
-	for s: float in [-1.0, 1.0]: # buschige graue Brauen
-		var way: Array = MIENS[mien]
-		var rise: float = (way[2] if mien != "denkt" or s > 0.0 else -0.3) * 0.2
-		m.loft([[h + V(s * 0.12, 0.3 + rise - way[1] * 0.12, 1.05) * r, 0.03, 0.022, Color("d8d4e4")], [h + V(s * 0.42, 0.44 + rise, 0.98) * r, 0.045, 0.03, Color("efeaf6")], [h + V(s * 0.85, 0.62 + rise + way[1] * 0.12, 0.72) * r, 0, 0, Color("b8b0cc")]], 4, false, Vector3.UP, 0, TAU, 0, false)
-	# Ziegenbart
-	for q: Array in [[-0.16, -0.24, 0.07], [0.16, -0.24, 0.07], [0.0, -0.34, 0.09]]:
-		lock(h + V(q[0], -0.86, 0.62) * r, h + V(q[0] * 1.5, -0.86, 0.8) * r + V(0, q[1], 0.02), q[2], Color("efeaf6"), Color("b8b0cc"))
-	for s: float in [-1.0, 1.0]:
-		var a := h + V(s * 0.8, 0.05, -0.05) * r
-		var b := h + V(s * 0.42, 0.08, -0.07)
-		var c := h + V(s * 0.68, 0.2, -0.13)
-		m.loft([[a, 0.05, 0.06, green], [a.lerp(b, 0.75), 0.15, 0.035, green], [b.lerp(c, 0.55), 0.09, 0.025, green], [c, 0, 0, deep]], 6, false, Vector3.BACK, 0, TAU, 0, false)
-		m._flat([a.lerp(b, 0.15) + V(0, 0.02, 0.055), a.lerp(b, 0.72) + V(s * 0.02, -0.09, 0.04), b.lerp(c, 0.6) + V(0, 0, 0.035), a.lerp(b, 0.72) + V(-s * 0.02, 0.09, 0.04)], V(s * 0.2, 0.2, 1), Color("e0709a"))
-		for i in 2:
-			m.tube([a.lerp(b, 0.75 + 0.25 * i) + V(0, -0.11 + 0.03 * i, 0.03), a.lerp(b, 0.75 + 0.25 * i) + V(0, -0.17 + 0.03 * i, 0.03)], [0.03, 0.036], GOLD, 6)
-	# Stirnband mit Federkrone, dahinter der Kamm
-	up([[h.y + 0.5 * r, 0.93 * r, 0.93 * r, red, h.z], [h.y + 0.7 * r, 0.82 * r, 0.84 * r, red.lightened(0.1), h.z]], 10)
-	m.ball(h + V(0, 0.62, 0.9) * r, V(0.045, 0.045, 0.03), Color("4ad0c0"), 6, 3)
-	for i in 5:
-		var a := (i - 2) * 0.42
-		var c := h + V(sin(a) * 0.8, 0.66, cos(a) * 0.6 + 0.05) * r
-		var tall := 0.34 - absf(i - 2) * 0.05
-		leaf(c, V(sin(a) * 0.55, 1, -0.12).normalized(), tall, 0.085, [Color("4ad0c0"), WHITE, pink, WHITE, Color("4ad0c0")][i])
-	for i in 4:
-		var u := i / 3.0
-		var c := h + V(0, 0.92 - u * u * 0.7, -0.05 - u * 0.9) * r
-		lock(c, c + V(0, 0.27 - u * 0.12, -0.1 - u * 0.1), 0.085, plum, pink)
+	_pikk_gesicht(h, r, green, deep)
+	_pikk_haube(h, r, red, plum, pink)
 	_pikk_finery()
 	fine = old
+
+
+## Eine echte Feder: Kiel, zwei Fahnen aus schraegen Strahlen mit Kerben, dunklere Spitze. bend = Bauch der Kruemmung
+func _pikk_feder(at: Vector3, tip: Vector3, w: float, out: Vector3, col: Color, end: Color, bend := Vector3.ZERO, eye := Color(0, 0, 0, 0)) -> void:
+	var on := func(t: float) -> Vector3: return at.lerp(tip, t) + bend * 4.0 * t * (1.0 - t)
+	var d := (tip - at).normalized()
+	out = (out - d * out.dot(d)).normalized()
+	var x := out.cross(d)
+	var l := [k.limb, k.limb, k.limb]
+	var many := 5
+	for s: float in [-1.0, 1.0]:
+		var n := (out + x * s * 0.4).normalized()
+		for i in many:
+			var t0 := lerpf(0.14, 0.93, float(i) / many)
+			var t1 := lerpf(0.14, 0.93, float(i + 1) / many)
+			var a: Vector3 = on.call(t0)
+			var b: Vector3 = on.call(t1)
+			var wide := w * [0.62, 0.95, 1.0, 0.84, 0.52][i] as float
+			var e0: Vector3 = on.call(t0 + 0.07) + x * s * wide * 0.94 - out * w * 0.16
+			var e1: Vector3 = on.call(minf(t1 + 0.075, 1.0)) + x * s * wide * (0.9 if s > 0.0 or i != 2 else 0.6) - out * w * 0.2
+			var c0 := col.lerp(end, pow(t0, 2.5)).darkened(0.0 if s > 0.0 else 0.1)
+			var c1 := col.lerp(end, pow(t1, 2.5)).darkened(0.0 if s > 0.0 else 0.1)
+			for f: float in [1.0, -1.0]:
+				var o := out * 0.003 * f
+				m.tri([a + o, e0 + o, e1 + o], [n * f, n * f, n * f], [c0, c0.darkened(0.08), c1], l)
+				m.tri([a + o, e1 + o, b + o], [n * f, n * f, n * f], [c0, c1, c1], l)
+	both([on.call(0.9), on.call(0.95) + x * w * 0.36, tip, on.call(0.95) - x * w * 0.36], out, end, end)
+	m.tube([on.call(-0.02), on.call(0.3), on.call(0.6), on.call(0.95)], [w * 0.09, w * 0.08, w * 0.06, 0.0], WHITE.darkened(0.06), 4, false)
+	if eye.a > 0.0:
+		var c: Vector3 = on.call(0.72)
+		m._flat(range(6).map(func(i: int) -> Vector3: return c + (x * cos(i * TAU / 6) * 0.42 + d * sin(i * TAU / 6) * 0.75) * w + out * 0.012), out, eye)
+		m._flat(range(4).map(func(i: int) -> Vector3: return c + (x * cos(i * TAU / 4) * 0.2 + d * sin(i * TAU / 4) * 0.4) * w + out * 0.017), out, NIGHT)
+
+
+## Altes, verschlagenes Gesicht: krumme Nase, Falten, gelbe Augen, schiefe Zaehne, Zottelbrauen und Bart
+func _pikk_gesicht(h: Vector3, r: float, green: Color, deep: Color) -> void:
+	var at := func(x: float, y: float, z: float) -> Vector3: return h + V(x, y, z) * r
+	var fold := green.darkened(0.5)
+	var white := Color("dcd8ea")
+	var grey := Color("a29ab8")
+	var way: Array = MIENS[mien]
+	mark(SMOOTH)
+	# Hinterkopf und Schaedeldach
+	h_up([[h.y - 0.72 * r, 0.52 * r, 0.62 * r, deep, h.z - 0.05 * r], [h.y - 0.3 * r, 0.82 * r, 0.86 * r, [deep, green], h.z], [h.y + 0.22 * r, 0.945 * r, 0.93 * r, green, h.z], [h.y + 0.72 * r, 0.87 * r, 0.9 * r, green, h.z], [h.y + 1.0 * r, 0.58 * r, 0.62 * r, green, h.z], [h.y + 1.1 * r, 0.0, 0.0, green, h.z]], 14, {"crease": -0.3, "side": 0.2})
+	var face := h_fair(h, r, green, Color("e08a3c"), {"jaw": 0.98, "nose": 0.75, "wide": 1.5, "chin": 0.13, "brow": 0.09, "cheek": 0.1, "long": 1.06, "red": 0.6})
+	# Nase mit Hoecker, krumm und lang, Nasenfluegel, Warze
+	var ripe := green.lerp(Color("e8603c"), 0.4)
+	h_form([[at.call(0.0, 0.2, 0.86), 0.08 * r, 0.06 * r, green], [at.call(0.0, 0.07, 1.02), 0.115 * r, 0.1 * r, green], [at.call(0.02, -0.06, 1.2), 0.14 * r, 0.14 * r, [green, green.lerp(ripe, 0.6)]], [at.call(0.05, -0.2, 1.38), 0.135 * r, 0.14 * r, [green.lerp(ripe, 0.6), ripe]], [at.call(0.07, -0.34, 1.48), 0.155 * r, 0.15 * r, ripe], [at.call(0.06, -0.46, 1.51), 0.14 * r, 0.14 * r, ripe], [at.call(0.03, -0.55, 1.49), 0.08 * r, 0.09 * r, [ripe, ripe.darkened(0.1)]], [at.call(0.01, -0.6, 1.45), 0.0, 0.0, ripe.darkened(0.1)]], 8, {"fwd": Vector3.RIGHT, "crease": -0.4, "side": -0.3})
+	for s: float in [-1.0, 1.0]:
+		m.ball(at.call(s * 0.12 + 0.01, -0.25, 1.15), V(0.12, 0.1, 0.19) * r, green.lerp(ripe, 0.4), 7, 4)
+	m.ball(at.call(-0.13, -0.06, 1.24), Vector3.ONE * 0.045 * r, deep, 5, 3)
+	h_fair_eyes(face, Color("f2a81c"), Color("ffe66a"), Color("2c3a10"), white, {"dx": 0.42, "y": 0.1, "w": 0.27, "h": 0.24, "tilt": 0.12, "lw": 0.8, "bw": 0.0, "lid": 0.32, "white": Color("fff8dc"), "pupil": Color("241433"), "lashes": false})
+	# Falten: Traenensaecke, Kraehenfuesse, von der Nase zum Mund
+	for s: float in [-1.0, 1.0]:
+		_pikk_falte(face, [Vector2(s * 0.2, -0.17), Vector2(s * 0.4, -0.25), Vector2(s * 0.63, -0.15)], 0.03, fold.lerp(green, 0.35))
+		_pikk_falte(face, [Vector2(s * 0.29, -0.3), Vector2(s * 0.46, -0.44), Vector2(s * 0.53, -0.62), Vector2(s * 0.48, -0.8)], 0.036, fold)
+		_pikk_falte(face, [Vector2(s * 0.7, 0.1), Vector2(s * 0.82, 0.2)], 0.028, fold.lerp(green, 0.35))
+		_pikk_falte(face, [Vector2(s * 0.7, 0.02), Vector2(s * 0.84, 0.02)], 0.028, fold.lerp(green, 0.35))
+	_pikk_mund(face, green.darkened(0.68))
+	# Brauen: je drei Zotteln, steigen und sinken mit der Miene
+	for s: float in [-1.0, 1.0]:
+		var rise: float = (way[2] if mien != "denkt" or s > 0.0 else -0.3) * 0.17
+		var y := func(x: float, y0: float) -> float: return y0 + rise + way[1] * (x - 0.42) * 0.3
+		h_wave([at.call(s * 0.1, y.call(0.1, 0.33), 1.04), at.call(s * 0.34, y.call(0.34, 0.45), 1.08), at.call(s * 0.64, y.call(0.64, 0.46), 0.93), at.call(s * 1.0, y.call(1.0, 0.36), 0.84)], 0.095 * r, white, white, V(s * 0.3, 0.4, 1), 0.7)
+		h_wave([at.call(s * 0.3, y.call(0.3, 0.47), 1.04), at.call(s * 0.6, y.call(0.6, 0.55), 0.95), at.call(s * 1.12, y.call(1.1, 0.62), 0.8)], 0.08 * r, white.lightened(0.3), grey, V(s * 0.3, 0.4, 1), 0.7)
+		# Backenbart
+		for i in 3:
+			_pikk_zottel([at.call(s * (0.72 - 0.13 * i), -0.2 - 0.23 * i, 0.3 + 0.16 * i), at.call(s * (0.9 - 0.13 * i), -0.55 - 0.24 * i, 0.44 + 0.15 * i), at.call(s * (0.86 - 0.1 * i), -0.85 - 0.27 * i, 0.5 + 0.17 * i), at.call(s * (0.98 - 0.13 * i), -1.2 - 0.27 * i, 0.5 + 0.2 * i)], 0.15 * r, white.lerp(grey, 0.2 * i), grey, V(s, 0.1, 0.8), 0.5)
+	# Spitzbart: Ansatz am Kinn, darueber Straehnen, die mittlere mit Perlen gebunden
+	h_form([[at.call(0, -0.8, 0.72), 0.3 * r, 0.2 * r, grey], [at.call(0, -1.02, 0.88), 0.4 * r, 0.24 * r, [grey, white]], [at.call(0, -1.4, 0.94), 0.34 * r, 0.2 * r, [white, grey]], [at.call(0.0, -2.0, 0.98), 0.0, 0.0, grey]], 8, {"up": true, "crease": -0.3, "side": -0.2})
+	for q: Array in [[-0.38, -0.8, -0.12, 0.85], [0.38, -0.8, 0.14, 0.9], [-0.27, -0.9, -0.14, 1.2], [0.28, -0.9, 0.16, 1.1], [-0.15, -0.94, 0.02, 1.5], [0.16, -0.95, 0.04, 1.42], [-0.07, -0.9, -0.12, 1.25], [0.09, -0.9, 0.12, 1.3]]:
+		_pikk_zottel([at.call(q[0] * 0.9, q[1] + 0.04, 0.72), at.call(q[0] * 1.3, q[1] - 0.3 * q[3], 1.05), at.call(q[0] * 1.0 + q[2] * 0.4, q[1] - 0.7 * q[3], 1.04), at.call(q[0] * 0.7 + q[2] * 1.3, q[1] - 1.08 * q[3], 1.14)], 0.125 * r, white.lerp(grey, 0.0 if q[0] > 0.0 else 0.35), grey, V(q[0], 0.1, 1), 0.6)
+	_pikk_zottel([at.call(0.0, -0.92, 0.98), at.call(0.03, -1.3, 1.17), at.call(-0.03, -1.8, 1.15), at.call(0.02, -2.25, 1.17), at.call(-0.04, -2.7, 1.2)], 0.14 * r, white.lightened(0.25), white, V(0, 0.1, 1), 0.65)
+	mark()
+	for i in 2:
+		var c: Vector3 = at.call(0.0, -2.0 - 0.17 * i, 1.16)
+		m.tube([c + V(0, 0.018, 0), c, c - V(0, 0.018, 0)], [0.024, 0.031, 0.024], GOLD if i else Color("4ad0c0"), 7)
+
+
+## Feine Hautfalte, folgt der Woelbung
+func _pikk_falte(face: Dictionary, pts: Array, w: float, col: Color, lift := 0.026) -> void:
+	var n := (pts.size() - 1) * 3
+	var line := []
+	var wide := []
+	for i in n + 1:
+		var a := mini(i / 3, pts.size() - 2)
+		line.append((pts[a] as Vector2).cubic_interpolate(pts[a + 1], pts[maxi(a - 1, 0)], pts[mini(a + 2, pts.size() - 1)], i / 3.0 - a))
+		wide.append(w * sin(PI * lerpf(0.06, 0.98, float(i) / n)))
+	h_line(face, line, wide, lift, col)
+
+
+## Haarzottel: schmal am Ansatz, voll in der Mitte, laeuft spitz aus
+func _pikk_zottel(pts: Array, w: float, col: Color, tip: Color, out: Vector3, flat := 0.5, sides := 5) -> void:
+	var n := pts.size() - 1
+	var rings := []
+	for i in n * 2 + 1:
+		var a := mini(i / 2, n - 1)
+		var t := float(i) / (n * 2)
+		var b := w * lerpf(0.3, 1.0, smoothstep(0.0, 0.3, t)) * pow(1.0 - t, 0.62)
+		rings.append([(pts[a] as Vector3).cubic_interpolate(pts[a + 1], pts[maxi(a - 1, 0)], pts[mini(a + 2, n)], i / 2.0 - a), b, b * flat, col.lerp(tip, t * t)])
+	h_form(rings, sides, {"fwd": out, "crease": -0.2, "side": 0.25})
+
+
+## Breiter schiefer Mund: Winkel, Oeffnung, Breite, schief. Drei Zaehne stehen krumm, einer ist aus Gold
+func _pikk_mund(face: Dictionary, line: Color) -> void:
+	var way: Array = {"": [0.07, 0.05, 1.0, 0.035], "froh": [0.12, 0.17, 1.12, 0.02], "zorn": [-0.07, 0.1, 1.0, 0.0], "trauer": [-0.09, 0.0, 0.8, 0.0], "staunt": [0.0, 0.2, 0.55, 0.0], "denkt": [0.02, 0.0, 0.85, 0.06]}[mien]
+	var w: float = 0.4 * way[2]
+	var y := -0.68
+	var gap: float = way[1]
+	var es := [-1.0, -0.6, -0.25, 0.0, 0.25, 0.6, 1.0]
+	var up := es.map(func(e: float) -> Vector2: return Vector2(e * w, y + way[0] * e * e + way[3] * e + 0.02))
+	var low := es.map(func(e: float) -> Vector2: return Vector2(e * w * 0.97, y + way[0] * e * e + way[3] * e - gap * sqrt(1.0 - e * e) - 0.01))
+	if gap > 0.0:
+		var mid := range(7).map(func(i: int) -> Vector2: return (up[i] + low[i]) * 0.5)
+		h_line(face, mid, range(7).map(func(i: int) -> float: return up[i].y - low[i].y), 0.03, Color("4a1024"))
+		if gap > 0.12:
+			h_line(face, low.slice(1, 6).map(func(q: Vector2) -> Vector2: return q + Vector2(0, gap * 0.22)), [0.0, gap * 0.4, gap * 0.42, gap * 0.4, 0.0], 0.036, Color("c8506a"))
+	h_line(face, low, [0.0, 0.05, 0.065, 0.065, 0.065, 0.05, 0.0], 0.045, (k.c[face.from] as Color).lerp(Color("b86a50"), 0.35))
+	h_line(face, up, [0.02, 0.045, 0.045, 0.042, 0.045, 0.045, 0.02], 0.05, line)
+	var tall := 0.11 if gap > 0.0 else 0.07
+	for q: Array in [[-0.62, 1.0, 0.045, BONE], [0.52, 1.0, 0.055, BONE], [-0.22, -1.0, 0.05, BONE], [0.24, -1.0, 0.04, GOLD]]:
+		if q[1] < 0.0 and gap < 0.04:
+			continue
+		var c := Vector2(q[0] * w, y + way[0] * q[0] * q[0] + way[3] * q[0] + (0.012 if q[1] < 0.0 else -gap * sqrt(1.0 - q[0] * q[0])))
+		var lean := 0.02 if q[0] > 0.0 else -0.012
+		h_patch(face, [c + Vector2(-q[2], 0), c + Vector2(-q[2] * 0.6 + lean, q[1] * tall * 0.8), c + Vector2(lean * 1.4, q[1] * tall), c + Vector2(q[2] * 0.7 + lean, q[1] * tall * 0.7), c + Vector2(q[2], 0)], 0.06, q[3])
+
+
+## Ohren mit Ringen, gewebtes Stirnband, Federhaube und lila Schopf
+func _pikk_haube(h: Vector3, r: float, red: Color, plum: Color, pink: Color) -> void:
+	var at := func(x: float, y: float, z: float) -> Vector3: return h + V(x, y, z) * r
+	var green := Color("a6e030")
+	var deep := Color("6aa81e")
+	var sky := Color("4ad0c0")
+	for s: float in [-1.0, 1.0]:
+		mark(SMOOTH)
+		# Ohrmuschel: hinten gewoelbt, vorn mit Rand und eingesenkter Hoehle
+		var way := [V(0.78, 0.02, 0.0), V(1.15, 0.06, -0.1), V(1.65, 0.22, -0.25), V(2.15, 0.5, -0.42), V(2.62, 0.86, -0.55)]
+		var wide := [0.24, 0.5, 0.55, 0.33, 0.0]
+		var pt := func(i: int, y: float, z: float) -> Vector3: return at.call(s * way[i].x - s * y * wide[i] * 0.35, way[i].y + y * wide[i], way[i].z + z)
+		var grid := []
+		for i in 5:
+			grid.append([[1.0, 0.0], [0.72, 0.09], [0.45, -0.02], [-0.1, -0.08], [-0.6, -0.02], [-0.8, 0.07], [-1.0, -0.02], [-0.4, -0.2], [0.4, -0.2]].map(func(q: Array) -> Vector3: return pt.call(i, q[0], q[1] * (1.0 if i < 4 else 0.0))))
+		var rose := Color("d8708c")
+		var tone := func(i: int, j: int, _p: Vector3, _c: Color) -> Color:
+			return (rose.darkened(0.12) if j == 3 else rose.lerp(green, 0.3)) if j in [2, 3, 4] and i < 4 else (green.lerp(deep, 0.6) if i == 4 or j in [7, 8] else green)
+		if s < 0.0:
+			for row: Array in grid:
+				row.reverse()
+			tone = func(i: int, j: int, _p: Vector3, _c: Color) -> Color:
+				return (rose.darkened(0.12) if j == 5 else rose.lerp(green, 0.3)) if j in [4, 5, 6] and i < 4 else (green.lerp(deep, 0.6) if i == 4 or j in [0, 1] else green)
+		h_mesh(grid, [green, green, green, green], true, 0.2, 0.3, tone)
+		mark()
+		for q: Array in [[1.3, -0.44, -0.1, 0.17], [1.72, -0.36, -0.22, 0.13]]: # Ringe im Ohrlaeppchen
+			var c: Vector3 = at.call(s * q[0], q[1] - q[3] * 0.6, q[2])
+			var ring := range(9).map(func(i: int) -> Vector3: return c + V(sin(i * TAU / 8), cos(i * TAU / 8), 0) * float(q[3]) * r)
+			m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.009), GOLD, 3, false)
+		var bone: Vector3 = at.call(s * 1.3, -0.72, -0.1)
+		h_form([[bone + V(0, 0.01, 0), 0.012, 0.012, sky], [bone - V(0, 0.02, 0), 0.02, 0.02, sky], [bone - V(0, 0.04, 0), 0.014, 0.014, BONE], [bone - V(0, 0.07, 0), 0.018, 0.016, BONE], [bone - V(0, 0.12, 0), 0.0, 0.0, BONE]], 5)
+	# Stirnband: Saum, Rautenmuster, Stein in Goldfassung
+	h_up([[h.y + 0.5 * r, 0.995 * r, 1.0 * r, GOLD.darkened(0.1), h.z], [h.y + 0.545 * r, 0.995 * r, 1.0 * r, red, h.z], [h.y + 0.75 * r, 0.93 * r, 0.955 * r, GOLD.darkened(0.1), h.z], [h.y + 0.795 * r, 0.9 * r, 0.925 * r, GOLD, h.z], [h.y + 0.8 * r, 0.8 * r, 0.8 * r, red, h.z]], 16)
+	for i in range(1, 16):
+		var a := i * TAU / 16 + TAU / 32 * 0.0
+		z_gem(at.call(sin(a) * 0.965, 0.65, cos(a) * 0.985), V(sin(a), 0.25, cos(a)).normalized(), 0.02, [sky, WHITE, GOLD][i % 3], 1.3)
+	m.disc(at.call(0, 0.64, 1.02), V(0, 0.2, 1), 0.052, 0.052, GOLD, 8)
+	z_gem(at.call(0, 0.64, 1.03), V(0, 0.2, 1).normalized(), 0.036, glow(sky), 1.1, 6)
+	# Haube: hinten grosse, davor kleine Federn
+	for i in 7:
+		var e := (i - 3) / 3.0
+		var a := e * 1.35
+		var c: Vector3 = at.call(sin(a) * 0.86, 0.7, cos(a) * 0.72 + 0.05)
+		var tall := 0.42 - absf(e) * 0.13
+		_pikk_feder(c, c + V(sin(a) * 0.62, 1, -0.2).normalized() * tall, 0.062, V(sin(a) * 0.5, 0.1, 1), [sky, WHITE, sky, pink, sky, WHITE, sky][i], [plum, sky, plum, plum, plum, sky, plum][i], V(-sin(a) * 0.02, 0, 0.03), GOLD if i == 3 else Color(0, 0, 0, 0))
+	for i in 6:
+		var a := (i - 2.5) * 0.4
+		var c: Vector3 = at.call(sin(a) * 0.9, 0.7, cos(a) * 0.86 + 0.02)
+		h_leaf(c, c + V(sin(a) * 0.5, 1, 0.12).normalized() * 0.15, 0.036, V(sin(a) * 0.5, 0, 1), WHITE if i % 2 else red.lightened(0.15), plum, 0.55, 0.3)
+	for s: float in [-1.0, 1.0]: # zwei Federn haengen hinter den Ohren
+		_pikk_feder(at.call(s * 0.86, 0.6, -0.3), at.call(s * 1.12, -0.75, -0.62), 0.05, V(s, 0, -0.3), WHITE, pink, V(s * 0.03, 0, -0.02))
+	mark(SMOOTH)
+	for i in 5: # Schopf
+		var u := i / 4.0
+		var c: Vector3 = at.call(0.08 if i % 2 else -0.08, 0.98 - u * u * 0.6, 0.0 - u * 0.86)
+		h_wave([c, c + V(0, 0.13 - u * 0.05, -0.05 - 0.05 * u), c + V(0.02 if i % 2 else -0.02, 0.2 - u * 0.12, -0.15 - u * 0.04)], 0.07, plum, pink, V(1, 0, 0), 0.6)
+	mark()
 
 
 ## Tiefviolett, weisses Haar, Hornschultern, dunkler Bogen. Krone, Haar, Gesichtstuch und Schulterdorne wechseln.
@@ -4326,7 +4500,7 @@ func _merrowin() -> void:
 	var soul := glow(Color("18e8d0"))
 	var hot := glow(Color("c8fff4"))
 	var page := Color("fff4d2")
-	var silver := Color("dfe8ea")
+	var bleich := Color("d6d2cc")
 	hip = 0.86
 	for s: float in [-1.0, 1.0]: # nur die Schuhe schauen unter der Robe hervor
 		var z := 0.06 if s < 0 else -0.05
@@ -4335,7 +4509,7 @@ func _merrowin() -> void:
 	off()
 	# Robe mit Falten und Goldsaum, Schaerpe mit Knoten, schmale Brust
 	h_up([[0.1, 0.43, 0.37, trim, 0, 0.06], [0.175, 0.415, 0.355, [robe.darkened(0.2), robe], 0, 0.06], [0.98, 0.175, 0.15, robe]], 12, {"side": 0.85})
-	h_up([[0.97, 0.198, 0.168, PURPLE.darkened(0.15)], [1.035, 0.208, 0.178, PURPLE], [1.1, 0.192, 0.165, PURPLE], [1.105, 0.172, 0.148, robe], [1.36, 0.225, 0.165, robe], [1.48, 0.15, 0.12, robe], [1.52, 0.07, 0.075, BONE.darkened(0.12)], [1.62, 0.055, 0.06, BONE]], 8, {"crease": 0.55})
+	h_up([[0.97, 0.198, 0.168, PURPLE.darkened(0.15)], [1.035, 0.208, 0.178, PURPLE], [1.1, 0.192, 0.165, PURPLE], [1.105, 0.172, 0.148, robe], [1.36, 0.225, 0.165, robe], [1.48, 0.15, 0.12, deep], [1.5, 0.085, 0.085, deep], [1.505, 0.066, 0.07, bleich.darkened(0.2)], [1.62, 0.052, 0.058, bleich]], 12, {"crease": 0.55})
 	h_lock(V(0.12, 1.04, 0.15), V(0.15, 0.86, 0.235), V(0.17, 0.62, 0.29), 0.05, PURPLE, PURPLE.darkened(0.25), Vector3.BACK, 0.3, 0.9)
 	# Hemd mit Kragenspiegel, darunter dunkle Bahn mit Goldkante
 	h_form([[V(0, 1.1, 0.012), 0.09, 0.172, page.darkened(0.12)], [V(0, 1.3, 0.012), 0.115, 0.19, page.darkened(0.05)], [V(0, 1.43, 0.0), 0.085, 0.155, page]], 2, {"up": true, "a0": -0.5, "a1": 0.5})
@@ -4345,29 +4519,29 @@ func _merrowin() -> void:
 	for s: float in [-1.0, 1.0]:
 		m.strip([V(s * 0.185, 0.19, 0.4), V(s * 0.085, 0.98, 0.18)], [V(s * 0.4, 0.2, 1).normalized(), V(s * 0.4, 0.2, 1).normalized()], [0.045, 0.028], trim)
 	h_cape(1.52, 0.14, Vector2(0.15, 0.13), Vector2(0.57, 0.51), PI * 0.62, TAU - PI * 0.62, 7, deep, trim, NIGHT.darkened(0.25), -0.02, 0.1)
-	# Hoher, geschwungener Kragen
-	h_form([[V(0, 1.46, -0.02), 0.165, 0.155, robe], [V(0, 1.66, -0.06), 0.225, 0.19, [robe, robe.lightened(0.08)]], [V(0, 1.85, -0.11), 0.31, 0.245, trim], [V(0, 1.885, -0.115), 0.325, 0.255, trim]], 7, {"up": true, "a0": PI * 0.36, "a1": TAU - PI * 0.36, "lining": deep})
+	_merrowin_kragen(robe, deep, trim, soul, page)
 	# Aermel weiten sich ueber duennen Knochenhaenden
 	var sleeve := func(s: float, sh: Vector3, el: Vector3, hand: Vector3) -> void:
 		h_form([[sh + V(-s * 0.03, 0.06, 0), 0.045, 0.045, robe], [sh, 0.09, 0.088, robe], [el, 0.066, 0.068, robe]], 6)
 		h_form([[el.lerp(hand, -0.08), 0.062, 0.066, robe], [el.lerp(hand, 0.6), 0.1, 0.105, trim], [el.lerp(hand, 0.72), 0.106, 0.112, deep.darkened(0.3)], [el.lerp(hand, 0.62), 0.0, 0.0, deep]], 6, {"fwd": Vector3.UP})
 		h_form([[el.lerp(hand, 0.5), 0.032, 0.032, BONE.darkened(0.15)], [hand, 0.028, 0.03, BONE]], 4, {"fwd": Vector3.UP})
 	var g := V(-0.42, 1.14, 0.3)
-	var d := V(-0.12, 0.97, 0.12).normalized()
+	var d := V(-0.12, 0.98, -0.08).normalized() # leicht nach hinten, sonst faellt ihr Schatten quer ins Gesicht
 	arm_on()
 	sleeve.call(-1.0, V(-0.24, 1.4, 0), V(-0.44, 1.2, -0.02), g)
 	h_fist(-1, g, d, V(0, 0, 1), 0.066, BONE)
 	# Schreibfeder, so lang wie ein Speer: Kiel, Tinte und zwei Fahnen mit Kerben
 	m.tube([g - d * 0.72, g + d * 0.35, g + d * 1.42], [0.022, 0.022, 0.006], EDGE, 4, false)
 	h_form([[g - d * 0.7, 0.03, 0.02, trim], [g - d * 0.78, 0.045, 0.024, soul], [g - d * 0.95, 0.0, 0.0, soul]], 4)
-	var fin := func(side: float, w: float, col: Color, back: Color) -> void:
-		var x := V(side, 0, 0.02)
-		for q: Array in [[0.28, 0.52, 0.62, 0.74], [0.6, 0.78, 0.95, 1.0], [0.88, 1.08, 1.22, 0.86]]: # drei Fiederstuecke je Seite
-			var tip: Vector3 = g + d * q[2] + x * w * q[3]
-			both([g + d * q[0], g + d * q[1] + x * w * q[3] * 0.9, tip, g + d * (q[2] - 0.02) + x * 0.02], V(side * 0.3, 0.1, 1).normalized(), col, back)
-		both([g + d * 1.15, g + d * 1.28 + x * w * 0.62, g + d * 1.44], V(side * 0.3, 0.1, 1).normalized(), col, back)
-	fin.call(-1.0, 0.18, hot, soul)
-	fin.call(1.0, 0.13, soul, hot)
+	for side: float in [-1.0, 1.0]: # Fahne aus vielen schraegen Strahlen, zwei Kerben je Seite
+		for i in 11:
+			var t := 0.28 + i * 0.1
+			var u := (i + 0.5) / 11.0
+			var w := (0.17 if side < 0.0 else 0.125) * sqrt(sin(PI * lerpf(0.12, 0.96, u))) * (0.72 if i in [3, 7] else 1.0)
+			var y := V(side, 0, 0.12) * w
+			var col := hot if side < 0.0 else soul
+			both([g + d * t, g + d * (t + 0.1) + y * 0.96, g + d * (t + 0.19) + y, g + d * (t + 0.115)], V(side * 0.35, 0.1, 1).normalized(), col.darkened(0.1 * (i % 2)), soul if side < 0.0 else hot)
+	both([g + d * 1.33, g + d * 1.42 + V(0.03, 0, 0), g + d * 1.52, g + d * 1.42 - V(0.035, 0, 0)], V(0, 0.1, 1), hot, soul)
 	off()
 	part(LEFT)
 	# Linke: das Buch, aufgeschlagen, mit Goldecken und leuchtender Schrift
@@ -4387,42 +4561,147 @@ func _merrowin() -> void:
 		m._flat([b - a2 + low, b - a2 + arch, b + a2 + arch, b + a2 + low], (up_ + V(-x * 0.4, 0, 0)).normalized(), page.darkened(0.06))
 		m._flat([b - a2 + arch, b - a2 + o2 + low, b + a2 + o2 + low, b + a2 + arch], (up_ + V(x * 0.15, 0, 0)).normalized(), page)
 		both([b - a2 + low, b - a2 + arch, b - a2 + o2 + low], V(0, -0.6, 0.8), page.darkened(0.2), page.darkened(0.2))
-		for i in 3:
-			var q := b + a2 * (0.6 - i * 0.55) + V(0, 0.03, 0.024)
-			var e := o2 * (0.86 - 0.16 * float(i == 1))
-			m._flat([q + arch * 0.95 - a2 * 0.08, q + e - a2 * 0.08 + V(0, -0.008, -0.006), q + e + a2 * 0.08 + V(0, -0.008, -0.006), q + arch * 0.95 + a2 * 0.08], up_, soul)
+		for i in 5:
+			var q := b + a2 * (0.72 - i * 0.34) + V(0, 0.03, 0.024)
+			var e: Vector3 = o2 * [0.86, 0.7, 0.84, 0.55, 0.8][i]
+			m._flat([q + arch * 0.95 - a2 * 0.045, q + e - a2 * 0.045 + V(0, -0.008, -0.006), q + e + a2 * 0.045 + V(0, -0.008, -0.006), q + arch * 0.95 + a2 * 0.045], up_, soul)
 		for y: float in [-1.0, 1.0]:
 			m._flat([b + a * y + o + low, b + a * y * 0.72 + o + low, b + a * y + o * 0.78 + low], up_, trim)
 	part(HEAD)
 	var h := V(0, 1.78, 0.05)
 	var r := 0.19
-	mark(SMOOTH)
-	var face := h_face(h, r, BONE, {"jaw": 0.82, "nose": 0.75, "wide": 0.8, "cheek": -0.13, "chin": 0.06, "blush": BONE.darkened(0.3)})
-	for x: float in [-1.0, 1.0]:
-		var ring := func(rx: float, ry: float) -> Array: return range(6).map(func(i: int) -> Vector2: return Vector2(x * (0.36 + cos(i * TAU / 6) * rx), 0.08 + sin(i * TAU / 6) * ry))
-		h_plane(face, Vector2(x * 0.36, 0.08), Vector2(0.27, 0.25))
-		h_patch(face, ring.call(0.27, 0.25), 0.02, NIGHT)
-		h_patch(face, ring.call(0.16, 0.16 * MIENS[mien][0]), 0.04, Color("1a7a78"))
-		h_patch(face, ring.call(0.09, 0.1), 0.055, hot)
-		face.erase("eye")
-		var way: Array = MIENS[mien]
-		var rise: float = (way[2] if mien != "denkt" or x > 0.0 else -0.3) * 0.14
-		h_line(face, [Vector2(x * 0.12, 0.38 + rise - way[1] * 0.1), Vector2(x * 0.42, 0.5 + rise), Vector2(x * 0.74, 0.46 + rise + way[1] * 0.08)], [0.09, 0.09, 0.03], 0.04, BONE.darkened(0.42))
-	if not h_maw(face, -0.55, 0.28, NIGHT):
-		h_line(face, [Vector2(-0.3, -0.53), Vector2(0, -0.55), Vector2(0.3, -0.5)], [0.03, 0.07, 0.03], 0.03, NIGHT)
-	mark()
-	# Zwicker nur links, mit Kette
-	var lens := []
-	for i in 9:
-		lens.append(h_on(face, 0.36 + cos(i * TAU / 8) * 0.31, 0.08 + sin(i * TAU / 8) * 0.31, 0.1))
-	m.tube(lens, lens.map(func(_p: Vector3) -> float: return 0.012), GOLD, 3, false)
-	m.tube([lens[0], h + V(0.95, -0.7, 0.6) * r, h + V(0.8, -1.5, 0.7) * r], [0.008, 0.008, 0.008], GOLD, 3, false)
-	# Streng zurueckgekaemmtes Silberhaar mit Spitze in der Stirn, dahinter kleine Seelenflamme
-	h_mane(h, r, silver, Color("a8bcc4"), 0.62, -1.05, 0.85, 8)
-	h_lock(h + V(0, 1.0, 0.55) * r, h + V(0, 0.84, 1.08) * r, h + V(0, 0.46, 1.16) * r, 0.24 * r, silver, silver.darkened(0.15), V(0, 0.3, 1), 0.3)
-	for x: float in [-1.0, 0.0, 1.0]:
-		h_lock(h + V(x * 0.4, 1.0, -0.4) * r, h + V(x * 0.62, 1.4, -0.75) * r, h + V(x * 0.62, 1.85 + 0.35 * (1.0 - absf(x)), -1.15) * r, 0.075, soul, hot, V(x, 0.4, 0.6), 0.7, 0.8)
+	_merrowin_gesicht(h, r, bleich, soul, hot)
+	_merrowin_haar(h, r, bleich, trim, soul, hot)
 	_merrowin_finery()
+
+
+## Hoher Kragen mit neun Spitzen, innen Goldrippen; dazu Halstuch und Stickerei auf der Brust
+func _merrowin_kragen(robe: Color, deep: Color, trim: Color, soul: Color, page: Color) -> void:
+	var a0 := PI * 0.33
+	var pt := func(i: float, t: float, lift := 0.0) -> Vector3:
+		var a := lerpf(a0, TAU - a0, i / 16.0)
+		var u := t * t * 0.4 + t * 0.6
+		var peak: float = 1.0 if int(round(i)) % 2 == 0 else 0.0
+		return V(sin(a) * (lerpf(0.15, 0.325, u) + lift), lerpf(1.46, 1.84 + 0.055 * peak, t), cos(a) * (lerpf(0.14, 0.255, u) + lift) - lerpf(0.02, 0.115, t))
+	var grid := []
+	for t: float in [0.0, 0.3, 0.62, 0.93, 1.0]:
+		grid.append(range(17).map(func(i: int) -> Vector3: return pt.call(i, t)))
+	h_mesh(grid, [robe.darkened(0.15), robe, [robe, robe.lightened(0.08)], trim], false, 0.3, 0.6, Callable(), deep)
+	for i in range(0, 17, 2):
+		var a := lerpf(a0, TAU - a0, i / 16.0)
+		var n := V(-sin(a), 0.1, -cos(a)).normalized()
+		var c: Vector3 = pt.call(i, 0.98, -0.016)
+		if i % 4 == 0:
+			m.strip([pt.call(i, 0.3, -0.016), pt.call(i, 0.62, -0.017), c], [n, n, n], [0.004, 0.009, 0.013], trim)
+		z_gem(pt.call(i, 1.0, 0.0), V(sin(a) * 0.4, 1, cos(a) * 0.4).normalized(), 0.014, trim, 1.0)
+		z_gem(c + n * 0.004 - V(0, 0.045, 0), n, 0.013, soul if i % 4 == 0 else trim, 1.6)
+		z_gem(pt.call(i, 0.86, 0.006), -n, 0.013, trim if i % 4 == 0 else soul, 1.6)
+	m.tube([V(-0.088, 1.5, 0.0), V(-0.07, 1.502, 0.058), V(0, 1.498, 0.09), V(0.07, 1.502, 0.058), V(0.088, 1.5, 0.0)], [0.012, 0.012, 0.012, 0.012, 0.012], trim, 4, false)
+	for q: Array in [[0.0, 1.47, 0.115, 1.345, 0.2, 0.052], [-0.03, 1.47, 0.11, 1.375, 0.187, 0.04], [0.03, 1.47, 0.11, 1.375, 0.187, 0.04], [0.0, 1.47, 0.125, 1.395, 0.21, 0.04]]: # Halstuch in Lagen
+		h_leaf(V(q[0] * 0.5, q[1], q[2]), V(q[0] * 1.5, q[3], q[4]), q[5], V(q[0] * 4.0, 0.3, 1), page.darkened(0.08 if q[0] == 0.0 else 0.2), Color(0, 0, 0, 0), 0.7, 0.3)
+	var body := [[1.105, 0.172, 0.148], [1.36, 0.225, 0.165], [1.48, 0.15, 0.12]]
+	for s: float in [-1.0, 1.0]: # Goldranke vom Hals zur Schaerpe
+		var way := range(7).map(func(i: int) -> Array: return z_on(body, 1.44 - i * 0.055, s * (0.72 + 0.1 * sin(i * 1.4)), 0.012))
+		m.strip(way.map(func(q: Array) -> Vector3: return q[0]), way.map(func(q: Array) -> Vector3: return q[1]), 0.01, trim)
+		for i in range(1, 6):
+			var side := V(cos(s * 0.72), 0, -sin(s * 0.72)) * (1.0 if i % 2 else -1.0)
+			var c: Vector3 = way[i][0]
+			h_leaf(c, c + side * 0.036 + V(0, 0.026, 0) + (way[i][1] as Vector3) * 0.01, 0.011, way[i][1], soul if i % 2 else trim, Color(0, 0, 0, 0), 0.5, 0.2)
+
+
+## Eindruecken und Abtoenen des Gesichts, danach neue weiche Normalen. push: [x, y, Breite, Hoehe, Tiefe, Farbe, Anteil], je Seite
+func _merrowin_form(face: Dictionary, push: Array) -> void:
+	var at: Vector3 = face.at
+	var r: float = face.r
+	var sum := {}
+	for i in range(face.from, face.to):
+		var q := (k.v[i] - at) / r
+		for e: Array in push:
+			var f := exp(-pow((absf(q.x) - e[0]) / e[2], 2) - pow((q.y - e[1]) / e[3], 2))
+			q.z += float(e[4]) * f
+			q.x -= signf(q.x) * maxf(-float(e[4]), 0.0) * 0.35 * f
+			k.c[i] = k.c[i].lerp(e[5], float(e[6]) * f)
+		k.v[i] = at + q * r
+	for i in range(face.from, face.to, 3):
+		var n := (k.v[i + 2] - k.v[i]).cross(k.v[i + 1] - k.v[i])
+		for e in 3:
+			var key: Vector3 = k.v[i + e].snapped(Vector3.ONE * 0.0002)
+			sum[key] = (sum.get(key, Vector3.ZERO) as Vector3) + n
+	for i in range(face.from, face.to):
+		k.n[i] = (sum[k.v[i].snapped(Vector3.ONE * 0.0002)] as Vector3).normalized()
+
+
+## Hageres, bleiches Gesicht mit Seelenlicht in tiefen Hoehlen und Zwicker
+func _merrowin_gesicht(h: Vector3, r: float, skin: Color, soul: Color, hot: Color) -> void:
+	var at := func(x: float, y: float, z: float) -> Vector3: return h + V(x, y, z) * r
+	var dusk := Color("6a6888")
+	mark(SMOOTH)
+	h_up([[h.y - 0.75 * r, 0.5 * r, 0.6 * r, skin.darkened(0.2), h.z - 0.12 * r], [h.y - 0.2 * r, 0.8 * r, 0.8 * r, skin, h.z - 0.04 * r], [h.y + 0.3 * r, 0.9 * r, 0.87 * r, skin, h.z - 0.03 * r], [h.y + 0.74 * r, 0.85 * r, 0.865 * r, skin, h.z], [h.y + 1.02 * r, 0.56 * r, 0.6 * r, skin, h.z], [h.y + 1.12 * r, 0.0, 0.0, skin, h.z]], 14, {"crease": -0.3, "side": 0.2})
+	var face := h_fair(h, r, skin, skin.lerp(dusk, 0.3), {"jaw": 0.97, "nose": 1.3, "wide": 0.85, "chin": 0.1, "brow": 0.1, "cheek": 0.06, "long": 1.14, "red": 0.0})
+	_merrowin_form(face, [[0.38, 0.06, 0.25, 0.2, -0.07, dusk.darkened(0.25), 0.8], [0.62, -0.66, 0.2, 0.24, -0.16, dusk, 0.55], [0.62, -0.26, 0.2, 0.1, 0.04, Color("f2efe6"), 0.6], [0.85, 0.3, 0.16, 0.2, 0.0, dusk, 0.35]])
+	h_fair_eyes(face, soul, soul.lightened(0.25), Color("3a3c58"), Color("8d95a8"), {"dx": 0.37, "y": 0.07, "w": 0.225, "h": 0.185, "tilt": -0.2, "lw": 0.5, "by": 1.95, "bw": 1.9, "bl": 0.05, "lid": 0.4, "white": Color("12323e"), "pupil": hot, "lashes": false})
+	h_fair_mouth(face, -0.7, 0.27, skin.darkened(0.2).lerp(dusk, 0.25))
+	var line := skin.darkened(0.38).lerp(dusk, 0.4)
+	for s: float in [-1.0, 1.0]:
+		_pikk_falte(face, [Vector2(s * 0.17, -0.38), Vector2(s * 0.3, -0.5), Vector2(s * 0.36, -0.68), Vector2(s * 0.33, -0.82)], 0.026, line, 0.02)
+		_pikk_falte(face, [Vector2(s * 0.2, -0.17), Vector2(s * 0.38, -0.25), Vector2(s * 0.58, -0.15)], 0.028, line, 0.02)
+		_pikk_falte(face, [Vector2(s * 0.4, -0.12), Vector2(s * 0.44, -0.3), Vector2(s * 0.45, -0.46), Vector2(s * 0.42, -0.66)], 0.02, soul, 0.034) # Traenenspur aus Seelenlicht
+		h_form([[at.call(s * 0.9, -0.16, 0.1), 0.1 * r, 0.05 * r, skin.darkened(0.1)], [at.call(s * 1.0, 0.04, 0.04), 0.15 * r, 0.06 * r, skin], [at.call(s * 1.02, 0.2, 0.0), 0.0, 0.0, skin]], 5, {"fwd": V(s * 0.4, 0, 1)})
+	mark()
+	# Zwicker: zwei feine Raender, Steg, Kette zum Kragen
+	var rim := func(s: float, a: float) -> Vector3: return at.call(s * (0.385 + cos(a) * 0.285), 0.02 + sin(a) * 0.285, 1.13 - 0.36 * (0.285 + cos(a) * 0.285) - 0.05 * sin(a))
+	for s: float in [-1.0, 1.0]:
+		var ring := range(15).map(func(i: int) -> Vector3: return rim.call(s, i * TAU / 14))
+		m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.0058), GOLD, 3, false)
+	m.tube([rim.call(-1.0, PI * 0.88), at.call(0.0, 0.17, 1.24), rim.call(1.0, PI * 0.88)], [0.006, 0.007, 0.006], GOLD, 4, false)
+	z_chain(rim.call(1.0, 0.0), at.call(1.02, -1.3, 0.35), 0.035, 0.0045, GOLD, V(0.012, 0, 0.018), 7)
+	z_gem(rim.call(1.0, 0.0), V(0.5, 0, 1).normalized(), 0.011, GOLD, 1.0)
+
+
+## Schuetteres weisses Haar in Straehnen, Goldreif mit schlanken Seelenflammen
+func _merrowin_haar(h: Vector3, r: float, skin: Color, trim: Color, soul: Color, hot: Color) -> void:
+	var at := func(x: float, y: float, z: float) -> Vector3: return h + V(x, y, z) * r
+	var hair := Color("cdd4de")
+	var grey := Color("9aa6ba")
+	mark(SMOOTH)
+	for i in 11: # vom hohen Haaransatz glatt nach hinten
+		var e := (i - 5) / 5.0
+		var x := e * 0.8
+		var y := 1.12 - e * e * 0.3
+		_pikk_zottel([at.call(x * 0.82, y - 0.24, 0.78 - absf(e) * 0.24), at.call(x, y + 0.02, 0.4 - absf(e) * 0.1), at.call(x * 1.15, y - 0.02, -0.2), at.call(x * 1.18, y - 0.4, -0.82), at.call(x * 1.05, -0.2, -1.04), at.call(x * 1.1, -0.95, -0.98)], 0.15 * r, hair if i % 2 else hair.lerp(grey, 0.35), grey, V(x, 0.8, -0.35), 0.4)
+	for s: float in [-1.0, 1.0]: # Schlaefen: lange duenne Straehnen bis auf den Kragen
+		_pikk_zottel([at.call(s * 0.84, 0.6, 0.2), at.call(s * 1.03, 0.25, 0.08), at.call(s * 1.1, -0.4, -0.02), at.call(s * 1.08, -1.05, 0.0), at.call(s * 1.16, -1.75, 0.12)], 0.17 * r, hair, grey, V(s, 0.1, 0.6), 0.45)
+		_pikk_zottel([at.call(s * 0.86, 0.5, 0.0), at.call(s * 1.06, 0.1, -0.2), at.call(s * 1.06, -0.6, -0.3), at.call(s * 1.04, -1.4, -0.2)], 0.2 * r, hair.lerp(grey, 0.35), grey, V(s, 0.1, 0.2), 0.45)
+		_pikk_zottel([at.call(s * 0.84, 0.66, 0.3), at.call(s * 1.04, 0.3, 0.2), at.call(s * 1.12, -0.25, 0.14), at.call(s * 1.18, -0.95, 0.22)], 0.055 * r, hair.lightened(0.2), hair, V(s, 0.1, 0.8), 0.7)
+	for q: Array in [[-0.13, 0.62, 0.02], [0.13, 0.66, -0.03], [0.0, 0.92, 0.02]]: # schmaler Kinnbart
+		_pikk_zottel([at.call(q[0], -0.98, 0.84), at.call(q[0] * 1.2, -1.12 - 0.25 * q[1], 1.02), at.call(q[0] * 0.8 + q[2], -1.12 - 0.62 * q[1], 1.0), at.call(q[2] * 2.0, -1.12 - q[1], 1.06)], 0.13 * r, hair, grey, V(q[0], 0.1, 1), 0.6)
+	mark()
+	# Reif: vorn schmal mit Stein, hinten hoeher
+	var ring := range(17).map(func(i: int) -> Vector3:
+		var a := i * TAU / 16
+		return at.call(sin(a) * 0.97, 0.72 + 0.16 * (1.0 - cos(a)) * 0.5, cos(a) * 0.985 - 0.02))
+	m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.0095), trim, 4, false)
+	z_gem(at.call(0, 0.7, 0.99), V(0, 0.25, 1).normalized(), 0.026, soul, 1.6, 6)
+	for s: float in [-1.0, 1.0]:
+		h_leaf(at.call(s * 0.12, 0.72, 0.99), at.call(s * 0.42, 0.86, 0.92), 0.012, V(s * 0.3, 0.3, 1), trim, Color(0, 0, 0, 0), 0.5, 0.2)
+		z_gem(at.call(s * 0.5, 0.75, 0.84), V(s * 0.5, 0.25, 1).normalized(), 0.012, hot)
+	for i in 7: # Flammen hinter dem Scheitel, jede mit Goldkelch und hellem Kern
+		var e := (i - 3) / 3.0
+		var big: float = [0.55, 0.8, 0.5, 1.05, 0.5, 0.8, 0.55][i]
+		var c: Vector3 = at.call(e * 0.8, 1.02 - e * e * 0.24, -0.42)
+		var way := V(e * 0.62, 1.0, -0.5).normalized()
+		h_form([[c - way * 0.02, 0.012, 0.012, trim], [c + way * 0.03, 0.028, 0.022, trim]], 5)
+		_merrowin_flamme(c, way, 0.3 * big, 0.03 + 0.022 * big, signf(e) if i != 3 else 0.5, V(e * 0.4, 0.4, 1), soul, hot)
+
+
+## Schlanke Flamme mit Grat, neigt sich zur Seite und richtet die Spitze wieder auf
+func _merrowin_flamme(c: Vector3, way: Vector3, tall: float, w: float, lean: float, out: Vector3, soul: Color, hot: Color) -> void:
+	out = (out - way * out.dot(way)).normalized()
+	var x := out.cross(way) * lean * w
+	var rings := []
+	for q: Array in [[0.0, 0.4, 0.0], [0.2, 0.95, 0.12], [0.4, 0.9, 0.38], [0.62, 0.52, 0.5], [0.82, 0.24, 0.36], [1.0, 0.0, 0.0]]:
+		rings.append([c + way * tall * float(q[0]) + x * float(q[2]), w * float(q[1]), w * float(q[1]) * 0.42, soul.lerp(hot, smoothstep(0.35, 1.0, q[0]))])
+	h_form(rings, 4, {"fwd": out, "crease": 0.6, "side": 0.8})
 
 
 ## Rostrot, massig, Eisenschultern, lila Schurz, breite Axt. Haar, Schultern, Axtblatt und Gepaeck wechseln.
