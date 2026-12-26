@@ -79,6 +79,16 @@ void fragment() {
 	c *= mix(vec3(0.98, 0.94, 0.98), vec3(1.10, 1.02, 0.86), smoothstep(0.05, 0.45, v)) * 1.12;
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.94);
 	c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - halo * vec3(0.62, 0.42, 0.24));
+	if (fancy > 1.5) {
+		// Ultra: Lichtbahnen durch die Kronen, in denselben groben Bildpunkten, Feuer leuchtet weiter
+		vec2 px = cell / size;
+		vec2 from = vec2((px.x + 0.18) * size.x / size.y, px.y + 0.36);
+		float a = atan(from.x, from.y);
+		float beam = (0.5 + 0.5 * sin(a * 27.0 + TIME * 0.09)) * (0.5 + 0.5 * sin(a * 11.0 - TIME * 0.06 + 1.0));
+		beam = floor(beam * smoothstep(2.0, 0.3, length(from)) * 7.0 + 0.5) / 7.0;
+		c += beam * mix(vec3(0.30, 0.20, 0.085), vec3(0.05, 0.08, 0.14), night) * (0.35 + 0.65 * v);
+		c += halo * halo * vec3(0.55, 0.30, 0.12);
+	}
 	vec2 mid = (UV - vec2(0.5, 0.48)) * vec2(1.0, 0.92);
 	c *= mix(0.46, 1.10, smoothstep(0.46, 0.06, dot(mid, mid)));
 	float top = max(max(c.r, c.g), c.b);

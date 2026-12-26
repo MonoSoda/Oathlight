@@ -90,7 +90,7 @@ func _draw() -> void:
 	draw_style_box(slab, rect)
 	var mid := slab.face(rect).get_center()
 	var tint := Color(1, 1, 1, 0.55) if disabled else Color.WHITE
-	var art := picture if picture else _art
+	var art := Looks.art(picture if picture else _art)
 	if art:
 		var r := 21.5 if picture else 23.0
 		draw_set_transform(mid, PI if symbol == "open" else 0.0)

@@ -305,6 +305,12 @@ void fragment() {
 	vec3 litter = snow ? vec3(0.26, 0.31, 0.37) : mix(vec3(0.075, 0.095, 0.080), vec3(0.130, 0.125, 0.085), mid);
 	litter = !snow && rnd(floor(at / vec2(0.48, 0.32))) > 0.975 ? vec3(0.24, 0.145, 0.085) : litter;
 	g = mix(g, litter, trees * 0.92);
+	if (fancy > 1.5) {
+		// Ultra: Sonne faellt durch das Laubdach, die Flecken wandern langsam
+		float leaves = puff(q * 0.26 + vec2(TIME * 0.050, TIME * 0.022)) * 0.6 + puff(q * 0.61 - vec2(TIME * 0.035, 0.0)) * 0.4;
+		float spots = floor(smoothstep(0.44, 0.64, leaves) * 6.0 + 0.5) / 6.0;
+		g *= mix(mix(vec3(0.84, 0.85, 0.90), vec3(1.26, 1.18, 0.98), spots), mix(vec3(0.84, 0.88, 1.0), vec3(1.10, 1.14, 1.24), spots), night);
+	}
 	vec3 c = veil(cinder(g), lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ROUGHNESS = 1.0;

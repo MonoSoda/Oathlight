@@ -126,7 +126,8 @@ func grain() -> float:
 func _plain() -> float:
 	var s := get_window().size
 	if Looks.now == Looks.WILDS: # grobe Bildpunkte gehoeren zum Aussehen, weit weg etwas feiner
-		return maxf(1.0, roundf(mini(s.x, s.y) / WILD[_step]))
+		var ultra := Gfx.now > 2 # malt feiner, die Bildpunkte bleiben aber zu sehen
+		return maxf(2.0 if ultra and mini(s.x, s.y) > 800 else 1.0, roundf(mini(s.x, s.y) / (WILD[_step] * (1.5 if ultra else 1.0))))
 	return maxf(1.0, mini(s.x, s.y) / (STEPS[_step].y * FINE[fine]))
 
 

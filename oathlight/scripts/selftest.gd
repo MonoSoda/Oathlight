@@ -5000,7 +5000,7 @@ func _posts(m: Node) -> void:
 		var r: Squad = risky[0]
 		var foes := b.squads.filter(func(e: Squad) -> bool: return e.side == Squad.EVIL and not e.wave).size()
 		var warned := false
-		r.siege_t = 60.0 # frueher, damit der Wagenzug nicht vorher verliert
+		r.siege_t = 20.0 # frueher, damit der Wagenzug nicht vorher verliert
 		for i in 3600:
 			m.advance(0.1)
 			warned = warned or not mi.pleas().is_empty()

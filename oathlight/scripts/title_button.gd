@@ -66,5 +66,5 @@ func _draw() -> void:
 		return
 	var r := Vector2.ONE * size.y * 0.29
 	var mid := Vector2(size.y / 2.0 + 4.0, size.y / 2.0 + (1.5 if on else 0.0))
-	draw_texture_rect(_art, Rect2(mid - r + Vector2(0, 2), r * 2.0), false, Color(0, 0, 0, 0.35))
-	draw_texture_rect(_art, Rect2(mid - r, r * 2.0), false, Color(1, 1, 1, 0.55) if disabled else Color.WHITE)
+	draw_texture_rect(Looks.art(_art), Rect2(mid - r + Vector2(0, 2), r * 2.0), false, Color(0, 0, 0, 0.35))
+	draw_texture_rect(Looks.art(_art), Rect2(mid - r, r * 2.0), false, Color(1, 1, 1, 0.55) if disabled else Color.WHITE)

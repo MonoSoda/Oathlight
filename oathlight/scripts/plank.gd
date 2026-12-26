@@ -57,4 +57,4 @@ func _draw() -> void:
 	var rect := Rect2(0, 0, size.y - 3.0, size.y)
 	draw_style_box(slab, rect)
 	var r := size.y * 0.41
-	draw_texture_rect(_art, Rect2(slab.face(rect).get_center() - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 1, 1, 0.55) if disabled else Color.WHITE)
+	draw_texture_rect(Looks.art(_art), Rect2(slab.face(rect).get_center() - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 1, 1, 0.55) if disabled else Color.WHITE)

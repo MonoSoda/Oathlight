@@ -56,6 +56,12 @@ void fragment() {
 	c *= 0.94 + 0.14 * step(0.54, wave);
 	float glint = step(0.695, wave) * step(0.52, puff(q * 0.16 + 8.0 + TIME * 0.03));
 	c = mix(c, vec3(0.40, 0.50, 0.46), glint * 0.8);
+	if (fancy > 1.5) { // Ultra: Das Ufer spiegelt sich in zitternden Streifen, dazu warmes Licht auf den Wellen
+		float sway = puff(vec2(q.x * 0.9 + 0.5 * sin(q.y * 5.0 + TIME * 1.4), q.y * 0.16));
+		c = mix(c, vec3(0.135, 0.200, 0.140), smoothstep(0.50, 0.64, sway) * smoothstep(0.15, 0.75, shore) * 0.75);
+		float gold = step(0.815, puff(q * vec2(0.8, 3.6) + vec2(-TIME * 0.22, TIME * 0.16)));
+		c = mix(c, mix(vec3(0.74, 0.60, 0.40), vec3(0.50, 0.60, 0.80), night), gold * 0.6);
+	}
 	c = shore > 0.93 ? mix(c, vec3(0.44, 0.46, 0.38), 0.6) : c;
 	float shoal = ford_at(q);
 	if (shoal > 0.35) {

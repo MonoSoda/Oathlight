@@ -40,7 +40,7 @@ func _draw() -> void:
 	draw_rect(face.grow(-1.5), Color("ff5a44") if low else Color("a9b6f0"))
 	draw_rect(face.grow(-3.5), Color("5a2436") if low else Color("39457e"))
 	if _art:
-		draw_texture_rect(_art, face.grow(-3.5), false)
+		draw_texture_rect(Looks.art(_art), face.grow(-3.5), false)
 	if squad._full > 1:
 		var font := get_theme_default_font()
 		var at := Vector2(0, 42)

@@ -23,6 +23,7 @@ const LIGHT: Array[Dictionary] = [
 static var now := PLAIN
 static var raw := false # Netze entstehen als Zutat fuer ein anderes und bleiben, wie sie sind
 static var _codes := {} # Name -> [Shader, Urtext]
+static var _arts := {} # Symbol -> dasselbe fuer den Alten Wald, muss gehalten werden
 static var _signs: Array = [] # [Knoten, Zeichnung am Boden] fuer den Alten Wald
 static var _made: Array[WeakRef] = [] # Netze, die in Kloetzchenwelt oder Altem Wald eine andere Form haben
 
@@ -90,6 +91,16 @@ static func _chalk(s: Array) -> void:
 static func dye(node: GeometryInstance3D, tint: Color) -> void:
 	if now == WILDS and node.material_override is ShaderMaterial:
 		(node.material_override as ShaderMaterial).set_shader_parameter("tint", aged(tint))
+
+
+## Symbol fuer das jetzige Aussehen: Der Alte Wald hat einen eigenen, gemalten Satz in icons/wald.
+static func art(pic: Texture2D) -> Texture2D:
+	if now != WILDS or pic == null:
+		return pic
+	if not _arts.has(pic):
+		var file := pic.resource_path.replace("res://icons/", "res://icons/wald/")
+		_arts[pic] = load(file) if pic.resource_path.begins_with("res://icons/") and ResourceLoader.exists(file) else pic
+	return _arts[pic]
 
 
 ## Farben der Anzeigen: im Alten Wald gedeckt wie altes Email, sonst unveraendert
