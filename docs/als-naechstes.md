@@ -10,6 +10,12 @@
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Lebensleiste:** bleibt voll und wechselt von Grün über Gelb zu Rot. Erst im Roten wird sie kürzer, und erst dort fallen Leute (`Squad.bar`).
+- **Felsrand:** Alle stehen auf der Höhe ihrer Truppmitte. Wer in der Reihe keinen Platz hat, rückt dicht daneben auf (`Squad._perch`, `Terrain.level_with`).
+- **Weltkarte:** Von Kapitel 8 zu 9 dreht sich die Welt nicht weiter, die Kamera steigt mit Tarin den Weg hinauf und blickt schräg von oben auf die Feste (`WorldMap.at`, `rise`).
+- **Weiter Blick:** Ab Entfernung 52 zeigen 16 Truppen eine einfache Fassung (`*_fern.res`, etwa die Hälfte der Dreiecke), Gras und Kraut werden beim Rauszoomen in kleinen Schritten weniger. Auf Ultra 23 bis 38 % weniger Dreiecke bei weitem Blick. Bildrate auf dem Handy noch messen.
+- **Tarins Knopfsymbol** kommt jetzt aus seinem Gesprächsbild (`entwurf/stil_k/src_spiel/tarin_symbol.py`).
+
 ## Fertig in 0.33
 
 - **Scharfe Gesprächsbilder:** 16 neue Bilder in `faces/`, gerechnet aus den Spielfiguren mit `werkzeug/gesichter.sh`, eingebunden über `faces.gd`. Nach jeder Änderung an einer sprechenden Figur neu rechnen.

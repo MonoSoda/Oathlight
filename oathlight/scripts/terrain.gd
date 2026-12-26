@@ -42,7 +42,7 @@ var homes: Array[Vector3] = [] # eigene Doerfer, in denen noch kein Anfuehrer wo
 var tree_material := ShaderMaterial.new()
 var _shade_material := ShaderMaterial.new()
 var _grass := 1.0
-var _bald := false # Kamera weit oben
+var _thin := 0 # wie weit die Halme gerade gelichtet sind, 0 bis 32
 var greens: Array[MultiMesh] = [] # Gras und Blumen, Gfx zeigt je nach Stufe mehr oder weniger davon
 var _forest := PackedByteArray()
 var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
@@ -1313,7 +1313,6 @@ var _tree_meshes: Array = [] # je Grafikstufe Tanne, Laubbaum und frei stehender
 var _clutter: Clutter # zusaetzlicher Schmuck, erst gebaut, wenn er gebraucht wird
 var _leafage := 0
 var _shown := 0
-var _far := false
 var _share := 0.0
 var _edge_trees: Array = [] # [Transform3D, Farbe, Baumart] fuer das Land hinter dem Rand
 var outland := Outland.new()
@@ -1419,7 +1418,7 @@ func show_trees(level_of: int) -> void:
 		_clutter.setup(self)
 	if _clutter:
 		_share = [0.0, 0.55, 1.0][level_of]
-		_clutter.show_part(_share)
+		_clutter.show_part(_share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
 	while _tree_meshes.size() <= level_of:
 		var more := _tree_meshes.size()
 		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more), Foliage.oak(tree_material, more, true)])
@@ -1433,30 +1432,32 @@ func show_trees(level_of: int) -> void:
 func show_grass(share: float) -> void:
 	_grass = share
 	for mm in greens:
-		mm.visible_instance_count = int(mm.instance_count * share * (0.5 if _bald else 1.0))
+		mm.visible_instance_count = int(mm.instance_count * share * _sparse())
 
 
 ## Weit weg sieht man einzelne Blaetter und Halme nicht: dann reichen leichtere Kronen und weniger Bewuchs.
+## Die Halme werden beim Rauszoomen in kleinen Schritten weniger, so faellt es nicht auf.
 func see_from(dist: float) -> void:
-	var high := dist > (86.0 if _bald else 92.0)
-	if high != _bald:
-		_bald = high
+	var step := roundi(clampf((dist - 38.0) / 56.0, 0.0, 1.0) * 32.0)
+	if absi(step - _thin) > 1 or (step != _thin and step in [0, 32]):
+		_thin = step
 		show_grass(_grass)
+		if _clutter:
+			_clutter.show_part(_share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
 	if _leafage < 1:
 		return
 	var want := 1
-	if _leafage == 2 and dist <= (62.0 if _shown == 1 else 68.0):
+	if _leafage == 2 and dist <= (54.0 if _shown == 1 else 60.0):
 		want = 2
 	if want != _shown:
 		_shown = want
 		for g: Array in _groves:
 			g[0].mesh = _tree_meshes[want][g[1]]
-	var far := dist > (86.0 if _far else 92.0)
-	var share: float = [[0.55, 0.22], [1.0, 0.45]][_leafage - 1][int(far)]
-	if far != _far or share != _share:
-		_far = far
-		_share = share
-		_clutter.show_part(share)
+
+
+## Anteil der Halme bei der jetzigen Entfernung der Kamera
+func _sparse() -> float:
+	return 1.0 - 0.62 * minf(_thin / 24.0, 1.0)
 
 
 ## Leuchtkristalle, Pilze, Ruinen, Riesenbaeume und am Kartenrand schwebende Felsen.

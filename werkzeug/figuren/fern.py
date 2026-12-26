@@ -5,7 +5,9 @@ import sys, glob, json, heapq, os
 import numpy as np
 folder = sys.argv[1]; goal = int(sys.argv[2]) if len(sys.argv) > 2 else 330
 
-def simplify(d):
+MORE = dict(guard=470, spear=380) # Wappen und Helme brauchen etwas mehr
+
+def simplify(d, goal):
     V = np.array(d['v']); I = np.array(d['i']).reshape(-1, 3)
     # Nur Ecken mit gleichem Glied und gleichem Kennzeichen gehoeren zusammen
     key = {}; pos = []; ident = []
@@ -36,12 +38,12 @@ def simplify(d):
         if not live[t]: continue
         a, b, c = [pos[v] for v in tri]; n = np.cross(b - a, c - a); area = np.linalg.norm(n)
         if area < 1e-9: live[t] = False; continue
-        plane(n / area, a, area * (3.0 if size[part[tri[0]]] > 0.42 else 1.0), tri)
+        plane(n / area, a, area * (3.0 if size[part[tri[0]]] > 0.27 else 1.0), tri)
         for v in tri: at[v].add(t)
         for k in range(3): edge.setdefault(tuple(sorted((tri[k], tri[(k + 1) % 3]))), []).append(t)
     for (u, v), ts in edge.items():
         # Raender und Farbgrenzen halten
-        w = 6.0 if len(ts) == 1 else (4.0 * np.abs(shade(ts[0]) - shade(ts[1])).sum() if len(ts) == 2 else 0.0)
+        w = 6.0 if len(ts) == 1 else (14.0 * np.abs(shade(ts[0]) - shade(ts[1])).sum() if len(ts) == 2 else 0.0)
         if w > 0.05:
             a, b = pos[u], pos[v]; e = b - a; t = tris[ts[0]]; n = np.cross(pos[t[1]] - pos[t[0]], pos[t[2]] - pos[t[0]])
             m = np.cross(e, n); s = np.linalg.norm(m)
@@ -92,4 +94,4 @@ def simplify(d):
 
 for f in sorted(glob.glob(folder + '/*.json')):
     if f.endswith('_fern.json'): continue
-    out, was, now = simplify(json.load(open(f))); json.dump(out, open(f[:-5] + '_fern.json', 'w')); print(os.path.basename(f)[:-5], was, '->', now)
+    out, was, now = simplify(json.load(open(f)), max(goal, MORE.get(os.path.basename(f)[:-5], 0))); json.dump(out, open(f[:-5] + '_fern.json', 'w')); print(os.path.basename(f)[:-5], was, '->', now)

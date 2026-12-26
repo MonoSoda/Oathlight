@@ -54,7 +54,7 @@ Kapitel 6 ist die beste Vorlage. Kapitel 5 nutzt dieselben Stellen mit `hunt.gd`
 3. Eigene Klasse für den Ablauf (Vorlage `tally.gd`), eingehängt in `mission.gd` an allen Stellen mit `tally`: Aufbau, Start, Schritt, Ziele, Held (`_pal`, `_paired`), Ziel der Angriffe.
 4. Anzeige in `bars.gd` und `minimap.gd`, verbunden in `main.gd`.
 5. Speichern: Felder und Wiederherstellung in `save_game.gd`.
-6. Truppenwerte in `squad.gd` (`KINDS`), Freischaltung in `roster.gd`, Figur in `werkzeug/figuren/style/k_troops.gd`, danach `werkzeug/figuren.sh name`.
+6. Truppenwerte in `squad.gd` (`KINDS`), Freischaltung in `roster.gd`, Figur in `werkzeug/figuren/style/k_troops.gd`, danach `werkzeug/figuren.sh name` und `werkzeug/fern.sh` (einfache Fassung für den weiten Blick, Liste `FAR` in `k_game.gd`).
 7. Platz auf der Weltkarte in `world_map.gd`, Titelbildstufe kommt von `Story.stage()`.
 8. Texte in `lang.gd`, eigene Prüfung in `selftest.gd` und Zeilen in `werkzeug/pruefen.sh`.
 
