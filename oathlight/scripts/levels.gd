@@ -516,7 +516,7 @@ static func _grow(raw: Dictionary) -> Dictionary:
 	if l.has("castle"):
 		# Die Burg behaelt ihre Masse, nur die Strassen reichen bis zum Kartenrand
 		for road: Array in l["roads"]:
-			road[-1] += (road[-1] - road[-2]).normalized() * 32.0
+			road[-1] += (road[-1] - road[-2]).normalized() * 60.0
 		return l
 	l["start"] *= GROW
 	l["river"] = Vector3(raw["river"].x * GROW, raw["river"].y * GROW, raw["river"].z / GROW)

@@ -155,10 +155,37 @@ func _check(n: String, ok: bool, info := "") -> void:
 	print("TEST ", "OK     " if ok else "FEHLER ", n, " ", info)
 
 
+## Der Felswall am Rand: nichts Wichtiges steht dahinter, und niemand kommt hinauf
+func _rim(m: Node) -> void:
+	var t: Terrain = m.terrain
+	var out := []
+	for s: Squad in m.squads:
+		if t.beyond(s.pos) > -1.0:
+			out.append(s.kind)
+	for p: Vector2 in t.places + [t.start]:
+		if t.beyond(p) > -12.0:
+			out.append(p)
+	if t.castle == null:
+		for road: Array in t.level["roads"]:
+			for p: Vector2 in road:
+				if t.beyond(p) > -2.0:
+					out.append(p)
+	_check("Alles Wichtige liegt im Feld", out.is_empty(), str(out))
+	var gaps := 0
+	for i in 160:
+		var p := Vector2.from_angle(i * TAU / 160.0) * 100.0
+		while t.beyond(p) < 1.6:
+			p *= 1.004
+		if t.walkable(p) and t.castle == null:
+			gaps += 1
+	_check("Rand ist dicht, Ecken sind rund", gaps == 0 and t.beyond(Vector2.ONE * (Terrain.HALF - 10.0)) > 3.0, str(gaps))
+
+
 func _run() -> void:
 	var m := get_parent()
 	TranslationServer.set_locale("de")
 	m.start()
+	_rim(m)
 	if "--karte" in OS.get_cmdline_user_args():
 		_map(m)
 	elif "--erzaehlt" in OS.get_cmdline_user_args():
@@ -4459,6 +4486,28 @@ func _news(m: Node) -> void:
 				await _shot("prolog_%d_%d_%d" % [size.x, i + 1, int(part * 10.0)])
 		m._back()
 		_check("Prolog endet auf der Karte", not m.prologue.visible and m.hud.choice.visible and m.prologue.film == null)
+		for i in ([0, 5, 8] if size.x == 930 else [3]): # Szene am Turm nach dem Sieg
+			m.prologue.kindle(i)
+			_check("Feuer %d: Text passt" % (i + 1), m.prologue.visible and m.prologue.film is Kindling and m.prologue._text.get_minimum_size().y <= 60.0)
+			while not m.prologue.film.ready_for(0):
+				await get_tree().process_frame
+			for at: float in [1.5, 4.2, 6.2, 10.0]:
+				m.prologue._drawn = 3
+				m.prologue._t = at
+				for j in 2:
+					await get_tree().process_frame
+				await _shot("feuer_%d_%d_%d" % [size.x, i + 1, int(at)])
+			var film: Kindling = m.prologue.film
+			_check("Feuer %d brennt, die naechsten noch nicht" % (i + 1), film._lights[film._where][0]["k"] > 0.9 and (i > 6 or film._lights[0][i + 1]["k"] == 0.0))
+			m._back()
+			_check("Danach wieder die Karte", not m.prologue.visible and m.prologue.film == null and m.hud.choice.visible and not m.hud.choice.wait)
+		for i in Prologue.FIRES.size():
+			for tongue: String in ["de", "en"]:
+				TranslationServer.set_locale(tongue)
+				m.prologue._text.text = tr(Prologue.FIRES[i]["text"])
+				await get_tree().process_frame
+				_check("Feuertext %d (%s)" % [i + 1, tongue], m.prologue._text.get_minimum_size().y <= 60.0 and (tongue == "de" or tr(Prologue.FIRES[i]["text"]) != Prologue.FIRES[i]["text"]))
+		TranslationServer.set_locale("de")
 		_check("Gesperrte Mission", not Story.open(2) and Story.open(0))
 		var map: MissionMenu = m.hud.choice
 		_check("Welt fuellt den Bildschirm", map._picture.size == Vector2(size) and map._card.get_global_rect().end.y <= tall, str(map._card.get_global_rect()))

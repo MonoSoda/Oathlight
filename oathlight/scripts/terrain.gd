@@ -8,6 +8,8 @@ const N := 252
 const CHUNKS := 6
 const CELL := SIZE / N
 const HALF := SIZE / 2.0
+const RIM := HALF - 6.5 # hier beginnt der Felswall am Rand
+const ROUND := 46.0 # so rund sind die Ecken des Spielfelds
 const WATER := -0.7
 const DEEP := -1.25
 const EDGE := 2.6 # Breite der Steilhaenge
@@ -125,7 +127,7 @@ func build() -> void:
 			var p := cell_pos(Vector2i(x, z))
 			var slope := absf(height(p.x + 0.8, p.y) - height(p.x - 0.8, p.y)) + absf(height(p.x, p.y + 0.8) - height(p.x, p.y - 0.8))
 			var border := x < 2 or z < 2 or x > N - 3 or z > N - 3
-			if border or height(p.x, p.y) < DEEP or slope > 2.6:
+			if border or height(p.x, p.y) < DEEP or slope > 2.6 or (beyond(p) > 0.0 and (castle == null or wall(p) > 0.7)):
 				grid.set_point_solid(Vector2i(x, z))
 	await _mark_cliffs()
 	await _breath(0.38)
@@ -141,6 +143,7 @@ func build() -> void:
 	await _build_ground()
 	await _breath(0.88)
 	_build_water()
+	_build_ends()
 	_build_trees()
 	await _breath(0.90)
 	await _build_greens()
@@ -527,7 +530,30 @@ func _shape(x: float, z: float, to_road: float) -> float:
 		h = lerpf(Lava.FLOOR, h, smoothstep(4.6, 9.5, lava_dist(p)))
 	for plateau: Array in level["plateaus"]:
 		h = lerpf(h, plateau[0].w, _lift(p, plateau))
-	return castle.height(p, h, to_road) if castle else h
+	return (castle.height(p, h, to_road) if castle else h) + wall(p, to_road)
+
+
+## Abstand zum Rand des Spielfelds: ein Rechteck mit leicht runden Ecken, der Rand laeuft etwas unruhig.
+## Unter null: im Feld. Ueber null: dahinter.
+func beyond(p: Vector2) -> float:
+	var q := p.abs() - Vector2.ONE * (RIM - ROUND)
+	if maxf(q.x, q.y) < ROUND - 12.0 and minf(q.x, q.y) < 0.0:
+		return maxf(q.x, q.y) - ROUND
+	return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - ROUND + 1.8 * _noise.get_noise_2d(p.x * 1.6 + 700.0, p.y * 1.6)
+
+
+## Felswall rund um das Spielfeld, in zwei Stufen. Vorn bleibt er niedrig, damit er nichts verdeckt.
+## Offen ist er nur fuer Fluesse, Lava und in der Burg fuer die drei Strassen, auf denen die Horde kommt.
+func wall(p: Vector2, to_road := -1.0) -> float:
+	var d := beyond(p)
+	if d <= 0.0:
+		return 0.0
+	var tall := lerpf(8.0, 3.6, smoothstep(-0.2, 0.9, p.y / HALF)) + 1.6 * _noise.get_noise_2d(p.x * 3.0, p.y * 3.0 + 200.0)
+	var h := tall * (0.6 * smoothstep(0.0, 2.4, d) + 0.4 * smoothstep(3.4, 5.6, d + 1.5 * _noise.get_noise_2d(p.x * 5.0 + 90.0, p.y * 5.0)))
+	h *= smoothstep(9.0, 14.0, absf(p.x - river_x(p.y))) * smoothstep(9.5, 14.0, lava_dist(p))
+	if castle:
+		h *= smoothstep(13.0, 19.0, road_dist(p) if to_road < 0.0 else to_road)
+	return h
 
 
 ## Seichter Bach vom Fluss bis zum Wasserdorf. Am Dorf wird er zu einer flachen Bucht.
@@ -944,7 +970,7 @@ func _build_ground() -> void:
 						spot = Color("a89c9a") if road else Color("e6dedb").darkened(0.12 * absf(_noise.get_noise_2d(a.x * 3.0, a.z * 3.0)))
 					if in_fog(Vector2(a.x, a.z)):
 						spot = spot.lerp(Color("e6f0f3"), 0.6)
-					map_image.set_pixel(x, z, spot)
+					map_image.set_pixel(x, z, spot if beyond(Vector2(a.x, a.z)) < 0.0 else spot.lerp(Color("2a2c3a"), 0.6))
 			var m := MeshInstance3D.new()
 			m.mesh = kit.build(mat)
 			_lands.append([m, m.mesh])
@@ -1233,6 +1259,61 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 	if ash and p.y < -0.12:
 		col = Color("3a3038")
 	return col.darkened(speck * 0.09)
+
+
+## Wo eine Strasse auf den Felswall trifft, steht ein verschlossenes Tor: Hier geht es nicht weiter.
+func _build_ends() -> void:
+	if castle:
+		return
+	var kit := MeshKit.new()
+	var ends: Array[Vector2] = []
+	for road: Array in level["roads"]:
+		for k: Array in [[road[0], road[1]], [road[-1], road[-2]]]:
+			var at: Vector2 = k[0]
+			var way: Vector2 = (k[0] - k[1]).normalized()
+			if beyond(at) < -24.0 or maxf(absf(at.x), absf(at.y)) < HALF - 30.0:
+				continue
+			# Senkrecht auf die naechste Kante zu
+			var out := Vector2(signf(at.x), 0) if absf(at.x) > absf(at.y) else Vector2(0, signf(at.y))
+			if way.dot(out) < 0.2:
+				continue
+			for i in 60:
+				if beyond(at) > 0.6:
+					break
+				at += out * 0.6
+			if beyond(at) < 0.0 or absf(at.x - river_x(at.y)) < 16.0 or ends.any(func(q: Vector2) -> bool: return q.distance_to(at) < 12.0):
+				continue
+			ends.append(at)
+			_shut_gate(kit, at, out)
+	if ends.is_empty():
+		return
+	var node := MeshInstance3D.new()
+	node.mesh = kit.build(MeshKit.paint_material())
+	add_child(node)
+
+
+func _shut_gate(kit: MeshKit, at: Vector2, out: Vector2) -> void:
+	var turn := Basis(Vector3.UP, atan2(-out.x, -out.y)) # blickt ins Feld
+	var foot := Vector3(at.x, height(at.x - out.x * 2.0, at.y - out.y * 2.0), at.y)
+	var stone := Color("8e8a9c") if not snow else Color("a3a8bc")
+	var wood := Color("6b4a30")
+	var part := func(size: Vector3, where: Vector3, color: Color) -> void:
+		var box := BoxMesh.new()
+		box.size = size
+		kit.add(box, Transform3D(turn, foot + turn * where), color)
+	for side: float in [-1.0, 1.0]:
+		var p := foot + turn * Vector3(side * 4.6, 0, 0)
+		kit.cone(p + Vector3(0, 0.6, 0), 1.75, 1.6, 2.4, 6, stone.darkened(0.2))
+		kit.cone(p + Vector3(0, 3.4, 0), 1.4, 1.15, 4.6, 6, stone)
+		kit.cone(p + Vector3(0, 5.9, 0), 1.2, 1.65, 0.7, 6, stone.lightened(0.12))
+		kit.cone(p + Vector3(0, 7.3, 0), 1.6, 0.0, 2.2, 6, Color("4a5a86") if not snow else Color("e8eefb"))
+		part.call(Vector3(0.7, 1.6, 0.12), Vector3(side * 4.6, 3.6, 1.32), Color("2f5fae"))
+		part.call(Vector3(0.26, 0.5, 0.14), Vector3(side * 4.6, 3.8, 1.40), Color("ffd45c"))
+	for i in 7: # Bohlen, oben ungleich
+		part.call(Vector3(0.98, 4.4 + 0.3 * (i % 3), 0.4), Vector3((i - 3) * 1.0, 1.9 + 0.15 * (i % 3), 0.2), wood.lightened(0.06 * (i % 2)))
+	for y: float in [1.0, 3.2]:
+		part.call(Vector3(7.2, 0.42, 0.3), Vector3(0, y, 0.52), Color("4a4660"))
+	part.call(Vector3(8.0, 0.5, 0.36), Vector3(0, 2.1, 0.74), wood.darkened(0.25)) # Riegel
 
 
 ## Furten: Ort und Richtung der Strasse, die dort durch den Fluss fuehrt.
@@ -1612,7 +1693,8 @@ func _build_trees() -> void:
 			var h := height(p.x, p.y)
 			if _forest[z * N + x] == 0:
 				continue
-			map_image.set_pixel(x, z, Color("3f6b3a").lerp(white, frost * 0.5))
+			if beyond(p) < 0.0:
+				map_image.set_pixel(x, z, Color("3f6b3a").lerp(white, frost * 0.5))
 			grid.set_point_weight_scale(cell, 1.7)
 			# Ein Baum ist rund dreimal so hoch wie ein Soldat, die Kronen beruehren sich
 			var deep := true

@@ -498,16 +498,15 @@ func show_state(lit: Array[bool], ready: Array[bool]) -> void:
 			for k in 10:
 				var o := Vector2.from_angle(k * TAU / 10.0) * 4.7
 				_shell(kit, b + Vector3(o.x, 1.2, o.y), [[0.0, 0.42, dark], [1.7, 0.02, Color("8a5ac0")]], 5, 0.1, 0.0, rng)
-			_oath(kit, bright, b, 0.92, dark.lightened(0.10), Color("8a5ac0"), Color("f07bff"))
-			var cold := Flame.fire(Vector3.ZERO, 2.6, 4.2, "horde")
-			cold.position = b + Vector3(0, OathTower.FIRE * 0.92, 0)
+			_oath(kit, bright, b, 0.72, dark.lightened(0.10), Color("8a5ac0"), Color("f07bff"))
+			var cold := Flame.fire(Vector3.ZERO, 2.1, 3.4, "cold")
+			cold.position = b + Vector3(0, OathTower.FIRE * 0.72, 0)
 			_state.add_child(cold)
-			for t: Array in [[-3.1, 6.4, 1.2, 0.6], [3.1, 6.9, 1.2, 0.6], [0, 5.2, 1.1, 3.2]]:
-				var o := b + Vector3(t[0], 0, t[3])
-				_piece(kit, o + Vector3(0, t[1] / 2.0, 0), t[2], t[2] * 0.72, t[1], 8, dark, 1.0, b.y)
-				_piece(kit, o + Vector3(0, t[1], 0), t[2] * 0.72, t[2] * 1.05, 0.7, 8, dark.lightened(0.1), 1.0, b.y)
-				_piece(kit, o + Vector3(0, t[1] + 1.8, 0), t[2] * 1.1, 0.03, 3.0, 8, Color("a8356f"), 5.0, b.y)
-				bright.box(o + Vector3(0, t[1] * 0.72, t[2] * 0.84), Vector3(0.45, 1.0, 0.25), Color("f07bff"))
+			var from := kit._v.size()
+			var red := Color("a8356f")
+			DarkKeep.build(kit, bright, b, 0.72, dark, red, Color("f07bff"), 1.0)
+			for v in range(from, kit._v.size()):
+				kit._uv[v] = Vector2(5.0 if absf(kit._c[v].g - red.g) + absf(kit._c[v].r - red.r) < 0.02 else 1.0, kit._v[v].y - b.y)
 		else:
 			var stone := Color("f2e4c4") if ready[i] else Color("9794b0")
 			_piece(kit, b + Vector3(0, 0.3, 0), 2.4, 2.15, 0.8, 12, stone.darkened(0.22), 1.0, b.y)

@@ -481,7 +481,7 @@ static func _tale(level: int) -> Array:
 			]
 		10:
 			return [
-				{"from": [Vector2(0, -20), 110.0, 0.45], "to": [Vector2(0, -50), 74.0, 0.1], "text": "Hinter dem letzten Pass hört die Karte auf. Hier stand einmal nur ein Feuerturm. Vharoth hat ihn nie verlassen. Die Feste ist um ihn herum gewachsen."},
+				{"from": [Vector2(0, -40), 110.0, 0.35], "to": [Vector2(0, -86), 72.0, 0.0], "text": "Hinter dem letzten Pass hört die Karte auf. Hier stand einmal nur ein Feuerturm. Vharoth hat ihn nie verlassen. Die Feste ist um ihn herum gewachsen."},
 				{"from": ["start", 34.0, -0.25], "to": ["start", 27.0, 0.0], "who": "tarin", "mien": "denkt", "act": 1, "text": "Das Tor ist aus Eis. Nur Eidfeuer schmelzen es, und wir brauchen drei zugleich. Also teilen wir uns auf."},
 				{"crew": 0, "from": [Vector2(-60, 28), 36.0, 0.3], "to": [Vector2(-60, 28), 27.0, 0.05], "who": "sileth", "text": "Meine Bögen gehen zum Westfeuer. Wenn wir es nicht allein schaffen, hört ihr mich rufen."},
 				{"crew": 2, "from": [Vector2(60, 28), 36.0, -0.3], "to": [Vector2(60, 28), 27.0, -0.05], "who": "rauna", "mien": "denkt", "act": 1, "text": "Dann nehme ich mit dem Rudel das im Osten. Lasst mich nicht zu lange warten, ja?"},

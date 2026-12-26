@@ -22,7 +22,8 @@ varying float tall;
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	at = fold(w.xz);
+	// Draussen nicht den Felswall spiegeln, sondern das Land dahinter
+	at = fold(w.xz + sign(w.xz) * 12.0 * step(vec2(201.65), abs(w.xz)));
 	tall = w.y;
 	up = NORMAL.y;
 }

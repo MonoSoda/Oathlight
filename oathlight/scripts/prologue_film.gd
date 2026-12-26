@@ -31,6 +31,7 @@ var _cast := {}
 var _hearth := {}
 var _doused: Array = []
 var _walls: Array[Node3D] = [] # Feste um den Turm
+var _keep_y := 0.0
 var _cold := {}
 var _burst: CPUParticles3D
 var _snow: Array[CPUParticles3D] = [] # leicht, Sturm
@@ -432,51 +433,32 @@ func _oath_tower(at: Vector3, s: float, stone := STONE) -> Dictionary:
 	return one
 
 
-## Teile der Feste, die um seinen Turm aus dem Boden brechen: x, z zum Turm, Hoehe, Dicke
-const WALLS := [[-7.5, 4.5, 9.0, 1.5], [7.5, 4.5, 9.5, 1.6], [-9.5, -2.0, 15.0, 2.1], [9.5, -1.5, 16.0, 2.2], [-6.0, -6.5, 22.0, 2.6], [6.5, -6.5, 25.0, 2.8], [0.0, -9.5, 28.0, 3.0], [-14.0, -6.0, 12.0, 2.0], [14.5, -6.5, 13.0, 2.1], [-3.6, 5.6, 5.0, 0.9], [3.6, 5.6, 5.4, 0.9]]
-
+## Die Burg waechst Teil fuer Teil um seinen Turm
 func _keep_parts(at: Vector3) -> void:
 	var skin := _shader("title_built")
-	skin.set_shader_parameter("scale", 2.0)
-	for i in WALLS.size():
-		var w: Array = WALLS[i]
+	skin.set_shader_parameter("scale", 1.6)
+	for i in DarkKeep.COUNT:
 		var kit := MeshKit.new()
 		var lit := MeshKit.new()
-		var tall: float = w[2]
-		var r: float = w[3]
-		var dusk := Color("3d3058").lightened(0.04 * (i % 3))
-		kit.cone(Vector3(0, tall / 2.0 - 5.0, 0), r * 1.1, r * 0.66, tall + 10.0, 7, dusk)
-		kit.cone(Vector3(0, tall, 0), r * 0.70, r * 1.0, r * 0.6, 7, dusk.lightened(0.10))
-		kit.cone(Vector3(0, tall + r * 1.7, 0), r * 0.85, 0.0, r * 3.2, 7, Color("241640"))
-		for j in 5: # Dornen
-			var thorn := CylinderMesh.new()
-			thorn.bottom_radius = r * 0.17
-			thorn.top_radius = 0.0
-			thorn.height = r * 1.7
-			thorn.radial_segments = 4
-			thorn.rings = 0
-			var a := j * 2.4 + i
-			var out := Vector3(sin(a), 0, cos(a))
-			kit.add(thorn, OathTower.at_basis(Vector3.UP.cross(out).normalized(), (out + Vector3(0, 0.8, 0)).normalized(), out * r * 1.15 + Vector3(0, tall * (0.35 + 0.12 * j), 0)), Color("241640"))
-		for j in 3:
-			_slab(lit, Vector3(0, tall * (0.35 + 0.22 * j), r * (0.98 - 0.10 * j)), Vector3(r * 0.24, r * 0.8, r * 0.1), 0.0, Color("d870ff"))
-		if i in [2, 3, 7, 8]: # Mauer nach vorn
-			var side := -1.0 if w[0] < 0.0 else 1.0
-			_wall(kit, Vector3(0, -6.0, 0), Vector3(-side * 2.0 if i in [2, 3] else -side * 4.5, -6.0, 6.5 if i in [2, 3] else 4.0), 11.0, 1.2, dusk)
+		DarkKeep.part(i, kit, lit, Vector3.ZERO, 1.45, Color("75639c"), Color("4a2c74"), Color("d870ff"))
 		var node := Node3D.new()
 		var old := _root
 		old.add_child(node)
 		_root = node
-		_add(kit, skin)
-		_add(lit, _bright).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not kit._v.is_empty():
+			_add(kit, skin)
+		if not lit._v.is_empty():
+			_add(lit, _bright).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_root = old
-		var p := at + Vector3(w[0], 0, w[1])
-		p.y = _h(p.x, p.z) - 0.4
-		node.position = p
-		node.set_meta("home", p.y)
+		node.position = at
 		_walls.append(node)
+	_keep_y = at.y
 	_cold = _torch(at + Vector3(0, OathTower.FIRE * 1.45, 0), 4.6, 8.0, 0.0, 0, "horde")
 	_lights[EDGE].pop_back()
+	var runes := MeshKit.new()
+	OathTower.build(MeshKit.new(), runes, at, 1.45, STONE, OathTower.GOLD, Color("d870ff"))
+	_cold["runes"] = _add(runes, _bright)
+	(_cold["runes"] as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_burst = _dust(at + Vector3(0, 1, 1), Vector3(14, 1, 9), [30, 60, 110, 160][level], 1.6, Color("6a5a88"), 0.42)
 	_burst.direction = Vector3.UP
 	_burst.spread = 40.0
@@ -488,10 +470,10 @@ func _keep_parts(at: Vector3) -> void:
 ## Wie weit die Feste schon gewachsen ist, 0 bis 1
 func _raise(k: float) -> void:
 	for i in _walls.size():
-		var t := clampf(k * 2.1 - i * 0.10, 0.0, 1.0)
+		var t := clampf(k * 2.1 - i * 0.095, 0.0, 1.0)
 		var up := 1.0 - pow(1.0 - t, 3.0) + 0.07 * sin(t * PI) # schiesst etwas ueber
 		_walls[i].visible = t > 0.0
-		_walls[i].position.y = _walls[i].get_meta("home") - (1.0 - up) * (WALLS[i][2] + 11.0)
+		_walls[i].position.y = _keep_y - (1.0 - up) * DarkKeep.HIGH[i] * 1.6
 	_burn(_cold, _ease(0.62, 0.85, k))
 	_burst.visible = k > 0.0
 	_burst.emitting = k > 0.02 and k < 0.7
@@ -804,7 +786,8 @@ func _darkness(t: float, part: float, land: int) -> void:
 		var k := (part - 0.42) / (CUT - 0.42)
 		_raise(k)
 		wind = 1.0
-		_ride_to(Vector3(-2.2, 2.0, 10.0), Vector3(-5.0, 7.0, 25.0), Vector3(2.0, 6.5, -6.0), Vector3(4.6, 11.5, -9.0), 52.0, 56.0, k)
+		_pose("dunkel", Vector2(TOWER.x, 4.6) - HERE, 0.0, 0.0, Squad.RAGE, 1.0, -20.0)
+		_ride_to(Vector3(1.6, 1.6, 12.5), Vector3(-7.0, 9.0, 27.0), Vector3(5.0, 6.5, -6.0), Vector3(4.8, 11.0, -8.0), 54.0, 56.0, k)
 		if k < 0.8: # der Boden bebt
 			eye.position += Vector3(sin(t * 47.0), cos(t * 53.0), 0.0) * 0.07 * (1.0 - k)
 		return

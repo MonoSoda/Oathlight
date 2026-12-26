@@ -1265,26 +1265,7 @@ func _doom(at: Vector3, big: float, g: int) -> void:
 	var heart := at + Vector3(0, 2.0 * big, 6.0 * big)
 	OathTower.build(kit, bright, heart, 2.75 * big, dusk.lightened(0.10), GOLD if free else Color("8a5ac0"), Color("e27bff") if not free else Color("ffd98a"))
 	_fire(heart + Vector3(0, OathTower.FIRE * 2.75 * big, 0), 9.0 * big, "oath" if free else "horde", 6.0, 0.35, 0)
-	for t: Array in [[0, 33, 6.5], [-12, 27, 4.6], [13, 30, 4.4], [-22, 17, 3.8], [22, 19, 3.8], [6, 22, 4.0], [-6, 34, 3.2]]:
-		var p := at + Vector3(t[0] * big, -6.0, -absf(t[0]) * 0.1)
-		var tall: float = (t[1] + 6.0) * big
-		var r: float = t[2] * big
-		kit.cone(p + Vector3(0, tall / 2.0, 0), r, r * 0.55, tall, 7, dusk)
-		kit.cone(p + Vector3(0, tall, 0), r * 0.62, r * 0.95, r * 0.7, 7, dusk.lightened(0.08))
-		kit.cone(p + Vector3(0, tall + r * 1.5, 0), r * 0.80, 0.0, r * 2.9, 7, top)
-		if not free:
-			for i in 3: # Dornen
-				var spike := CylinderMesh.new()
-				spike.bottom_radius = r * 0.16
-				spike.top_radius = 0.0
-				spike.height = r * 1.5
-				spike.radial_segments = 4
-				spike.rings = 0
-				var side := -1.0 if i % 2 else 1.0
-				kit.add(spike, Transform3D(Basis(Vector3.BACK, -side * 0.9), p + Vector3(side * r * 0.95, tall * (0.55 + i * 0.15), 0)), top)
-		for y: float in [0.55, 0.78]:
-			bright.box(p + Vector3(0, tall * y, r * 0.86), Vector3(0.22, 0.55, 0.1) * r, Color("e27bff") if not free else Color("ffd98a"))
-	kit.box(at + Vector3(0, 3.0 * big, 0), Vector3(50, 13, 6) * big, dusk)
+	DarkKeep.build(kit, bright, heart, 2.75 * big, dusk, top, Color("e27bff") if not free else Color("ffd98a"))
 	for i in 9: # Felssockel
 		kit.cone(at + Vector3((i - 4) * 7.5, -14.0 + 3.0 * sin(i * 2.3), 2.0) * big, 12.0 * big, 3.2 * big, 28.0 * big, 6, dusk.darkened(0.15 + 0.1 * (i % 2)))
 	var skin := _shader("title_built")

@@ -25,7 +25,7 @@ const BLOWS := 14.0
 const FROST := 0.013 # Anteil des Lebens je Sekunde
 const THAW := 0.45 # darunter schadet die Kaelte nicht mehr
 const WARM := 26.0 # so weit waermt ein Dorf
-const TOWER := 2.15 # Groesse des alten Feuerturms in der Feste
+const TOWER := 1.7 # Groesse des alten Feuerturms in der Feste
 const TOUCH := 8.0 # so nah muss Tarin zuletzt an Vharoth heran
 const TRUST := 3 # so viele Voelker braucht das gute Ende
 
@@ -156,31 +156,24 @@ func _build() -> void:
 		k.cone(g + Vector3(0, 13.2, 0), 4.4, 0.2, 4.4, 8, Color("2c2742"))
 		k.cone(g + Vector3(0, 14.4, 0), 2.6, 0.2, 2.6, 8, snow)
 		t.block(p, 4.0)
-	# Bergfried
-	var hub := court() + Vector2(0, -WALL - 7.0)
-	var g := _ground(hub, -0.6)
-	k.cone(g + Vector3(0, 1.4, 0), 12.5, 11.0, 3.4, 10, stone.darkened(0.2))
-	k.cone(g + Vector3(0, 5.6, 0), 9.4, 8.4, 7.4, 10, stone)
-	k.cone(g + Vector3(0, 9.5, 0), 9.2, 9.0, 0.7, 10, snow)
-	# In der Mitte sein alter Feuerturm, heller und aus besserem Stein. Die Feste ist um ihn herum gewachsen.
-	OathTower.build(k, k, g + Vector3(0, 2.0, 0), TOWER, Color("a9a4bc"), Color("c99a48"), Color("b98cff"), 0.0)
-	for i in 9:
-		var a := PI / 2.0 + (i + 1) * TAU / 10.0 # nach vorn bleibt der Blick auf den Turm frei
-		var tall: float = [9.0, 13.5, 11.0, 17.0, 20.0, 18.0, 11.5, 14.0, 9.5][i]
-		var foot := g + Vector3(cos(a) * 8.2, 4.0, sin(a) * 8.2)
-		k.cone(foot + Vector3(0, tall * 0.35, 0), 2.1, 1.5, tall * 0.7, 6, stone.darkened(0.08 * (i % 2)))
-		k.cone(foot + Vector3(0, tall * 0.70, 0), 1.6, 2.0, 0.8, 6, stone.lightened(0.10))
-		k.cone(foot + Vector3(0, tall * 0.70 + 2.6, 0), 1.9, 0.0, 4.6, 6, Color("2c2742"))
-	k.box(g + Vector3(0, 5.2, 9.6), Vector3(5.0, 8.0, 1.2), Color("181224"))
+	# Hinter Vharoths Platz sein alter Feuerturm, heller und aus besserem Stein. Die Feste ist um ihn herum gewachsen.
+	var hub := court() + Vector2(0, -WALL + 5.0)
+	var g := _ground(hub, 0.2)
+	OathTower.build(k, k, g, TOWER, Color("a9a4bc"), Color("c99a48"), Color("b98cff"))
+	for i in DarkKeep.COUNT:
+		if i not in DarkKeep.FRONT:
+			DarkKeep.part(i, k, k, g, TOWER, stone, Color("2c2742"), Color("b98cff"), 2.0)
+	for x: float in [-8.6, -4.6, 4.6, 8.6]:
+		for y: float in [-4.5, 0.0]:
+			t.block(hub + Vector2(x, y), 3.0)
+	k.box(g + Vector3(0, 1.4, 3.3 * TOWER - 0.3), Vector3(4.0, 5.6, 1.4), stone.lightened(0.12))
+	k.box(g + Vector3(0, 1.2, 3.3 * TOWER + 0.35), Vector3(2.8, 4.6, 0.4), Color("181224"))
 	for i in 12:
-		var a := i * TAU / 12.0
-		t.block(hub + Vector2.from_angle(a) * 7.0, 4.2)
-	t.block(hub, 5.0)
-	# Stufen zum Thron: ein leerer Wachposten
-	var th := _ground(throne() + Vector2(0, -8.0))
-	k.cone(th + Vector3(0, 0.2, 0), 7.0, 6.4, 0.8, 10, stone.lightened(0.1))
-	k.box(th + Vector3(0, 2.6, -2.4), Vector3(4.2, 5.4, 1.0), stone.darkened(0.15))
-	t.block(throne() + Vector2(0, -10.0), 2.6)
+		t.block(hub + Vector2.from_angle(i * TAU / 12.0) * 4.0, 3.0)
+	t.block(hub, 4.0)
+	# Stufen davor
+	var th := _ground(hub + Vector2(0, 7.0))
+	k.cone(th + Vector3(0, 0.1, 0), 5.0, 4.4, 0.7, 10, stone.lightened(0.1))
 	# Zerbrochene Waffen und Eiszapfen im Hof
 	for i in 22:
 		var p := court() + Vector2.from_angle(i * 2.4) * (17.0 + 11.0 * fposmod(i * 0.37, 1.0))
@@ -201,8 +194,8 @@ func _build() -> void:
 	_gate.mesh = ice.build(MeshKit.paint_material())
 	add_child(_gate)
 	# Das kalte Feuer ueber der Feste
-	_flame = Flame.fire(Vector3.ZERO, 8.0, 12.0, "cold")
-	_flame.position = g + Vector3(0, 2.0 + OathTower.FIRE * TOWER, 0)
+	_flame = Flame.fire(Vector3.ZERO, 5.0, 8.0, "cold")
+	_flame.position = g + Vector3(0, OathTower.FIRE * TOWER, 0)
 	add_child(_flame)
 
 

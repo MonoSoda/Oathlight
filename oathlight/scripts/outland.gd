@@ -41,7 +41,7 @@ func _strip(side: int, ground: Material) -> void:
 			var q: Array[Vector3] = []
 			for c: Vector2 in [Vector2(along[i], STEPS[k]), Vector2(along[i + 1], STEPS[k]), Vector2(along[i + 1], STEPS[k + 1]), Vector2(along[i], STEPS[k + 1])]:
 				var p := Vector2(c.x, Terrain.HALF + c.y).rotated(turn)
-				var h := _t.height(fold(p).x, fold(p).y)
+				var h := _t.height(fold(p).x, fold(p).y) + _t.wall(p) - _t.wall(fold(p))
 				q.append(Vector3(p.x, h - (0.06 if c.y < 0.0 else 0.0), p.y))
 			var mid := fold(Vector2(q[0].x + q[2].x, q[0].z + q[2].z) / 2.0)
 			var tone := _t._tint(Vector3(mid.x, q[0].y, mid.y), Vector3(mid.x + 1.0, q[0].y, mid.y), Vector3(mid.x + 1.0, q[0].y, mid.y + 1.0), false)
@@ -57,7 +57,7 @@ func _strip(side: int, ground: Material) -> void:
 func _veil() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := [[4.0, 0.0], [16.0, 0.42], [30.0, 0.86], [42.0, 1.0], [700.0, 1.0]]
+	var rings := [[5.0, 0.0], [13.0, 0.45], [25.0, 0.88], [42.0, 1.0], [700.0, 1.0]]
 	for r in rings.size() - 1:
 		for side in 4:
 			var turn := side * PI / 2.0
@@ -88,8 +88,12 @@ func plant(trees: Array, meshes: Array) -> Array:
 				continue
 			var spot := o
 			spot[axis * 2] = signf(o[axis * 2]) * (Terrain.SIZE - absf(o[axis * 2]))
+			spot.y += _t.wall(Vector2(spot.x, spot.z)) - _t.wall(Vector2(o.x, o.z))
+			if _t.beyond(Vector2(spot.x, spot.z)) < 12.0:
+				continue # hier steht der Saum
 			var key := Vector3i(axis * 2 + int(o[axis * 2] > 0.0), int((o[2 - axis * 2] + Terrain.HALF) / Terrain.SIZE * 4.0), tree[2])
 			heaps.get_or_add(key, []).append([Transform3D(tree[0].basis, spot), tree[1]])
+	_seam(trees, heaps)
 	var out := []
 	for key: Vector3i in heaps:
 		var mm := MultiMesh.new()
@@ -106,3 +110,34 @@ func plant(trees: Array, meshes: Array) -> Array:
 		add_child(node)
 		out.append([mm, key.z])
 	return out
+
+
+## Dichter Baumsaum oben auf dem Felswall, aus den Baeumen vom Rand der Karte
+func _seam(trees: Array, heaps: Dictionary) -> void:
+	if trees.size() < 60:
+		return # Salz und Asche bleiben kahl
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var all := Terrain.SIZE * 4.0
+	for row in 2:
+		var far := 0.0
+		while far < all:
+			far += rng.randf_range(3.0, 4.6)
+			var side := int(far / Terrain.SIZE) % 4
+			var u := fposmod(far, Terrain.SIZE) - Terrain.HALF
+			var p := Vector2(u, Terrain.HALF + 8.0).rotated(side * PI / 2.0)
+			# von aussen nach innen bis zur Kante, so folgt der Saum den runden Ecken
+			var to := -p.normalized() if absf(u) > Terrain.RIM - Terrain.ROUND else Vector2(0, -1).rotated(side * PI / 2.0)
+			var stop := 4.6 + row * 3.9 + rng.randf_range(-0.5, 0.5)
+			while _t.beyond(p) > stop:
+				p += to * 0.7
+			if _t.wall(p) < 2.0:
+				continue # Fluss, Lava oder Strasse
+			var like: Array = trees[rng.randi() % trees.size()]
+			var turned: Basis = (like[0].basis as Basis).rotated(Vector3.UP, rng.randf() * TAU) * (0.8 if p.y > Terrain.RIM * 0.7 else 1.0)
+			var flat := fold(p)
+			var h := _t.height(flat.x, flat.y) - _t.wall(flat) + _t.wall(p) - 0.2
+			var axis := 0 if absf(p.x) > absf(p.y) else 2
+			var spot := Vector3(p.x, h, p.y)
+			var key := Vector3i(axis + int(spot[axis] > 0.0), clampi(int((spot[2 - axis] + Terrain.HALF) / Terrain.SIZE * 4.0), 0, 3), like[2])
+			heaps.get_or_add(key, []).append([Transform3D(turned, spot), like[1]])
