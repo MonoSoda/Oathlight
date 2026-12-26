@@ -574,6 +574,10 @@ func _in_field(p: Vector2) -> bool:
 	return fields.any(func(f: Rect2) -> bool: return f.has_point(p))
 
 
+func near_field(p: Vector2, room: float) -> bool:
+	return fields.any(func(f: Rect2) -> bool: return f.grow(room).has_point(p))
+
+
 ## Jeder Huegel hat seine eigene Form: laenglich, eingebuchtet oder mit Nase.
 ## An den Rampen bleibt er rund, sonst entstehen dort Stufen, und Wege bleiben frei.
 func _plan_rims() -> void:
@@ -1560,6 +1564,12 @@ func _shaded(mm: MultiMesh, kind: int) -> MultiMesh:
 	return dark
 
 
+var lean := false: # Sparstufe: leichtere Kronen und weniger Bewuchs, siehe Gfx.ease
+	set(value):
+		lean = value
+		_thin = -9 # beim naechsten Bild neu verteilen
+
+
 ## Baeume der Grafikstufe: 0 = schlicht, 1 = belaubt, 2 = dicht belaubt.
 func show_trees(level_of: int) -> void:
 	if level_of > 0 and _clutter == null:
@@ -1598,7 +1608,7 @@ func see_from(dist: float) -> void:
 	if _leafage < 1:
 		return
 	var want := 1
-	if _leafage == 2 and dist <= (34.0 if _shown == 1 else 39.0):
+	if _leafage == 2 and not lean and dist <= (34.0 if _shown == 1 else 39.0):
 		want = 2
 	if want != _shown:
 		_shown = want
@@ -1608,7 +1618,7 @@ func see_from(dist: float) -> void:
 
 ## Anteil der Halme bei der jetzigen Entfernung der Kamera
 func _sparse() -> float:
-	return 1.0 - 0.62 * minf(_thin / 24.0, 1.0)
+	return (1.0 - 0.62 * minf(_thin / 24.0, 1.0)) * (0.5 if lean else 1.0)
 
 
 ## Leuchtkristalle, Pilze, Ruinen, Riesenbaeume und am Kartenrand schwebende Felsen.

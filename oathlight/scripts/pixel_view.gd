@@ -21,6 +21,7 @@ var _edge := ShaderMaterial.new()
 var points := 2.0 # Millionen Bildpunkte, mehr rechnet die Grafikstufe nicht
 var msaa := Viewport.MSAA_DISABLED: set = _set_msaa
 var pace := Pace.new()
+signal eased(step: int) # andere Sparstufe
 var far := -1 # 1 = Kamera weit weg, dann reichen weniger Schatten in Ecken
 var still := false # Pause: Hinter dem Menue steht alles, 30 Bilder reichen
 var busy := false # die Schlacht laeuft, nur dann zaehlt die Bildrate
@@ -129,7 +130,10 @@ func _process(delta: float) -> void:
 	var full := get_window().size
 	if busy and not asleep and delta > 0.0:
 		var native := full.x * full.y / (_plain() * _plain() if on else 1.0)
+		var had := pace.ease
 		pace.feed(delta, minf(1.0, native / (points * 1000000.0)))
+		if pace.ease != had:
+			eased.emit(pace.ease)
 	if OS.has_feature("mobile"): # Menues brauchen keine 120 Bilder, das schont den Akku
 		var most := pace.cap if busy and not asleep else (30 if still else 60)
 		if Engine.max_fps != most:

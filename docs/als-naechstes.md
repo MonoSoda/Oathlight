@@ -13,6 +13,9 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 - **Hasen-Späher sind Spezialtruppe:** eine einzelne Figur mit Fuchs und Kauz, in jedem Kapitel und im Wellenmodus von Anfang an dabei, höchstens zwei, zählt nicht zur Truppengrenze und belegt keinen Platz der Truppenwahl (`Roster.FIXED`, `Mission.APART`). Eine Figur hält so viel aus und schlägt so hart wie früher beide. Ältere Spielstände werden beim Laden angepasst.
 - **Kapitel 2:** Der Späher steht im Film nicht mehr in einem Trupp. Der Platz wurde vorher an gewählte Truppen vergeben.
 - **Laden:** Karte und Leisten griffen kurz auf entfernte Spähtiere zu.
+- **Türme stehen auf keinem Feld mehr:** `village.gd` meidet Äcker bei der Platzsuche, in Kapitel 2 betraf es Schilfgrund und Zählposten. Die Prüfung `--erzaehlt` achtet darauf.
+- **Bildrate Hoch und Ultra:** Reichen weniger Bildpunkte nicht, schaltet `pace.gd` drei Sparstufen dazu (`Gfx.ease`: Schatten, Bewuchs und Figuren, Kanten). Gemessen im Prüfrechner 10, 19 und 21 % weniger Bildzeit. Ultra-Schatten 3072 statt 4096. Auf dem Handy noch nicht gegengeprüft.
+- **Texturpaket „Alter Wald“:** Probe auf dem Zweig `arbeit/pakete` (LOOK 4), Bilder sind verschickt, Zustimmung steht aus.
 
 ## Fertig in 0.35.1
 

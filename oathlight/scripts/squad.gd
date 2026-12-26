@@ -1044,7 +1044,8 @@ static func adorn(on: bool, tree: SceneTree) -> void:
 
 ## Von weit oben genuegt ein Drittel der Dreiecke. Etwas Spielraum, damit es an der Grenze nicht hin und her springt.
 static func see_from(dist: float, tree: SceneTree) -> void:
-	_distant = dist > (AWAY - 6.0 if _distant else AWAY)
+	var away := AWAY * (0.62 if lean else 1.0)
+	_distant = dist > (away - 6.0 if _distant else away)
 	_swap(tree)
 
 
@@ -1073,6 +1074,7 @@ static func _swap(tree: SceneTree) -> void:
 
 static var _classic: bool = KGame.classic
 static var _distant := false
+static var lean := false # Sparstufe: einfache Figuren schon aus der Naehe
 static var _dressed := -1 # welcher Satz Figuren gerade zu sehen ist
 const AWAY := 52.0 # ab dieser Entfernung der Kamera die einfache Fassung
 

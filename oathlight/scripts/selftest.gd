@@ -1213,6 +1213,8 @@ func _drop(s: Squad, at: Vector2) -> void:
 
 ## Kamerafahrt vor der Mission: laeuft, haelt das Spiel an, laesst sich weitertippen und ueberspringen.
 func _told(m: Node) -> void:
+	for v: Village in m.mission.villages:
+		_check("Turm steht auf keinem Feld: " + v.title, not m.terrain.near_field(v.post, 3.0), str(v.post))
 	if Levels.current in Story.PATH: # mit Truppenwahl, wie im echten Spiel
 		var cfg := ConfigFile.new() # Lang._store schreibt in Pruefungen nichts
 		cfg.load(Lang.FILE)
@@ -4789,7 +4791,19 @@ func _pace() -> void:
 	p.aim(57.5, 59.0)
 	for i in 30 * 12: # etwas anderes bremst
 		p.feed(1.0 / 30.0)
-	_check("Tempo: spart nicht umsonst", p.scale == 1.0, str(p.scale))
+	for i in 30 * 30:
+		p.feed(1.0 / 30.0)
+	_check("Tempo: spart nicht umsonst", p.scale == 1.0 and p.ease == 0, "%s %d" % [p.scale, p.ease])
+	p.aim(57.5, 59.0)
+	var slow := 0
+	for i in 40 * 180: # warmes Handy: Bildpunkte allein reichen nicht, und es wird langsam immer waermer
+		var fps := minf(60.0, (34.0 - i / 1800.0) / (0.4 + 0.6 * p.scale) * (1.0 + 0.22 * p.ease))
+		p.feed(1.0 / fps)
+		slow += int(i > 40 * 25 and fps < 40.0)
+	_check("Tempo: warmes Handy bekommt die Sparstufen und behaelt sie", p.ease >= 2 and slow < 40 * 5, "%d %s, %d" % [p.ease, p.scale, slow])
+	for i in 60 * 400:
+		p.feed(1.0 / 60.0)
+	_check("Tempo: bei Luft wieder das volle Bild", p.scale == 1.0 and p.ease == 0)
 	p.aim(57.5, 59.0, 120)
 	for i in 120 * 30:
 		p.feed(1.0 / 120.0)

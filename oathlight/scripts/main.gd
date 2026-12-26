@@ -270,6 +270,7 @@ func _ready() -> void:
 		Gfx.apply(int(hud.title.quality.value), terrain, pixels)
 		Gfx.ask_screen())
 	Gfx.apply(Gfx.stored(), terrain, pixels)
+	pixels.eased.connect(func(step: int) -> void: Gfx.ease(step, terrain, pixels))
 	if veil:
 		get_viewport().disable_3d = false
 		process_mode = Node.PROCESS_MODE_INHERIT
