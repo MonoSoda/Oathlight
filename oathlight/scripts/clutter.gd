@@ -14,6 +14,7 @@ const SHADY := [BUSH, ROCK, LOG, STUMP, SLAB]
 const MIX: Array = [[1, 3, 5, 5, 1, 1, 0, 0], [1, 4, 1, 3, 1, 4, 0, 0], [7, 2, 1, 2, 4, 0, 0, 0], [1, 4, 3, 6, 0, 1, 0, 0], [3, 1, 2, 5, 1, 0, 4, 0], [1, 2, 8, 3, 2, 0, 0, 0], [4, 0, 0, 2, 2, 2, 1, 5]]
 
 var _all: Array[MultiMesh] = []
+var _firm: Array[bool] = [] # dazu: Stein, Holz oder Busch
 var _t: Terrain
 var _rng := RandomNumberGenerator.new()
 var _chunks := {}
@@ -194,6 +195,7 @@ func _build() -> void:
 			mm.set_instance_transform(i, list[i][0])
 			mm.set_instance_color(i, list[i][1])
 		_all.append(mm)
+		_firm.append(key.z in SOLID or key.z == BUSH)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		if key.z not in SHADY:
@@ -202,10 +204,11 @@ func _build() -> void:
 	_chunks.clear()
 
 
-func show_part(share: float) -> void:
+## thin: Anteil der Halme von weit oben. firm: dasselbe fuer Steine, Holz und Buesche, erst ganz weit draussen.
+func show_part(share: float, thin := 1.0, firm := 1.0) -> void:
 	visible = share > 0.0
-	for mm in _all:
-		mm.visible_instance_count = int(mm.instance_count * share)
+	for i in _all.size():
+		_all[i].visible_instance_count = int(_all[i].instance_count * share * (firm if _firm[i] else thin))
 
 
 static func _grass(mat: Material) -> Mesh:

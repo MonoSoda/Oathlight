@@ -294,7 +294,7 @@ static func tone(s: Squad) -> Color:
 	return Color("6fd35f") if h > Squad.YELLOW else (Color("f4c53c") if h > Squad.RED + 0.02 else Color("ec4632"))
 
 
-## Gruen, gelb, rot: Erst im roten Bereich fallen Leute. Wo die Leiste leer und dunkel schraffiert ist,
+## Gruen, gelb, rot: Erst im roten Bereich fallen Leute und die Leiste wird kuerzer. Wo sie grau ist,
 ## fehlen Gefallene. Der Rahmen zeigt die Seite: blau eigene, gruen Verbuendete, dunkelrot die Horde.
 func _draw_health(s: Squad, p: Vector2) -> void:
 	var rim := (Color("8fe07a") if s.ally else (Color("ffd45c") if s.kind in Squad.HEROES else Color("6fb8ff"))) if s.side == Squad.GOOD else Color("b3283c")
@@ -302,7 +302,7 @@ func _draw_health(s: Squad, p: Vector2) -> void:
 	draw_rect(box.grow(2.5), Color("171022"))
 	draw_rect(box.grow(1.5), rim)
 	draw_rect(box, Color("20281a"))
-	draw_rect(Rect2(box.position, Vector2(52.0 * s.strength(), 6)), tone(s))
+	draw_rect(Rect2(box.position, Vector2(52.0 * minf(s.bar(), float(s.men) / s._full), 6)), tone(s))
 	if s.men < s._full:
 		var x := box.position.x + 52.0 * s.men / s._full
 		draw_rect(Rect2(x, box.position.y, box.end.x - x, 6), Color("4a4458"))

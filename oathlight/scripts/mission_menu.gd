@@ -28,7 +28,7 @@ var _sky := Label.new()
 var _card := PanelContainer.new()
 var _tip := Label.new()
 var _from := Vector2.INF # Beginn einer Wischgeste
-var _turn_from := 0.0
+var _at_from := 0.0
 var _dragged := false
 const PULL := 0.3 # dieser Anteil der Breite dreht die Welt um einen Turm
 var _tour := -1.0 # Feuer entzuenden und zum naechsten Turm ziehen
@@ -140,7 +140,7 @@ func open(result: String, running: bool) -> void:
 		_tour = -1.0
 		world.hero(mini(done, Story.BEACONS - 1))
 		pick(here if running and here >= 0 else Story.next_step())
-		world.turn = step * WorldMap.STEP
+		world.at = step
 	visible = true
 	_process(0.0)
 
@@ -150,7 +150,7 @@ func celebrate(i: int) -> void:
 	_tour_at = i
 	_tour = 0.0
 	pick(i)
-	world.turn = i * WorldMap.STEP
+	world.at = i
 	world.burn(i, 0.0)
 	world.hero(i)
 
@@ -211,16 +211,16 @@ func _gui_input(e: InputEvent) -> void:
 				_depart()
 		elif e.pressed:
 			_from = e.position
-			_turn_from = world.turn
+			_at_from = world.at
 			_dragged = false
 			if _tour >= 0.0:
 				_end_tour()
-				_turn_from = world.turn
+				_at_from = world.at
 		elif _from != Vector2.INF:
 			if _dragged:
 				# Schon ein kurzer Wisch dreht einen Turm weiter
-				var was := roundi(_turn_from / WorldMap.STEP)
-				var now := roundi(world.turn / WorldMap.STEP)
+				var was := roundi(_at_from)
+				var now := roundi(world.at)
 				var way: float = e.position.x - _from.x
 				if now == was and absf(way) > size.x * 0.05:
 					now -= int(signf(way))
@@ -233,7 +233,7 @@ func _gui_input(e: InputEvent) -> void:
 		var way: float = e.position.x - _from.x
 		_dragged = _dragged or absf(way) > SLOP
 		if _dragged:
-			world.turn = clampf(_turn_from - way / (size.x * PULL) * WorldMap.STEP, -0.4, (Story.BEACONS - 1) * WorldMap.STEP + 0.4)
+			world.at = clampf(_at_from - way / (size.x * PULL), -0.4, Story.BEACONS - 1)
 
 
 func _tap(at: Vector2) -> void:
@@ -253,7 +253,7 @@ func _end_tour() -> void:
 	world.burn(_tour_at, 1.0)
 	world.hero(mini(_tour_at + 1, Story.BEACONS - 1))
 	pick(mini(_tour_at + 1, Story.BEACONS - 1))
-	world.turn = step * WorldMap.STEP
+	world.at = step
 
 
 func _process(delta: float) -> void:
@@ -271,11 +271,11 @@ func _process(delta: float) -> void:
 		world.burn(_tour_at, smoothstep(0.5, 1.2, _tour))
 		var k := smoothstep(1.7, 3.9, _tour)
 		world.hero(_tour_at, k)
-		world.turn = (_tour_at + k) * WorldMap.STEP
+		world.at = _tour_at + k
 		if _tour > 4.0:
 			_end_tour()
 	elif _from == Vector2.INF:
-		world.turn = lerpf(world.turn, step * WorldMap.STEP, 1.0 - exp(-6.0 * delta))
+		world.at = lerpf(world.at, step, 1.0 - exp(-6.0 * delta))
 	world.step(delta)
 	if world.cheer > WorldMap.CHEER:
 		_depart()

@@ -3,6 +3,8 @@ extends RefCounted
 ## Setzt Low-Poly-Modelle aus einfachen Grundkoerpern zusammen.
 ## UV.x steuert das Schwingen von Armen und Beinen, UV.y die Hoehe des Gelenks.
 
+const LEAF := 0.4 # Deckkraft als Kennzeichen: Laub statt Dach, siehe paint.gdshader
+
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
 var _c := PackedColorArray()

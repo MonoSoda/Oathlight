@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_disabled, cull_disabled;
 // Figuren des Titelbilds. INSTANCE_CUSTOM: x = Versatz, y = frei, z = Waffe heben, w = wehender Umhang.
 #include "res://scripts/detail.gdshaderinc"
 #include "res://scripts/mixed.gdshaderinc"
@@ -84,6 +84,9 @@ void fragment() {
 	vec3 nn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec4 fine_c = crisp > 0.5 ? silk(COLOR.rgb, normalize(stance), reflect(-vv, nn)) : vec4(0.0);
 	vec3 c = crisp > 0.5 ? fine_c.rgb : finer(COLOR.rgb, own, normalize(stance)) * 0.92;
+	if (!FRONT_FACING) { // Innenseite von Kragen, Aermeln, Helmen und Umhaengen
+		c *= 0.62;
+	}
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);

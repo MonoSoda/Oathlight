@@ -1,18 +1,65 @@
 # Als Nächstes
 
-1. **0.32 auf dem Handy spielen**, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
+1. **0.35.1 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
 2. **Eigene Musik je Kapitel**, entschieden: jedes Kapitel mit eigenem Stück (ruhig und Kampf, gleiche Melodie, gleicher Takt), dazu überall das kurze Motiv des Eids. Charakter: 1 warm mit Zupfsaiten, 2 frech mit Holz, 3 gläsern, 4 karg mit Spieluhr, 5 Harfe und Flöte, 6 Amboss und tiefer Chor, 7 weit mit Rahmentrommeln, 8 leise und schief, 9 das Motiv groß und traurig. Nur Vharoth bekommt ein eigenes Kampfstück, die Generäle eine gesteigerte Fassung ihrer Kapitelmusik. Rückmeldung zur ersten Hörprobe: Kampfmusik aus großen Trommeln und Trompeten, dazu hohe Streicher und einzelne Klaviertöne, etwas schneller als der Titel, wird immer epischer. **Keine liegenden Dauertöne**, auch nicht in den friedlichen Stücken und im Titel. Zweite Hörprobe `epos.py` war „viel zu fröhlich“, gewünscht ist Schlachtmusik: kein Dur, keine steigenden Fanfaren, keine hüpfenden Rhythmen. Dritte Hörprobe: `entwurf/ton/schlacht.py` (Kampf), `kapitel.py` (friedlich), `titel_orchester.py` (Titel: gleiche Melodie, wenig Trommeln und Bass, Klaviersolo in der Mitte; `titel_klar.py` war zu basslastig). Nach dem Ja die übrigen Kapitel und die 8-Bit-Fassungen. Im Spiel muss die Kampfmusik dann bei jedem Gefecht von vorn beginnen und danach auf Takt 4 zurückspringen, bisher läuft sie stumm mit.
 3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
-**Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen sind die alten. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
+**Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
-## Gesammelt für 0.33
+## Gesammelt für 0.36
 
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
+- **Hasen-Späher sind Spezialtruppe:** eine einzelne Figur mit Fuchs und Kauz, in jedem Kapitel und im Wellenmodus von Anfang an dabei, höchstens zwei, zählt nicht zur Truppengrenze und belegt keinen Platz der Truppenwahl (`Roster.FIXED`, `Mission.APART`). Eine Figur hält so viel aus und schlägt so hart wie früher beide. Ältere Spielstände werden beim Laden angepasst.
+- **Kapitel 2:** Der Späher steht im Film nicht mehr in einem Trupp. Der Platz wurde vorher an gewählte Truppen vergeben.
+- **Laden:** Karte und Leisten griffen kurz auf entfernte Spähtiere zu.
+
+## Fertig in 0.35.1
+
+- **Pikk als eigene Figur:** Häuptling mit Hornstab, Flickenmantel und Trommel (`_pikk` in `k_troops.gd`, Art `haeuptling` in `squad.gd`). Er wartet in Krummbach und empfängt Tarin (`Mission.elder`, Szene `krummbach`). `pikk` bleibt der Trupp „Pikks Goblins“. Klassische Figuren zeigen dafür einen alten Goblin.
+- **Schlussszenen von Kapitel 9:** Tarin liest aus dem Buch (`vorleser`), Vharoth legt Glefe und Helm ab und geht in den Morgen. Gutes Ende: alle am Feuer, Odrun neben Pikk oder Urshka, danach alle drei Feuer. Allein: Tarin sitzt mit Laterne auf einer Stufe (`wache`). Beide mit eigenem Stück (`ende.ogg`) und Abspann (`Story._credits`).
+- **Tarins Kopf neu:** Mitte zwanzig, längeres Gesicht, kleinere Augen, violettes Haar mit Mittelscheitel und Zopf im roten Band (`_hero_head` in `k_troops.gd`, Wahl des Auftraggebers). Stirnband und Stachelhaar sind weg. Dazu ein goldener Kranz aus Flammenblättern mit der Eidflamme vorn (`_wreath`).
+- **Ladebildschirm:** Neun Eidfeuer gehen an, während die Karte entsteht, dazu ein Tipp (`veil.gd`). `Terrain.build` macht dafür alle 20 Millisekunden Pause (`_breath`). Er kommt beim Start, beim Wechsel der Mission, beim Laden eines Spielstands, vor der ersten Weltkarte und beim ersten Umschalten auf schöne Bäume (`_travel`, `_behind_veil` in `main.gd`). In Prüfungen ist er aus, außer mit `--laden`.
+- **Filmszenen können mehr:** `hour` Tageszeit, `song` Musik, `lamp` Laternenschein, `show` aufgedeckte Orte, `credits` Abspann (`intro.gd`).
+
+- **Lizenzen:** Seite unter Optionen (`license_page.gd`) mit der eigenen Lizenz, Godot samt Bausteinen, Schrift und Instrumentenklängen. Eigene Regeln in `LICENSE.md`: Mods und geänderte Fassungen erlaubt, 1:1-Kopien nicht. Ändert sich dort etwas, auch `OWN` in `license_page.gd` und den Abschnitt in `README.md` anpassen.
+
+- **Automodus in der Pause:** eigener violetter Knopf unten rechts (`PauseMenu.robot_button`), schaltet dasselbe wie der Knopf in den Optionen.
+- **Vorspann von Kapitel 9:** Sileth, Rauna und Odrun stehen mit ihren Trupps im Bild (`crew` in `Story.opening`), ihre Lager sind frei von Bäumen (`camps` in `terrain.gd`).
+- **Dichte Figuren:** Innenseiten von Kragen, Ärmeln, Helmen und Umhängen werden gezeichnet. Das Titelbild rundet nur noch die klassischen Figuren, bei den neuen riss es Löcher.
+- **Ultra sparsamer:** feinste Kronen, dichtes Gras und Eckenschatten nur, wo man sie sieht. In der Pause 30 statt 60 Bilder. Verbrauch auf dem Handy noch nicht gemessen.
+
+## Fertig in 0.35
+
+- **Kein Schieben im Gefecht:** Mehrere eigene Trupps gehen gemeinsam auf einen Gegner und verteilen sich um ihn (`Battle._separate`, `_encircle`). Dadurch gewinnt die Überzahl schneller, Schwierigkeit nachstellen.
+- **Eigene Grenzen:** Unterhauptleute (einer je eigenem Dorf), Heiler (3) und Erwecker (2) zählen nicht mehr zur Truppengrenze. Fehlt ein Fußtrupp oder fehlen die Pioniere, lässt sich davon immer einer ausbilden (`Mission.APART`, `FOOT`, `posts`, `_spare`).
+- **Hasen-Späher in Kapitel 2** bleiben nach dem Film stehen und gehören zum Heer.
+- **Generäle in den Anfangsfilmen** sind zu sehen, wenn sie sprechen.
+- **Nebel in Kapitel 8:** Jede Bank kriecht wie eine Raupe aus fünf Ballen, zwei kleine Schwaden zeigen voraus. Man sieht darin weiter als vorher (`moor.gd`, `Battle.MIST`).
+- **Vulkan in Kapitel 6** neu gebaut: Krater mit Lavasee, Rinnen, Rauch (`Terrain._build_volcano`).
+- **Trauerweiden** statt der Bäume mit abstehenden Pfählen, **Kristallwagen** mit Speichenrädern und Ochsen (`Machines.wagon`), **Dörfer** in Schnee und Salz passend zur Gegend (`village_look.gd`).
+- **Schritte und Waffen je Truppentyp:** Rüstung, schwer, leicht, Pfoten; Schwert, Axt, Speer, Krallen (`Sound.STEPS`, `ARMS`). Höchstens zwei Arten von Schritten zugleich. Bogen und Armbrust klingen dunkler, ohne Zischen. Erzeugt mit `entwurf/ton/geraeusche.py`.
+- **8 Bit überall neu:** Alle Stücke spielen dieselben Noten wie das Orchester, umgesetzt für fünf Stimmen (`entwurf/ton/acht.py`, Dateien mit `_b`). Die Auswahl heißt jetzt „Orchester“ und „8 Bit“.
+
+## Fertig in 0.34
+
+- **Lebensleiste:** bleibt voll und wechselt von Grün über Gelb zu Rot. Erst im Roten wird sie kürzer, und erst dort fallen Leute (`Squad.bar`).
+- **Übung:** 20 statt 15 Schritte. Neu sind Bauen, Halten, Verteidigen, Patrouille und Heilen mit der gelben Leiste, dazu der Hinweis auf mehr Trupps je Dorf (`lesson.gd`).
+- **Verteidigen:** Der Trupp bleibt stehen, wo er ist, und eilt erst zum Schützling, wenn dort ein Feind auftaucht. Danach kehrt er an seinen Platz zurück (`Squad.ward_stay`, `Battle._alarm`).
+- **Felsrand:** Alle stehen auf der Höhe ihrer Truppmitte. Wer in der Reihe keinen Platz hat, rückt dicht daneben auf (`Squad._perch`, `Terrain.level_with`).
+- **Weltkarte:** Von Kapitel 8 zu 9 dreht sich die Welt nicht weiter, die Kamera steigt mit Tarin den Weg hinauf und blickt schräg von oben auf die Feste (`WorldMap.at`, `rise`).
+- **Weiter Blick:** Ab Entfernung 52 zeigen 16 Truppen eine einfache Fassung (`*_fern.res`, etwa die Hälfte der Dreiecke), Gras und Kraut werden beim Rauszoomen in kleinen Schritten weniger. Auf Ultra 23 bis 38 % weniger Dreiecke bei weitem Blick. Bildrate auf dem Handy noch messen.
+- **Tarins Knopfsymbol** kommt jetzt aus seinem Gesprächsbild (`entwurf/stil_k/src_spiel/tarin_symbol.py`).
+
+## Fertig in 0.33
+
+- **Scharfe Gesprächsbilder:** 16 neue Bilder in `faces/`, gerechnet aus den Spielfiguren mit `werkzeug/gesichter.sh`, eingebunden über `faces.gd`. Nach jeder Änderung an einer sprechenden Figur neu rechnen.
+- **Tarin** hat ein markanteres Gesicht: hohle Wangen, kräftige Brauen, Bartschatten.
 - **Waffenhalle in der Burgmitte** (`barracks.gd`): Im Wellenmodus steht statt des Dorfes eine steinerne Halle mit zwei Türmen, Schmiede, Vorratshaus, Fechtkreis und Schießbahn auf einem Platz mit niedriger Mauer. Regeln unverändert.
 - **Durchgesehene Grafik:** Felder mit Furchen, Weizen, Kohl und Garben statt verwaschener Flecken; Schneedecken auf Winterdächern; Moos nur noch, wo es hinpasst; hinter dem Kartenrand geht das Land weiter und versinkt im Dunst (`outland.gd`); schlanke Windstriche statt weißer Zacken an den Nebelbänken.
-- **Feinere Truppen, erste zwei:** Schildträger und Orks neu gebaut, jeder Mann im Trupp etwas anders (`mixed.gdshaderinc`, Bausteine in `k_troops.gd` und `k_mold.gd`). Die übrigen Truppen folgen erst nach Rückmeldung zum Vergleichsbild. Nächste Truppe: Figur umbauen, Namen in `FINE` eintragen (`k_troops.gd`, `k_game.gd`), Eintrag in `trim.gd` entfernen. Bildrate auf dem Handy noch messen.
+- **Umschalter „Figuren: neu / klassisch“** in den Optionen. Die Netze der 0.32 liegen unverändert in `figures/alt`, umgeschaltet wird sofort (`KGame.classic`, `Squad.adorn`).
+- **Texturpakete angehalten** auf Wunsch, Zwischenstand auf dem Zweig `arbeit/pakete`. Nicht in der 0.33.
+- **Feinere Figuren:** Alle Truppen, Helden und Generäle neu gebaut, jeder Mann im Trupp etwas anders (`mixed.gdshaderinc`, Bausteine in `k_troops.gd` und `k_mold.gd`). Etwa ein Viertel mehr Dreiecke auf Hoch und Ultra, einzelne Truppen bis 40 %, Helden bis 65 %. Bildrate auf dem Handy noch messen. `trim.gd` gilt nur noch für die klassischen Figuren.
 - **Rundgang** (`--rundgang`): fotografiert je Kapitel Start und alle Dörfer nah und weit, zum Durchsehen der Grafik.
 - **Bauplatz wählen** (`blueprint.gd`, `builder.gd`): In der Bauauswahl der Pioniere steht ein durchsichtiger Vorbau auf der Karte, grün geht, rot geht nicht, mit Grund. Tippen oder Ziehen verschiebt ihn, Punkte ringsum zeigen, wo sonst Platz ist (`Battle.spot`). Die Pioniere gehen hin und stellen sich im Kreis um die Baustelle (`Squad.ring`), das Katapult bleibt genau dort stehen, wo es gebaut wurde.
 - **Katapult mit zwei Schussarten** (`Squad.scatter`, Werte `SINGLE` und `SPREAD` in `crafts.gd`): Einzelschuss alle 10 Sekunden, stark gegen Kriegsgerät und Türme der Horde. Streuschuss alle 6,5 Sekunden mit sechs kleinen Steinen gegen Truppen. Katapulte treffen jetzt auch die Türme der Hordendörfer (`Mission._batter`).

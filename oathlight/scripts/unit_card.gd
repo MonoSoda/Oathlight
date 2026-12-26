@@ -49,4 +49,4 @@ func _draw() -> void:
 	var bar := Rect2(0, 48, 46, 9)
 	draw_rect(bar, DARK)
 	bar = bar.grow(-2.0)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * squad.strength(), bar.size.y)), Bars.tone(squad))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * minf(squad.bar(), float(squad.men) / squad._full), bar.size.y)), Bars.tone(squad))

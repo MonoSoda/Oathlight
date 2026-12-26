@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert, specular_disabled, cull_disabled;
 
 #include "res://scripts/sight.gdshaderinc"
 #include "res://scripts/noise.gdshaderinc"
@@ -33,6 +33,9 @@ void fragment() {
 		c = (flesh > 0.5 ? c * settled(own, up) : finer(c, own, up)) * 1.05;
 	}
 	c *= mix(1.0, 0.84, pixel_style); // sonst brennt Weiss aus
+	if (!FRONT_FACING) { // Innenseite von Kragen, Aermeln, Helmen und Umhaengen
+		c *= 0.62;
+	}
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	// Nachts behalten die Truppen ihre eigenen Farben, damit man sie weiter unterscheidet
 	EMISSION = ALBEDO * night * 0.42;

@@ -384,7 +384,9 @@ func _hut(kit: MeshKit, c: Vector3, i: int) -> void:
 		clay = [Color("a3a9b0"), Color("8f969e"), Color("b3b7bb")]
 		straw = [Color("4f6683"), Color("5b7494"), Color("445a75")]
 	if Levels.now().get("snow", false):
-		straw.assign(straw.map(func(tone: Color) -> Color: return tone.lerp(Color("dce6f3"), 0.6)))
+		straw.assign(straw.map(func(tone: Color) -> Color: return tone.lerp(Color("e6eef8"), 0.85)))
+	elif _t.salt:
+		straw.assign(straw.map(func(tone: Color) -> Color: return tone.lerp(Color("d9cfc3"), 0.6)))
 	var wood := Color("6b4d31")
 	var turn := Basis(Vector3.UP, atan2(-c.x, -c.z)) # Tuer zum Dorfplatz
 	_roofs.append(c + Vector3(0, 2.9, 0))
@@ -473,7 +475,9 @@ func _hall(kit: MeshKit, flags: MeshKit, fort: bool, look_of: VillageLook = null
 		wall = Color("7a5648")
 		roof = Color("4d3550")
 	if Levels.now().get("snow", false):
-		roof = roof.lerp(Color("dce6f3"), 0.55)
+		roof = roof.lerp(Color("e6eef8"), 0.8)
+	elif _t.salt:
+		roof = roof.lerp(Color("d9cfc3"), 0.45)
 	var body := kit
 	if style in ["tree", "mound"]:
 		body = MeshKit.new() # statt des Hauses steht hier ein Baum oder ein Huegel

@@ -12,15 +12,20 @@ const KINDS := {
 	"spear": {"name": "Menschen-Speerträger", "side": GOOD, "men": 20, "cols": 7, "hp": 10.5, "atk": 0.72, "speed": 4.4, "range": 0.0, "shot": 0.0},
 	"hunter": {"name": "Menschen-Jäger", "side": GOOD, "men": 16, "cols": 8, "hp": 6.5, "atk": 0.35, "speed": 5.0, "range": 18.0, "shot": 0.34},
 	"dwarf": {"name": "Zwergen-Axtkämpfer", "side": GOOD, "men": 20, "cols": 7, "hp": 14.0, "atk": 0.8, "speed": 3.6, "range": 0.0, "shot": 0.0},
-	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 2, "cols": 2, "gap": 2.6, "size": 1.3, "hp": 40.0, "atk": 1.6, "speed": 7.0, "range": 0.0, "shot": 0.0},
+	"hare": {"name": "Hasen-Späher", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 80.0, "atk": 3.2, "speed": 7.0, "range": 0.0, "shot": 0.0, "limit": 2},
 	"wolf": {"name": "Wolfs-Berserker", "side": GOOD, "men": 18, "cols": 6, "hp": 11.0, "atk": 0.95, "speed": 5.2, "range": 0.0, "shot": 0.0},
 	"cat": {"name": "Katzen-Schleicher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"rider": {"name": "Menschen-Reiter", "side": GOOD, "men": 12, "cols": 4, "hp": 26.0, "atk": 1.5, "speed": 8.4, "range": 0.0, "shot": 0.0, "gap": 1.9, "limit": 2},
-	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
-	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 1},
+	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 3},
+	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
 	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 16, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.8, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
+	# Nur zum Zeigen: Dorfaeltester und die Figuren der Schlussszene, sie kaempfen nie
+	"haeuptling": {"name": "Pikk (Häuptling von Krummbach)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 100.0, "atk": 0.0, "speed": 4.0, "range": 0.0, "shot": 0.0, "mesh": "pikk"},
+	"vorleser": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 100.0, "atk": 0.0, "speed": 4.0, "range": 0.0, "shot": 0.0, "mesh": "hero_buch"},
+	"wache": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 100.0, "atk": 0.0, "speed": 4.0, "range": 0.0, "shot": 0.0, "mesh": "hero_sitzt"},
+	"glefe": {"name": "Vharoth", "side": EVIL, "men": 1, "cols": 1, "size": 1.25, "hp": 100.0, "atk": 0.0, "speed": 0.0, "range": 0.0, "shot": 0.0},
 	"captain": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
 	"officer": {"name": "Unterhauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 110.0, "atk": 5.0, "size": 0.78, "speed": 5.2, "range": 0.0, "shot": 0.0, "mesh": "captain"},
 	"herald": {"name": "Falk (Bote)", "side": GOOD, "men": 1, "cols": 1, "size": 1.1, "hp": 130.0, "atk": 3.0, "speed": 9.0, "range": 0.0, "shot": 0.0, "mesh": "rider", "shy": true},
@@ -85,6 +90,10 @@ static var _sets := {} # schlichte (false) und verzierte (true) Figuren
 static var _ornate := false
 static var _banners := {}
 static var _disc: Mesh
+var _perched := PackedVector2Array() # Plaetze am Felsrand, siehe _perch()
+var _perch_for := []
+var _perch_at := Vector2.INF
+var _perch_yaw := 0.0
 static var _covers := {} # Einfaerbungen im Wald
 static var _paint: ShaderMaterial
 
@@ -150,7 +159,7 @@ var beat := PackedVector2Array() # die beiden Enden einer Patrouille
 var beat_t := 0.0
 var ward: Squad # diesen Trupp beschuetzt er
 var ward_at := Vector2.INF # Ort, den er beschuetzt. Bei einem Trupp geht der Ort mit
-var ward_off := Vector2.ZERO # sein Platz daneben
+var ward_stay := Vector2.ZERO # hier wartet er, bis er gebraucht wird
 var scatter := false # Katapult: viele kleine Steine statt eines grossen Felsens
 var ring := Vector2.INF # Baustelle, um die sich die Pioniere stellen
 var snub_t := 0.0 # der Feind war nicht zu erreichen, weiter zum Ziel
@@ -192,7 +201,7 @@ var tired_t := 0.0 # erschoepft nach der Raserei
 var wind := WIND # Puste zum Rennen, kommt im Stehen und langsam auch im Gehen zurueck
 var running := false
 
-var pets: Array[String] = [] # Spaehtiere, je Hase eines, in der Reihenfolge der Leute
+var pets: Array[String] = [] # Spaehtiere, der Spaeher fuehrt beide
 var _size := 1.0
 var _cols := 8
 var _full := 0 # Sollstaerke
@@ -241,6 +250,8 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 		_yaws.append(yaw)
 		_walk.append(0.0)
 		_phase.append(randf() * 0.9 + (i % 2) * 0.3)
+	if terrain.near_cliff(pos):
+		_men = _perch().duplicate()
 	_buf.resize(men * FLOATS)
 	_disc_buf.resize(men * 12)
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -336,15 +347,20 @@ func warding() -> bool:
 	return ward_at != Vector2.INF
 
 
-## who: Trupp oder null, at: der Ort, spot: wo dieser Trupp dabei stehen soll.
-func protect(who: Squad, at: Vector2, spot: Vector2) -> void:
-	order(spot)
-	if raging():
+## who: Trupp oder null, at: der Ort. Er bleibt stehen, wo er ist, und eilt erst bei Gefahr dorthin.
+func protect(who: Squad, at: Vector2) -> void:
+	if raging() or post: # vom Turm aus wehrt er ohnehin alles ab
 		return
-	marching = false # wer unterwegs auf Angreifer trifft, wehrt sie ab
+	var facing := yaw if is_nan(stand_yaw) or not path.is_empty() else stand_yaw
+	order(pos)
+	path.clear()
+	marching = false
+	flee_t = 0.0
+	home = pos
+	stand_yaw = facing
 	ward = who
 	ward_at = at
-	ward_off = spot - at
+	ward_stay = pos
 
 
 func unward() -> void:
@@ -417,6 +433,11 @@ func health() -> float:
 ## Staerke im Vergleich zum vollen Trupp.
 func strength() -> float:
 	return clampf(hp / (_full * float(stats["hp"])), 0.0, 1.0)
+
+
+## Laenge der Lebensleiste: Sie bleibt voll und wechselt nur die Farbe, bis der Trupp im Roten ist. Erst dort wird sie kuerzer.
+func bar() -> float:
+	return clampf(strength() / RED, 0.0, 1.0)
 
 
 ## Marsch ohne Rueckzugsverhalten, fuer die Horde.
@@ -613,8 +634,6 @@ func hurt(damage: float) -> PackedVector2Array:
 	while men > left:
 		var i := randi_range(0, men - 1)
 		fallen.append(_men[i])
-		if i < pets.size():
-			pets.remove_at(i)
 		_men.remove_at(i)
 		_yaws.remove_at(i)
 		_walk.remove_at(i)
@@ -659,11 +678,6 @@ func revive(n: int) -> void:
 		return
 	var before := men
 	while men < _full and men < before + n:
-		if kind == "hare":
-			for pet: String in Critter.KINDS:
-				if pet not in pets:
-					pets.append(pet)
-					break
 		_men.append(pos)
 		_yaws.append(yaw)
 		_walk.append(0.0)
@@ -682,6 +696,16 @@ func revive(n: int) -> void:
 
 ## Nach dem Laden: Darstellung an die gesicherten Werte anpassen.
 func restored() -> void:
+	if kind == "hare" and men > 1: # Stand aus der Zeit, als sie zu zweit unterwegs waren
+		_full = 1
+		men = 1
+		_men.resize(1)
+		_yaws.resize(1)
+		_walk.resize(1)
+		_phase.resize(1)
+		_spot.resize(1)
+		_spot[0] = 0
+		pets.assign(Critter.KINDS.keys())
 	if _mm.instance_count != _full:
 		_buf.resize(_full * FLOATS)
 		_disc_buf.resize(_full * 12)
@@ -748,6 +772,56 @@ func _slot(i: int) -> Vector2:
 		across += cos(_phase[i] * 47.0 + _swing * 0.8) * 0.3
 	var fwd := Vector2(sin(yaw), cos(yaw))
 	return pos + Vector2(fwd.y, -fwd.x) * across - fwd * back
+
+
+## Am Felsrand: Jeder steht auf derselben Hoehe wie die Mitte des Trupps, wer dort keinen Platz in der Reihe hat,
+## rueckt daneben auf. Niemand steht im anderen, niemand rutscht hinunter.
+func _perch() -> PackedVector2Array:
+	var state := [men, fighting, skill_t > 0.0, ring]
+	if _perched.size() == men and _perch_for == state and pos.distance_to(_perch_at) < 0.6 and absf(angle_difference(yaw, _perch_yaw)) < 0.2:
+		return _perched
+	_perch_for = state
+	_perch_at = pos
+	_perch_yaw = yaw
+	_perched.resize(men)
+	var near := _gap * 0.8 # so dicht duerfen sie stehen
+	var late := PackedInt32Array()
+	var taken := PackedVector2Array()
+	for i in men:
+		var q := _slot(i)
+		if terrain.level_with(pos, q):
+			_perched[i] = q
+			taken.append(q)
+		else:
+			late.append(i)
+	if late.is_empty():
+		return _perched
+	var free := PackedVector2Array()
+	for z in range(-7, 8):
+		for x in range(-7, 8):
+			var q := pos + Vector2(x + 0.5 * (z & 1), z * 0.87) * near
+			var clear := terrain.level_with(pos, q)
+			for t in taken:
+				if not clear:
+					break
+				clear = t.distance_squared_to(q) > near * near * 0.8
+			if clear:
+				free.append(q)
+	for i in late:
+		var want := _slot(i)
+		var best := -1
+		var least := INF
+		for k in free.size():
+			var d := free[k].distance_to(want) + free[k].distance_to(pos) * 0.5
+			if d < least:
+				least = d
+				best = k
+		if best < 0:
+			_perched[i] = terrain.keep(pos, want)
+			continue
+		_perched[i] = free[best]
+		free.remove_at(best)
+	return _perched
 
 
 func step(delta: float) -> void:
@@ -821,10 +895,11 @@ func _place(delta: float) -> void:
 	if _crouch != low:
 		busy = true
 	var tight := terrain.near_cliff(pos) and post == null
-	var mixed: bool = _full > 1 and stats.get("mesh", kind) in KGame.FINE
+	var perch := _perch() if tight else PackedVector2Array()
+	var mixed: bool = _full > 1 and KGame.varied(stats.get("mesh", kind))
 	for i in men:
 		var p := _men[i]
-		var to := (terrain.keep(pos, _slot(i)) if tight else _slot(i)) - p
+		var to := (perch[i] if tight else _slot(i)) - p
 		var d := to.length()
 		var speed := 0.0
 		if d > 0.03:
@@ -910,8 +985,7 @@ func _scorch() -> void:
 
 ## Wo der Hase steht, dem dieses Tier gehoert.
 func pet_spot(kind_of: String) -> Vector2:
-	var i := pets.find(kind_of)
-	return _men[i] + Vector2(cos(yaw), -sin(yaw)) * (-0.55 if kind_of == "owl" else (1.5 if i > 0 else -1.5)) if i >= 0 and i < _men.size() else pos
+	return (pos if _men.is_empty() else _men[0]) + Vector2(cos(yaw), -sin(yaw)) * (-0.55 if kind_of == "owl" else 1.5)
 
 
 ## Nach dem Auswaehlen einmal neu setzen, damit die Ringe an der richtigen Stelle liegen.
@@ -963,12 +1037,24 @@ static func figure(kind: String) -> ArrayMesh:
 
 ## Verzierte Figuren fuer die Grafikstufen Hoch und Ultra. Vorhandene Trupps wechseln sofort.
 static func adorn(on: bool, tree: SceneTree) -> void:
-	if on == _ornate:
-		return
 	_ornate = on
+	_classic = KGame.classic
+	_swap(tree)
+
+
+## Von weit oben genuegt ein Drittel der Dreiecke. Etwas Spielraum, damit es an der Grenze nicht hin und her springt.
+static func see_from(dist: float, tree: SceneTree) -> void:
+	_distant = dist > (AWAY - 6.0 if _distant else AWAY)
+	_swap(tree)
+
+
+static func _swap(tree: SceneTree) -> void:
+	if _dressed == _set_of():
+		return
 	var before := _meshes
-	if _sets.has(on):
-		_meshes = _sets[on]
+	if _sets.has(_set_of()):
+		_meshes = _sets[_set_of()]
+		_dressed = _set_of()
 	else:
 		_meshes = {}
 		_make_meshes()
@@ -976,11 +1062,35 @@ static func adorn(on: bool, tree: SceneTree) -> void:
 		for figure: String in before:
 			if s._mm.mesh == before[figure]:
 				s._mm.mesh = _meshes[figure]
+				s._settled = false
+				break
+	for node: MultiMeshInstance3D in tree.get_nodes_in_group("figures"):
+		for figure: String in before:
+			if node.multimesh.mesh == before[figure]:
+				node.multimesh.mesh = _meshes[figure]
 				break
 
 
+static var _classic: bool = KGame.classic
+static var _distant := false
+static var _dressed := -1 # welcher Satz Figuren gerade zu sehen ist
+const AWAY := 52.0 # ab dieser Entfernung der Kamera die einfache Fassung
+
+
+static func _set_of() -> int:
+	return int(_ornate) + 2 * int(_classic) + 4 * int(_distant)
+
+
 static func _make_meshes() -> void:
-	_sets[_ornate] = _meshes
+	_sets[_set_of()] = _meshes
+	_dressed = _set_of()
+	if _distant and _sets.has(_dressed - 4):
+		# Fernfassung: nur die Trupps sind einfacher, alles andere ist dasselbe Netz
+		_meshes.merge(_sets[_dressed - 4])
+		if not _classic:
+			for figure: String in KGame.FAR:
+				_meshes[figure] = KGame.build_far(figure, _paint)
+		return
 	var blue := Color("2f69b3")
 	var gold := Color("e0b85a")
 	var wood := Color("7a5a38")
@@ -994,41 +1104,14 @@ static func _make_meshes() -> void:
 	for figure: String in KGame.KINDS:
 		_meshes[figure] = KGame.build(figure, mat, _ornate)
 		if _ornate:
-			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat)
+			_meshes[figure] = Trim.dress(_meshes[figure], figure, mat) # nur bei den klassischen Figuren
 
 	_meshes["reviver"] = _reviver(_meshes["healer"], mat)
 	Looks.raw = false
 	for figure: String in KGame.KINDS + ["reviver"]:
 		Looks.enroll(_meshes[figure], [], true)
 
-	# Ochsenkarren voller Leuchtkristalle
-	var k := MeshKit.new()
-	k.box(Vector3(0, 1.0, -0.6), Vector3(1.7, 0.5, 3.0), wood)
-	for i in 7:
-		var lean := Basis(Vector3.RIGHT, 0.35 * sin(i * 2.1)) * Basis(Vector3.BACK, 0.3 * cos(i * 1.7))
-		var gem := CylinderMesh.new()
-		gem.bottom_radius = 0.34
-		gem.top_radius = 0.0
-		gem.height = 1.3 + 0.35 * (i % 3)
-		gem.radial_segments = 5
-		gem.rings = 0
-		k.add(gem, Transform3D(lean, Vector3(0.45 * (i % 3 - 1), 1.75, -1.6 + i * 0.33)), [Color("6fe3f2"), Color("a7f3ff"), Color("8fb4ff")][i % 3])
-	k.box(Vector3(0, 0.9, 1.9), Vector3(0.12, 0.12, 2.4), leather)
-	for x: float in [-0.98, 0.98]:
-		for z: float in [-1.5, 0.4]:
-			var wheel := CylinderMesh.new()
-			wheel.top_radius = 0.62
-			wheel.bottom_radius = 0.62
-			wheel.height = 0.16
-			wheel.radial_segments = 10
-			wheel.rings = 0
-			k.add(wheel, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(x, 0.62, z)), leather)
-		k.box(Vector3(x * 0.55, 1.05, 2.3), Vector3(0.7, 0.75, 1.5), Color("8d6847"))
-		k.box(Vector3(x * 0.55, 1.3, 3.2), Vector3(0.45, 0.45, 0.55), Color("7a583b"))
-		k.box(Vector3(x * 0.55, 1.6, 3.2), Vector3(0.95, 0.1, 0.1), Color("efe6cf"))
-		for z: float in [1.75, 2.85]:
-			k.box(Vector3(x * 0.55, 0.38, z), Vector3(0.4, 0.76, 0.2), Color("6b4d31"))
-	_meshes["wagon"] = k.build(mat)
+	_meshes["wagon"] = Machines.wagon().build(mat)
 	_meshes["ram"] = Machines.ram(false).build(mat)
 	_meshes["hordram"] = Machines.ram(true).build(mat)
 	_meshes["sapper"] = Machines.sapper().build(mat)

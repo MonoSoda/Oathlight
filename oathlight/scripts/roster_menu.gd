@@ -147,7 +147,7 @@ func _tap(kind: String) -> void:
 func refresh() -> void:
 	var most := Roster.slots(step)
 	head.text = Story.named(index)
-	count.text = tr("Wähle deine Truppen: %d von %d. Tarin und die Pioniere sind immer dabei.") % [picks.size(), most]
+	count.text = tr("Wähle deine Truppen: %d von %d. Tarin, die Pioniere und ein Späher sind immer dabei.") % [picks.size(), most]
 	for kind: String in medals:
 		var b: Medal = medals[kind]
 		var open_now := Roster.ready(kind, step)

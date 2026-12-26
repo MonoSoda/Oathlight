@@ -11,12 +11,15 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	_dir = a[a.find("--test") + 1]
 	await _wait(0.6)
-	if "--switch" in a and Levels.current == 0:
+	if "--laden" in a:
+		if not await _loading(get_parent()):
+			return # die Karte wird gewechselt, danach geht es hier weiter
+	elif "--switch" in a and Levels.current == 0:
 		# Laedt die Szene neu, danach laeuft dieser Test in Mission 3 weiter
 		get_parent()._open_menu()
 		get_parent()._play(2)
 		return
-	if "--switch" in a:
+	elif "--switch" in a:
 		await _wait(1.0)
 		_check("Missionswechsel", get_parent().mission.wagons.size() == 3 and not get_parent().hud.choice.visible)
 	elif "--speichern" in a:
@@ -27,8 +30,84 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## Schaut dem Ladebildschirm zu, auch ueber den Wechsel der Karte hinweg.
+class Watcher extends Node:
+	var frames := 0
+	var worst := 0
+	var where := 0.0 # dort war die laengste Pause
+	var last := 0
+	var parts: Array[float] = []
+	var shots := 0
+	var dir := ""
+
+	func _process(_delta: float) -> void:
+		var now := Time.get_ticks_msec()
+		if Veil.up():
+			frames += 1
+			if last > 0:
+				if now - last > worst:
+					where = Veil._it.part
+				worst = maxi(worst, now - last)
+			parts.append(Veil._it.part)
+			if DisplayServer.get_name() != "headless" and Veil._it._shown > shots * 0.3 + 0.1 and shots < 3:
+				shots += 1
+				get_viewport().get_texture().get_image().save_png(dir.path_join("laden%d.png" % shots))
+		last = now if Veil.up() else 0
+
+
+## Ladebildschirm: Start, Weltkarte, neue Mission. Er bewegt sich, haelt das Spiel an und verschwindet wieder.
+func _loading(m: Node) -> bool:
+	if not get_tree().root.has_node("Waechter"):
+		_check("Das Spiel ist nach dem Laden bereit", not m.loading and m.can_process() and m.hud.title.visible == false)
+		await _until(func() -> bool: return not is_instance_valid(Veil._it))
+		_check("Der Ladebildschirm verschwindet", not is_instance_valid(Veil._it))
+		var w := Watcher.new()
+		w.name = "Waechter"
+		w.dir = _dir
+		get_tree().root.add_child(w)
+		m._open_menu()
+		_check("Weltkarte wird hinter ihm gebaut", Veil.up() and not m.hud.choice.visible)
+		await _until(func() -> bool: return m.hud.choice.visible and not is_instance_valid(Veil._it))
+		_check("Danach ist sie da", m.hud.choice.visible and not is_instance_valid(Veil._it))
+		w.frames = 0
+		w.worst = 0
+		w.parts.clear()
+		w.shots = 0
+		m._play(2)
+		_check("Beim Missionsstart deckt er zu", Veil.up() and m.loading)
+		m._back() if not m.loading else m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		_check("Zurueck-Taste tut solange nichts", m.loading and not m.hud.title.visible)
+		return false
+	var w: Watcher = get_tree().root.get_node("Waechter")
+	_check("Neue Karte ist geladen", Levels.current == 2 and m.mission.wagons.size() == 3 and not m.loading)
+	_check("Er bewegt sich beim Laden", w.frames > 25 and w.worst < 700, "%d Bilder, laengste Pause %d ms bei %.2f" % [w.frames, w.worst, w.where])
+	var up := true
+	for i in w.parts.size() - 1:
+		up = up and w.parts[i + 1] >= w.parts[i]
+	_check("Der Fortschritt laeuft nur vorwaerts", up and w.parts[-1] > 0.9)
+	await _until(func() -> bool: return not is_instance_valid(Veil._it))
+	_check("Danach laeuft die Kamerafahrt", m.intro.visible and not is_instance_valid(Veil._it))
+	_check("Die Karte wird gezeichnet", m.pixels.on or not get_viewport().disable_3d)
+	await _shot("laden_fertig")
+	# In Haeppchen gebaut kommt dieselbe Karte heraus
+	var t := Terrain.new()
+	add_child(t)
+	_check("Karte ist dieselbe wie ohne Pausen", t.heights == m.terrain.heights and t._road == m.terrain._road and t._forest == m.terrain._forest and t._worn == m.terrain._worn and t._cliff == m.terrain._cliff, str([t.heights == m.terrain.heights, t._road == m.terrain._road, t._forest == m.terrain._forest, t._worn == m.terrain._worn, t._cliff == m.terrain._cliff]))
+	t.queue_free()
+	w.queue_free()
+	return true
+
+
 func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
+
+
+## Wartet, bis etwas eintritt, hoechstens zehn Sekunden.
+func _until(done: Callable) -> void:
+	for i in 100:
+		if done.call():
+			return
+		await _wait(0.1)
 
 
 func _touch(p: Vector2, down: bool, i := 0) -> void:
@@ -566,6 +645,29 @@ func _smithy(m: Node) -> void:
 
 
 ## Stellt einen Trupp ohne Marsch an einen Ort.
+## Pikk wartet im Dorf, empfaengt Tarin in einer kurzen Szene, danach kommt die Frage.
+func _meet_pikk(m: Node) -> void:
+	var ms: Mission = m.mission
+	m.start()
+	m.manual = true
+	m.advance(0.05)
+	_check("Pikk ist von weitem nicht zu sehen", ms.elder != null and not ms.elder.visible and ms.elder not in m.squads)
+	ms.captain().pos = ms.fort().post
+	m.advance(0.05)
+	_check("Pikk steht im Dorf", ms.elder.visible and ms.elder.men == 1 and m.terrain.walkable(ms.elder.pos))
+	ms.phase = "parley"
+	ms.topic = "pikk"
+	m.manual = false
+	ms.parley.emit("pikk")
+	await _through(m, "krummbach", 2, "krumm")
+	_check("Danach fragt er", m.hud.story.visible)
+	m.hud.story.visible = false
+	Sound.hush()
+	ms.phase = ""
+	m.start()
+	m.manual = false
+
+
 ## Ueberspringt eine Szene und macht unterwegs Bilder davon.
 func _through(m: Node, name: String, shots: int, tag := "salz") -> void:
 	m.manual = false
@@ -608,8 +710,13 @@ func _keep(m: Node) -> void:
 				s.hurt(9999.0)
 		_sim(m, 0.2)
 	_check("Vertrauen wird gezaehlt", Relief.trust() == (4 if good else 1))
+	var film := Story.opening(10, t, ms)
+	for i in Relief.LORDS.size():
+		var hero := q.lord(Relief.LORDS[i])
+		var shown := film.filter(func(shot: Dictionary) -> bool: return shot.get("who", "") == Relief.LORDS[i])
+		_check("Vorspann zeigt %s mit Trupps" % Relief.LORDS[i], shown.size() == 1 and q.crew(i).all(func(c: Squad) -> bool: return c.pos.distance_to(Vector2(shown[0]["to"].x, shown[0]["to"].y)) < 16.0) and not t.in_forest(hero.pos + Vector2(0, 8)))
 	_check("Jeder Held hat eigene Trupps", q.crew(0).size() == 4 and q.crew(1).size() == (4 if good else 5) and q.crew(2).size() == 4)
-	_check("Fuenf eigene Trupps und Pioniere", ms.squads_of(Squad.GOOD) == (7 if good else 8), str(ms.squads_of(Squad.GOOD)))
+	_check("Fuenf eigene Trupps und Pioniere", ms.squads_of(Squad.GOOD) == (6 if good else 7), str(ms.squads_of(Squad.GOOD)))
 	_check("Vorsprung durch Urshkas Buendnis", b.squads.filter(func(s: Squad) -> bool: return s.kind == "orc" and s.ally).size() == (0 if good else 2))
 	_sim(m, 0.3)
 	await _look(m, Vector2(0, -10), 190.0, "feste_karte")
@@ -763,7 +870,8 @@ func _keep(m: Node) -> void:
 	_drop(c, q.boss.pos + Vector2(0, 7))
 	m.manual = false
 	_sim(m, 0.1)
-	await _through(m, "abloesung", 10, "feste")
+	await _through(m, "abloesung", 16 if good else 15, "feste")
+	_check("Schlussmusik statt Siegesmusik", Sound._it._song == "ende", Sound._it._song)
 	_check("Kapitel und Feldzug gewonnen", ms.over and ms.won and q.stage == Relief.DONE and Story.choice("ende") == ("wache" if good else "allein"))
 	m.start()
 	_check("Neustart setzt alles zurueck", q.burning() == 0 and q.stage == Relief.FIRES and q.melt == 0.0 and q.turn == 0 and not ms.over and q.crew(0).size() == 4 and q._gate.visible)
@@ -801,17 +909,17 @@ func _swamp(m: Node) -> void:
 	for s in b.squads:
 		if s.side == Squad.EVIL and s != orc and s.pos.distance_to(mid) < 60.0:
 			s.hurt(9999.0)
-	_drop(guard, mid + Vector2(4, 0))
+	_drop(guard, mid + Vector2(10, 0))
 	_drop(orc, mid + Vector2(-10, 0))
 	b._look()
-	_check("Im Nebel sieht man einander nicht", guard.misty and not orc.seen and not guard.seen and b.view(guard) < 10.0)
-	_drop(orc, mid + Vector2(-3, 0))
+	_check("Im Nebel sieht man einander nicht", guard.misty and not orc.seen and not guard.seen and b.view(guard) <= Battle.MIST)
+	_drop(orc, mid + Vector2(-2, 0))
 	b._look()
 	_check("nur ganz nah", orc.seen)
 	orc.hurt(9999.0)
 	var at := q.bank(0)
 	_sim(m, 10.0)
-	_check("Die Baenke wandern dorthin, wo der Pfeil zeigt", Vector2(q.bank(0).x, q.bank(0).y).distance_to(Vector2(at.x, at.y)) > 14.0)
+	_check("Die Baenke kriechen den kleinen Schwaden nach", q.scouts(0).size() == 2 and q.body(0).size() == 3 and Vector2(q.bank(0).x, q.bank(0).y).distance_to(Vector2(at.x, at.y)) > 14.0)
 	for s in b.squads:
 		if s.side == Squad.EVIL:
 			s.hurt(9999.0)
@@ -1107,6 +1215,19 @@ func _drop(s: Squad, at: Vector2) -> void:
 
 ## Kamerafahrt vor der Mission: laeuft, haelt das Spiel an, laesst sich weitertippen und ueberspringen.
 func _told(m: Node) -> void:
+	if Levels.current in Story.PATH: # mit Truppenwahl, wie im echten Spiel
+		var cfg := ConfigFile.new() # Lang._store schreibt in Pruefungen nichts
+		cfg.load(Lang.FILE)
+		var plain := cfg.encode_to_text()
+		cfg.set_value("spiel", "alles_offen", true)
+		cfg.set_value("spiel", "truppen", ["guard", "archer", "wolf", "dwarf", "rider", "healer"])
+		cfg.save(Lang.FILE)
+		Roster.on = true
+		m.start()
+		cfg.clear()
+		cfg.parse(plain)
+		cfg.save(Lang.FILE)
+		_check("Gewaehlte Truppen sind da", "wolf" in m.mission.picks and "rider" in m.mission.picks)
 	m._tell()
 	var shots: Array = m.intro._shots
 	_check("Kapitelkarte zuerst", m.intro.visible and not m.hud.visible and m.intro.step == -1 and shots.size() >= 4)
@@ -1142,6 +1263,15 @@ func _told(m: Node) -> void:
 				var hero: Squad = m.mission.captain()
 				var to := hero.pos - falk.pos
 				_check("Falk steht vor Tarin", falk.visible and falk.path.is_empty() and to.length() < 8.0 and absf(angle_difference(falk.yaw, atan2(to.x, to.y))) < 0.4, "%.1f m, %s" % [to.length(), falk.pos])
+	# Wer im Film stehen bleibt, steht in keinem Trupp
+	for a: Squad in m.intro.actors:
+		if a.side == Squad.GOOD and a.get_meta("stay"):
+			for o: Squad in m.squads:
+				if o.side == Squad.GOOD and o.visible and o.kind != a.kind:
+					var gap := INF
+					for one: Vector2 in o._men:
+						gap = minf(gap, one.distance_to(a.path[-1] if not a.path.is_empty() else a.pos))
+					_check("%s steht frei von %s" % [a.kind, o.kind], gap > 1.6, "%.1f m" % gap)
 	m.intro.step = 0
 	await _tap(Vector2(300, 300))
 	_check("Tippen geht zum naechsten Satz", m.intro.step >= 1 and shots[m.intro.step].has("text"), str(m.intro.step))
@@ -1152,6 +1282,8 @@ func _told(m: Node) -> void:
 		await _tap(m.intro.skip.get_global_rect().get_center())
 	await _wait(0.2)
 	_check("Darsteller sind weg", m.intro.actors.is_empty())
+	if m.mission.level["kind"] == "parley":
+		await _meet_pikk(m)
 	_check("Danach beginnt die Mission", not m.intro.visible and m.hud.visible and m.sight.shown.is_empty() and m.cam.swing == 0.0 and m.cam.lean == 0.0)
 	await _wait(0.4)
 	_check("Die Zeit laeuft", m.mission.clock > was)
@@ -1288,7 +1420,7 @@ func _claims(m: Node) -> void:
 		for e: Squad in b.squads:
 			if e.side == Squad.EVIL and not e.dead:
 				near = minf(near, e.pos.distance_to(hare.pos))
-	_check("Hasen ueberleben die Erkundung", not hare.dead and hare.men == 2, "naechster Feind %.1f" % near)
+	_check("Hasen ueberleben die Erkundung", not hare.dead and hare.men == 1, "naechster Feind %.1f" % near)
 	_check("Hasen kommen weit herum", fields.size() >= 25 and trail > 700.0, "%d Felder, %d m" % [fields.size(), trail])
 	if not hare.dead:
 		hare.order(hare.pos + Vector2(3, 0))
@@ -1296,6 +1428,53 @@ func _claims(m: Node) -> void:
 
 
 ## Wege, Verstecke, Anhoehen und Doerfer, ohne Bedienung.
+## Am Felsrand steht niemand im anderen und niemand auf der falschen Hoehe, auch nicht nach einem Marsch.
+## Dazu die Lebensleiste und die einfachen Figuren von weit oben.
+func _ledge(m: Node) -> void:
+	var t: Terrain = m.terrain
+	var list: Array[Squad] = []
+	for plateau: Array in t.level["plateaus"]:
+		var top := Vector2(plateau[0].x, plateau[0].y)
+		for k in 12:
+			for r: float in [plateau[0].z - 4.0, plateau[0].z + 7.0]:
+				var p := top + Vector2.from_angle(k * TAU / 12.0) * r
+				if t.open(p) and t.near_cliff(p) and list.size() < 40:
+					list.append(m._spawn(["guard", "archer", "dwarf", "rider"][k % 4], p, k * 1.0))
+	var judge := func(name: String) -> void:
+		var wrong := 0
+		var inside := 0
+		for s in list:
+			for i in s.men:
+				wrong += int(not t.level_with(s.pos, s._men[i]))
+				for j in i:
+					inside += int(s._men[i].distance_to(s._men[j]) < 0.5)
+		_check(name, list.size() > 10 and wrong == 0 and inside == 0, "%d Trupps, %d falsche Hoehe, %d ineinander" % [list.size(), wrong, inside])
+	judge.call("Am Felsrand hat jeder seinen Platz")
+	for s in list:
+		s.yaw += 1.2
+		s.stand_yaw = s.yaw
+		for i in 60:
+			s.wake()
+			s._place(0.05)
+	judge.call("Auch nach dem Drehen bleiben alle oben")
+	var s := list[0]
+	var full := s.hp
+	s.hp = full * 0.6
+	_check("Leiste bleibt voll und wird gelb", s.bar() == 1.0 and Bars.tone(s) == Color("f4c53c") and s.men == s._full)
+	s.hurt(full * 0.25)
+	_check("Erst im Roten wird sie kuerzer und Leute fallen", s.bar() < 0.9 and Bars.tone(s) == Color("ec4632") and s.men < s._full, "%.2f %d" % [s.bar(), s.men])
+	Squad.see_from(Squad.AWAY + 1.0, get_tree())
+	var tris := func() -> int: return (s._mm.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
+	var plain: int = tris.call()
+	Squad.see_from(Squad.AWAY - 3.0, get_tree())
+	var held: bool = tris.call() == plain
+	Squad.see_from(20.0, get_tree())
+	_check("Von weit oben einfachere Figuren", held and plain * 1.6 < tris.call(), "%d statt %d" % [plain, tris.call()])
+	for q in list:
+		q.hurt(1e9)
+	m.start()
+
+
 func _rules(m: Node) -> void:
 	m.manual = true
 	var t: Terrain = m.terrain
@@ -1308,6 +1487,7 @@ func _rules(m: Node) -> void:
 		for k in 24:
 			cliff = cliff or not t.walkable(top + side * (t.rim(plateau, side) - 6.0 + k * 0.5))
 		_check("Steilhang gesperrt", cliff)
+	_ledge(m)
 	var s: Squad = m.squads[1]
 	var wood := Vector2(-34, 54) * GROW
 	_check("Wald ist begehbar", t.in_forest(wood) and t.walkable(wood))
@@ -1823,9 +2003,11 @@ func _planning(m: Node) -> void:
 	m._process(0.0)
 	_check("Knopf leuchtet", m.hud.orders["ward"].button_pressed)
 	await _look(m, at, 45.0, "verteidigen")
+	var stay := guard.ward_stay
+	_check("Er stellt sich nicht um", guard.pos.distance_to(at + Vector2(-14, 0)) < 1.0, "%.1f" % guard.pos.distance_to(at + Vector2(-14, 0)))
 	crew.order(at + Vector2(13, 8))
 	_sim(m, 8.0)
-	_check("Er geht mit", guard.pos.distance_to(crew.pos) < 10.0 and guard.warding(), "%.1f" % guard.pos.distance_to(crew.pos))
+	_check("Auch wenn der Schuetzling weiterzieht", guard.pos.distance_to(stay) < 1.0 and guard.warding(), "%.1f" % guard.pos.distance_to(stay))
 	var near := crew.pos
 	for i in 32:
 		var p := crew.pos + Vector2.from_angle(i * TAU / 32.0) * 12.0
@@ -1841,15 +2023,15 @@ func _planning(m: Node) -> void:
 	_check("Er stellt sich dem Angreifer", met, "Feind %s, gesehen %s, Wache %s, Pioniere %s" % [thief.pos if is_instance_valid(thief) else "tot", thief.seen if is_instance_valid(thief) else "", guard.pos, crew.pos])
 	if is_instance_valid(thief):
 		thief.hurt(99999.0)
-	_sim(m, 8.0)
-	_check("Danach zurueck an seinen Platz", guard.warding() and guard.pos.distance_to(crew.pos + guard.ward_off) < 3.0, "%.1f" % guard.pos.distance_to(crew.pos + guard.ward_off))
+	_sim(m, 14.0)
+	_check("Danach zurueck an seinen Platz", guard.warding() and guard.pos.distance_to(stay) < 3.0, "%.1f" % guard.pos.distance_to(stay))
 	thief = ms.spawn.call("goblin", crew.pos + Vector2(-34, 0), 0.0)
 	thief.firm = true
 	var far := 0.0
 	for k in 100:
 		m.advance(0.05)
-		far = maxf(far, guard.pos.distance_to(crew.pos))
-	_check("Ferne Feinde locken ihn nicht weg", far < 12.0, "%.1f" % far)
+		far = maxf(far, guard.pos.distance_to(stay))
+	_check("Ferne Feinde locken ihn nicht weg", far < 4.0, "%.1f" % far)
 	thief.hurt(99999.0)
 	var saved: Dictionary = SaveGame._collect(m)
 	SaveGame.apply(m, saved)
@@ -1894,9 +2076,7 @@ func _leaders(m: Node, v: Village) -> void:
 	c.order(v.at)
 	_sim(m, 10.0)
 	_check("Hauptmann geht wieder hinein", v.leader == c)
-	_check("Unterhauptmann ausheben", ms.recruit(v, "officer") and ms.recruit(v, "officer") and ms.recruit(v, "officer"))
-	v.queue.pop_back()
-	v.queue.pop_back()
+	_check("Unterhauptmann ausheben", ms.recruit(v, "officer") and v.queue.size() == 1 and not ms.recruit(v, "officer"))
 	_sim(m, 15.0)
 	var o: Squad = null
 	for s in ms.leaders():
@@ -1921,9 +2101,10 @@ func _leaders(m: Node, v: Village) -> void:
 	v.folk = 70.0
 	v.queue.clear()
 	ms.recruit(v, "officer")
-	ms.recruit(v, "officer")
-	_check("Hoechstens drei Unterhauptleute", v.queue.size() == 2 and not ms.recruit(v, "officer") and ms.refusal(v, "guard") == "")
+	_check("Ein Unterhauptmann je Dorf", ms.posts() == 2 and v.queue.size() == 1 and not ms.recruit(v, "officer") and ms.refusal(v, "guard") == "")
+	_limits(m, v)
 	v.queue.clear()
+	hands = ms.spawn.call("engineer", w.post + Vector2(4, 0), 0.0)
 	# Hordendorf: Turm einreissen, dann neu bauen
 	var lair: Village = ms.villages[2]
 	lair.folk = 0.0
@@ -2059,8 +2240,10 @@ func _fresh(m: Node) -> void:
 		_sim(m, 8.0)
 	_check("Hauptmann ist im Dorf", v.leader != null)
 	_check("Zweiter Heiler erlaubt", ms.recruit(v, "healer"), ms.refusal(v, "healer"))
-	_check("Dritter Heiler nicht", not ms.recruit(v, "healer"), ms.refusal(v, "healer"))
-	_check("Nur ein Erwecker", ms.recruit(v, "reviver") and not ms.recruit(v, "reviver"))
+	_check("Dritter Heiler erlaubt", ms.recruit(v, "healer"), ms.refusal(v, "healer"))
+	_check("Vierter Heiler nicht", not ms.recruit(v, "healer"), ms.refusal(v, "healer"))
+	v.queue.clear()
+	_check("Zwei Erwecker, kein dritter", ms.recruit(v, "reviver") and ms.recruit(v, "reviver") and not ms.recruit(v, "reviver"))
 	# Dorf allein ausgewaehlt
 	m._choose([g])
 	m._tap_village(v)
@@ -2265,6 +2448,7 @@ func _roster(m: Node) -> void:
 	for i in spots.size():
 		for j in i:
 			near = minf(near, spots[i].pos.distance_to(spots[j].pos))
+	_check("Ein Spaeher ist immer dabei", spots.filter(func(s: Squad) -> bool: return s.kind == "hare" and s.men == 1).size() == 1)
 	_check("Alle haben Platz", near > 5.0, "%.1f m" % near)
 	var home: Village = ms.villages[0]
 	home.side = Squad.GOOD
@@ -2274,7 +2458,7 @@ func _roster(m: Node) -> void:
 	m.camp = home
 	await _wait(0.3)
 	var shown: Array = m.hud.camp_buttons.keys().filter(func(k: String) -> bool: return m.hud.camp_buttons[k].visible)
-	_check("Das Dorf zeigt nur Gewaehltes", shown == ["guard", "spear", "hunter", "engineer", "officer"], str(shown))
+	_check("Das Dorf zeigt nur Gewaehltes", shown == ["guard", "spear", "hunter", "engineer", "hare", "officer"], str(shown))
 	await _shot("wahl_dorf")
 	m.camp = null
 	_check("Mehr Plaetze als Arten: Trupps doppelt", Roster.muster(["guard", "healer"] as Array[String], 4) == ["guard", "guard", "guard", "healer"])
@@ -2301,6 +2485,16 @@ func _roster(m: Node) -> void:
 		await _wait(0.2)
 		_check("Umstellen blendet nichts aus", is_equal_approx(pm.modulate.a, 1.0) and pm.visible)
 		t.shade.pressed.emit()
+		_check("Lizenzknopf passt", t.license_button.get_global_rect().end.y <= size.y - 2.0, str(t.license_button.get_global_rect()))
+		await _tap(t.license_button.get_global_rect().get_center())
+		await _wait(0.3)
+		var all := "\n".join(LicensePage.texts())
+		_check("Lizenzseite vollstaendig", t.page != null and ["Copyright (c) 2026 MonoSoda", "Godot Engine contributors", "SIL OPEN FONT LICENSE", "Christian Collins", "THE SOFTWARE IS PROVIDED"].all(func(w: String) -> bool: return w in all))
+		_check("Lizenzseite passt und laesst sich schieben", t.page.close_button.get_global_rect().end.y <= size.y and t.page.scroll.get_v_scroll_bar().max_value > size.y)
+		await _shot("lizenzen_%d" % size.x)
+		m._back()
+		await _wait(0.1)
+		_check("Zurueck schliesst die Lizenzen", t.page == null and t.options.is_visible_in_tree() and m.paused)
 		await _tap(t.sound_button.get_global_rect().get_center())
 		await _wait(0.2)
 		_check("Sound in der Pause", t.sounds.is_visible_in_tree())
@@ -2584,6 +2778,12 @@ func _touching(m: Node) -> void:
 	var way := s.path.duplicate()
 	await _tap(Vector2(60, 400)) # neben den Knoepfen
 	_check("In der Pause keine Befehle", m.paused and s.path == way and s.pos == p0 and m.chosen == [s])
+	var pilot_button: Button = m.hud.pause_menu.robot_button
+	var was := Autoplay.on
+	await _tap(pilot_button.get_global_rect().get_center())
+	_check("Pause: Automodus laesst sich direkt schalten", Autoplay.on != was and pilot_button.text == m.hud.title.robot.text and m.paused, pilot_button.text)
+	await _tap(pilot_button.get_global_rect().get_center())
+	_check("Pause: Automodus wieder wie vorher", Autoplay.on == was)
 	_check("Pausenmenue fuellt den Bildschirm", m.hud.pause_menu.visible and m.hud.pause_menu.get_global_rect().size.is_equal_approx(m.hud.pause_menu.get_viewport_rect().size))
 	await _wait(0.2)
 	await _shot("pause")
@@ -2796,6 +2996,8 @@ func _touching(m: Node) -> void:
 		m.paused = true
 		await _wait(0.1)
 		_check("Pausenmenue passt", m.hud.pause_menu.quit_button.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y - 8.0 and m.hud.pause_menu.go_button.get_global_rect().position.y >= 8.0)
+		var pilot_rect: Rect2 = m.hud.pause_menu.robot_button.get_global_rect()
+		_check("Pause: Automodus im Bild und nicht ueber anderen Knoepfen", m.get_viewport().get_visible_rect().encloses(pilot_rect) and not pilot_rect.intersects(m.hud.pause_menu.options_button.get_global_rect()) and not pilot_rect.intersects(m.hud.pause_menu.quit_button.get_global_rect()), "%s %s" % [pilot_rect, m.hud.pause_menu.options_button.get_global_rect()])
 		await _shot("%dx%d_pause" % [size.x, size.y])
 		m.paused = false
 		await _wait(0.1)
@@ -3955,6 +4157,16 @@ func _war_song() -> void:
 		run.call(2.0)
 		calm.append(me._calm_now)
 	_check("Friedliche Stuecke wechseln sich ab", calm[0] == calm[3] and calm[0] != calm[1] and calm[1] != calm[2] and calm[2] != calm[0] and me._deck[me._on].volume_db > -1.0, str(calm))
+	# Jedes neue Stueck gibt es auch in 8 Bit, gleich lang
+	Sound._tune_now = "b"
+	var odd := []
+	for f: String in Sound.CALM + Sound.WARS["mission"] + Sound.WARS["burg"] + [Sound.FINAL, "burg", "sieg", "niederlage", "ende", "ausklang", "karte_0", "karte_1", "karte_2", "karte_3", "karte_4"]:
+		var new := Sound._piece(f)
+		if new == null or new == Sound._stream(f + ".ogg") or absf(new.get_length() - Sound._stream(f + ".ogg").get_length()) > 0.2:
+			odd.append(f)
+	_check("Jedes Stueck auch in 8 Bit", odd.is_empty() and absf(Sound._stream("titel_a.ogg").get_length() - Sound._stream("titel_b.ogg").get_length()) < 0.2 and absf(Sound._stream("prolog_a.ogg").get_length() - Sound._stream("prolog_b.ogg").get_length()) < 0.2, str(odd))
+	var mute := (Sound.STEPS.values() + Sound.ARMS.values() + ["marsch", "schwert", "pfeil", "treffer"]).filter(func(n: String) -> bool: return me._kinds(n).is_empty())
+	_check("Jeder Truppentyp hat Schritte und Waffen", mute.is_empty() and Sound.STEPS.keys().all(func(k: String) -> bool: return k in Squad.KINDS), str(mute))
 	Sound._tune_now = was
 	me.set_process(true)
 
@@ -4066,12 +4278,17 @@ func _news(m: Node) -> void:
 		await _tap(map.next.get_global_rect().get_center())
 		await _wait(1.0)
 		_check("Pfeil dreht die Welt", map.step == 1)
+		var side: float = map.world.turn
+		map.world.at = 8.0
+		_check("Zur Feste geht es hinauf, nicht weiter im Kreis", is_equal_approx(map.world.turn, 7 * WorldMap.STEP) and map.world.rise == 1.0)
+		map.world.at = 1.0
+		map.world.turn = side
 		await _tap(map.spot(0))
 		await _wait(1.0)
 		_check("Turm antippen", map.step == 0, str(map.spot(0)))
 		await _tap(map.next.get_global_rect().get_center())
 		await _wait(1.2)
-		_check("Welt folgt der Auswahl", map.step == 1 and absf(map.world.turn - WorldMap.STEP) < 0.05 and map.play.disabled, "%d %.2f" % [map.step, map.world.turn])
+		_check("Welt folgt der Auswahl", map.step == 1 and absf(map.world.at - 1.0) < 0.05 and map.play.disabled, "%d %.2f" % [map.step, map.world.turn])
 		for i in 2:
 			var from := Vector2(size.x * 0.75, tall * 0.3)
 			await _touch(from, true)
@@ -4093,7 +4310,7 @@ func _news(m: Node) -> void:
 		m._back()
 		_check("Zurueck ins Hauptmenue", m.hud.title.visible)
 		m.hud.title.hide()
-		m.hud.story.open("res://art/pikk.jpg", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+		m.hud.story.open("pikk", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 		await _wait(0.2)
 		_check("Gespraech passt", m.hud.story.answers[1].get_global_rect().end.y <= tall)
 		await _shot("gespraech_%d" % size.x)
@@ -4220,6 +4437,84 @@ func _news(m: Node) -> void:
 		two.step(0.05)
 		b._separate(0.05)
 	_check("Trupps blockieren sich nicht", one.pos.y < lane.y + 2.0 and two.pos.y < lane.y + 6.0, "%s %s" % [one.pos, two.pos])
+	_gang(m)
+	_seen_speakers()
+
+
+## Truppengrenze erreicht: Unterhauptleute, Heiler und Erwecker zaehlen getrennt, ein Fusstrupp und Pioniere gehen immer.
+func _limits(m: Node, v: Village) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var had := b.squads.duplicate()
+	v.queue.clear()
+	for s: Squad in had:
+		if s.side == Squad.GOOD and (s.kind in Mission.FOOT or s.kind in ["engineer", "healer", "reviver", "hare"]):
+			s.hurt(99999.0)
+	_sim(m, 0.2)
+	while ms.squads_of(Squad.GOOD) < ms.most():
+		ms.spawn.call("archer", v.at + Vector2(30, 30), 0.0)
+	v.folk = 500.0
+	_check("Voll: keine Schuetzen mehr", ms.refusal(v, "archer") != "")
+	_check("Voll: Unterhauptmann, Heiler und Erwecker gehen noch", ["officer", "healer", "reviver", "hare"].all(func(k: String) -> bool: return ms.refusal(v, k) == ""))
+	_check("Voll: ein Fusstrupp und Pioniere gehen, wenn sie fehlen", ms.refusal(v, "guard") == "" and ms.refusal(v, "engineer") == "")
+	ms.recruit(v, "guard")
+	_check("Der zweite Fusstrupp braucht Platz", ms.refusal(v, "dwarf") != "" and ms.refusal(v, "engineer") == "")
+	v.queue.clear()
+	var before := ms.squads_of(Squad.GOOD)
+	var extra: Array[Squad] = []
+	for k: String in ["healer", "healer", "healer", "reviver", "reviver", "hare", "hare"]:
+		extra.append(ms.spawn.call(k, v.at + Vector2(-30, 30), 0.0))
+	_check("Drei Heiler, zwei Erwecker und zwei Spaeher, sie zaehlen nicht mit", ms.squads_of(Squad.GOOD) == before and ms.refusal(v, "hare") != "" and ms.refusal(v, "healer") != "" and ms.refusal(v, "reviver") != "")
+	for s: Squad in b.squads.duplicate():
+		if s not in had and s.side == Squad.GOOD:
+			s.hurt(99999.0)
+	_sim(m, 0.2)
+
+
+## Mehrere Trupps gehen gemeinsam auf einen Gegner, ohne sich wegzuschieben.
+func _gang(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	for s: Squad in b.squads:
+		s.hurt(99999.0 if s.side == Squad.EVIL else 0.0)
+	_sim(m, 0.2)
+	var at := _clearing(m, Vector2(4, 28) * GROW, 16.0)
+	var foe: Squad = ms.spawn.call("orc", at, 0.0)
+	foe.toughen(30.0)
+	var pack: Array[Squad] = []
+	for i in 4:
+		var s: Squad = ms.spawn.call("guard", at + Vector2(-9 + i * 6, 14), PI)
+		s.toughen(10.0)
+		pack.append(s)
+	for s in pack:
+		s.attack(foe)
+	var held := 0
+	for i in 200:
+		m.advance(0.05)
+		if i >= 100 and pack.all(func(s: Squad) -> bool: return s.fighting):
+			held += 1
+	var least := INF
+	for i in 4:
+		for j in i:
+			least = minf(least, pack[i].pos.distance_to(pack[j].pos))
+	_check("Vier Trupps kaempfen zugleich gegen einen", held > 80, "%d von 100" % held)
+	_check("Sie verteilen sich um ihn herum", least > 1.8, "%.1f" % least)
+	_check("Der Gegner wird nicht weggeschoben", foe.pos.distance_to(at) < 8.0, "%.1f" % foe.pos.distance_to(at))
+	pack.append(foe)
+	for s in pack:
+		s.hurt(999999.0)
+	_sim(m, 0.2)
+
+
+## In jeder Eroeffnung ist zu sehen, wer von den Generaelen spricht. Die Hasen aus Kapitel 2 spielen danach mit.
+func _seen_speakers() -> void:
+	for n in Levels.LIST.size():
+		for shot: Dictionary in Story._tale(n):
+			var who: String = shot.get("who", "")
+			if who in ["ysmeth", "merrowin", "urshka", "qarrith", "vharoth"]:
+				_check("%s ist im Bild" % who, shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == who and c["at"].distance_to(shot["to"][0]) < shot["to"][1] * 0.3))
+	var scout: Array = Story._tale(4)[0]["cast"][0]["way"]
+	_check("Hasen bleiben, wo sie im Film ankommen", Levels.LIST[4]["troops"].any(func(t: Array) -> bool: return t[0] == "hare" and t[1] == scout[-1]))
 
 
 ## Regler fuer die Feinheit der Pixel und die beiden Hasen mit ihren Tieren.
@@ -4277,6 +4572,18 @@ func _scale(m: Node) -> void:
 	_check("Hoch: eigene Baeume", ground._leafage == 1 and troop._mm.mesh != simple)
 	Gfx.apply(0, ground, m.pixels)
 	_check("Sparsam: wieder schlicht", ground._groves[0][0].mesh == crown and troop._mm.mesh == simple and not ground._clutter.visible)
+	# Klassische Figuren: sofort umgeschaltet, auf jeder Stufe, und wieder zurueck
+	t.models.pressed.emit()
+	_check("Figuren: klassisch gewaehlt", KGame.classic and troop._mm.mesh != simple)
+	Gfx.apply(3, ground, m.pixels)
+	_check("Figuren: klassisch auch auf Ultra", troop._mm.mesh == Squad.figure(troop.stats.get("mesh", troop.kind)))
+	t.models.pressed.emit()
+	Gfx.apply(0, ground, m.pixels)
+	_check("Figuren: wieder neu", not KGame.classic and troop._mm.mesh == simple)
+	for id: String in Intro.WHO:
+		var file: String = Intro.WHO[id][1]
+		if file != "" and (not ResourceLoader.exists(Faces.FILE % file) or Faces.of(file).get_width() < 500):
+			_check("Gespraechsbild scharf: " + id, false)
 	_check("Grafik versperrt keinen Weg", ground.grid.is_point_solid(Vector2i(40, 40)) == solid)
 	Gfx.apply(Gfx.stored(), ground, m.pixels)
 	t.grade.value = before
@@ -4321,16 +4628,13 @@ func _scale(m: Node) -> void:
 	var b: Battle = m.battle
 	var h: Squad = m.mission.spawn.call("hare", m.terrain.start + Vector2(4, 2), 0.3)
 	_sim(m, 0.5)
-	_check("Zwei Hasen, zwei Tiere", h.men == 2 and b.critters.size() == 2 and b.critters.all(func(c: Critter) -> bool: return c.visible))
+	_check("Ein Spaeher, zwei Tiere", h.men == 1 and b.critters.filter(func(c: Critter) -> bool: return c.keeper == h).size() == 2 and b.critters.all(func(c: Critter) -> bool: return c.visible))
 	_check("Fuchs zieht los, Kauz bleibt", b.critter(h, "fox").send(h.pos + Vector2(20, 0)))
 	_sim(m, 1.0)
 	_check("Nur der Fuchs ist unterwegs", b.critter(h, "owl").state == Critter.HOME and b.critter(h, "fox").state != Critter.HOME)
-	h.hurt(h.cap() * 0.82)
+	h.hurt(h.cap() + 1.0)
 	_sim(m, 0.15)
-	_check("Ein Hase weniger, ein Tier weniger", h.men == 1 and h.pets.size() == 1 and b.critters.size() == 1, str(h.pets))
-	h.revive(1)
-	_sim(m, 0.15)
-	_check("Erweckt sind beide zurueck", h.men == 2 and b.critters.size() == 2)
+	_check("Faellt der Spaeher, gehen auch seine Tiere", h.dead and b.critters.all(func(c: Critter) -> bool: return c.keeper != h))
 	m.start()
 	m.manual = false
 
@@ -4763,12 +5067,48 @@ func _taught(m: Node3D) -> void:
 	await _press(hud.camp_buttons["spear"])
 	await tell.call("leave")
 	await _press(hud.leave_button)
-	await tell.call("wall")
-	await _tap_at(m, l.own("guard").pos)
+	await tell.call("build")
+	var only := func(kind: String) -> void:
+		m.cam.look_to(l.own(kind).pos)
+		await _wait(0.4)
+		await _tap_at(m, l.own(kind).pos)
+		await _wait(0.4)
+		_check("Zeiger folgt auf %s" % kind, m.chosen == [l.own(kind)] and l.target() is Control and (l.target() as Control).is_visible_in_tree(), "%s %s" % [m.chosen.map(func(s: Squad) -> String: return s.kind), l.target()])
+	await only.call("engineer")
+	await _press(hud.skills["engineer"])
 	await _wait(0.4)
+	_check("Falk erklaert den Bauplatz", l.target() == m.builder.menu.go and not m.builder.menu.go.disabled)
+	if not fast:
+		await _shot("uebung_build_2")
+	await _press(m.builder.menu.go)
+	await tell.call("wall")
+	await only.call("guard")
 	if not fast:
 		await _shot("uebung_wall_2")
 	await _press(hud.skills["guard"])
+	await tell.call("firm")
+	await _press(hud.orders["firm"])
+	await tell.call("ward")
+	await _press(hud.orders["ward"])
+	m.cam.look_to(l.home().at)
+	await _wait(0.5)
+	await _tap_at(m, l.home().at)
+	_check("Schildtraeger beschuetzen das Dorf", l.own("guard").warding())
+	await tell.call("patrol")
+	await only.call("hunter")
+	await _press(l.target())
+	if m.aiming != "patrol":
+		await _press(l.target()) # zuerst war das Menue eingeklappt
+	m.cam.look_to(Lesson.BEAT)
+	await _wait(0.5)
+	if not fast:
+		await _shot("uebung_patrol_2")
+	await _tap_at(m, Lesson.BEAT)
+	_check("Jaeger gehen auf Patrouille", not l.own("hunter").beat.is_empty())
+	await tell.call("mend")
+	_check("Leiste ist gelb und voll", Bars.tone(l.own("guard")) == Color("f4c53c") and l.own("guard").bar() == 1.0)
+	await only.call("healer")
+	await _press(hud.skills["healer"])
 	await tell.call("storm")
 	var won := [""]
 	ms.ended.connect(func(win: bool, text: String) -> void: won[0] = "gewonnen " + text if win else "verloren " + text)

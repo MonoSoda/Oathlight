@@ -7,10 +7,11 @@ signal changed
 signal praised
 
 const PAUSE := 1.1 # so lange steht das Lob, bevor es weitergeht
-const PARTS: Array[String] = ["Umsehen", "Marschieren", "Angreifen", "Hinterhalt", "Dorf einnehmen", "Ausbilden", "Verteidigen"]
+const PARTS: Array[String] = ["Umsehen", "Marschieren", "Angreifen", "Hinterhalt", "Dorf einnehmen", "Ausbilden", "Bauen", "Befehle", "Heilen", "Der Angriff"]
 const FLAG := Vector2(3, 53) * Levels.GROW
 const LAIR := Vector2(4, 30) * Levels.GROW
 const WOOD := Vector2(-26, 16) * Levels.GROW
+const BEAT := Vector2(20, -44) * Levels.GROW # Ende der Patrouille
 const PASS := Vector2(12, -6) * Levels.GROW
 const HOME := "Haselfeld"
 const TEAM: Array[String] = ["guard", "hunter", "spear"]
@@ -28,10 +29,15 @@ const STEPS: Array = [
 	["claim", 4, "Ich habe Pioniere mitgebracht. Wähle „Alle“ und tippe auf das Dorf Haselfeld. Die Pioniere bauen davor euren Turm."],
 	["enter", 4, "Haselfeld gehört euch! Jetzt braucht es einen Anführer. Wähle Tarin und tippe auf das Dorf."],
 	["open", 5, "Tarin ist im Dorf. Tippe auf Haselfeld, um Truppen auszubilden."],
-	["train", 5, "Bilde Speerträger aus. Die Zahl zeigt, wie viele Bewohner das kostet."],
+	["train", 5, "Bilde Speerträger aus. Die Zahl zeigt, wie viele Bewohner das kostet. Mit jedem weiteren Dorf darfst du drei Trupps mehr führen."],
 	["leave", 5, "Gleich sind sie fertig. Hole Tarin mit „Dorf verlassen“ wieder heraus, dann kann er mitkämpfen."],
-	["wall", 6, "Jede Truppe kann etwas Besonderes. Wähle nur die Schildträger und drücke „Schildwall“."],
-	["storm", 6, "Die Horde kommt von Norden! Haltet Haselfeld und zeigt, was ihr gelernt habt."],
+	["build", 6, "Pioniere bauen auch Schützentürme, Katapulte und Rammböcke. Wähle sie und drücke „Bauen“."],
+	["wall", 7, "Jede Truppe kann etwas Besonderes. Wähle nur die Schildträger und drücke „Schildwall“."],
+	["firm", 7, "Mit „Halten“ bleibt ein Trupp fest stehen und läuft keinem Feind nach. Wähle die Schildträger und drücke „Halten“."],
+	["ward", 7, "Sie können auch jemanden beschützen. Drücke „Verteidigen“ und tippe auf Haselfeld. Sie warten hier und eilen hin, sobald Gefahr droht."],
+	["patrol", 7, "Jetzt die Jäger: Wähle sie, drücke „Patrouille“ und tippe auf den goldenen Kreis. Sie gehen dann hin und her und greifen Feinde unterwegs an."],
+	["mend", 8, "Die Leiste über den Schildträgern ist gelb, sie sind verletzt. Erst im Roten fallen Leute. Wähle den Heiler und drücke „Lichtkreis“."],
+	["storm", 9, "Die Horde kommt von Norden! Haltet Haselfeld und zeigt, was ihr gelernt habt."],
 ]
 
 var main: Node
@@ -41,6 +47,7 @@ var _m: Mission
 var _t := 0.0
 var _from := Vector3.ZERO
 var _all := false # Knopf "Alle" gedrueckt
+var _built := 0 # Schuetzentuerme zu Beginn des Schritts
 var _foes: Array[Squad] = []
 
 
@@ -66,6 +73,8 @@ func part() -> int:
 func text() -> String:
 	if id() == "zoom" and not OS.has_feature("mobile"):
 		return tr("Drehe am Mausrad. So holst du das Bild näher heran oder weiter weg.")
+	if id() == "build" and main and main.builder.placing():
+		return tr("Tippe auf die Karte, um den Platz zu wählen. Grün heißt, hier geht es. Dann drücke „Bauen“ auf der Tafel.")
 	return tr(STEPS[step][2])
 
 
@@ -97,14 +106,22 @@ func _begin() -> void:
 	_all = false
 	_from = Vector3.INF
 	_refill()
-	if id() in ["strike", "hide", "claim"]:
+	_built = _m.battle.outposts.size()
+	if id() in ["strike", "hide", "claim", "mend"]:
 		_close_up()
 	match id():
 		"strike":
 			_foe("goblin", LAIR, 13)
-		"hide", "wall":
+		"hide", "wall", "build", "patrol":
 			if main:
+				main.aiming = ""
 				main._choose([])
+			if id() == "build" and own("engineer") == null:
+				_m.spawn.call("engineer", _m._free_near(home().post + Vector2(0, 14)), PI)
+		"mend":
+			if own("healer") == null:
+				_m.spawn.call("healer", _m._free_near(own("guard").pos + Vector2(7, 5)), PI)
+			_wound()
 		"ambush":
 			var s := _foe("orc", PASS, 11)
 			s.pace = 0.8
@@ -137,6 +154,13 @@ func _foe(kind: String, at: Vector2, men: int) -> Squad:
 	s.restored()
 	_foes.append(s)
 	return s
+
+
+## Gelbe Leiste, bis der Lichtkreis brennt. Sonst haette der Heiler sie schon von allein geheilt.
+func _wound() -> void:
+	var s := own("guard")
+	if s:
+		s.hp = minf(s.hp, s.cap() * 0.55)
 
 
 func _lead() -> Squad:
@@ -190,6 +214,8 @@ func step_by(delta: float) -> void:
 		return
 	if id() == "claim" and own("engineer") == null and home().side != Squad.GOOD:
 		_m.spawn.call("engineer", _m._free_near(_lead().pos + Vector2(0, 12)), PI)
+	if id() == "mend":
+		_wound()
 	if id() in ["strike", "ambush", "storm"] and own("guard") == null and own("hunter") == null:
 		_refill()
 
@@ -225,6 +251,17 @@ func _done() -> bool:
 		"wall":
 			var s := own("guard")
 			return s != null and s.skill_t > 0.0
+		"build":
+			var crew := own("engineer")
+			return _m.battle.outposts.size() > _built or (crew != null and not crew.craft.is_empty())
+		"firm":
+			return own("guard") != null and own("guard").firm
+		"ward":
+			return own("guard") != null and own("guard").warding()
+		"patrol":
+			return own("hunter") != null and not own("hunter").beat.is_empty()
+		"mend":
+			return own("healer") != null and own("healer").skill_t > 0.0
 	return false
 
 
@@ -254,6 +291,10 @@ func skip() -> void:
 			if home().leader:
 				_m.leave(home())
 				main.camp = null
+		"build":
+			main.builder.close()
+		"ward", "patrol":
+			main.aiming = ""
 	good = 0.0
 	_next()
 
@@ -300,13 +341,38 @@ func target() -> Variant:
 		"leave":
 			return hud.leave_button if main.camp == home() else _spot()
 		"wall":
-			var s := own("guard")
-			if main.chosen.size() == 1 and main.chosen[0] == s:
-				return hud.skills["guard"] if hud.skills["guard"].visible else hud.skill_button
-			return _at(s)
+			return _skill("guard")
+		"build":
+			if main.builder.placing() and main.builder.menu.visible:
+				return main.builder.menu.go
+			return _skill("engineer")
+		"mend":
+			return _skill("healer")
+		"firm":
+			return _order("guard", "firm")
+		"ward":
+			return _spot() if main.aiming == "ward" else _order("guard", "ward")
+		"patrol":
+			return Vector3(BEAT.x, BEAT.y, 4.0) if main.aiming == "patrol" else _order("hunter", "patrol")
 		"storm":
 			return _at(foe())
 	return null
+
+
+## Erst den Trupp antippen, dann seine Faehigkeit
+func _skill(kind: String) -> Variant:
+	var s := own(kind)
+	if main.chosen.size() == 1 and main.chosen[0] == s:
+		return main.hud.skills[kind] if main.hud.skills[kind].visible else main.hud.skill_button
+	return _at(s)
+
+
+## Erst den Trupp antippen, dann den Befehl. Ist er eingeklappt, zuerst das Menue
+func _order(kind: String, what: String) -> Variant:
+	if main.chosen.size() == 1 and main.chosen[0] == own(kind):
+		var b: Medal = main.hud.orders[what]
+		return b if b.visible else main.hud.menu_button
+	return _at(own(kind))
 
 
 func _at(s: Squad) -> Variant:

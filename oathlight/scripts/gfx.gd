@@ -9,7 +9,7 @@ const LIST: Array[Dictionary] = [
 	{"rich": 0.0, "fancy": 0.0, "grass": 0.0, "taps": 0, "shadow": 1024, "soft": RenderingServer.SHADOW_QUALITY_HARD, "msaa": Viewport.MSAA_DISABLED, "points": 1.6, "low": 57.5, "high": 59.0, "top": 120},
 	{"rich": 1.0, "fancy": 0.0, "grass": 0.4, "taps": 3, "shadow": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 2.0, "low": 57.5, "high": 59.0, "top": 120},
 	{"rich": 1.0, "fancy": 1.0, "grass": 0.6, "taps": 3, "shadow": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 1.8, "low": 57.5, "high": 59.0, "top": 60},
-	{"rich": 1.0, "fancy": 2.0, "grass": 1.0, "taps": 6, "shadow": 4096, "soft": RenderingServer.SHADOW_QUALITY_SOFT_HIGH, "msaa": Viewport.MSAA_4X, "points": 2.4, "low": 57.5, "high": 59.0, "top": 60},
+	{"rich": 1.0, "fancy": 2.0, "grass": 1.0, "taps": 4, "shadow": 4096, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 2.4, "low": 57.5, "high": 59.0, "top": 60},
 ]
 
 

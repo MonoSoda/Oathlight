@@ -3,6 +3,7 @@ extends Node3D
 
 const MAX_SQUADS := 81
 
+var loading := false # die Karte entsteht gerade, nichts anfassen
 var terrain := Terrain.new()
 var cam := CameraRig.new()
 var hud := Hud.new()
@@ -46,10 +47,22 @@ func _ready() -> void:
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 60 # im Kampf regelt das PixelView
 		Gfx.ask_screen()
+	var veil: Veil = null
+	if Veil.wanted(get_tree()):
+		# Solange steht hier alles still, nur der Ladebildschirm bewegt sich
+		loading = true
+		process_mode = Node.PROCESS_MODE_DISABLED
+		veil = Veil.over(get_tree(), Story.named(Levels.current) if Levels.tell or not SaveGame.pending.is_empty() else "")
+		await veil.covered()
+		get_viewport().disable_3d = true
 	add_child(daylight)
 	_light()
 	add_child(sight)
+	terrain.sliced = veil != null
 	add_child(terrain)
+	if veil:
+		terrain.progress = func(part: float) -> void: veil.part = part
+		await terrain.build()
 	cam.terrain = terrain
 	add_child(cam)
 	cam.make_current()
@@ -111,7 +124,7 @@ func _ready() -> void:
 		# Wer zum ersten Mal hier ist, wird einmal gefragt
 		if not Lang.read("uebung_gefragt", false) and not Lang.won(Story.PATH[0]):
 			Lang._store("uebung_gefragt", true)
-			hud.offer.open("res://icons/herald.png", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa fünf Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
+			hud.offer.open("falk", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa sieben Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
 		else:
 			_campaign())
 	hud.title.lesson.connect(func() -> void: _play(Story.LESSON))
@@ -144,7 +157,7 @@ func _ready() -> void:
 			await intro.finished
 			if mission.phase != "parley":
 				return
-			hud.story.open("res://art/sileth.png", "Sileth vom Haus Silberlaub", "„Halt! Bitte. Die Karten, die Wege, die Furten ... das war ich, nicht sie. Ysmeth ist meine Schwester. Als unser Haus sie verstieß, habe ich geschwiegen. Ich wollte nur, dass ihr sie nie findet.“", {"weiter": "Tarin senkt das Schwert und sieht Ysmeth an."})
+			hud.story.open("sileth", "Sileth vom Haus Silberlaub", "„Halt! Bitte. Die Karten, die Wege, die Furten ... das war ich, nicht sie. Ysmeth ist meine Schwester. Als unser Haus sie verstieß, habe ich geschwiegen. Ich wollte nur, dass ihr sie nie findet.“", {"weiter": "Tarin senkt das Schwert und sieht Ysmeth an."})
 			Sound.voice("sileth", hud.story._text.text, "seufzend")
 		elif id == "merrowin":
 			hud.visible = false
@@ -152,7 +165,7 @@ func _ready() -> void:
 			await intro.finished
 			if mission.phase != "parley":
 				return
-			hud.story.open("res://art/merrowin.png", "Merrowin der Zähler (General)", "„Ein sauberer Abschluss. Erlaubt mir noch die erste Zeile vorzulesen, dort steht der Schmied, der uns jede Klinge gemacht hat: Brumdar Kettengrund. Fragt seine Tochter. Und dann, bitte, seid so gut und schreibt meinen Namen dazu.“", {"weiter": "Tarin nimmt ihm das Buch aus der Hand."})
+			hud.story.open("merrowin", "Merrowin der Zähler (General)", "„Ein sauberer Abschluss. Erlaubt mir noch die erste Zeile vorzulesen, dort steht der Schmied, der uns jede Klinge gemacht hat: Brumdar Kettengrund. Fragt seine Tochter. Und dann, bitte, seid so gut und schreibt meinen Namen dazu.“", {"weiter": "Tarin nimmt ihm das Buch aus der Hand."})
 			Sound.voice("merrowin", hud.story._text.text, "seufzend")
 		elif id == "urshka":
 			hud.visible = false
@@ -160,16 +173,21 @@ func _ready() -> void:
 			await intro.finished
 			if mission.phase != "parley":
 				return
-			hud.story.open("res://art/urshka.png", "Urshka Breitnarbe (Generalin)", "„Du kämpfst sauber, Hauptmann. Dann rede ich auch sauber. Vharoth will mein Volk in seinem Feuer verbrennen, damit es heller brennt. Ich habe ihm geglaubt, er gibt uns Land. Sag du mir: Was soll ich jetzt tun?“", {"buendnis": "Bündnis: „Kämpft mit uns. Gleich hier.“", "heimkehr": "Heimkehr: „Bring dein Volk in Sicherheit. Wir halten sie auf.“"})
+			hud.story.open("urshka", "Urshka Breitnarbe (Generalin)", "„Du kämpfst sauber, Hauptmann. Dann rede ich auch sauber. Vharoth will mein Volk in seinem Feuer verbrennen, damit es heller brennt. Ich habe ihm geglaubt, er gibt uns Land. Sag du mir: Was soll ich jetzt tun?“", {"buendnis": "Bündnis: „Kämpft mit uns. Gleich hier.“", "heimkehr": "Heimkehr: „Bring dein Volk in Sicherheit. Wir halten sie auf.“"})
 			Sound.voice("urshka", hud.story._text.text, "seufzend")
 		elif id == "brumdar":
-			hud.story.open("res://art/odrun.png", "Odrun Kettengrund", "„Ja, er hat sie geschmiedet. Wegen mir. Aber in jeder Klinge ist ein Riss, gleich unter dem Heft. Man sieht ihn nur, wenn man weiß, wo. Eines Tages brechen sie alle auf einmal. Was sagen wir den anderen?“", {"schweigen": "Schweigen: „Dann soll die Horde es auch nicht erfahren.“", "offen": "Die Wahrheit sagen: „Kettengrund muss das wissen.“"})
+			hud.story.open("odrun", "Odrun Kettengrund", "„Ja, er hat sie geschmiedet. Wegen mir. Aber in jeder Klinge ist ein Riss, gleich unter dem Heft. Man sieht ihn nur, wenn man weiß, wo. Eines Tages brechen sie alle auf einmal. Was sagen wir den anderen?“", {"schweigen": "Schweigen: „Dann soll die Horde es auch nicht erfahren.“", "offen": "Die Wahrheit sagen: „Kettengrund muss das wissen.“"})
 			Sound.voice("odrun", hud.story._text.text, "entschlossen")
 		elif id == "ysmeth":
-			hud.story.open("res://art/ysmeth.png", "Ysmeth Halblicht (Generalin)", "„Hörst du das, Hauptmann? Zweihundert Jahre Elfenstolz, und am Ende weint sie um mich. Na los. In Ketten bin ich euch nützlich. Und frei ... wer weiß das schon.“", {"gefangen": "Gefangen nehmen: „Du sagst uns, wo die Horde lagert.“", "frei": "Laufen lassen: „Geh. Und such dir ein besseres Feuer.“"})
+			hud.story.open("ysmeth", "Ysmeth Halblicht (Generalin)", "„Hörst du das, Hauptmann? Zweihundert Jahre Elfenstolz, und am Ende weint sie um mich. Na los. In Ketten bin ich euch nützlich. Und frei ... wer weiß das schon.“", {"gefangen": "Gefangen nehmen: „Du sagst uns, wo die Horde lagert.“", "frei": "Laufen lassen: „Geh. Und such dir ein besseres Feuer.“"})
 			Sound.voice("ysmeth", hud.story._text.text, "fragend")
 		else:
-			hud.story.open("res://art/pikk.jpg", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+			hud.visible = false
+			intro.play({}, Story.scene("krummbach", mission))
+			await intro.finished
+			if mission.phase != "parley":
+				return
+			hud.story.open("pikk", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 			Sound.voice("pikk", hud.story._text.text, "fragend"))
 	hud.story.picked.connect(mission.decide)
 	hud.story.picked.connect(func(_answer: String) -> void: Sound.hush())
@@ -207,6 +225,7 @@ func _ready() -> void:
 	intro.cam = cam
 	intro.terrain = terrain
 	intro.sight = sight
+	intro.daylight = daylight
 	add_child(intro)
 	add_child(prologue)
 	intro.says.connect(func(who: String, text: String, mood: String) -> void: Sound.voice(who, text, mood))
@@ -241,8 +260,13 @@ func _ready() -> void:
 			Lang.mark_won(Levels.current)
 		_result = text
 		_result_t = 3.0
-		Sound.music("sieg" if win else "niederlage"))
-	hud.title.richer.connect(func(level: int) -> void: Gfx.apply(level, terrain, pixels))
+		if not (intro.visible and intro.scored): # die Schlussszene bringt ihr eigenes Stueck mit
+			Sound.music("sieg" if win else "niederlage"))
+	hud.title.richer.connect(func(level: int) -> void:
+		if level >= 2 and terrain._clutter == null:
+			_behind_veil(Gfx.apply.bind(level, terrain, pixels))
+		else:
+			Gfx.apply(level, terrain, pixels))
 	hud.title.faster.connect(func() -> void:
 		Gfx.apply(int(hud.title.quality.value), terrain, pixels)
 		Gfx.ask_screen())
@@ -250,6 +274,12 @@ func _ready() -> void:
 	hud.title.dressed.connect(func(what: int) -> void: Looks.wear(what, terrain))
 	if Looks.now != Looks.PLAIN:
 		terrain.wear()
+	if veil:
+		get_viewport().disable_3d = false
+		process_mode = Node.PROCESS_MODE_INHERIT
+		pixels.asleep = pixels.asleep # setzt disable_3d wieder passend
+		pixels._set_on(pixels.on)
+		loading = false
 	start()
 	sun.shadow_enabled = Lang.read("schatten", true)
 	get_tree().quit_on_go_back = false
@@ -261,8 +291,30 @@ func _ready() -> void:
 	elif Levels.tell:
 		_tell()
 	Levels.ask = false
+	if veil:
+		veil.lift()
 	if "--test" in args:
 		add_child(load("res://scripts/selftest.gd").new())
+
+
+## Deckt alles zu, dann erst die andere Karte laden: Sonst stuende so lange das letzte Bild.
+func _travel() -> void:
+	if Veil.wanted(get_tree()):
+		loading = true
+		await Veil.over(get_tree(), Story.named(Levels.current)).covered()
+	get_tree().reload_current_scene()
+
+
+## Kurze Arbeit, die das Bild anhalten wuerde, hinter dem Ladebildschirm erledigen.
+func _behind_veil(work: Callable, title := "") -> void:
+	if not Veil.wanted(get_tree()) or Veil.up():
+		work.call()
+		return
+	var veil := Veil.over(get_tree(), title)
+	veil.part = 0.5
+	await veil.covered()
+	work.call()
+	veil.lift()
 
 
 func _light() -> void:
@@ -350,6 +402,13 @@ func _open_menu() -> void:
 	if Levels.current == Story.WAVES and mission.over:
 		hud.forge.open(_result)
 		return
+	if hud.choice.world.is_built():
+		_open_map()
+	else:
+		_behind_veil(_open_map, tr("Kampagne"))
+
+
+func _open_map() -> void:
 	hud.choice.open(_result, not mission.over and mission.clock > 0.0 and Levels.current in Story.PATH)
 
 
@@ -363,7 +422,7 @@ func _play(index: int) -> void:
 		_tell()
 		return
 	Levels.current = index
-	get_tree().reload_current_scene()
+	_travel()
 
 
 ## Kamerafahrt vor der Mission. Im Wellenmodus nur beim ersten Mal, dort spielt man viele Runden.
@@ -433,12 +492,12 @@ func _set_paused(on: bool) -> void:
 
 ## Wird die App verlassen, wartet das Spiel in der Pause.
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready() and not mission.over:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready() and not loading and not mission.over:
 		# Android darf die App jetzt jederzeit beenden, am PC wurde das Fenster geschlossen
 		if _can_save() and not intro.visible and not prologue.visible and not hud.title.visible and not hud.choice.visible:
 			SaveGame.write(SaveGame.AUTO, self)
 		paused = true
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready() and not loading:
 		_back()
 
 
@@ -495,7 +554,7 @@ func _load(slot: String) -> void:
 	if level != Levels.current:
 		SaveGame.pending = data["body"]
 		Levels.current = level
-		get_tree().reload_current_scene()
+		_travel()
 		return
 	start()
 	_apply(data["body"])
@@ -717,7 +776,7 @@ func _roam() -> void:
 			s.marching = false
 			s.home = s.pos
 		s.scouting = on
-	hud.hint.text = tr("Die Hasen erkunden die Karte allein und machen einen Bogen um Feinde. Jeder Befehl beendet das.") if on else tr("Die Hasen warten wieder auf Befehle.")
+	hud.hint.text = tr("Auf Erkundung: Hasen-Späher ziehen allein umher und machen einen Bogen um Feinde. Jeder Befehl beendet das.") if on else tr("Die Erkundung ist beendet.")
 
 
 ## Doppelt getippt: Die ausgewaehlten Trupps rennen zum Ziel des ersten Tippens.
@@ -745,19 +804,14 @@ func _finger(at: Vector2, wrong: Callable) -> Squad:
 	return best
 
 
-## Verteidigen: Die ausgewaehlten Trupps stellen sich um das Angetippte, gehen mit und wehren Angreifer ab.
+## Verteidigen: Die ausgewaehlten Trupps bleiben stehen und eilen erst zum Angetippten, wenn dort Gefahr droht.
 func _protect(at: Vector2) -> void:
 	var wrong := func(s: Squad) -> bool: return s.side != Squad.GOOD or s in chosen or s.inside != null
 	var who := hud.bars.pick(at)
 	if who == null or wrong.call(who):
 		who = _finger(at, wrong)
-	var mid := Vector2.ZERO
-	for s in chosen:
-		mid += s.pos / chosen.size()
 	var spot := Vector2.INF
-	var room := 7.5
 	var name := ""
-	var bench := Vector2.INF # nur hier ist Platz, etwa vor einer Bruecke
 	if who:
 		spot = who.pos
 		name = tr(who.stats["name"])
@@ -779,26 +833,16 @@ func _protect(at: Vector2) -> void:
 			var d := q - b.at
 			if absf(d.dot(b.along)) < Bridge.LONG + 3.0 and absf(d.dot(b.along.orthogonal())) < Bridge.WIDE + 1.5:
 				spot = b.at
-				bench = b.bench(mid)
 				name = tr("Brücke")
 		var g: Gate = terrain.castle.gate_at(q) if terrain.castle else null
 		if g:
 			spot = g.at
-			bench = g.bench()
 			name = tr(g.title)
-	var base := (mid - spot).angle() if mid.distance_to(spot) > 1.0 else 0.0
-	var taken: Array[Vector2] = []
-	for i in chosen.size():
-		var want := spot + Vector2.from_angle(base + i * TAU / chosen.size()) * room
-		if bench != Vector2.INF:
-			var out := (bench - spot).normalized()
-			want = bench + out.orthogonal() * (i - (chosen.size() - 1) / 2.0) * 7.0
-		var p := _free_place(terrain.outside(want), bench if bench != Vector2.INF else terrain.outside(spot, mid), taken)
-		taken.append(p)
-		chosen[i].protect(who, spot, p)
+	for s in chosen:
+		s.protect(who, spot)
 	Sound.troop("befehl", chosen)
 	_mark(spot, Color("7fc4ff"))
-	hud.hint.text = tr("Beschützt jetzt: %s. Angreifer werden abgewehrt, aber nicht verfolgt.") % name if name != "" else tr("Beschützt jetzt diesen Ort. Angreifer werden abgewehrt, aber nicht verfolgt.")
+	hud.hint.text = tr("Beschützt jetzt: %s. Der Trupp wartet hier und eilt hin, sobald Gefahr droht.") % name if name != "" else tr("Beschützt jetzt diesen Ort. Der Trupp wartet hier und eilt hin, sobald Gefahr droht.")
 
 
 func _on_tap(at: Vector2) -> void:
@@ -1287,7 +1331,9 @@ func _process(delta: float) -> void:
 		sight.step(delta, battle, mission)
 	weather.follow(cam.target, running)
 	terrain.see_from(cam.dist)
+	Squad.see_from(cam.dist, get_tree())
 	pixels.busy = running and "--test" not in OS.get_cmdline_user_args()
+	pixels.still = paused and not pixels.asleep
 	_crown_t -= delta
 	if _crown_t <= 0.0:
 		_crown_t = 0.08

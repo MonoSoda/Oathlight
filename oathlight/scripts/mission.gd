@@ -22,7 +22,8 @@ const PER_VILLAGE := 3 # und so viele mehr je eigenem Dorf
 const HAIL := 17.0 # so nah muss ein Anfuehrer oder Bote an einen verbuendeten Posten
 const WARNING := 45.0 # so lange vorher kuendigt sich der Angriff auf einen Posten an
 const LEASH := 20.0 # so weit entfernt sich ein Posten im Kampf
-const OFFICERS := 3 # so viele Unterhauptleute zugleich
+const APART: Array[String] = ["officer", "healer", "reviver", "hare"] # haben eine eigene Grenze und zaehlen nicht zur Truppengrenze
+const FOOT: Array[String] = ["guard", "spear", "dwarf", "wolf"] # davon ist immer wenigstens ein Trupp zu bekommen, ebenso Pioniere
 const NEAR := 28.0 # so nah am Zaun zieht ein Anfuehrer von selbst ein
 const FAST := 1.0 / 8.0 # Pioniere bauen den Turm in 8 Sekunden
 const SLOW := 1.0 / 30.0 # Goblins und, wenn es keine Pioniere mehr gibt, alle anderen in 30
@@ -156,6 +157,7 @@ func start() -> void:
 			at = _beside(at)
 		var s: Squad = spawn.call(g[0], at, 0.0 if Squad.KINDS[g[0]]["side"] == Squad.EVIL else PI * 0.75)
 		s.home = at
+	_seat_elder()
 	bote = null
 	for s in battle.squads:
 		if s.kind == "herald":
@@ -216,24 +218,28 @@ func _troops() -> Array:
 	var all: Array = level["troops"]
 	if moor:
 		all = all.map(func(g: Array) -> Array: return [mate, g[1]] if g[0] in Squad.PALS else g)
+	if level["kind"] != "lesson" and not all.any(func(g: Array) -> bool: return g[0] == "hare"):
+		all = all + [["hare", _seat(all)]] # ein Spaeher ist immer dabei
 	if picks.is_empty():
 		return all
 	var own := func(g: Array) -> bool: return Squad.KINDS[g[0]]["side"] == Squad.GOOD and g[0] in Roster.NEED
 	var seats := all.filter(own)
 	seats.sort_custom(func(a: Array, b: Array) -> bool: return Roster.NEED.keys().find(a[0]) < Roster.NEED.keys().find(b[0]))
 	var out := all.filter(func(g: Array) -> bool: return not own.call(g))
-	var lead: Vector2 = out.filter(func(g: Array) -> bool: return g[0] == "captain")[0][1]
 	var team := Roster.muster(picks, seats.size())
 	for i in team.size():
-		var at: Vector2 = seats[i][1] if i < seats.size() else Vector2.INF
-		var turn := 0
-		while at == Vector2.INF: # mehr Truppen als Plaetze: Platz neben Tarin suchen
-			var p := lead + Vector2.from_angle(turn * 2.4) * (8.0 + turn * 0.35)
-			turn += 1
-			if turn > 90 or terrain.open(p) and terrain.yard(p) == Vector3.ZERO and not out.any(func(g: Array) -> bool: return g[1].distance_to(p) < 7.5) and not seats.any(func(g: Array) -> bool: return g[1].distance_to(p) < 7.5):
-				at = p
-		out.append([team[i], at])
+		out.append([team[i], seats[i][1] if i < seats.size() else _seat(out + seats)])
 	return out
+
+
+## Freier Platz neben Tarin, mit Abstand zu allen anderen
+func _seat(taken: Array) -> Vector2:
+	var lead: Vector2 = taken.filter(func(g: Array) -> bool: return g[0] == "captain")[0][1]
+	for turn in 90:
+		var p := lead + Vector2.from_angle(turn * 2.4) * (8.0 + turn * 0.35)
+		if terrain.open(p) and terrain.yard(p) == Vector3.ZERO and not taken.any(func(g: Array) -> bool: return g[1].distance_to(p) < 7.5):
+			return p
+	return lead + Vector2(8, 0)
 
 
 ## Kann diese Truppe hier ausgebildet werden?
@@ -615,7 +621,7 @@ func _gate(v: Village) -> Vector2:
 
 
 func squads_of(side: int) -> int:
-	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind != "herald" and s.kind not in Squad.PALS and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
+	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind != "herald" and s.kind not in Squad.PALS and (side == Squad.EVIL or s.kind not in APART) and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null and v.leader.kind not in APART).size() if side == Squad.GOOD else 0)
 
 
 ## Gebautes Geraet zaehlt nicht mit. Haben sich die Pioniere ganz aufgeteilt, belegt es zusammen
@@ -685,22 +691,16 @@ func refusal(v: Village, kind: String) -> String:
 	if not picks.is_empty() and not offers(kind):
 		return tr("Diese Truppe hast du nicht mitgenommen.")
 	if kind == "officer":
-		var n := leaders().filter(func(s: Squad) -> bool: return s.kind == "officer").size()
-		for w in villages:
-			n += w.queue.filter(func(q: Dictionary) -> bool: return q["kind"] == "officer").size()
-		if n >= OFFICERS:
-			return tr("Mehr als drei Unterhauptleute kannst du nicht haben.")
+		if _have(["officer"]) >= posts():
+			return tr("Je Dorf kannst du einen Unterhauptmann haben. Nimm weitere Dörfer ein.")
 	if Squad.KINDS[kind].has("limit"):
-		var n := battle.squads.filter(func(s: Squad) -> bool: return s.kind == kind and not s.dead).size()
-		for w in villages:
-			n += w.queue.filter(func(q: Dictionary) -> bool: return q["kind"] == kind).size()
-		if n >= Squad.KINDS[kind]["limit"]:
+		if _have([kind]) >= Squad.KINDS[kind]["limit"]:
 			return tr("Spezialtruppe: Mehr als %d davon kannst du nicht führen.") % Squad.KINDS[kind]["limit"]
 	if v.folk < cost(kind):
 		return tr("Zu wenige Bewohner.")
 	if v.queue.size() >= QUEUE:
 		return tr("Hier werden schon drei Trupps ausgebildet.")
-	if squads_of(Squad.GOOD) + in_training() >= most():
+	if squads_of(Squad.GOOD) + in_training() >= most() and not _spare(kind):
 		if level["kind"] == "waves" or not villages.any(func(w: Village) -> bool: return w.side != Squad.GOOD):
 			return tr("Mehr als %d Trupps kannst du nicht führen.") % most()
 		return tr("Mehr als %d Trupps kannst du nicht führen. Jedes weitere Dorf erlaubt %d mehr.") % [most(), PER_VILLAGE]
@@ -716,8 +716,27 @@ func most() -> int:
 func in_training() -> int:
 	var n := 0
 	for v in villages:
-		n += v.queue.size()
+		n += v.queue.filter(func(q: Dictionary) -> bool: return q["kind"] not in APART).size()
 	return n
+
+
+## So viele Unterhauptleute zugleich: einer je eigenem Dorf.
+func posts() -> int:
+	return maxi(1, villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD and not v.ruined()).size())
+
+
+## Lebende eigene Trupps dieser Arten, auch im Dorf und in Ausbildung.
+func _have(kinds: Array) -> int:
+	var n := battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind in kinds and not s.dead and not s.ally).size()
+	for v in villages:
+		n += int(v.leader != null and v.leader.kind in kinds and v.leader not in battle.squads)
+		n += v.queue.filter(func(q: Dictionary) -> bool: return q["kind"] in kinds).size()
+	return n
+
+
+## Geht auch, wenn die Truppengrenze erreicht ist.
+func _spare(kind: String) -> bool:
+	return kind in APART or (kind == "engineer" and _have(["engineer"]) == 0) or (kind in FOOT and _have(FOOT) == 0)
 
 
 func cost(kind: String) -> int:
@@ -794,7 +813,32 @@ func set_rally(v: Village, p: Vector2) -> void:
 		v.rally = way[-1]
 
 
+## Pikk wartet vor der groessten Huette von Krummbach. Er gehoert keinem Heer an und kaempft nicht.
+var elder: Squad
+
+
+func _seat_elder() -> void:
+	if elder:
+		elder.queue_free()
+		elder = null
+	if level["kind"] != "parley":
+		return
+	var v := fort()
+	elder = Squad.new()
+	add_child(elder)
+	var at := v.at + Vector2(-1.0, 10.5)
+	elder.setup(terrain, "haeuptling", at, -0.15)
+	elder.visible = false
+
+
+## Zu sehen ist er erst, wenn jemand nah genug ist.
+func _show_elder() -> void:
+	if elder:
+		elder.visible = battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and s.pos.distance_squared_to(elder.pos) < 1600.0)
+
+
 func step(delta: float) -> void:
+	_show_elder()
 	if over or phase == "parley":
 		return
 	clock += delta

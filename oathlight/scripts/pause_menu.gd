@@ -16,6 +16,7 @@ var save_button := TitleButton.new("Speichern", 19, "blue", "save")
 var load_button := TitleButton.new("Laden", 19, "blue", "book")
 var reset_button := TitleButton.new("Neustart", 19, "amber", "again")
 var options_button := TitleButton.new("Optionen", 19, "green", "gear")
+var robot_button := TitleButton.new("", 19, "violet", "eye") # Automodus, unten rechts in der Ecke
 var title: Title: set = _set_title
 var _opts := CenterContainer.new() # hierhin ziehen die Optionen des Startbildschirms um
 var _pages := VBoxContainer.new()
@@ -27,6 +28,7 @@ var _name := Label.new()
 var _state := Label.new()
 var _tasks := VBoxContainer.new()
 var _split := BoxContainer.new()
+var _mid := CenterContainer.new()
 var _sure := false # Neustart erst beim zweiten Tippen
 
 
@@ -43,7 +45,7 @@ func _ready() -> void:
 	_opts.visible = false
 	_opts.add_child(_pages)
 	add_child(_opts)
-	var mid := CenterContainer.new()
+	var mid := _mid
 	mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mid)
@@ -85,6 +87,14 @@ func _ready() -> void:
 	load_button.pressed.connect(func() -> void: fetch.emit())
 	reset_button.pressed.connect(_ask_reset)
 	quit_button.pressed.connect(func() -> void: quit.emit())
+	robot_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	robot_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	robot_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(robot_button)
+	robot_button.custom_minimum_size = Vector2(250, 54) # erst im Baum, sonst merkt der Stein die Groesse nicht
+	robot_button.pressed.connect(func() -> void:
+		title.robot.pressed.emit()
+		_name_robot())
 	resized.connect(_fit)
 	_fit()
 
@@ -92,6 +102,13 @@ func _ready() -> void:
 ## Schmal und hoch: untereinander. Breit: nebeneinander.
 func _fit() -> void:
 	_split.vertical = size.x < 860.0 and size.y > 560.0
+	_mid.offset_bottom = -78.0 if not _split.vertical and size.y < 430.0 else 0.0 # flacher Bildschirm: Platz fuer die Ecke
+	robot_button.offset_right = -24.0
+	robot_button.offset_bottom = -20.0
+
+
+func _name_robot() -> void:
+	robot_button.text = tr("Automodus: %s") % (tr("an") if Autoplay.on else tr("aus"))
 
 
 func _set_title(to: Title) -> void:
@@ -107,6 +124,7 @@ func _open_options() -> void:
 	title.unlock.visible = false
 	title._show(true)
 	_split.visible = false
+	robot_button.visible = false
 	_opts.visible = true
 	_dim.color.a = 0.25
 
@@ -119,6 +137,8 @@ func _close_options() -> void:
 	_homes.clear()
 	title.unlock.visible = true
 	_split.visible = true
+	robot_button.visible = true
+	_name_robot()
 	_opts.visible = false
 	_dim.color = SHADE
 
@@ -145,6 +165,7 @@ func show_for(on: bool, m: Mission) -> void:
 	if not on and not _homes.is_empty():
 		title._show(false)
 	if on:
+		_name_robot()
 		_name.text = Story.named(Levels.current)
 		_state.text = m.status()
 		_state.visible = _state.text != ""

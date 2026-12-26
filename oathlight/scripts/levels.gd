@@ -162,7 +162,7 @@ const LIST: Array[Dictionary] = [
 		],
 		"groves": [Vector3(-30, 104, 12), Vector3(24, 112, 12), Vector3(-104, -46, 12), Vector3(-116, -4, 10), Vector3(108, 48, 12), Vector3(122, 8, 10), Vector3(-90, 86, 16), Vector3(92, 88, 16), Vector3(0, -96, 16), Vector3(-50, -92, 14), Vector3(56, -94, 14), Vector3(-130, 70, 16), Vector3(132, -66, 16)],
 		"hills": [Vector4(-140, 140, 30, 8.0), Vector4(140, 140, 30, 8.0), Vector4(0, -140, 44, 12.0), Vector4(-120, -130, 34, 10.0), Vector4(120, -130, 34, 10.0)],
-		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 38)], ["archer", Vector2(0, 28)], ["engineer", Vector2(14, 32)]],
+		"troops": [["captain", Vector2(0, 5)], ["guard", Vector2(0, 38)], ["archer", Vector2(0, 28)], ["engineer", Vector2(14, 32)], ["hare", Vector2(-14, 32)]],
 		"gates": [{"name": "Süden", "at": Vector2(-10, 134)}, {"name": "Westen", "at": Vector2(-138, -34)}, {"name": "Osten", "at": Vector2(138, 38)}],
 		"raid": {"first": 1e9, "every": 1e9, "squads": 0, "cap": 0},
 	},
@@ -195,7 +195,7 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-34, 60, 9), Vector3(-20, -20, 9), Vector3(-8, -72, 11), Vector3(36, 60, 9), Vector3(30, -34, 7), Vector3(-78, -40, 14), Vector3(92, 48, 12), Vector3(-84, 14, 9), Vector3(84, -62, 9)],
 		"hills": [Vector4(-104, -96, 26, 7.0), Vector4(-30, 106, 22, 6.0), Vector4(108, 100, 24, 7.0), Vector4(-114, 10, 14, 5.0), Vector4(8, -114, 18, 5.0)],
 		"troops": [
-			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)], ["engineer", Vector2(-106, 64)],
+			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)], ["engineer", Vector2(-106, 64)], ["hare", Vector2(-94, 63)],
 			["goblin", Vector2(-52, 15)],
 			# Suedfurt: Wegposten, Wache am Ufer, Schuetzen auf der Anhoehe
 			["goblin", Vector2(-14, 44)], ["orc", Vector2(36, 42)], ["undead", Vector2(30, 48)], ["darkelf", Vector2(50, 8)], ["orc", Vector2(72, 20)],
@@ -320,7 +320,7 @@ const LIST: Array[Dictionary] = [
 	{
 		# Uebung aus dem Hauptmenue. Den Ablauf und die Gegner steuert Lesson
 		"kind": "lesson", "symbol": "guard", "seed": 23, "title": "Die Übung", "goal": "Lerne, den Bund zu führen",
-		"brief": "Falk zeigt dir in fünf Minuten, wie du Truppen führst, Dörfer einnimmst und aus dem Wald zuschlägst.",
+		"brief": "Falk zeigt dir in sieben Minuten, wie du Truppen führst, Dörfer einnimmst, baust, heilst und aus dem Wald zuschlägst.",
 		"hint": "", "start": Vector2(0, 60), "river": Vector3(999, 0, 0),
 		"places": {"Haselfeld": {"at": Vector2(2, -34), "side": N, "folk": 60.0, "main": true}},
 		"plateaus": [],
@@ -375,7 +375,7 @@ const LIST: Array[Dictionary] = [
 		],
 		"raid": {"first": 220.0, "every": 160.0, "squads": 1, "cap": 19},
 	},	{
-		"sky": "Moor bei Nacht: Nebelbänke ziehen umher, Pfeile zeigen ihre Richtung. Wer darin steckt, ist unsichtbar und sieht selbst kaum etwas. Das gilt für beide Seiten.", "kind": "moor", "symbol": "flame", "seed": 131, "night": true,
+		"sky": "Moor bei Nacht: Nebelbänke ziehen umher, kleine Schwaden kriechen ihnen voraus. Wer darin steckt, ist unsichtbar und sieht selbst kaum etwas. Das gilt für beide Seiten.", "kind": "moor", "symbol": "flame", "seed": 131, "night": true,
 		"first": [], "title": "Der vergessene Turm", "goal": "Zündet die drei Wachlaternen an und stellt Qarrith",
 		"brief": "Mitten im Moor steht der Turm, in dem Vharoth einst Wache hielt. Niemand im Bund spricht darüber. In seinem Wachbuch muss stehen, was damals geschah. Qarrith hütet es, freundlich, höflich und immer einen Satz zu ehrlich.",
 		"hint": "Schicke Trupps oder Tarin zu den drei Wachlaternen, die Reihenfolge ist egal. Im Nebel kommst du ungesehen heran. Brennen alle drei, ist der Weg zum Turm frei.",

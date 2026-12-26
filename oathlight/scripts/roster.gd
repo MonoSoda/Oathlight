@@ -2,16 +2,16 @@ class_name Roster
 extends RefCounted
 ## Welche Truppen mitkommen. Vor jedem Kapitel waehlt man aus, was von Anfang an dabei ist
 ## und in den Doerfern ausgebildet werden kann. Jedes gewonnene Kapitel bringt einen Platz und ein Volk dazu.
-## Tarin, Unterhauptleute und Pioniere sind immer dabei und zaehlen nicht mit.
+## Tarin, Unterhauptleute, Pioniere und Spaeher sind immer dabei und zaehlen nicht mit.
 
-const FIXED: Array[String] = ["captain", "officer", "engineer"]
+const FIXED: Array[String] = ["captain", "officer", "engineer", "hare"]
 const START := 3 # Plaetze im ersten Kapitel
 # Truppe -> so viele Kapitel muessen gewonnen sein. Die Reihenfolge ist auch die der Aufstellung.
 const NEED := {
-	"guard": 0, "spear": 0, "dwarf": 2, "wolf": 3, "cat": 3, "rider": 0, "hare": 3, "hunter": 0, "archer": 1, "healer": 0, "reviver": 1,
+	"guard": 0, "spear": 0, "dwarf": 2, "wolf": 3, "cat": 3, "rider": 0, "hunter": 0, "archer": 1, "healer": 0, "reviver": 1,
 }
 const STAGES := 3
-const USUAL: Array[String] = ["guard", "hunter", "spear", "archer", "dwarf", "wolf", "healer", "rider", "cat", "reviver", "hare"] # Vorschlag
+const USUAL: Array[String] = ["guard", "hunter", "spear", "archer", "dwarf", "wolf", "healer", "rider", "cat", "reviver"] # Vorschlag
 const LINE: Array[String] = ["guard", "spear", "dwarf", "hunter", "archer", "wolf", "cat"] # davon gibt es auch mehrere
 const TEXT := {
 	"guard": "Stehen vorn und halten viel aus. Ihr Schildwall schützt auch vor Pfeilen.",
@@ -20,11 +20,10 @@ const TEXT := {
 	"wolf": "Schlagen sehr hart zu. In Raserei verwandeln sie sich und hören auf keinen Befehl.",
 	"cat": "Schnell und leise. Mit Schattenpfote sind sie auch ohne Wald versteckt.",
 	"rider": "Die schnellste Truppe, höchstens zwei Trupps. Der Sturmangriff trifft doppelt so hart. In den Wald können sie nicht.",
-	"hare": "Erkunden die Karte. Fuchs und Kauz finden versteckte Feinde.",
 	"hunter": "Schnelle Schützen mit kurzer Reichweite. Ihre Brandpfeile setzen Feinde in Flammen.",
 	"archer": "Schießen am weitesten, im Knien noch weiter. Im Nahkampf sind sie schwach.",
-	"healer": "Heilt verwundete Trupps in der Nähe. Höchstens zwei.",
-	"reviver": "Holt Gefallene zurück in ihren Trupp. Höchstens einer.",
+	"healer": "Heilt verwundete Trupps in der Nähe. Höchstens drei, zählt nicht zur Truppengrenze.",
+	"reviver": "Holt Gefallene zurück in ihren Trupp. Höchstens zwei, zählt nicht zur Truppengrenze.",
 }
 
 static var on := _usual() # die Selbsttests spielen ohne Auswahl

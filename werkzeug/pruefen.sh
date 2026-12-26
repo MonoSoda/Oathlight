@@ -48,6 +48,8 @@ moor g --moor --level 9
 moorrau h --moor --rauna --level 9
 feste g --feste --level 10
 festeallein h --feste --allein --level 10
+laden g --laden --level 0
+ladenh h --laden --level 0
 neu g --neu
 p0 h --posten --level 0
 p2 h --posten --level 2

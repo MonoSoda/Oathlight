@@ -13,10 +13,10 @@ const FADE := 0.28 # Abblende vor und Aufblende nach einem Schnitt
 const LEAVE := 1.5 # so lange gleitet die Kamera am Ende ins Spiel
 const WHO := {
 	"chronik": ["Aus der Eidchronik", ""],
-	"tarin": ["Tarin Wehrfeld (Hauptmann)", "captain"],
-	"soldat": ["Bote des Bundes", "guard"],
-	"bote": ["Falk (Bote)", "herald"],
-	"tier": ["Fennik Langspur (Späher)", "hare"],
+	"tarin": ["Tarin Wehrfeld (Hauptmann)", "tarin"],
+	"soldat": ["Bote des Bundes", "soldat"],
+	"bote": ["Falk (Bote)", "falk"],
+	"tier": ["Fennik Langspur (Späher)", "fennik"],
 	"sileth": ["Sileth vom Haus Silberlaub", "sileth"],
 	"ysmeth": ["Ysmeth Halblicht (Generalin)", "ysmeth"],
 	"odrun": ["Odrun Kettengrund", "odrun"],
@@ -26,13 +26,16 @@ const WHO := {
 	"vharoth": ["Vharoth (der letzte Wächter)", "vharoth"],
 	"waechter": ["Vharoth", "vharoth_frei"],
 	"merrowin": ["Merrowin der Zähler (General)", "merrowin"],
-	"zwerg": ["Dagna (Grubenmeisterin)", "dwarf"],
+	"pikk": ["Pikk (Häuptling von Krummbach)", "pikk"],
+	"zwerg": ["Dagna (Grubenmeisterin)", "dagna"],
 }
 
 var cam: CameraRig
 var terrain: Terrain
 var sight: Sight
 var skip := TitleButton.new("Überspringen", 16, "grey")
+var daylight: Daylight
+var scored := false # die Szene bringt ihre eigene Musik mit
 var step := -2 # -1 ist die Kapitelkarte
 var actors: Array[Squad] = [] # nur fuer die Szenen, gehoeren nicht zum Spiel
 var _cast := {} # Szene -> Darsteller
@@ -75,8 +78,7 @@ func _ready() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Hud.style(_more, 14)
 	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	Faces.frame(_face)
 	_face.size = Vector2(78, 78)
 	for l: Control in [_who, _text, _more, _face]:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -92,6 +94,7 @@ func _ready() -> void:
 ## Ohne Kapitelkarte ist es eine Szene mitten im Spiel, danach geht es an derselben Stelle weiter.
 func play(card: Dictionary, shots: Array) -> void:
 	_clear()
+	scored = shots.any(func(s: Dictionary) -> bool: return s.has("song"))
 	_home = Vector4(terrain.start.x, terrain.start.y, 50.0, 0.0) if not card.is_empty() else Vector4(cam.target.x, cam.target.z, cam.dist, 0.0)
 	_card = card
 	_shots = shots
@@ -109,6 +112,8 @@ func play(card: Dictionary, shots: Array) -> void:
 		if not shots[i].get("follow", false):
 			for spot: Vector4 in [shots[i]["from"], shots[i]["to"]]:
 				sight.shown.append(Vector3(spot.x, spot.y, 64.0))
+		for spot: Vector2 in shots[i].get("show", []):
+			sight.shown.append(Vector3(spot.x, spot.y, 64.0))
 		for c: Dictionary in shots[i].get("cast", []):
 			var s := Squad.new()
 			cam.get_parent().add_child(s)
@@ -127,6 +132,8 @@ func play(card: Dictionary, shots: Array) -> void:
 			s.hidden = c.get("lurk", false)
 			s.fighting = c.get("fight", false)
 			s.pace = c.get("pace", 1.0)
+			if c.get("lamp", false):
+				s.add_child(_lamp())
 			s.visible = false
 			s.set_meta("stay", c.get("stay", false))
 			if c.has("way"):
@@ -152,10 +159,21 @@ func _veil(shots: Array) -> void:
 			s.halo.visible = false # im Film stoert der Ring
 		if s.side == Squad.EVIL:
 			s.visible = false # die echte Horde verraet sich noch nicht
-		elif s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]:
+		elif s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain", "hare"]:
 			s.visible = s.inside == null and not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == s.kind)) # sonst waere er doppelt da
 		elif shots.any(func(shot: Dictionary) -> bool: return shot.get("solo", false)):
 			s.visible = false
+
+
+## Warmer Schein einer Laterne, die eine Figur bei sich hat
+func _lamp() -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position = Vector3(0.8, 2.2, 1.2)
+	l.light_color = Color("ffc060")
+	l.light_energy = 0.9
+	l.omni_range = 10.0
+	l.shadow_enabled = false
+	return l
 
 
 func _clear() -> void:
@@ -194,6 +212,8 @@ func _next() -> void:
 		return
 	var s: Dictionary = _shots[step]
 	_t = 0.0
+	if s.has("song"):
+		Sound.music(s["song"])
 	_veil(_shots)
 	for i: int in _cast:
 		for a: Squad in _cast[i]:
@@ -204,7 +224,7 @@ func _next() -> void:
 		_text.text = tr(s["text"])
 		var who: Array = WHO[s.get("who", "chronik")]
 		_who.text = tr(who[0])
-		_face.texture = load("res://icons/%s.png" % who[1]) if who[1] != "" else null
+		_face.texture = Faces.of(who[1]) if who[1] != "" else null
 		_hold = maxf(3.2, _text.text.length() / PACE + 1.4)
 		# Geht der Satz ueber mehrere Bilder, teilen sie sich seine Zeit
 		var parts := 1
@@ -250,6 +270,9 @@ func _tapped(e: InputEvent) -> void:
 
 func _aim(i: int, part: float) -> void:
 	var s: Dictionary = _shots[i]
+	if s.has("hour") and daylight: # Tageszeit von bis, 0 = Morgen, 0.6 = Abend, 0.8 = Nacht
+		daylight.clock = lerpf(s["hour"][0], s["hour"][1], part) * Daylight.DAY
+		daylight.step(0.0)
 	var v: Vector4 = s["from"].lerp(s["to"], smoothstep(0.0, 1.0, part) * 0.5 + part * 0.5)
 	if s.get("follow", false) and not _cast[i].is_empty():
 		var lead: Squad = _cast[i][0]
@@ -287,7 +310,7 @@ func _process(delta: float) -> void:
 			return
 	else:
 		if step >= 0:
-			_open = minf(_open + delta * 1.8, 1.0)
+			_open = move_toward(_open, 0.0 if _shots[step].has("credits") else 1.0, delta * 1.8)
 		if _t > _hold:
 			_next()
 		if step >= 0 and not _leaving:
@@ -298,10 +321,10 @@ func _process(delta: float) -> void:
 func _arrange() -> void:
 	var size := _bars.size
 	var low := _low()
-	var face := _face.texture != null and not _leaving and step >= 0
+	var face: bool = _face.texture != null and not _leaving and step >= 0 and not _shots[step].has("credits")
 	var wide := minf(size.x - 90.0, 860.0) - (92.0 if face else 0.0)
 	var left := (size.x - wide + (92.0 if face else 0.0)) / 2.0
-	var talk := step >= 0 and not _leaving
+	var talk: bool = step >= 0 and not _leaving and not _shots[step].has("credits")
 	for l: Control in [_who, _text]:
 		l.visible = talk
 	_face.visible = face
@@ -346,6 +369,8 @@ func _draw_title() -> void:
 			dim = maxf(dim, 1.0 - (_hold - _t) / FADE)
 		if dim > 0.0:
 			_title.draw_rect(Rect2(Vector2.ZERO, s), Color(Color("0b0914"), clampf(dim, 0.0, 1.0)))
+		if _shots[step].has("credits"):
+			_draw_credits(s, _shots[step]["credits"])
 		return
 	_title.draw_rect(Rect2(Vector2.ZERO, s), Color("0b0914"))
 	var font := _title.get_theme_default_font()
@@ -364,6 +389,33 @@ func _draw_title() -> void:
 	row.call(y, _card["place"], 18, Color("d4dcf4"), 1.5)
 	y += 25.0
 	row.call(y, _card["time"], 18, Color("a9b2d0"), 2.0)
+
+
+## Abspann: laeuft von unten nach oben durchs Bild. Zeilen: [Text, Groesse, Farbe], leerer Text ist Abstand.
+const ROLL := 40.0 # Bildpunkte je Sekunde
+
+
+static func roll_time(rows: Array) -> float:
+	return (_roll_high(rows) + 330.0) / ROLL + 3.5
+
+
+static func _roll_high(rows: Array) -> float:
+	var high := 0.0
+	for r: Array in rows:
+		high += r[1] * 1.55
+	return high
+
+
+func _draw_credits(s: Vector2, rows: Array) -> void:
+	_title.draw_rect(Rect2(Vector2.ZERO, s), Color(Color("0b0914"), 0.72 * smoothstep(0.0, 2.0, _t)))
+	var font := _title.get_theme_default_font()
+	# Die letzte Zeile bleibt in der Mitte stehen
+	var y := maxf(s.y * 0.95 - _t * ROLL * s.y / 430.0, s.y * 0.55 - _roll_high(rows))
+	for r: Array in rows:
+		y += r[1] * 1.55
+		var on := smoothstep(20.0, 80.0, y) * (1.0 - smoothstep(s.y - 80.0, s.y - 20.0, y))
+		if r[0] != "" and on > 0.0:
+			_title.draw_string(font, Vector2(0, y), tr(r[0]), HORIZONTAL_ALIGNMENT_CENTER, s.x, r[1], Color(r[2], on))
 
 
 ## Name des gezeigten Ortes, bei Doerfern mit einem kleinen Ring um den Flaggenturm

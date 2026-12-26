@@ -26,12 +26,15 @@ var tongue := TitleButton.new()
 var shade := TitleButton.new()
 var look := TitleButton.new()
 var outfit := TitleButton.new() # Aussehen: Original und die Pakete
+var models := TitleButton.new() # neue oder klassische Figuren
 var speed := TitleButton.new() # hoechste Bildrate
 var unlock := TitleButton.new()
 var meter := TitleButton.new() # Bildrate in der Schlacht anzeigen
 var robot := TitleButton.new() # der Computer spielt, nur fuer Testfassungen
 var _blanks: Array[Control] = [Control.new(), Control.new()] # halten Zurueck und Sound in der letzten Reihe
 var sound_button := TitleButton.new("Sound", 20, "violet", "horn")
+var license_button := TitleButton.new("Lizenzen", 20, "blue", "book")
+var page: LicensePage = null
 var sounds := SoundMenu.new()
 var grade := HSlider.new() # wie fein die Pixel sind
 var quality := HSlider.new() # Grafikstufe
@@ -117,7 +120,9 @@ func _ready() -> void:
 			box.add_theme_constant_override("v_separation" if box is GridContainer else "separation", 5 if low else 7)
 		for b: Control in options.get_children():
 			b.custom_minimum_size.x = 272 if low else 340
+		_name.visible = not (low and options.visible) # flach brauchen die Optionen den ganzen Platz
 	resized.connect(fold)
+	options.visibility_changed.connect(fold)
 	fold.call_deferred()
 	options.columns = 2
 	for side: String in ["h", "v"]:
@@ -155,7 +160,7 @@ func _ready() -> void:
 		fine = int(value)
 		finer.emit(int(value))
 		_label())
-	for b: Control in [_quality_box, outfit, _grade_box, look, shade, speed, tongue, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button]:
+	for b: Control in [_quality_box, outfit, _grade_box, look, shade, models, speed, tongue, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button, license_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -174,6 +179,11 @@ func _ready() -> void:
 		options.visible = false
 		sounds.label()
 		sounds.visible = true)
+	license_button.pressed.connect(func() -> void:
+		if page == null:
+			page = LicensePage.new()
+			page.closed.connect(func() -> void: page = null)
+			get_tree().root.add_child(page))
 	exit_button.pressed.connect(func() -> void: get_tree().quit())
 	tongue.pressed.connect(func() -> void:
 		language.emit()
@@ -182,6 +192,13 @@ func _ready() -> void:
 		_shadow_on = not _shadow_on
 		Lang._store("schatten", _shadow_on)
 		shadows.emit(_shadow_on)
+		_label())
+	models.pressed.connect(func() -> void:
+		KGame.classic = not KGame.classic
+		Lang._store("figuren_alt", KGame.classic)
+		richer.emit(int(quality.value))
+		scene.level = -1 # auch das Titelbild neu bauen
+		_rich = -1
 		_label())
 	speed.pressed.connect(func() -> void:
 		Lang._store("bildrate", 60 if Gfx.rate() == 120 else 120)
@@ -427,6 +444,9 @@ func _process(delta: float) -> void:
 
 ## Zurueck-Taste. Liefert false, wenn es nichts mehr zu schliessen gibt.
 func back() -> bool:
+	if page:
+		page.close()
+		return true
 	if sounds.visible:
 		_show(true)
 		return true
@@ -449,6 +469,7 @@ func _show(more: bool) -> void:
 func _label() -> void:
 	tongue.text = tr("Sprache: %s") % ("English" if Lang.english() else "Deutsch")
 	shade.text = tr("Schatten: %s") % (tr("an") if _shadow_on else tr("aus"))
+	models.text = tr("Figuren: %s") % (tr("klassisch") if KGame.classic else tr("neu"))
 	speed.text = tr("Bildrate: %s") % (tr("bis 120") if Gfx.rate() == 120 else "60")
 	_quality_note.text = tr("Grafik: %s") % tr(Gfx.NAMES[int(quality.value)])
 	outfit.text = tr("Aussehen: %s") % tr(Looks.NAMES[Looks.now])

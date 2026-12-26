@@ -42,7 +42,7 @@ var homes: Array[Vector3] = [] # eigene Doerfer, in denen noch kein Anfuehrer wo
 var tree_material := ShaderMaterial.new()
 var _shade_material := ShaderMaterial.new()
 var _grass := 1.0
-var _bald := false # Kamera weit oben
+var _thin := 0 # wie weit die Halme gerade gelichtet sind, 0 bis 32
 var greens: Array[MultiMesh] = [] # Gras und Blumen, Gfx zeigt je nach Stufe mehr oder weniger davon
 var _forest := PackedByteArray()
 var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
@@ -62,7 +62,28 @@ var _shades: Array = [] # Schattenformen der Baeume: [MultiMesh, Baumart]
 var _crowns := {} # Baeume der Pakete
 
 
+var sliced := false # macht Pausen beim Bauen, siehe build
+var progress := Callable() # bekommt den Fortschritt von 0 bis 1
+var _since := 0
+
+
+## Nach 20 Millisekunden Arbeit ein Bild zeichnen lassen. Ohne sliced wartet hier nichts.
+func _breath(part: float) -> void:
+	if not sliced or Time.get_ticks_msec() - _since < 20:
+		return
+	if progress.is_valid():
+		progress.call(part)
+	await get_tree().process_frame
+	_since = Time.get_ticks_msec()
+
+
 func _ready() -> void:
+	if not sliced:
+		build() # laeuft ohne Pause durch
+
+
+## Baut die Karte. Mit sliced in kleinen Haeppchen, damit sich der Ladebildschirm bewegt.
+func build() -> void:
 	level = Levels.now()
 	start = level["start"]
 	snow = level.get("snow", false)
@@ -88,6 +109,7 @@ func _ready() -> void:
 	heights.resize((N + 1) * (N + 1))
 	_road.resize((N + 1) * (N + 1))
 	for z in N + 1:
+		await _breath(0.25 * z / N)
 		for x in N + 1:
 			_road[z * (N + 1) + x] = road_dist(Vector2(x * CELL - HALF, z * CELL - HALF))
 			heights[z * (N + 1) + x] = _shape(x * CELL - HALF, z * CELL - HALF, _road[z * (N + 1) + x])
@@ -96,24 +118,35 @@ func _ready() -> void:
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	for z in N:
+		await _breath(0.25 + 0.1 * z / N)
 		for x in N:
 			var p := cell_pos(Vector2i(x, z))
 			var slope := absf(height(p.x + 0.8, p.y) - height(p.x - 0.8, p.y)) + absf(height(p.x, p.y + 0.8) - height(p.x, p.y - 0.8))
 			var border := x < 2 or z < 2 or x > N - 3 or z > N - 3
 			if border or height(p.x, p.y) < DEEP or slope > 2.6:
 				grid.set_point_solid(Vector2i(x, z))
-	_mark_cliffs()
+	await _mark_cliffs()
+	await _breath(0.38)
 	_weigh_trails()
+	await _breath(0.39)
 	_plan_peaks()
 	_plan_biomes()
-	_plan_forest()
-	_plan_ways()
-	_build_ground()
+	await _breath(0.41)
+	await _plan_forest()
+	await _breath(0.60)
+	await _plan_ways()
+	await _breath(0.65)
+	await _build_ground()
+	await _breath(0.88)
 	_build_water()
 	_build_trees()
-	_build_greens()
+	await _breath(0.90)
+	await _build_greens()
+	await _breath(0.93)
 	_build_wonders()
+	await _breath(0.95)
 	_build_loners()
+	await _breath(0.96)
 	_build_crops()
 	_groves.append_array(outland.plant(_edge_trees, _tree_meshes[0]))
 	_edge_trees.clear()
@@ -128,9 +161,11 @@ func _ready() -> void:
 		bridges.append(b)
 	if level.has("lava"):
 		_build_volcano()
+		_shut_volcano()
 		lava = Lava.new(self)
 		add_child(lava)
 		lava.build()
+	await _breath(0.98)
 	_build_halos()
 
 
@@ -143,6 +178,53 @@ func lava_dist(p: Vector2) -> float:
 	return _line_dist(p, Lava.lines(level["lava"])) if level.has("lava") else INF
 
 
+## Hoehe des Vulkans ueber dem Boden, p vom Berg aus gemessen. Der Kamm ist zerklueftet, vorn hat der Krater eine
+## Scharte, aus der eine Rinne bis zum Fuss laeuft.
+func _slope_of(p: Vector2) -> float:
+	var r: float = level["volcano"].z
+	var u := p.length() / r
+	var way := p.angle()
+	# Rippen und Schluchten laufen vom Kamm zum Fuss auseinander
+	var rib := sin(way * 9.0 + 1.6 * sin(way * 2.0 + 0.7) + u * 1.5) * 0.6 + sin(way * 17.0 + u * 3.0) * 0.4
+	var lump := _noise.get_noise_2d(p.x * 5.0 + 300.0, p.y * 5.0)
+	var slope := clampf((1.04 - u) / 0.84, 0.0, 1.0)
+	var h := r * 0.92 * pow(slope, 1.55) + r * (0.055 * rib + 0.10 * lump) * smoothstep(0.0, 0.25, slope) * smoothstep(0.10, 0.26, u) - 1.4 * smoothstep(0.92, 1.04, u)
+	if u < PIT:
+		h = minf(h, lerpf(_pool() - 1.0, r * 0.92, smoothstep(PIT * 0.72, PIT, u)))
+	if p.y > 0.0:
+		var side := absf(p.x - _gully(p.y))
+		var deep := _bed(p.y)
+		h = lerpf(minf(h, deep - 0.6), h, smoothstep(GULLY, GULLY + 3.4, side))
+		# Erstarrte Raender links und rechts des Stroms
+		h += 1.3 * smoothstep(GULLY + 0.5, GULLY + 2.4, side) * (1.0 - smoothstep(GULLY + 2.4, GULLY + 5.5, side)) * smoothstep(0.24, 0.34, u) * (1.0 - smoothstep(0.8, 1.0, u))
+	return h
+
+
+## Spiegel des Lavasees im Krater.
+func _pool() -> float:
+	return level["volcano"].z * 0.74
+
+
+## Seitliche Lage der Rinne, z Meter vor der Mitte des Bergs. Am Fuss trifft sie den Stamm der Lava.
+func _gully(z: float) -> float:
+	var v: Vector3 = level["volcano"]
+	var stem: Array = level["lava"]["stem"][0]
+	var foot: float = lerpf(stem[0].x, stem[1].x, (v.y + z - stem[0].y) / (stem[1].y - stem[0].y)) - v.x
+	return lerpf(sin(z * 0.30) * 1.7, foot, smoothstep(v.z * 0.55, v.z * 0.98, z))
+
+
+## Hoehe der Lava in der Rinne: vom See ueber die Scharte steil hinab, unten flach in den Stamm.
+func _bed(z: float) -> float:
+	var r: float = level["volcano"].z
+	var low := Lava.FLOOR + 0.62 + 1.0 # ueber dem Sockel des Bergs
+	var u := clampf((z / r - 0.20) / 0.78, 0.0, 1.0)
+	return lerpf(low, _pool() + 0.3, pow(1.0 - u, 1.45))
+
+
+const PIT := 0.24 # Halbmesser des Kraters im Verhaeltnis zum Berg
+const GULLY := 4.4 # halbe Breite der Rinne
+
+
 ## Der Vulkan am Kartenrand. Aus seinem Krater laeuft der Stamm der Lava.
 func _build_volcano() -> void:
 	var v: Vector3 = level["volcano"]
@@ -150,41 +232,64 @@ func _build_volcano() -> void:
 	var rock := Color("4c4149")
 	var base := Vector3(v.x, -1.0, v.y)
 	_fell(Vector2(v.x, v.y), v.z + 3.0)
-	for ring: Array in [[1.0, 0.80, 0.0, 0.22], [0.82, 0.60, 0.2, 0.26], [0.62, 0.42, 0.44, 0.26], [0.44, 0.30, 0.68, 0.24]]:
-		var tall := v.z * 1.0
-		kit.cone(base + Vector3(sin(ring[2] * 9.0) * 1.2, tall * (ring[2] + ring[3] / 2.0), 0), v.z * ring[0], v.z * ring[1], tall * ring[3], 11, rock.lightened(ring[2] * 0.12))
-	for i in 9:
-		var a := i * TAU / 9.0 + 0.3
-		var side := Vector3(cos(a), 0, sin(a))
-		var wide := v.z * (0.16 + 0.05 * (i % 3))
-		if absf(side.x) > 0.35 or side.z < 0.0: # vorn bleibt Platz fuer die Lava
-			kit.cone(base + side * v.z * 0.86 + Vector3(0, v.z * 0.2, 0), wide, 0.0, v.z * (0.4 + 0.1 * (i % 2)), 6, rock.darkened(0.12))
+	const AROUND := 84
+	var rings: Array[float] = [0.0, 0.10, 0.17, 0.21, 0.24, 0.28, 0.34, 0.41, 0.49, 0.58, 0.68, 0.79, 0.90, 1.0, 1.06]
+	var spot := func(i: int, k: int) -> Vector3:
+		var way := k * TAU / AROUND + (0.5 * TAU / AROUND if i % 2 else 0.0)
+		var p := Vector2.from_angle(way) * rings[i] * v.z
+		return base + Vector3(p.x, _slope_of(p), p.y)
+	for i in rings.size() - 1:
+		for k in AROUND:
+			var a: Vector3 = spot.call(i, k)
+			var b: Vector3 = spot.call(i, k + 1)
+			var c: Vector3 = spot.call(i + 1, k)
+			var d: Vector3 = spot.call(i + 1, k + 1)
+			for t: Array in ([[a, c, b], [b, c, d]] if i % 2 == 0 else [[a, c, d], [a, d, b]]):
+				var mid: Vector3 = (t[0] + t[1] + t[2]) / 3.0 - base
+				var p := Vector2(mid.x, mid.z)
+				var up := mid.y / v.z
+				var tone := rock.darkened(0.16).lerp(Color("6d5a5e"), clampf(up * 0.9 + 0.5 * _noise.get_noise_2d(p.x * 9.0, p.y * 9.0), 0.0, 1.0))
+				# Nah an der Glut ist der Fels verbrannt und schimmert rot
+				var near := 1.0 - smoothstep(GULLY, GULLY + 4.0, absf(p.x - _gully(p.y))) if p.y > 0.0 and p.length() < v.z * 0.95 else 0.0
+				near = maxf(near, 1.0 - smoothstep(PIT * 0.8, PIT * 1.12, p.length() / v.z))
+				kit.tri(t[0], t[1], t[2], tone.lerp(Color("8a3420"), near * 0.75))
 	var body := MeshInstance3D.new()
 	body.mesh = kit.build(MeshKit.paint_material())
 	add_child(body)
-	# Krater und Lavastrom an der Vorderseite
-	var fire := MeshKit.new()
-	fire.cone(base + Vector3(0.8, v.z * 0.925, 0), v.z * 0.26, v.z * 0.26, 0.4, 11, Color("ffb038"))
-	# Lavastrom: Hoehe, Abstand vom Krater und halbe Breite, alles im Verhaeltnis zur Groesse des Bergs
-	var path := [[0.945, 0.20, 0.07], [0.93, 0.30, 0.10], [0.70, 0.45, 0.08], [0.46, 0.63, 0.11], [0.22, 0.83, 0.10], [0.03, 1.02, 0.16]]
+	# Ein Band vom See im Krater bis in den Stamm. Es liegt ueberall auf der Sohle der Rinne
+	var stem: Array = level["lava"]["stem"][0]
+	var foot: float = v.z * 1.12
+	var joint: float = (v.y + foot - stem[0].y) * stem[0].distance_to(stem[1]) / (stem[1].y - stem[0].y) # Meter im Stamm, an denen das Band endet
+	var from := -v.z * PIT * 0.9
 	var stream := SurfaceTool.new()
 	stream.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 0
-	for i in path.size() - 1:
-		for k in 5:
-			var u := k / 5.0
-			var tall := lerpf(path[i][0], path[i + 1][0], u)
-			var out := lerpf(path[i][1], path[i + 1][1], u)
-			var half := lerpf(path[i][2], path[i + 1][2], smoothstep(0.0, 1.0, u)) + 0.012 * sin(rows * 2.1)
-			var mid := 0.05 * sin(rows * 0.45)
-			for x: float in [-1.0, 1.0]:
-				stream.set_uv(Vector2(x * 0.5 + 0.5, out * v.z * 1.3))
-				stream.set_normal(Vector3.UP)
-				stream.add_vertex(base + Vector3((mid + x * half) * v.z, tall * v.z + 0.35, out * v.z + 0.9))
-			rows += 1
-	for i in rows - 1:
-		for q: int in [0, 1, 2, 1, 3, 2]:
-			stream.add_index(i * 2 + q)
+	const ROWS := 70
+	const ACROSS := 6
+	var long := 0.0
+	var last := Vector3.INF
+	# Rueckwaerts vom Fuss aus gemessen, damit die Schollen ohne Sprung in den Stamm treiben
+	for i in ROWS + 1:
+		var z := lerpf(foot, from, float(i) / ROWS)
+		var lake := z < v.z * PIT * 0.85
+		var y := _pool() if lake else _bed(z) if z < v.z else lerpf(_bed(z), Lava.FLOOR + 0.13 + 0.36 + 1.0, smoothstep(v.z, foot, z))
+		var x := _gully(maxf(z, 0.0))
+		var half := lerpf(GULLY + 1.2, Lava.WIDE, smoothstep(v.z * 0.8, v.z, z))
+		if lake:
+			half = maxf(GULLY + 1.2 if z > 0.0 else 0.4, sqrt(maxf(0.0, pow(v.z * PIT * 0.92, 2.0) - z * z)))
+			x *= smoothstep(0.0, v.z * PIT, z)
+		var here := Vector3(x, y, z)
+		if last != Vector3.INF:
+			long += here.distance_to(last)
+		last = here
+		for k in ACROSS + 1:
+			var u := float(k) / ACROSS
+			stream.set_uv(Vector2(u, joint - long))
+			stream.set_normal(Vector3.UP)
+			stream.add_vertex(base + here + Vector3((u * 2.0 - 1.0) * half, 0, 0))
+	for i in ROWS:
+		for k in ACROSS:
+			for q: int in [0, 1, ACROSS + 1, 1, ACROSS + 2, ACROSS + 1]:
+				stream.add_index(i * (ACROSS + 1) + k + q)
 	var molten := ShaderMaterial.new()
 	molten.shader = load("res://scripts/lava.gdshader")
 	var fall := MeshInstance3D.new()
@@ -192,15 +297,49 @@ func _build_volcano() -> void:
 	fall.material_override = molten
 	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(fall)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.vertex_color_use_as_albedo = true
-	glow.vertex_color_is_srgb = true
-	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var node := MeshInstance3D.new()
-	node.mesh = fire.build(glow)
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	_plume(base + Vector3(0, _pool() + 2.0, 0), v.z * PIT)
+
+
+## Rauch und Funken ueber dem Krater.
+func _plume(at: Vector3, wide: float) -> void:
+	for sparks: bool in [false, true]:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.vertex_color_use_as_albedo = true
+		var ball := SphereMesh.new()
+		ball.radius = 0.22 if sparks else 2.6
+		ball.height = ball.radius * 2.0
+		ball.radial_segments = 4 if sparks else 8
+		ball.rings = 2 if sparks else 4
+		ball.material = m
+		var p := CPUParticles3D.new()
+		p.mesh = ball
+		p.amount = 14 if sparks else 16
+		p.lifetime = 2.4 if sparks else 9.0
+		p.preprocess = p.lifetime
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = wide * 0.5
+		p.direction = Vector3(0.25, 1, 0)
+		p.spread = 28.0 if sparks else 9.0
+		p.gravity = Vector3(0, -5.0, 0) if sparks else Vector3(0.35, 0.1, 0)
+		p.initial_velocity_min = 7.0 if sparks else 2.4
+		p.initial_velocity_max = 12.0 if sparks else 3.6
+		p.scale_amount_min = 0.7
+		p.scale_amount_max = 1.5
+		var fade := Gradient.new()
+		fade.colors = PackedColorArray([Color(1.0, 0.8, 0.3), Color(1.0, 0.35, 0.08, 0.0)] if sparks else [Color(0.42, 0.24, 0.22, 0.0), Color(0.24, 0.20, 0.24, 0.5), Color(0.22, 0.20, 0.25, 0.0)])
+		fade.offsets = PackedFloat32Array([0.0, 1.0] if sparks else [0.0, 0.25, 1.0])
+		p.color_ramp = fade
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.position = at
+		add_child(p)
+
+
+## Der Fels sperrt das Feld, auf dem er steht.
+func _shut_volcano() -> void:
+	var v: Vector3 = level["volcano"]
 	var reach := ceili(v.z / CELL)
 	for z in range(-reach, reach + 1):
 		for x in range(-reach, reach + 1):
@@ -227,6 +366,7 @@ func _mark_cliffs() -> void:
 		var mid := cell_of(Vector2(v.x, v.y))
 		var reach := ceili((v.z + RAMP + 8.0) / CELL)
 		for z in range(maxi(0, mid.y - reach), mini(N, mid.y + reach + 1)):
+			await _breath(0.36)
 			for x in range(maxi(0, mid.x - reach), mini(N, mid.x + reach + 1)):
 				var low := 1.0
 				var high := 0.0
@@ -286,6 +426,17 @@ func keep(mid: Vector2, p: Vector2) -> Vector2:
 		if not is_cliff(q) and absf(height(q.x, q.y) - h) < 2.4:
 			return q
 	return mid
+
+
+## Steht man hier auf derselben Hoehe wie dort, ohne dass ein Steilhang dazwischen liegt?
+func level_with(mid: Vector2, p: Vector2) -> bool:
+	if is_cliff(p) or absf(height(p.x, p.y) - height(mid.x, mid.y)) > 2.4:
+		return false
+	var steps := int(mid.distance_to(p) / 1.2)
+	for i in range(1, steps):
+		if is_cliff(mid.lerp(p, float(i) / steps)):
+			return false
+	return true
 
 
 ## Verdeckt das Gelaende den Blick von oben auf diesen Ort?
@@ -748,6 +899,7 @@ func _build_ground() -> void:
 		for cx in CHUNKS:
 			var kit := MeshKit.new()
 			for z in range(cz * w, (cz + 1) * w):
+				await _breath(0.65 + 0.22 * (cz * CHUNKS + cx) / (CHUNKS * CHUNKS))
 				for x in range(cx * w, (cx + 1) * w):
 					var a := _corner(x, z)
 					var b := _corner(x + 1, z)
@@ -813,6 +965,7 @@ func _plan_ways() -> void:
 				if a != b and _line_dist(tip, [b]) < 2.0:
 					forks.append(tip)
 	for z in N + 1:
+		await _breath(0.6 + 0.05 * z / N)
 		for x in N + 1:
 			var i := z * (N + 1) + x
 			var p := Vector2(x * CELL - HALF, z * CELL - HALF)
@@ -1066,6 +1219,8 @@ func _build_greens() -> void:
 	var chunks := {}
 	var w := SIZE / CHUNKS
 	for i in GREENS:
+		if i % 200 == 0:
+			await _breath(0.91)
 		var p := Vector2(rng.randf_range(4.0 - HALF, HALF - 4.0), rng.randf_range(4.0 - HALF, HALF - 4.0))
 		var h := height(p.x, p.y)
 		var patch := _noise.get_noise_2d(p.x * 2.6 + 90.0, p.y * 2.6)
@@ -1238,12 +1393,14 @@ func _plan_forest() -> void:
 	may.resize(N * N)
 	never.resize(N * N)
 	for z in N:
+		await _breath(0.41 + 0.16 * z / N)
 		for x in N:
 			var i := z * N + x
 			var p := cell_pos(Vector2i(x, z))
 			var bare := _road[z * (N + 1) + x] < 5.5 or to_bridge(p) < 8.0 or p.distance_to(start) < 14.0 or _in_field(p) or _peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + 1.0) or on_plateau(p, 4.0) or (on_plateau(p, RAMP) and trail_dist(p) < 6.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
 			# Ysmeths Lager liegen auf kleinen Lichtungen mitten im Wald
 			bare = bare or level.get("dens", []).any(func(v: Vector2) -> bool: return p.distance_to(v) < 10.0 or p.distance_to(v + Vector2(0, 9)) < 9.0) or level.get("bowls", {}).values().any(func(v: Vector2) -> bool: return p.distance_to(v) < 7.0)
+			bare = bare or level.get("camps", []).any(func(v: Vector2) -> bool: return p.distance_to(v) < 14.0 or p.distance_to(v + Vector2(0, 15)) < 13.0) # Lager der Verbuendeten, auch vom Vorspann aus zu sehen
 			bare = bare or level.get("glades", []).any(func(g: Vector3) -> bool: return p.distance_to(Vector2(g.x, g.y)) < g.z) or lava_dist(p) < 8.0
 			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)):
 				never[i] = 1
@@ -1260,9 +1417,13 @@ func _plan_forest() -> void:
 			_forest[i] = int(wood)
 	# Schmale Luecken schliessen, danach duenne Auslaeufer abschneiden
 	_grow(1, 3)
+	await _breath(0.58)
 	_grow(0, 3)
+	await _breath(0.58)
 	_grow(0, 2)
+	await _breath(0.58)
 	_grow(1, 2)
+	await _breath(0.58)
 	for i in N * N:
 		_forest[i] &= may[i]
 	_drop_patches(1, GROVE, never)
@@ -1311,7 +1472,6 @@ var _tree_meshes: Array = [] # je Grafikstufe Tanne, Laubbaum und frei stehender
 var _clutter: Clutter # zusaetzlicher Schmuck, erst gebaut, wenn er gebraucht wird
 var _leafage := 0
 var _shown := 0
-var _far := false
 var _share := 0.0
 var _edge_trees: Array = [] # [Transform3D, Farbe, Baumart] fuer das Land hinter dem Rand
 var outland := Outland.new()
@@ -1418,7 +1578,7 @@ func show_trees(level_of: int) -> void:
 		_clutter.setup(self)
 	if _clutter:
 		_share = [0.0, 0.55, 1.0][level_of]
-		_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share)
+		_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
 	while _tree_meshes.size() <= level_of:
 		var more := _tree_meshes.size()
 		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more), Foliage.oak(tree_material, more, true)])
@@ -1481,31 +1641,33 @@ func wear() -> void:
 func show_grass(share: float) -> void:
 	_grass = share
 	for mm in greens:
-		mm.visible_instance_count = int(mm.instance_count * share * (0.5 if _bald else 1.0))
+		mm.visible_instance_count = int(mm.instance_count * lerpf(share, minf(share, 0.6), minf(_thin / 14.0, 1.0)) * _sparse())
 
 
+## Den dichten Bewuchs von Ultra sieht man nur aus der Naehe, darum gleicht er sich weiter weg an Hoch an. Das schont den Akku.
 ## Weit weg sieht man einzelne Blaetter und Halme nicht: dann reichen leichtere Kronen und weniger Bewuchs.
+## Die Halme werden beim Rauszoomen in kleinen Schritten weniger, so faellt es nicht auf.
 func see_from(dist: float) -> void:
-	var high := dist > (86.0 if _bald else 92.0)
-	if high != _bald:
-		_bald = high
+	var step := roundi(clampf((dist - 38.0) / 56.0, 0.0, 1.0) * 32.0)
+	if absi(step - _thin) > 1 or (step != _thin and step in [0, 32]):
+		_thin = step
 		show_grass(_grass)
+		if _clutter:
+			_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
 	if _leafage < 1:
 		return
 	var want := 1
-	if _leafage == 2 and dist <= (62.0 if _shown == 1 else 68.0):
+	if _leafage == 2 and dist <= (34.0 if _shown == 1 else 39.0):
 		want = 2
 	if want != _shown:
 		_shown = want
 		for g: Array in _groves:
 			g[0].mesh = _crown(want, g[1])
-	var far := dist > (86.0 if _far else 92.0)
-	var share: float = [[0.55, 0.22], [1.0, 0.45]][_leafage - 1][int(far)]
-	if far != _far or share != _share:
-		_far = far
-		_share = share
-		if _clutter:
-			_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else share)
+
+
+## Anteil der Halme bei der jetzigen Entfernung der Kamera
+func _sparse() -> float:
+	return 1.0 - 0.62 * minf(_thin / 24.0, 1.0)
 
 
 ## Leuchtkristalle, Pilze, Ruinen, Riesenbaeume und am Kartenrand schwebende Felsen.
@@ -1524,6 +1686,8 @@ func _build_wonders() -> void:
 		if not walkable(p) or (moor and _special(p, 0.0)) or height(p.x, p.y) < 0.2 or road_dist(p) < 8.0 or trail_dist(p) < 6.0 or on_plateau(p, 5.0) or _in_field(p) or p.distance_to(start) < 18.0 or _manned(p):
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 24.0):
+			continue
+		if level.has("volcano") and p.distance_to(Vector2(level["volcano"].x, level["volcano"].y)) < level["volcano"].z + 6.0:
 			continue
 		var at := Vector3(p.x, height(p.x, p.y), p.y)
 		if wood:
@@ -1847,12 +2011,37 @@ func _lilies(kit: MeshKit, g: Vector3, rng: RandomNumberGenerator) -> void:
 			kit.cone(q + Vector3(0, 0.18, 0), 0.1, 0.3, 0.3, 6, Color("ffd0ea"))
 
 
+## Trauerweide: runde Krone, von der duenne Zweige in weichem Bogen fast bis zum Boden haengen.
 func _willow(kit: MeshKit, g: Vector3, leaf: Color, s: float) -> void:
-	kit.cone(g + Vector3(0, 1.3 * s, 0), 0.34 * s, 0.22 * s, 2.6 * s, 5, Color("7a6248"))
-	kit.cone(g + Vector3(0, 3.3 * s, 0), 1.7 * s, 0.7 * s, 1.1 * s, 8, leaf)
-	for k in 8:
-		var a := k * TAU / 8.0
-		kit.cone(g + Vector3(cos(a) * 1.5 * s, 2.3 * s, sin(a) * 1.5 * s), 0.12 * s, 0.42 * s, 1.7 * s, 5, leaf.darkened(0.12 * (k % 2)))
+	var bark := Color("7a6248")
+	leaf.a = MeshKit.LEAF
+	kit.cone(g + Vector3(0, 0.25 * s, 0), 0.50 * s, 0.30 * s, 0.5 * s, 6, bark.darkened(0.1))
+	kit.cone(g + Vector3(0, 1.6 * s, 0), 0.30 * s, 0.20 * s, 2.6 * s, 6, bark)
+	var ball := SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 2.0
+	ball.radial_segments = 9
+	ball.rings = 4
+	for part: Array in [[Vector3(0, 3.25, 0), Vector3(1.35, 0.95, 1.35), 0.05], [Vector3(0.75, 2.95, 0.35), Vector3(0.85, 0.65, 0.85), 0.0], [Vector3(-0.7, 3.0, -0.4), Vector3(0.9, 0.7, 0.9), 0.0]]:
+		var tone := leaf.lightened(part[2])
+		tone.a = leaf.a
+		kit.add(ball, Transform3D(Basis(Vector3.UP, g.x + part[0].x).scaled(part[1] * s), g + part[0] * s), tone)
+	for k in 26:
+		var a := k * TAU / 26.0 + g.x
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-out.z, 0, out.x) * 0.20 * s
+		var far := 1.15 + 0.30 * absf(sin(k * 2.7))
+		var low := 0.55 + 0.75 * absf(sin(k * 1.9 + g.z))
+		var top := g + (out * far * 0.80 + Vector3(0, 3.35, 0)) * s
+		var bow := g + (out * (far + 0.32) + Vector3(0, 2.55, 0)) * s
+		var tip := g + (out * (far + 0.22) + Vector3(0, low, 0)) * s
+		var tone := leaf.darkened(0.06 + 0.14 * (k % 3) / 2.0)
+		tone.a = leaf.a
+		for flip: float in [1.0, -1.0]:
+			var w := side * flip
+			kit.tri(top - w * 0.8, bow - w, top + w * 0.8, tone)
+			kit.tri(top + w * 0.8, bow - w, bow + w, tone)
+			kit.tri(bow - w, tip, bow + w, tone)
 
 
 func _acacia(kit: MeshKit, g: Vector3, leaf: Color, s: float) -> void:
