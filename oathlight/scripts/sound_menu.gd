@@ -57,7 +57,7 @@ func _louder(value: float, kind: String) -> void:
 
 
 func _say() -> void:
-	Sound.voice("tarin", tr("Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"), "schrei")
+	Sound.voice("tarin", tr("Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"), "ruft")
 
 
 func label() -> void:

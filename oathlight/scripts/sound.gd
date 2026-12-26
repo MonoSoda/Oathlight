@@ -194,6 +194,11 @@ static func troop(what: String, list: Array) -> void:
 			s = o
 			break
 	me._effect("ruf_" + AS.get(s.kind, s.kind), Vector2.INF, 0.7)
+	if style() == "ton" and what == "angriff" and s.kind in CALLS and not me._caller.playing and not speaking():
+		me._caller.stream = _stream("laute/%s_angriff_%d.ogg" % [CALLS[s.kind][0], randi_range(1, 2)])
+		if me._caller.stream:
+			me._caller.pitch_scale = CALLS[s.kind][1] * randf_range(0.97, 1.03)
+			me._caller.play()
 	if s.kind not in CALLS or style() in ["ton", "aus"] or speaking() or (me._caller.playing and (style() == "wort" or me._caller.get_playback_position() < 0.3)):
 		return
 	var call: Array = CALLS[s.kind]

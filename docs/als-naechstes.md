@@ -19,7 +19,7 @@
 - Alter Wald: eigene gemalte Symbole. Ultra mit feineren Bildpunkten, Licht durchs Laub, Lichtbahnen und Spiegelungen.
 - Pixel-Regler wirkt jetzt auch im Alten Wald. Stufe 3 ist das Bild der 0.36, 4 bis 6 sind feiner.
 - Option „Text“: normal, schnell, sehr schnell, sofort. Der Textton läuft im selben Tempo mit.
-- **Stimmen, in Probe:** Gesprochene Sätze sind abgelehnt (klingen nach Computer, passen nicht zu Dämonen und Orks). Stattdessen kurze echte Laute vor dem Text und ein gleichmäßiger Textton nach Art klassischer Rollenspiele, selbst erzeugt (`entwurf/ton/textton.py`). Laute aus freien Aufnahmen (`entwurf/ton/laute.py`, Herkunft in `laute_quellen.txt`; Little Robot Sound Factory muss auf der Lizenzseite genannt werden). Bisher Qarrith, Urshka und Tarin. Nach Freigabe: übrige Figuren und Truppenrufe, gesprochene Sätze samt `audio/sprache`, `spoken.gd` und Schalter Deutsch/Englisch entfernen.
+- **Stimmen, in Probe:** Gesprochene Sätze sind abgelehnt (klingen nach Computer, passen nicht zu Dämonen und Orks). Stattdessen kurze echte Laute vor dem Text und ein gleichmäßiger Textton nach Art klassischer Rollenspiele, selbst erzeugt (`entwurf/ton/textton.py`). Laute aus freien Aufnahmen (`entwurf/ton/laute.py`, Herkunft in `laute_quellen.txt`; Alba MacKenna und spookymodem gehören auf die Lizenzseite). Welcher Laut zu welcher Zeile gehört, steht je Zeile als „mood“ in `story.gd`: ernste Stellen bleiben still, Qarrith kichert nur beim Necken. Noch offen: gesprochene Sätze samt `audio/sprache`, `spoken.gd` und Schalter Deutsch/Englisch entfernen.
 
 ## Fertig in 0.36
 

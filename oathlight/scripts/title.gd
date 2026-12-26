@@ -227,7 +227,7 @@ func _ready() -> void:
 		_label())
 	pace.pressed.connect(func() -> void:
 		Sound.set_speed(Sound.speed_step() + 1)
-		Sound.voice("tarin", tr("Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"), "schrei")
+		Sound.voice("tarin", tr("Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"), "ruft")
 		_label())
 	robot.pressed.connect(func() -> void:
 		Autoplay.on = not Autoplay.on

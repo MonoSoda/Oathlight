@@ -4302,21 +4302,14 @@ func _war_song(m: Node) -> void:
 	var mute := (Sound.STEPS.values() + Sound.ARMS.values() + ["marsch", "schwert", "pfeil", "treffer"]).filter(func(n: String) -> bool: return me._kinds(n).is_empty())
 	_check("Jeder Truppentyp hat Schritte und Waffen", mute.is_empty() and Sound.STEPS.keys().all(func(k: String) -> bool: return k in Squad.KINDS), str(mute))
 	Sound._tune_now = was
-	# Jede gesprochene Zeile: beide Sprachen, Text und Stimme enden zusammen
-	var silent := []
 	var tales: Array = Prologue.SCENES.duplicate()
 	for level in Levels.LIST.size():
 		tales += Story._tale(level)
+	var dumb := []
 	for s: Dictionary in tales:
-		if not s.has("text"):
-			continue
-		for text: String in [s["text"], Lang.EN.get(s["text"], "?")]:
-			var line: String = Spoken.OF.get(text.md5_text().left(8), "")
-			for tongue: String in ["de_", "en_"]:
-				var sound := Sound._stream("sprache/%s.ogg" % (tongue + line))
-				if sound == null or absf(Spoken.MARKS[tongue + line][-1] - sound.get_length()) > 0.4:
-					silent.append(tongue + text.left(30))
-	_check("Jede Zeile ist deutsch und englisch gesprochen", silent.is_empty(), str(silent.slice(0, 6)))
+		if s.get("mood", "") != "" and not Sound._stream("laute/%s_%s.ogg" % [s["who"], s["mood"]]):
+			dumb.append(s["who"] + " " + s["mood"])
+	_check("Jeder Laut in der Geschichte ist da", dumb.is_empty(), str(dumb))
 	var style := Sound._style_now
 	var menu := m.hud.title.sounds as SoundMenu
 	var voices := []
@@ -4324,12 +4317,11 @@ func _war_song(m: Node) -> void:
 		menu.voice.pressed.emit()
 		voices.append(Sound.pick())
 	_check("Stimmen wechseln zwischen Deutsch, Englisch und Textton", voices.size() == 3 and Sound.VOICES.all(func(v: String) -> bool: return v in voices), str(voices))
-	Sound._style_now = "wort"
-	var talk: String = Story._tale(0)[5]["text"]
-	Sound.voice("bote", talk)
-	_check("Der Text laeuft mit der Stimme", me._spoken and me._times.size() == talk.length() + 1 and me._times[talk.length()] <= me._long and Sound.shown() < 0.1, "%.1f s" % me._long)
-	Sound.reveal()
-	_check("Ein Tipp zeigt den Text, die Stimme spricht weiter", Sound.shown() == 1.0 and Sound.speaking())
+	Sound._style_now = "ton"
+	Sound.voice("tarin", "Dann finden wir es heraus.")
+	var plain: float = me._long
+	Sound.voice("tarin", "Dann finden wir es heraus.", "denkt")
+	_check("Erst der Laut, dann der Text", me._long > plain + 0.3 and me._long < plain + 1.2, "%.2f statt %.2f s" % [me._long, plain])
 	Sound.hush()
 	Sound._style_now = style
 	me.set_process(true)

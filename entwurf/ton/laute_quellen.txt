@@ -1,4 +1,9 @@
-Quellen der Laute (alle von opengameart.org, Ordnername in laute.py)
-ork     "orc voice" von Tim Rockk, CC0            opengameart.org/node/153625
-daemon  "demon voice" von Tim Rockk, CC0          opengameart.org/node/153628
-robot   "Voices Sound Effects Library" von Little Robot Sound Factory, CC-BY 3.0 (Namensnennung noetig!)   opengameart.org/content/voices-sound-effects-library
+Quellen der Laute (alle von opengameart.org/content/<Name>, erster Wert ist der Ordnername in laute.py)
+ork      orc-voice, Tim Rockk, CC0
+daemon   demon-voice, Tim Rockk, CC0
+schrei   male-gruntyelling-sounds, HaelDB, CC0
+vn       voice-clip-packs-for-visual-novels-and-rpgs, cicifyre, CC0
+goblins  goblins-sound-pack, artisticdude, CC0
+wolf2    wolf-monster-sound, CaveboyTup, CC0
+spurt    Voice Pack Universal Spurts, Alba MacKenna, CC-BY 4.0 (Namensnennung noetig, veraendert: gekuerzt, angeglichen)
+gkich    goblin-cackle, spookymodem, CC-BY 3.0 (Namensnennung noetig, veraendert)
