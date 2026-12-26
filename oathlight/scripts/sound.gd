@@ -36,6 +36,7 @@ const STYLE := "ton" # solange nichts gewaehlt wurde, auch fuer Namen aus fruehe
 # Gefuehl -> Laenge des Ausrufs in Sekunden
 const MOODS := {"entschlossen": 0.36, "fragend": 0.42, "ueberrascht": 0.42, "lachend": 0.68, "seufzend": 0.68, "schrei": 0.62}
 const LEAD := 0.2 # Sekunden, bevor der Text einlaeuft
+const BEAT := 0.066 # Abstand der Textton-Pieps, gleichmaessig wie ein Uhrwerk
 const EVERY := 3 # alle so viel Zeichen ein Textton
 # Tempo in Zeichen je Sekunde. Der Erzaehler ruft nie, er hat nur den Textton.
 const WHO := {
@@ -119,6 +120,7 @@ static func voice(who: String, text: String, mood := "", secs := 0.0) -> void:
 		return
 	if who not in WHO:
 		who = "soldat"
+	var tone := mood
 	mood = _mood(who, text, mood)
 	me._speaker = who
 	me._said = 0
@@ -127,6 +129,17 @@ static func voice(who: String, text: String, mood := "", secs := 0.0) -> void:
 		return
 	me._times = _clock(who, text, mood, secs)
 	me._plan = plan(who, text, mood, secs)
+	var cry := _stream("laute/%s_%s.ogg" % [who, tone]) if style() == "ton" else null
+	if cry: # erst der Laut, der Text setzt ein, waehrend er verklingt
+		var wait := minf(cry.get_length() * 0.7, 1.1) if secs <= 0.0 else 0.0
+		for k in range(1, me._times.size()):
+			me._times[k] += wait
+		for due: Array in me._plan:
+			due[0] += wait
+		me._mouth = (me._mouth + 1) % me._mouths.size()
+		me._mouths[me._mouth].stream = cry
+		me._mouths[me._mouth].volume_db = 0.0
+		me._mouths[me._mouth].play()
 	me._long = me._times[-1]
 
 
@@ -732,7 +745,7 @@ func _talk(delta: float) -> void:
 		_said += 1
 	if due.is_empty():
 		return
-	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else (_stream("stimmen/%s_text.wav" % LIKE.get(_speaker, _speaker)) if style() in ["wort", "ton"] else _ton(_speaker, due[1]))
+	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else (_beep(_speaker) if style() in ["wort", "ton"] else _ton(_speaker, due[1]))
 	if sound == null:
 		return
 	_mouth = (_mouth + 1) % _mouths.size()
@@ -771,6 +784,12 @@ func _speak(text: String) -> bool:
 
 static func _cry(who: String, mood: String) -> AudioStream:
 	return _stream("stimmen/%s_%s_%s.ogg" % [LIKE.get(who, who), style(), mood])
+
+
+## Der Piep des Texttons, eine eigene Hoehe je Figur oder je Volk
+static func _beep(who: String) -> AudioStream:
+	var own := _stream("stimmen/%s_text.wav" % who)
+	return own if own else _stream("stimmen/%s_text.wav" % LIKE.get(who, who))
 
 
 ## Eine Datei je Figur, darin drei gleich lange Felder: Ton, Nebenton, Satzende.
@@ -824,13 +843,14 @@ static func plan(who: String, text: String, mood: String, secs := 0.0) -> Array:
 	var times := _clock(who, text, mood, secs)
 	var out: Array = []
 	if style() in ["wort", "ton"]:
-		var letters := 0
+		var due := 0.0
 		for k in text.length():
-			if text[k] in " .,;:!?…\n–—-„“”\"»«’'":
-				continue
-			if letters % 2 == 0 and (out.is_empty() or times[k] - out[-1][0] > 0.055): # sonst wird es ein Surren
-				out.append([times[k], 0, 0.85])
-			letters += 1
+			if text[k] in ".,;:!?…\n–—„“”\"»«":
+				continue # in den Pausen schweigt er
+			due = maxf(due, times[k])
+			while due < times[k + 1]:
+				out.append([due, 0, 0.85])
+				due += BEAT
 		return out
 	var from := 0.0
 	if mood != "":

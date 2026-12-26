@@ -1,0 +1,4 @@
+Quellen der Laute (alle von opengameart.org, Ordnername in laute.py)
+ork     "orc voice" von Tim Rockk, CC0            opengameart.org/node/153625
+daemon  "demon voice" von Tim Rockk, CC0          opengameart.org/node/153628
+robot   "Voices Sound Effects Library" von Little Robot Sound Factory, CC-BY 3.0 (Namensnennung noetig!)   opengameart.org/content/voices-sound-effects-library
