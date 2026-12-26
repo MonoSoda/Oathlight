@@ -717,8 +717,8 @@ func _tree_mesh(kind: String) -> Mesh:
 		return _shapes[kind]
 	var lod := 2 if level > 1 else 1
 	var mesh: Mesh
-	if Looks.now == Looks.WILDS and not kind.begins_with("far") and kind != "bush": # dieselben Baeume wie im Spiel
-		mesh = Crowns.make(Vector3i(Looks.WILDS, 1, 0 if kind.begins_with("fir") else (1 if kind == "oak1" else 2)), _leaf, false)
+	if Looks.now == Looks.WILDS: # dieselben gemalten Baeume wie im Spiel, sonst bleibt die Ferne leer
+		mesh = Crowns.painted(_leaf, 3) if kind == "bush" else Crowns.make(Vector3i(Looks.WILDS, 1, 0 if "fir" in kind else (1 if kind in ["oak1", "far_oak"] else 2)), _leaf, false)
 		_shapes[kind] = mesh
 		return mesh
 	match kind:

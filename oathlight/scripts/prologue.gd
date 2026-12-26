@@ -13,10 +13,10 @@ const NAME_AT := 10.2 # in der letzten Szene erscheint der Name des Spiels
 const SCENES := [
 	{"secs": 9.5, "text": "Vor zweihundert Jahren schworen die Völker einander einen Eid. Neun Feuer sollten das Land beschützen."},
 	{"secs": 7.5, "text": "Wer im Turm wacht, wird abgelöst. Von diesem Versprechen lebte jede Flamme."},
-	{"secs": 7.0, "text": "Am Rand der Welt hielt einer die Wache, treuer als alle anderen."},
-	{"secs": 7.0, "text": "Er schrieb Briefe. Er zählte die Winter. Niemand kam."},
-	{"secs": 7.5, "text": "Dann erlosch sein Feuer. Und in einer einzigen Nacht auch alle anderen."},
-	{"secs": 7.5, "text": "Aus der Dunkelheit kam die Horde. Und mit ihr einer, den sie Vharoth nennen."},
+	{"secs": 7.0, "text": "Am Rand der Welt hielt einer die Wache, treuer als alle anderen. Im Tal unter ihm lebte seine Familie."},
+	{"secs": 7.0, "text": "Dann kam ein Heer über das Eis. Er rief um Hilfe und blieb am Feuer, wie er es geschworen hatte."},
+	{"secs": 7.5, "text": "Niemand kam. Das Tal blieb dunkel. Und eines Nachts löschte er sein Feuer, und alle neun erloschen."},
+	{"secs": 7.5, "text": "Er ging zu allen, die der Bund im Stich gelassen hatte. Sie nennen ihn Vharoth, und sie folgen ihm."},
 	{"secs": 7.0, "text": "Nachbarn wurden zu Feinden. Dorf um Dorf ging in Flammen auf."},
 	{"secs": 15.5, "text": "Doch Hauptmann Tarin stellte sich ihnen entgegen. Er hob die Fackel auf, und mit ihr den alten Eid."},
 ]

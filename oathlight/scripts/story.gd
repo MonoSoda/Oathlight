@@ -118,6 +118,7 @@ static func scene(id: String, mission: Mission) -> Array:
 		return [
 			{"from": Vector4(e.x, e.y - 2, 44, 0.35), "to": Vector4(e.x, e.y, 26, 0.1), "secs": 4.5, "text": "Niemand greift zur Waffe. Vor der größten Hütte steht ein alter Goblin mit einem Hornstab und wartet."},
 			{"from": Vector4(e.x, e.y, 15, -0.2), "to": Vector4(e.x, e.y, 12, 0.0), "secs": 4.0, "who": "pikk", "mood": "brummt", "mien": "zorn", "act": 1, "text": "Na endlich. Ich bin Pikk. Tritt dir die Füße ab, Mensch, wir haben gerade gefegt."},
+			{"from": Vector4(e.x, e.y, 13, 0.15), "to": Vector4(e.x, e.y, 15, 0.0), "secs": 5.0, "who": "pikk", "mien": "zorn", "act": 1, "text": "Als bei uns der Fluss kam, haben wir auch gerufen. Drei Tage lang. Da kam keiner vom Bund. Aber er kam."},
 		]
 	var p := mission.hunt.boss.pos if mission.hunt else (mission.tally.boss.pos if mission.tally else (mission.moor.tower() if mission.moor else (mission.relief.throne() if mission.relief else mission.duel.ring())))
 	var c := mission.captain()
@@ -130,7 +131,7 @@ static func scene(id: String, mission: Mission) -> Array:
 				"who": "ysmeth", "mood": "lacht", "text": "Drei Tage habt ihr gebraucht? Ich hatte schon angefangen, mich zu langweilen."},
 			{"from": Vector4(p.x, p.y - 1, 26, 0.2), "to": Vector4(p.x, p.y - 1, 20, 0.05),
 				"cast": [{"kind": "darkelf", "at": p + Vector2(-7, -3), "face": 0.3}, {"kind": "darkelf", "at": p + Vector2(7, -3), "face": -0.3}],
-				"who": "ysmeth", "mien": "froh", "text": "Seht euch um, meine Lieben. So hell ist ihr Bund noch. Macht ihn aus."},
+				"who": "ysmeth", "mien": "froh", "text": "Uns hat dieser Bund einst im Dunkeln stehen lassen. Seht euch um, meine Lieben, so hell ist er noch. Macht ihn aus."},
 			{"from": Vector4(hero.x, hero.y, 20, 0.35), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mood": "zornig", "text": "Ysmeth Halblicht! Wo du dich auch verkriechst, wir bringen das Feuer mit."},
 		]
 	elif id == "gestellt":
@@ -161,12 +162,14 @@ static func scene(id: String, mission: Mission) -> Array:
 			{"from": Vector4(p.x, p.y - 1, 26, 0.25), "to": Vector4(p.x, p.y - 1, 16, 0.0), "secs": 5.0,
 				"cast": [{"kind": "merrowin", "at": p, "face": 0.0, "stay": true}, {"kind": "odrun", "at": p + Vector2(8, 6), "way": [p + Vector2(4.5, 3)], "face": PI, "stay": true}],
 				"does": {"merrowin": Squad.SHOCK}, "text": "Die Feder fällt ihm aus der Hand. Zum ersten Mal seit hundert Jahren bleibt eine Seite leer."},
+			{"from": Vector4(p.x, p.y - 1, 17, -0.2), "to": Vector4(p.x, p.y - 1, 14, 0.0), "secs": 5.0, "text": "Weiter vorn im Buch steht ein Ort, den keine Karte kennt: Hellgrund. Einundneunzig Namen. Daneben, klein: „Vom Rat nie abgeholt.“"},
 		]
 	elif id == "forderung":
 		var host := [{"kind": "urshka", "at": p + Vector2(0, -3), "face": 0.0, "stay": true}, {"kind": "orc", "at": p + Vector2(-13, -14), "face": 0.4, "stay": true}, {"kind": "orc", "at": p + Vector2(13, -14), "face": -0.4, "stay": true}]
 		out = [
 			{"from": Vector4(p.x, p.y - 6, 54, 0.3), "to": Vector4(p.x, p.y - 4, 38, 0.08), "secs": 4.0, "cast": host, "text": "Auf der Salzebene schweigen die Trommeln. Das hat hier noch niemand erlebt."},
 			{"from": Vector4(p.x, p.y - 4, 20, -0.15), "to": Vector4(p.x, p.y - 4, 15, 0.0), "who": "urshka", "mien": "denkt", "act": 1, "text": "Zwei Lager habt ihr genommen, und keins davon von hinten. Gut. Dann müssen nicht noch mehr sterben. Schickt mir euren Hauptmann. Nur ihn."},
+			{"from": Vector4(p.x, p.y - 4, 16, 0.15), "to": Vector4(p.x, p.y - 4, 19, 0.0), "who": "urshka", "mood": "knurrt", "mien": "zorn", "act": 1, "text": "Im Hungerjahr standen wir vor euren Toren. Ihr habt sie zugelassen. Er hat uns aufgenommen. Vergiss das nicht, wenn du mir gegenüberstehst."},
 			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mien": "zorn", "act": 1, "text": "Ein Kreis, zwei Klingen, und alle anderen sehen zu. Einverstanden."},
 		]
 	elif id == "zweikampf":
@@ -230,10 +233,13 @@ static func scene(id: String, mission: Mission) -> Array:
 		var both := [{"kind": "qarrith", "at": q + Vector2(-2.4, 0), "face": 0.8, "stay": true}, {"kind": "captain", "at": q + Vector2(2.4, 1), "face": -1.2, "stay": true}]
 		out = [
 			{"from": Vector4(q.x, q.y, 40, 0.3), "to": Vector4(q.x, q.y, 22, 0.05), "secs": 4.5, "cast": both, "text": "Qarrith setzt sich auf die Stufen des Turms. Er holt ein altes Buch aus dem Mantel und schlägt die letzte Seite auf."},
-			{"from": Vector4(q.x - 1, q.y - 1, 15, -0.2), "to": Vector4(q.x - 1, q.y - 1, 13, 0.0), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "trauer", "text": "„Wächter Vharoth, neunzigste Nacht allein. Keine Ablösung. Ich schicke dem Rat meinen letzten Ruf um Hilfe. Der Laufbote heißt Tarin Wehrfeld.“"},
+			{"from": Vector4(q.x - 1, q.y - 1, 15, -0.2), "to": Vector4(q.x - 1, q.y - 1, 13, 0.0), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "trauer", "text": "„Wächter Vharoth, neunzigste Nacht. Ein Heer steht vor Hellgrund. Meine Frau und meine Tochter sind im Tal. Schickt Hilfe. Der Laufbote heißt Tarin Wehrfeld.“"},
 			{"from": Vector4(q.x + 1, q.y, 15, 0.25), "to": Vector4(q.x + 1, q.y, 13, 0.05), "secs": 6.0, "cast": both, "who": "tarin", "mood": "erschrickt", "text": "Der versiegelte Brief. Ich war vierzehn. Ich habe ihn abgegeben und nie gefragt, was darin stand."},
-			{"from": Vector4(q.x - 1, q.y - 1, 14, 0.0), "to": Vector4(q.x - 1, q.y - 1, 17, -0.15), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "trauer", "act": 1, "text": "Der Rat hat ihn gelesen und verbrannt. Ein vergessener Wächter, das war ihnen peinlich. Und Vharoth blieb auf seinem Posten, auch als er längst tot war. So fest hält ihn sein Eid."},
-			{"from": Vector4(q.x - 1, q.y - 1, 17, 0.2), "to": Vector4(q.x - 1, q.y - 1, 13, 0.0), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "zorn", "act": 1, "text": "Jetzt will er jeden Eid der Welt auslöschen, damit auch seiner endet. Alle Feuer, alle Versprechen. Und jeden, der ihm geschworen hat. Mich auch. Das sage ich euch jetzt mit Absicht."},
+			{"from": Vector4(q.x - 1, q.y - 1, 14, 0.0), "to": Vector4(q.x - 1, q.y - 1, 17, -0.15), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "trauer", "act": 1, "text": "Der Rat hat ihn gelesen. Dann ließ er den Pass verriegeln, mit dem Tal auf der falschen Seite. So waren alle anderen sicher. Den Brief haben sie verbrannt."},
+			{"from": Vector4(q.x, q.y + 2, 24, 0.2), "to": Vector4(q.x, q.y + 6, 44, 0.35), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "trauer", "act": 1, "text": "Er hätte hinunterlaufen können. Aber ohne Wächter erlöschen alle neun Feuer. Also blieb er und sah zu, bis unten kein Licht mehr brannte. Ihr steht darauf. Das Moor hat Hellgrund behalten."},
+			{"from": Vector4(q.x + 1, q.y, 15, 0.2), "to": Vector4(q.x + 1, q.y, 13, 0.0), "secs": 5.0, "cast": both, "who": "tarin", "mien": "trauer", "text": "Er hat uns alle gerettet. Und niemand hat es je gesagt."},
+			{"from": Vector4(q.x - 1, q.y - 1, 17, -0.2), "to": Vector4(q.x - 1, q.y - 1, 14, 0.0), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "denkt", "act": 1, "text": "Er wachte weiter, auch als er längst tot war. Dann ging er zu allen, die euer Bund je vor der Tür stehen ließ: Orks, Goblins, Dunkelelfen. Er musste nicht lange reden."},
+			{"from": Vector4(q.x - 1, q.y - 1, 17, 0.2), "to": Vector4(q.x - 1, q.y - 1, 13, 0.0), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "zorn", "act": 1, "text": "Jetzt will er jeden Eid der Welt auslöschen, damit nie wieder jemand an einem zerbricht. Und jeden, der ihm geschworen hat, nimmt er mit. Mich auch. Das sage ich euch jetzt mit Absicht."},
 			{"from": Vector4(q.x + 1, q.y, 15, -0.2), "to": Vector4(q.x + 1, q.y, 13, 0.0), "secs": 4.0, "cast": both, "who": "tarin", "mien": "froh", "act": 1, "text": "Komm mit uns. Du musst ihm nicht mehr dienen."},
 			{"from": Vector4(q.x - 1, q.y - 1, 14, 0.1), "to": Vector4(q.x - 1, q.y - 1, 20, -0.1), "secs": 6.5, "cast": both, "who": "qarrith", "mien": "trauer", "act": 8, "text": "Zu freundlich. Aber jemand sollte hier Wache halten, es war schon viel zu lange keiner da. Geht nur. Und nehmt das Buch mit. Lest es ihm vor, wenn er euch lässt."},
 		]
@@ -247,9 +253,11 @@ static func scene(id: String, mission: Mission) -> Array:
 		out = [
 			{"from": Vector4(p.x, p.y + 2, 40, -0.3), "to": Vector4(p.x, p.y - 1, 20, -0.05), "secs": 5.0,
 				"cast": [{"kind": "vharoth", "at": p, "face": 0.0, "stay": true}], "who": "vharoth", "mien": "trauer", "act": 1, "text": "Halt. Wer da? So habe ich jede Nacht gefragt. Es hat nie jemand geantwortet."},
-			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mien": "zorn", "act": 7, "text": "Vharoth! Wir haben dein Wachbuch gelesen. Hör uns an!"},
+			{"from": Vector4(hero.x, hero.y, 20, 0.3), "to": Vector4(hero.x, hero.y, 16, 0.1), "who": "tarin", "mien": "zorn", "act": 7, "text": "Vharoth! Wir wissen, was in Hellgrund geschah. Hör uns an!"},
 			{"from": Vector4(p.x, p.y - 1, 17, 0.2), "to": Vector4(p.x, p.y - 1, 14, 0.0), "secs": 5.0,
-				"cast": [{"kind": "vharoth", "at": p, "face": 0.0, "stay": true}], "who": "vharoth", "mood": "knurrt", "mien": "zorn", "text": "Worte. Mit Worten hat es angefangen. Ich lösche sie aus, eines nach dem anderen. Dann darf ich endlich gehen."},
+				"cast": [{"kind": "vharoth", "at": p, "face": 0.0, "stay": true}], "who": "vharoth", "mood": "knurrt", "mien": "zorn", "text": "Dann wisst ihr es ja. Meine Ilva hat nach mir gerufen, und ich hielt euer Feuer. Kein Eid soll je wieder so etwas verlangen."},
+			{"from": Vector4(p.x, p.y - 1, 15, -0.1), "to": Vector4(p.x, p.y - 1, 22, 0.1), "secs": 4.5,
+				"cast": [{"kind": "vharoth", "at": p, "face": 0.0, "stay": true}], "who": "vharoth", "mien": "zorn", "act": 2, "text": "Ich lösche sie alle aus, einen nach dem anderen. Dann darf ich endlich gehen."},
 		]
 	elif id == "dunkel":
 		out = [
@@ -272,13 +280,14 @@ static func scene(id: String, mission: Mission) -> Array:
 		out = [
 			{"song": "ende", "from": Vector4(q.x, q.y, 40, 0.3), "to": Vector4(q.x, q.y, 25, 0.12), "solo": true, "secs": 4.0, "cast": [both[0], {"kind": "captain", "at": mine, "face": -1.2}], "text": "Tarin lässt das Schwert sinken. Er schlägt das alte Buch auf, bei der letzten Seite."},
 			{"from": Vector4(q.x + 2, q.y - 3, 16, 0.3), "to": Vector4(q.x + 2, q.y - 3, 14, 0.15), "secs": 4.0, "cast": both},
-			{"from": Vector4(q.x, q.y - 4, 20, 0.25), "to": Vector4(q.x, q.y - 4, 17, 0.05), "secs": 7.0, "cast": both, "who": "tarin", "mien": "trauer", "act": 1, "text": "„Wächter Vharoth, neunzigste Nacht allein. Keine Ablösung.“ Den Brief, den du geschickt hast, habe ich getragen. Ich war vierzehn. Ich habe nie gefragt, was darin stand."},
+			{"from": Vector4(q.x, q.y - 4, 20, 0.25), "to": Vector4(q.x, q.y - 4, 17, 0.05), "secs": 7.0, "cast": both, "who": "tarin", "mien": "trauer", "act": 1, "text": "„Meine Frau und meine Tochter sind im Tal. Schickt Hilfe.“ Diesen Brief habe ich getragen. Ich war vierzehn. Ich habe nie gefragt, was darin stand."},
 			{"from": Vector4(q.x - 1, q.y - 4, 19, -0.2), "to": Vector4(q.x - 1, q.y - 4, 16, 0.0), "secs": 5.5, "cast": both, "who": "vharoth", "mien": "staunt", "text": "Der Junge mit den nassen Schuhen. Du hast gewinkt. Danach kam niemand mehr."},
+			{"from": Vector4(q.x + 1, q.y - 4, 18, 0.2), "to": Vector4(q.x + 1, q.y - 4, 15, 0.05), "secs": 6.5, "cast": both, "who": "tarin", "mien": "trauer", "act": 1, "text": "Neun Feuer brannten weiter, weil du geblieben bist. Bezahlt hat es Hellgrund. Ab heute steht das in der Chronik, mit jedem Namen."},
 			{"from": Vector4(q.x, q.y - 4, 19, 0.15), "to": Vector4(q.x, q.y - 4, 16, 0.0), "secs": 6.5, "cast": both, "who": "tarin", "mien": "froh", "act": 1, "text": "Jetzt komme ich. Wächter Vharoth, deine Wache ist zu Ende. Ich übernehme das Feuer. Du bist abgelöst."},
 			{"from": Vector4(q.x - 1, q.y - 3, 26, 0.2), "to": Vector4(q.x - 1, q.y - 4, 19, 0.0), "secs": 5.5, "cast": bare, "hour": [0.8, 0.9], "does": {"vharoth": Squad.GRIEF, "vharoth_frei": Squad.GRIEF}, "text": "Lange sagt er nichts. Dann stößt er die Glefe in den Schnee und nimmt den Helm ab. Darunter ist nur ein alter, müder Mann."},
-			{"from": Vector4(q.x - 1, q.y - 4, 18, -0.15), "to": Vector4(q.x - 1, q.y - 4, 15, 0.05), "secs": 6.0, "cast": bare, "hour": [0.9, 0.93], "who": "waechter", "mien": "froh", "act": 1, "text": "Keine besonderen Vorkommnisse, Hauptmann. Die Laterne braucht neues Öl. Und die dritte Stufe knarrt."},
+			{"from": Vector4(q.x - 1, q.y - 4, 18, -0.15), "to": Vector4(q.x - 1, q.y - 4, 15, 0.05), "secs": 6.0, "cast": bare, "hour": [0.9, 0.93], "who": "waechter", "mien": "froh", "act": 1, "text": "Die Laterne braucht neues Öl, Hauptmann. Und die dritte Stufe knarrt. Ilva ist immer darüber gestolpert."},
 			# Der Morgen kommt, waehrend er geht
-			{"from": Vector4(q.x, q.y + 6, 24, 0.0), "to": Vector4(q.x, q.y + 11, 32, 0.08), "secs": 5.0, "hour": [0.93, 0.955], "cast": [{"kind": "vharoth_frei", "at": q, "way": [q + Vector2(0, 26)], "face": 0.0, "pace": 0.4, "lamp": true}], "text": "Er geht durch das offene Tor in den Schnee hinaus. Nach ein paar Schritten sieht man nur noch seine Laterne. Dann den Morgen."},
+			{"from": Vector4(q.x, q.y + 6, 24, 0.0), "to": Vector4(q.x, q.y + 11, 32, 0.08), "secs": 5.0, "hour": [0.93, 0.955], "cast": [{"kind": "vharoth_frei", "at": q, "way": [q + Vector2(0, 26)], "face": 0.0, "pace": 0.4, "lamp": true}], "text": "Er geht durch das offene Tor hinaus in den Schnee, heim nach Hellgrund. Bald sieht man nur noch seine Laterne. Dann den Morgen."},
 			{"from": Vector4(gate.x, gate.y + 8, 34, 0.12), "to": Vector4(gate.x, gate.y + 14, 62, 0.3), "secs": 7.0, "hour": [0.955, 0.985], "cast": [{"kind": "vharoth_frei", "at": gate + Vector2(0, 2), "way": [gate + Vector2(0, 30)], "face": 0.0, "pace": 0.4, "lamp": true}]},
 		]
 		var fires: Array = mission.relief.fires.map(func(b: Brazier) -> Vector2: return b.at)
@@ -465,7 +474,7 @@ static func _tale(level: int) -> Array:
 				{"from": [Vector2(0, 40), 90.0, 0.4], "to": [Vector2(0, 14), 66.0, 0.1], "text": "Wovor hat Vharoth Angst? Die Antwort steht in einem Buch, und das Buch liegt in einem Turm, den der Bund vergessen hat."},
 				{"from": ["start", 32.0, -0.25], "to": ["start", 26.0, 0.0], "who": mate, "text": word},
 				{"from": [Vector2(-88, 4), 44.0, 0.35], "to": [Vector2(-88, 0), 30.0, 0.05], "mark": "Westlaterne", "mark_at": Vector2(-88, 0), "foe": true, "text": "Drei alte Wachlaternen stehen im Moor. Die Horde bewacht sie, denn ihr Licht vertreibt die Dunkelheit um den Turm. Mit welcher ihr anfangt, entscheidet ihr."},
-				{"from": ["Torfbruch", 58.0, 0.3], "to": ["Torfbruch", 46.0, 0.1], "mark": "Torfbruch", "text": "In Torfbruch und Binsenried leben noch Leute, die das Moor kennen. Dort bekommt ihr Verstärkung."},
+				{"from": ["Torfbruch", 58.0, 0.3], "to": ["Torfbruch", 46.0, 0.1], "mark": "Torfbruch", "text": "In Torfbruch und Binsenried bekommt ihr Verstärkung. Die Leute dort sagen, unter dem Moor liege ein Tal mit Häusern. Mehr sagen sie nicht."},
 				{"from": [Vector2(0, 22), 36.0, -0.2], "to": [Vector2(0, 26), 22.0, 0.0], "mark": "Vharoths Turm", "mark_at": Vector2(0, -10), "foe": true,
 					"cast": [{"kind": "qarrith", "at": Vector2(0, 27), "face": 0.0, "stay": true}], "who": "qarrith", "mien": "staunt", "text": "Besuch? Im Moor? Um diese Zeit? Bitte fasst die Laternen nicht an. Oh. Jetzt wisst ihr von den Laternen."},
 				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mien": "zorn", "act": 1, "text": "Achtet auf die kleinen Schwaden, dorthin kriecht der Nebel. Wir holen uns die Laternen, eine nach der anderen!"},

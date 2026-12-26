@@ -1,7 +1,7 @@
 class_name PrologueFilm
 extends TitleScene
 ## Die Vorgeschichte als Film in 3D: drei Orte, jeder mit eigenem Licht. Der Huegel des Eides mit der Kette der
-## neun Feuer, der letzte Turm am Rand der Welt und das Land, durch das die Horde zieht. Gebaut wird stueckweise,
+## neun Feuer, der letzte Turm mit dem Tal Hellgrund darunter und das Land, durch das die Horde zieht. Gebaut wird stueckweise,
 ## waehrend die Szene davor laeuft. Die Bausteine kommen vom Titelbild.
 
 enum { HILL, EDGE, WAR }
@@ -11,12 +11,14 @@ const VILLAGE := Vector2(64, -72)
 const TOWER := Vector2(5.5, -8.0)
 const TELLER := Vector2(-3.4, -4.6) # Stein mit den Strichen
 const HERE := Vector2(-0.6, -2.4) # hier steht der Waechter
+const VALLEY := Vector2(-3.0, -50.0) # Hellgrund, das Tal unter seinem Turm
 const TINY := [0.35, 0.6, 1.0, 1.0] # so gross sind die Haufen je Grafikstufe
 
 var done := -1 # letzter fertig gebauter Ort
 var hurry := true # noch nichts zu sehen: so schnell wie moeglich bauen
 var wind := 0.0 # fuer die Geraeusche
 var fire := 0.0
+var long := 7.0 # Dauer der laufenden Szene
 var _where := HILL
 var _lands: Array[Node3D] = []
 var _grounds: Array[ShaderMaterial] = []
@@ -93,8 +95,9 @@ func _h(x: float, z: float) -> float:
 		var y := rough * 0.55
 		y += smoothstep(-13.0, -34.0, x) * (16.0 + 20.0 * absf(_noise.get_noise_2d(x * 3.0, z * 3.0)))
 		y += smoothstep(9.0, 26.0, z) * 5.0
-		y = lerpf(y, -70.0, smoothstep(13.0, 21.0, d + _noise.get_noise_2d(x * 3.0, 7.0) * 7.0 + maxf(x - 12.0, 0.0) * 0.55))
-		return y + smoothstep(90.0, 190.0, d) * (14.0 + 120.0 * absf(_noise.get_noise_2d(x * 1.1, z * 1.1 + 10.0))) # Gipfel ragen aus den Wolken
+		var floor_y := -11.0 + _noise.get_noise_2d(x * 1.2, z * 1.2) * 1.6 + smoothstep(26.0, 60.0, absf(x + 3.0)) * 16.0
+		y = lerpf(y, floor_y, smoothstep(9.0, 21.0, d + _noise.get_noise_2d(x * 3.0, 7.0) * 3.0))
+		return y + smoothstep(88.0, 190.0, d) * (16.0 + 90.0 * absf(_noise.get_noise_2d(x * 1.1, z * 1.1 + 10.0)))
 	var y := _noise.get_noise_2d(x * 1.2, z * 1.2) * 1.6 * smoothstep(4.0, 16.0, absf(x))
 	y += smoothstep(26.0, 60.0, absf(x)) * smoothstep(52.0, 26.0, Vector2(x, z).distance_to(VILLAGE)) * -2.0
 	y += smoothstep(0.7, 1.5, absf(x) / (d + 34.0)) * (18.0 + 40.0 * absf(_noise.get_noise_2d(x * 1.4, z * 1.4)))
@@ -220,11 +223,15 @@ func _make_edge(run: int) -> bool:
 	for i in 30:
 		var x := -11.0 - 26.0 * _rng.randf()
 		var z := _rng.randf_range(-12.0, 16.0)
-		_tree("fir1", Vector3(x, _h(x, z) - 0.2, z), _rng.randf_range(0.9, 1.6), Color("c4d4ea"))
+		_tree("fir1", Vector3(x, _h(x, z) - 0.2, z), _rng.randf_range(0.9, 1.6), Color("dce6f4"))
 	for i in 9:
 		var x := 9.0 + _rng.randf() * 18.0
 		var z := _rng.randf_range(5.0, 18.0)
-		_tree("fir1", Vector3(x, _h(x, z) - 0.2, z), _rng.randf_range(0.8, 1.4), Color("c4d4ea"))
+		_tree("fir1", Vector3(x, _h(x, z) - 0.2, z), _rng.randf_range(0.8, 1.4), Color("dce6f4"))
+	for i in 40:
+		var side := -1.0 if i % 2 else 1.0
+		var p := VALLEY + Vector2(side * _rng.randf_range(28.0, 56.0), _rng.randf_range(-34.0, 16.0))
+		_tree("far_fir", Vector3(p.x, _h(p.x, p.y) - 0.2, p.y), _rng.randf_range(0.9, 1.5), Color("dce6f4"))
 	if not await _grow(run):
 		return false
 	var kit := MeshKit.new()
@@ -250,6 +257,8 @@ func _make_edge(run: int) -> bool:
 	_slab(kit, stone + Vector3(0, 2.68, 0), Vector3(3.4, 0.16, 0.65), turn, Color("eef3ff"))
 	for row in 4:
 		for col in 5:
+			if row * 5 + col >= 18: # achtzehn Fuenferbuendel, neunzig Naechte
+				break
 			var mid := Vector3(-1.28 + col * 0.60, 2.28 - row * 0.52, 0.30)
 			for s in 4:
 				_mark(lit, stone, face, mid + Vector3(s * 0.10 - 0.15, 0, 0), 0.03 * sin(s * 3.0 + col + row), 0.30)
@@ -267,8 +276,27 @@ func _make_edge(run: int) -> bool:
 	_torch(Vector3(1.55, _h(1.55, -0.9) + 0.1, -0.9), 1.35, 7.0, 3.6, 10)
 	_people("wacht", "vharoth_frei", [[HERE.x, HERE.y, 20.0, 1.0]])
 	_people("dunkel", "vharoth", [[HERE.x, HERE.y, 20.0, 1.0]])
-	for i in 7: # Wolkenmeer unter der Klippe
-		_mist(Vector3([-20.0, 40.0, 0.0, -60.0, 60.0, 10.0, -30.0][i], -12.0 - i * 1.5, -34.0 - i * 24.0), Vector2(200.0 + i * 60.0, 26.0 + i * 5.0), Color(0.62, 0.68, 0.88, 0.75), i + 20.0, 0.05)
+	# Hellgrund: Fenster mit Licht, spaeter Feuer, zuletzt nichts mehr
+	var town := MeshKit.new()
+	for i in 13:
+		var p := VALLEY + Vector2(-19.0 + 7.6 * (i % 6) + 2.5 * sin(i * 2.0), -9.0 + 8.0 * (i / 6) + 1.5 * cos(i * 3.0))
+		var ground := Vector3(p.x, _h(p.x, p.y) - 0.2, p.y)
+		var big := 1.15 + 0.2 * (i % 3)
+		_house(town, ground, big, 0.5 * sin(i * 1.7), false, false)
+		_torch(ground + Vector3(0.5, 0.5, 1.5) * big, 0.8, 5.0, 0.0, 0)
+	for i in 9:
+		var p := VALLEY + Vector2(-19.0 + 4.9 * i, -5.0 + 5.0 * (i % 3))
+		_torch(Vector3(p.x, _h(p.x, p.y) + 1.8, p.y), 2.6, 8.0, 0.0, 0, "camp")
+	_add(town, _built)
+	if not await _pause(run):
+		return false
+	for i in 6: # das Heer vom Eis
+		_people("eis_%d" % i, "frost-", _rows(VALLEY + Vector2(-23.0 + i * 9.2, -30.0 - 4.0 * (i % 2)), 0.0, 5, maxi(2, roundi(4 * TINY[level])), 1.6))
+		for j in 2:
+			var p := VALLEY + Vector2(-25.0 + i * 9.2 + j * 4.0, -29.0 - 4.0 * (i % 2))
+			_torch(Vector3(p.x, _h(p.x, p.y) + 2.4, p.y), 0.8, 5.0, 0.0, 0, "horde")
+	for i in 4:
+		_mist(Vector3([-26.0, 30.0, 0.0, -40.0][i], -6.0 + i * 2.0, -76.0 - i * 22.0), Vector2(120.0 + i * 50.0, 9.0 + i * 4.0), Color(0.62, 0.68, 0.88, 0.40), i + 20.0, 0.05)
 	for i in 2: # leichter Schnee und der Sturm
 		var flakes := _dust(Vector3(0, 6, 1), Vector3(17, 8, 13), [[40, 80, 140, 200], [90, 200, 420, 620]][i][level], [6.0, 2.4][i], Color("f2f6ff"), 0.085)
 		flakes.direction = Vector3(-1, -0.4, 0.1)
@@ -477,10 +505,10 @@ const MOODS := {
 		"sun": ["ffb078", 0.95], "way": Vector3(-0.6, 0.5, 0.35), "all": ["8c7cc0", 0.50], "fog": ["8a5a68", 0.0032], "rim": 0.7, "own": 0.05, "bloom": 0.28, "rays": 0.10},
 	"wache": {"sky": ["4a5a9a", "2a3a7a", "161c4c", "0a0c2a"], "hi": "7a8ad0", "lo": "202a5c", "orb": "e8eeff", "at": Vector3(0.62, 0.42, -1), "disc": 0.05, "glare": 0.35, "stars": 0.9, "moon": 1.0, "cover": 0.35,
 		"sun": ["a8bcff", 0.55], "way": Vector3(-0.3, 0.7, 0.6), "all": ["6a7ccc", 0.50], "fog": ["2a3870", 0.0045], "rim": 0.5, "own": 0.04, "bloom": 0.35, "rays": 0.0},
-	"rand": {"sky": ["f0b088", "8a88b8", "3c5694", "182652"], "hi": "ffd0b0", "lo": "56689c", "orb": "ffe2c0", "at": Vector3(-0.50, 0.04, -1), "disc": 0.045, "glare": 0.55, "stars": 0.4, "cover": 0.40,
-		"sun": ["ffd0a8", 0.80], "way": Vector3(-0.7, 0.5, 0.5), "all": ["8aa2dc", 0.55], "fog": ["9aa4cc", 0.0035], "rim": 0.6, "own": 0.04, "bloom": 0.28, "rays": 0.08},
-	"sturm": {"sky": ["98a6be", "76859f", "525f7c", "3c465e"], "hi": "b8c4d8", "lo": "505c76", "orb": "dfe8f8", "at": Vector3(0.4, 0.5, -1), "disc": 0.0, "glare": 0.1, "stars": 0.0, "cover": 0.95,
-		"sun": ["dfe8ff", 0.45], "way": Vector3(-0.3, 0.8, 0.6), "all": ["9aaaca", 0.58], "fog": ["93a1ba", 0.026], "rim": 0.3, "own": 0.0, "bloom": 0.2, "rays": 0.0},
+	"rand": {"sky": ["d88a70", "6c6a9c", "2c4078", "121c42"], "hi": "ffd0b0", "lo": "56689c", "orb": "ffe2c0", "at": Vector3(-0.50, 0.04, -1), "disc": 0.045, "glare": 0.55, "stars": 0.4, "cover": 0.40,
+		"sun": ["ffb890", 0.42], "way": Vector3(-0.7, 0.5, 0.5), "all": ["7088cc", 0.36], "fog": ["5c6698", 0.0040], "rim": 0.6, "own": 0.04, "bloom": 0.28, "rays": 0.08},
+	"sturm": {"sky": ["6c7a96", "55637f", "3c4862", "2a334a"], "hi": "8c9ab4", "lo": "38435c", "orb": "dfe8f8", "at": Vector3(0.4, 0.5, -1), "disc": 0.0, "glare": 0.1, "stars": 0.0, "cover": 0.95,
+		"sun": ["c8d4f4", 0.26], "way": Vector3(-0.3, 0.8, 0.6), "all": ["7f90b8", 0.40], "fog": ["66748f", 0.014], "rim": 0.3, "own": 0.0, "bloom": 0.2, "rays": 0.0},
 	"verlassen": {"sky": ["26305e", "18204a", "0e1230", "06081a"], "hi": "3a4880", "lo": "10163a", "orb": "c8d4ff", "at": Vector3(0.6, 0.35, -1), "disc": 0.04, "glare": 0.18, "stars": 0.8, "moon": 1.0, "cover": 0.4,
 		"sun": ["8aa0f0", 0.34], "way": Vector3(0.7, 0.6, -0.2), "all": ["46568f", 0.34], "fog": ["1c2450", 0.010], "rim": 0.8, "own": 0.0, "bloom": 0.5, "rays": 0.0},
 	"finster": {"sky": ["2a2858", "1a1c48", "0e1032", "06071c"], "hi": "343a74", "lo": "10143a", "orb": "c0c8f8", "at": Vector3(-0.7, 0.6, -1), "disc": 0.03, "glare": 0.12, "stars": 0.8, "moon": 1.0, "cover": 0.4,
@@ -546,11 +574,12 @@ func ready_for(step_no: int) -> bool:
 
 ## Zeigt Szene step_no zum Zeitpunkt t (Sekunden), part = Anteil an ihrer Laenge
 func roll(step_no: int, t: float, part: float, delta: float) -> void:
+	long = t / maxf(part, 0.001)
 	_clock += delta
 	_sky.set_shader_parameter("clock", _clock)
 	var building := _where
 	var land: int = PLACE[step_no]
-	if step_no == 4 and part > 0.46:
+	if step_no == 4 and part > 0.52:
 		land = HILL
 	_where = land
 	for i in _lands.size():
@@ -612,37 +641,63 @@ func _relief(t: float, part: float) -> void:
 	_ride_to(foot + Vector3(-1.5, 2.2, 7.6), foot + Vector3(-2.6, 2.6, 8.4), foot + Vector3(1.0, 1.9, 0), top, 42.0, 50.0, k)
 
 
+## Lichter am Turm und unten im Tal, jeweils 0 bis 1
+func _edge_lights(his: float, windows: float, burning: float, army: float) -> void:
+	for i in _lights[EDGE].size():
+		var k := his
+		if i >= 24:
+			k = army
+		elif i >= 15: # ein Haus nach dem anderen faengt Feuer
+			k = clampf(burning * 9.0 - (i - 15), 0.0, 1.0)
+		elif i >= 2: # ein Fenster nach dem anderen wird dunkel
+			k = clampf(windows * 13.0 - (i - 2), 0.0, 1.0)
+		_burn(_lights[EDGE][i], k)
+
+
 func _last_tower(t: float, part: float) -> void:
 	_light("rand")
 	_see("wacht", true)
 	_see("dunkel", false)
 	fire = 0.3
-	wind = 0.5
+	wind = 0.4
 	_snow[1].visible = false
-	for one: Dictionary in _lights[EDGE]:
-		_burn(one, 1.0)
-	_pose("wacht", Vector2.ZERO, 0.0, 0.0, 0, 0.0, 150.0) # er schaut hinaus
-	if part < 0.55:
-		_ride_to(Vector3(-15.0, 11.0, 19.0), Vector3(-10.0, 7.5, 15.0), Vector3(4, 7.0, -10), Vector3(3, 6.0, -10), 52.0, 50.0, part / 0.55)
-	else:
-		_ride_to(Vector3(3.8, 1.5, 3.2), Vector3(2.6, 2.0, 4.0), Vector3(-0.8, 2.3, -4), Vector3(-0.6, 2.6, -5), 40.0, 40.0, (part - 0.55) / 0.45)
+	_edge_lights(1.0, 1.0, 0.0, 0.0)
+	for i in 6:
+		_see("eis_%d" % i, false)
+	if part < 0.5:
+		_pose("wacht", Vector2.ZERO, 0.0, 0.0, 0, 0.0, 150.0) # er schaut ins Tal
+		_ride_to(Vector3(-7.0, 9.5, 20.0), Vector3(-4.5, 7.0, 13.5), Vector3(0, 5.0, -12), Vector3(-0.5, 3.0, -14), 52.0, 50.0, part / 0.5)
+	else: # ueber seine Schulter: Dort unten brennt Licht. Er winkt hinunter.
+		_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.CALL, _ease(4.6, 5.3, t) * _ease(6.9, 6.3, t), 150.0)
+		_ride_to(Vector3(1.6, 3.6, 3.4), Vector3(0.9, 4.2, 1.4), Vector3(-1.6, 0.2, -16), Vector3(-2.2, -1.4, -20), 44.0, 40.0, (part - 0.5) / 0.5)
 
 
 func _nobody(t: float, part: float) -> void:
 	_light("sturm")
 	_see("wacht", true)
 	_see("dunkel", false)
-	fire = 0.12
+	fire = 0.35
 	wind = 1.0
 	_snow[1].visible = true
-	_burn(_lights[EDGE][0], 0.6)
-	_burn(_lights[EDGE][1], 0.55 + 0.06 * sin(t * 3.0))
-	_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, _ease(2.2, 4.2, t), 0.0)
-	if part < 0.46: # die Striche auf dem Stein
+	_edge_lights(0.7, _ease(3.0, 0.8, t), _ease(1.0, 4.0, t), 1.0)
+	for i in 6: # sie kommen ueber das Eis
+		_see("eis_%d" % i, true)
+		_pose("eis_%d" % i, Vector2(0, minf(t, 6.0) * 1.9), 0.8 if t < 6.0 else 0.0)
+	if part < 0.42:
+		_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.SHOCK, _ease(0.4, 1.0, t), 160.0)
+		_ride_to(Vector3(1.4, 4.0, 1.2), Vector3(0.6, 4.6, -3.2), Vector3(-2.2, -2.0, -22), Vector3(-2.6, -4.6, -26), 42.0, 40.0, part / 0.42)
+	elif part < 0.62: # neunzig Naechte
+		_pose("wacht", Vector2(30, 30))
 		var at := Vector3(TELLER.x, _h(TELLER.x, TELLER.y) + 1.3, TELLER.y)
-		_ride_to(at + Vector3(0.1, 0.5, 2.5), at + Vector3(0.1, 0.4, 3.9), at + Vector3(-0.6, 0.35, 0), at + Vector3(0.4, 0.2, 0), 42.0, 42.0, part / 0.46)
-	else:
-		_ride_to(Vector3(0.6, 2.4, 1.9), Vector3(1.4, 2.7, 5.2), Vector3(-0.6, 2.5, -2.4), Vector3(-0.4, 1.9, -2.4), 38.0, 46.0, (part - 0.46) / 0.54)
+		_ride_to(at + Vector3(0.1, 0.4, 2.6), at + Vector3(0.3, 0.3, 3.4), at + Vector3(-0.3, 0.2, 0), at + Vector3(0.0, 0.1, 0), 44.0, 44.0, (part - 0.42) / 0.20)
+	else: # er steht zwischen dem Feuer und dem Weg hinunter
+		_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, _ease(_hold_at(0.64), _hold_at(0.78), t), 0.0)
+		_ride_to(Vector3(0.5, 2.6, 1.7), Vector3(1.4, 2.9, 4.8), Vector3(-0.6, 2.6, -2.4), Vector3(-0.4, 2.1, -2.4), 38.0, 46.0, (part - 0.62) / 0.38)
+
+
+## Sekunde zu einem Anteil der laufenden Szene
+func _hold_at(part: float) -> float:
+	return part * long
 
 
 func _darkness(t: float, part: float, land: int) -> void:
@@ -651,23 +706,30 @@ func _darkness(t: float, part: float, land: int) -> void:
 	if land == EDGE:
 		_light("verlassen")
 		_snow[1].visible = false
-		var out := _ease(2.3, 0.5, t)
-		_burn(_lights[EDGE][0], out)
-		_burn(_lights[EDGE][1], out)
-		var turned := t > 2.6 # als es wieder aufglimmt, steht dort ein anderer
+		var out := _ease(0.40, 0.33, part)
+		fire = 0.25 * out
+		_edge_lights(out, 0.0, 0.0, 0.0)
+		for i in 6:
+			_see("eis_%d" % i, false)
+		var turned := part > 0.42 # als es dunkel ist, steht dort ein anderer
 		_see("wacht", not turned)
 		_see("dunkel", turned)
-		_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, 1.0)
-		_pose("dunkel", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, _ease(3.3, 2.7, t))
-		_ride_to(Vector3(0.7, 2.5, 2.6), Vector3(0.5, 2.6, 1.2), Vector3(-0.6, 2.5, -2.4), Vector3(-0.6, 2.9, -2.4), 40.0, 36.0, part / 0.46)
+		if part < 0.20: # das Tal ohne Lichter
+			_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, 1.0, 150.0)
+			_ride_to(Vector3(1.6, 3.6, 3.4), Vector3(1.3, 3.8, 2.6), Vector3(-1.6, 0.2, -16), Vector3(-1.8, -0.4, -17), 44.0, 43.0, part / 0.20)
+			return
+		_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, _ease(0.36, 0.24, part), 0.0)
+		_pose("dunkel")
+		_ride_to(Vector3(0.7, 2.5, 2.8), Vector3(0.5, 2.6, 1.2), Vector3(-0.6, 2.5, -2.4), Vector3(-0.6, 2.9, -2.4), 40.0, 36.0, (part - 0.20) / 0.32)
 		return
 	_light("finster")
 	_hill_folk(false, false)
 	for i in CHAIN.size(): # von hinten nach vorn erlischt die Kette
-		var at := 3.8 + (CHAIN.size() - 1 - i) * 0.32
-		_burn(_lights[HILL][i + 1], _ease(at + 0.35, at, t))
-	_burn(_hearth, _ease(6.9, 6.4, t))
-	_ride_to(Vector3(-1.0, 13.0, 19.0), Vector3(0.0, 5.5, 13.5), Vector3(3, -1.0, -70), Vector3(0, 1.4, -10), 50.0, 46.0, (part - 0.46) / 0.54)
+		var at := 0.57 + (CHAIN.size() - 1 - i) * 0.035
+		_burn(_lights[HILL][i + 1], _ease(at + 0.035, at, part))
+	_burn(_hearth, _ease(0.95, 0.88, part))
+	fire = 0.2 * _ease(0.95, 0.88, part)
+	_ride_to(Vector3(-1.0, 13.0, 19.0), Vector3(0.0, 5.5, 13.5), Vector3(3, -1.0, -70), Vector3(0, 1.4, -10), 50.0, 46.0, (part - 0.52) / 0.48)
 
 
 func _horde(t: float, part: float) -> void:
@@ -721,7 +783,7 @@ func _rise(t: float) -> void:
 	var call_up := _ease(3.9, 4.8, t)
 	_pose("tarin", Vector2(0.0, 5.4 * come), 0.0 if still else 0.7, 0.0, Squad.CALL if t > 3.9 else Squad.BOW, call_up if t > 3.9 else 0.75 * _ease(2.9, 3.4, t) * _ease(3.9, 3.5, t))
 	_cast["tarin"]["blade"].visible = t > 4.7
-	_burn(_hearth, lit * (1.0 + 0.5 * _ease(5.9, 5.1, t)))
+	_burn(_hearth, lit * (0.5 if t < 6.3 else 1.0) * (1.0 + 0.5 * _ease(5.9, 5.1, t)))
 	for i in CHAIN.size():
 		var at := 8.0 + i * 0.35
 		_burn(_lights[HILL][i + 1], _ease(at, at + 0.5, t))

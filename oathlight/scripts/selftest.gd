@@ -4447,13 +4447,18 @@ func _news(m: Node) -> void:
 		_check("Prolog laeuft", m.prologue.visible and m.prologue.step == 0 and m.prologue._text.get_minimum_size().y <= 60.0)
 		for i in Prologue.SCENES.size():
 			m.prologue._show(i)
-			for part: float in [0.2, 0.8]:
+			while not m.prologue.film.ready_for(i):
+				await get_tree().process_frame
+			_check("Prologtext %d passt in den Balken" % (i + 1), m.prologue._text.get_minimum_size().y <= 60.0)
+			for part: float in ([0.1, 0.3, 0.5, 0.7, 0.92] if size.x == 930 else [0.3, 0.8]):
+				m.prologue._drawn = 3
 				m.prologue._t = m.prologue._hold * part
 				Sound._it._t = 99.0
-				await get_tree().process_frame
+				for j in 2:
+					await get_tree().process_frame
 				await _shot("prolog_%d_%d_%d" % [size.x, i + 1, int(part * 10.0)])
 		m._back()
-		_check("Prolog endet auf der Karte", not m.prologue.visible and m.hud.choice.visible)
+		_check("Prolog endet auf der Karte", not m.prologue.visible and m.hud.choice.visible and m.prologue.film == null)
 		_check("Gesperrte Mission", not Story.open(2) and Story.open(0))
 		var map: MissionMenu = m.hud.choice
 		_check("Welt fuellt den Bildschirm", map._picture.size == Vector2(size) and map._card.get_global_rect().end.y <= tall, str(map._card.get_global_rect()))
