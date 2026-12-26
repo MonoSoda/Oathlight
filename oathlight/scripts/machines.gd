@@ -37,6 +37,126 @@ static func crew(kit: MeshKit, kind: String, at: Vector3) -> void:
 		kit._uv.append(limb if absf(limb.x) < 1.5 and absf(at.z) < 0.1 else Vector2.ZERO)
 
 
+## Rundes Teil, etwa ein Tierkoerper.
+static func _blob(kit: MeshKit, at: Vector3, size: Vector3, tone: Color, tilt := Basis()) -> void:
+	var m := SphereMesh.new()
+	m.radius = 1.0
+	m.height = 2.0
+	m.radial_segments = 10
+	m.rings = 5
+	kit.add(m, Transform3D(tilt * Basis().scaled(size), at), tone)
+
+
+## Stange von a nach b, zur Spitze hin duenner.
+static func _rod(kit: MeshKit, a: Vector3, b: Vector3, thick: float, tip: float, tone: Color, sides := 5) -> void:
+	var m := CylinderMesh.new()
+	m.bottom_radius = thick
+	m.top_radius = tip
+	m.height = a.distance_to(b)
+	m.radial_segments = sides
+	m.rings = 0
+	var up := (b - a).normalized()
+	var turn := Basis(Quaternion(Vector3.UP, up)) if up.dot(Vector3.UP) > -0.999 else Basis(Vector3.RIGHT, PI)
+	kit.add(m, Transform3D(turn, (a + b) / 2.0), tone)
+
+
+## Speichenrad mit Eisenreifen.
+static func _spoked(kit: MeshKit, at: Vector3, r: float) -> void:
+	const PARTS := 14
+	var out := signf(at.x) * 0.1
+	for i in PARTS:
+		var a := i * TAU / PARTS
+		var wide := TAU * r / PARTS * 1.04
+		var turn := Basis(Vector3.RIGHT, -a)
+		for ring: Array in [[r - 0.10, 0.20, 0.20, WOOD.darkened(0.08 * (i % 2))], [r + 0.03, 0.07, 0.25, IRON]]:
+			var m := BoxMesh.new()
+			m.size = Vector3(ring[2], ring[1], wide)
+			kit.add(m, Transform3D(turn, at + turn * Vector3(0, ring[0], 0)), ring[3])
+	for i in 8:
+		var a := i * TAU / 8.0
+		_rod(kit, at, at + Vector3(0, cos(a), sin(a)) * (r - 0.12), 0.07, 0.05, WOOD.lightened(0.08), 4)
+	_rod(kit, at - Vector3(out, 0, 0), at + Vector3(out * 2.0, 0, 0), 0.20, 0.15, GOLD, 7)
+
+
+static func _ox(kit: MeshKit, at: Vector3, coat: Color, step_: float) -> void:
+	var pale := coat.lerp(Color("f0dcc0"), 0.6)
+	_blob(kit, at + Vector3(0, 1.22, -0.25), Vector3(0.50, 0.52, 0.95), coat)
+	_blob(kit, at + Vector3(0, 1.38, 0.45), Vector3(0.46, 0.55, 0.55), coat.darkened(0.06))
+	_blob(kit, at + Vector3(0, 1.42, 1.12), Vector3(0.30, 0.32, 0.42), coat, Basis(Vector3.RIGHT, 0.25))
+	_blob(kit, at + Vector3(0, 1.28, 1.46), Vector3(0.22, 0.20, 0.22), pale)
+	kit.box(at + Vector3(0, 1.36, 1.67), Vector3(0.24, 0.12, 0.04), Color("4a332c"))
+	for x: float in [-1.0, 1.0]:
+		kit.box(at + Vector3(x * 0.25, 1.52, 1.30), Vector3(0.07, 0.10, 0.10), Color("2b211f"))
+		_rod(kit, at + Vector3(x * 0.20, 1.62, 1.02), at + Vector3(x * 0.52, 1.72, 1.08), 0.085, 0.07, BONE)
+		_rod(kit, at + Vector3(x * 0.52, 1.72, 1.08), at + Vector3(x * 0.60, 2.06, 1.22), 0.07, 0.01, BONE)
+		_rod(kit, at + Vector3(x * 0.24, 1.52, 0.98), at + Vector3(x * 0.50, 1.42, 0.92), 0.09, 0.03, coat.darkened(0.15), 4)
+		for z: float in [-0.85, 0.50]:
+			var fore := 0.16 * step_ * x * signf(z)
+			var hip := at + Vector3(x * 0.27, 1.0, z)
+			var knee := hip + Vector3(0, -0.52, fore)
+			_rod(kit, hip, knee, 0.17, 0.11, coat.darkened(0.08))
+			_rod(kit, knee, knee + Vector3(0, -0.36, -fore * 0.4), 0.10, 0.09, pale)
+			kit.box(knee + Vector3(0, -0.40, -fore * 0.4 + 0.03), Vector3(0.22, 0.14, 0.26), Color("3b2d2a"))
+	_rod(kit, at + Vector3(0, 1.5, -1.12), at + Vector3(0.08, 0.75, -1.28), 0.05, 0.03, coat.darkened(0.2), 4)
+	_blob(kit, at + Vector3(0.08, 0.68, -1.28), Vector3(0.09, 0.15, 0.09), coat.darkened(0.45))
+	# Blaue Decke mit Goldsaum
+	_blob(kit, at + Vector3(0, 1.26, -0.30), Vector3(0.54, 0.54, 0.52), BLUE)
+	_blob(kit, at + Vector3(0, 1.24, -0.30), Vector3(0.545, 0.50, 0.58), GOLD)
+
+
+## Kristallwagen des Bundes: Zwergenkarren mit Speichenraedern, zwei Ochsen und einem Kutscher.
+static func wagon() -> MeshKit:
+	var k := MeshKit.new()
+	# Kasten: unten schmaler als oben, Bretter und Eisenbaender
+	k.box(Vector3(0, 0.95, -0.9), Vector3(1.55, 0.18, 3.3), DARK)
+	for x: float in [-1.0, 1.0]:
+		for i in 3:
+			var plank := BoxMesh.new()
+			plank.size = Vector3(0.12, 0.30, 3.4)
+			k.add(plank, Transform3D(Basis(Vector3.BACK, -x * 0.20), Vector3(x * (0.80 + i * 0.065), 1.16 + i * 0.30, -0.9)), WOOD.lightened(0.05 * (i % 2)))
+		for z: float in [-2.45, -0.9, 0.65]:
+			_rod(k, Vector3(x * 0.83, 0.92, z), Vector3(x * 1.05, 2.02, z), 0.08, 0.08, IRON, 4)
+			_blob(k, Vector3(x * 1.06, 2.08, z), Vector3(0.13, 0.13, 0.13), GOLD)
+		k.box(Vector3(x * 1.0, 1.92, -0.9), Vector3(0.18, 0.10, 3.5), GOLD)
+		# Blaues Tuch haengt ueber die Bordwand
+		for z: float in [-1.68, -0.12]:
+			k.box(Vector3(x * 1.09, 1.50, z), Vector3(0.05, 0.75, 0.95), BLUE)
+			k.box(Vector3(x * 1.11, 1.16, z), Vector3(0.05, 0.10, 0.95), GOLD)
+			var gem := BoxMesh.new()
+			gem.size = Vector3(0.06, 0.26, 0.26)
+			k.add(gem, Transform3D(Basis(Vector3.RIGHT, PI / 4.0), Vector3(x * 1.12, 1.56, z)), Color("ffe08a"))
+		_spoked(k, Vector3(x * 1.26, 0.80, -1.85), 0.80)
+		_spoked(k, Vector3(x * 1.26, 0.62, 0.25), 0.62)
+	for z: float in [-2.55, 0.75]:
+		k.box(Vector3(0, 1.45, z), Vector3(1.85, 0.95, 0.13), WOOD.darkened(0.06))
+		k.box(Vector3(0, 1.45, z + 0.08 * signf(z)), Vector3(1.9, 0.14, 0.06), IRON)
+	for z: float in [-1.85, 0.25]:
+		_rod(k, Vector3(-1.3, 0.80 if z < 0.0 else 0.62, z), Vector3(1.3, 0.80 if z < 0.0 else 0.62, z), 0.10, 0.10, IRON)
+	# Stroh, darin die Kristalle: ein grosser in der Mitte, kleinere lehnen sich nach aussen
+	_blob(k, Vector3(0, 1.62, -0.9), Vector3(0.90, 0.42, 1.55), Color("d9b45a"))
+	for c: Array in [[0.0, -0.9, 0.42, 2.0, 0.0, 0.0], [-0.42, -1.75, 0.27, 1.25, -0.35, -0.35], [0.45, -1.6, 0.30, 1.45, 0.30, -0.25], [0.42, -0.15, 0.28, 1.2, 0.35, 0.30], [-0.45, -0.25, 0.30, 1.4, -0.30, 0.25], [0.0, -2.15, 0.20, 0.8, 0.05, -0.45], [-0.62, -1.0, 0.18, 0.75, -0.55, 0.0], [0.62, -0.9, 0.18, 0.7, 0.55, 0.0]]:
+		var foot := Vector3(c[0], 1.6, c[1])
+		var up := Vector3(c[4], 1.0, c[5]).normalized()
+		var tone: Color = [Color("63dcf0"), Color("8fb4ff"), Color("a7f3ff")][int(absf(c[1] * 10.0)) % 3]
+		_rod(k, foot, foot + up * c[3] * 0.72, c[2] * 0.8, c[2], tone, 6)
+		_rod(k, foot + up * c[3] * 0.72, foot + up * c[3], c[2], 0.02, tone.lightened(0.35), 6)
+	# Laterne am Heck und Wimpel
+	_rod(k, Vector3(0.8, 1.9, -2.6), Vector3(0.8, 3.3, -2.75), 0.06, 0.05, DARK, 4)
+	k.box(Vector3(0.8, 3.0, -3.0), Vector3(0.28, 0.36, 0.28), Color("ffd45c"))
+	k.cone(Vector3(0.8, 3.27, -3.0), 0.26, 0.04, 0.2, 5, IRON)
+	_rod(k, Vector3(0.8, 3.3, -2.72), Vector3(0.8, 3.3, -3.02), 0.04, 0.04, IRON, 4)
+	# Bock, Kutscher, Deichsel und Joch
+	k.box(Vector3(0, 1.30, 1.02), Vector3(1.5, 0.14, 0.62), WOOD.lightened(0.1))
+	crew(k, "dwarf", Vector3(0, 1.18, 1.02))
+	_rod(k, Vector3(0, 0.80, 0.6), Vector3(0, 1.10, 3.9), 0.09, 0.07, DARK)
+	for x: float in [-0.68, 0.68]:
+		_ox(k, Vector3(x, 0, 3.0), Color("a5764a") if x < 0.0 else Color("8a5b3c"), 1.0 if x < 0.0 else -1.0)
+	_rod(k, Vector3(-1.15, 1.92, 3.52), Vector3(1.15, 1.92, 3.52), 0.10, 0.10, WOOD, 6)
+	for x: float in [-1.15, 1.15]:
+		_blob(k, Vector3(x, 1.92, 3.52), Vector3(0.14, 0.14, 0.14), GOLD)
+	return k
+
+
 ## Rammbock: Horde mit Fellen, Knochen und Stierschaedel, der Bund mit blauem Dach und Goldkeil.
 static func ram(horde: bool, manned := true) -> MeshKit:
 	var k := MeshKit.new()

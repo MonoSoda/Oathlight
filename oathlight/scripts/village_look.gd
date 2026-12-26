@@ -10,6 +10,7 @@ var v: Village
 var kit: MeshKit
 var flags: MeshKit
 var snow := false
+var salt := false
 var stone := Color("a9a5b2")
 var wood := Color("7a5232")
 var green := Color("6fae4e")
@@ -20,13 +21,17 @@ func _init(village: Village, solid: MeshKit, cloth: MeshKit) -> void:
 	kit = solid
 	flags = cloth
 	snow = v._t.snow
+	salt = v._t.salt
 	if v.horde:
 		stone = Color("6e6474")
 		wood = Color("5e4236")
 		green = Color("7c8a45")
 	if snow:
 		stone = stone.lerp(Color("e8eff8"), 0.3)
-		green = green.lerp(Color("e8eff8"), 0.7)
+		green = green.lerp(Color("eaf1fa"), 0.92)
+	elif salt:
+		stone = stone.lerp(Color("eae2da"), 0.35)
+		green = green.lerp(Color("d8ccbe"), 0.94)
 
 
 func build() -> void:
@@ -177,7 +182,7 @@ func _mound(c: Vector3, r: float, tall: float, door: Color, face := Vector3.ZERO
 	ball.height = 2.0
 	ball.radial_segments = 12
 	ball.rings = 6
-	kit.add(ball, Transform3D(Basis().scaled(Vector3(r, tall, r)), c), green.lerp(Color("9ccf5e") if not snow else Color("f4f8ff"), 0.35))
+	kit.add(ball, Transform3D(Basis().scaled(Vector3(r, tall, r)), c), green.lerp(Color("f4f8ff") if snow else Color("e9e1d6") if salt else Color("9ccf5e"), 0.35))
 	var out := (face if face != Vector3.ZERO else Vector3(-c.x, 0, -c.z)).normalized()
 	var turn := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, PI / 2.0)
 	for part: Array in [[0.5, 1.3, stone], [0.37, 1.5, door if not v.horde else Color("8c3f2c")]]:
@@ -395,6 +400,26 @@ func _rim_mound() -> void:
 		if not clear(p, 5.6):
 			continue
 		var g := v._on_ground(p)
-		kit.cone(g + Vector3(0, 0.65, 0), 1.5, 0.8, 1.6, 7, green.darkened(0.22 + 0.08 * (i % 3)))
+		if snow:
+			# Verschneite Tannenbuesche: unten Nadeln, obenauf eine dicke Haube
+			kit.cone(g + Vector3(0, 0.55, 0), 1.45, 0.95, 1.3, 7, Color("4f6f6a").lightened(0.06 * (i % 3)))
+			kit.cone(g + Vector3(0, 1.35, 0), 1.15, 0.35, 0.7, 7, Color("f1f6fd"))
+		elif salt:
+			# Salzbrocken und duerres Dornengestruepp statt gruener Hecke
+			if i % 3 == 0:
+				for k in 6:
+					var thorn := CylinderMesh.new()
+					thorn.bottom_radius = 0.10
+					thorn.top_radius = 0.01
+					thorn.height = 1.7
+					thorn.radial_segments = 4
+					thorn.rings = 0
+					var lean := Basis(Vector3.UP, k * 1.05 + i) * Basis(Vector3.RIGHT, 0.55)
+					kit.add(thorn, Transform3D(lean, g + lean * Vector3(0, 0.7, 0)), Color("8a7462").darkened(0.08 * (k % 3)))
+			else:
+				kit.cone(g + Vector3(0, 0.45, 0), 1.35, 0.7, 1.2, 6, Color("ddd2c6").darkened(0.07 * (i % 3)))
+				kit.cone(g + Vector3(0.6, 0.35, 0.7), 0.6, 0.2, 0.8, 5, Color("f0eae2"))
+		else:
+			kit.cone(g + Vector3(0, 0.65, 0), 1.5, 0.8, 1.6, 7, green.darkened(0.22 + 0.08 * (i % 3)))
 		v._t.block(p, 1.1)
 		v._posts.append(g)

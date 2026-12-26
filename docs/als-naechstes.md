@@ -8,7 +8,17 @@
 
 ## Gesammelt für 0.35
 
-Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt. Noch nichts.
+Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
+
+- **Kein Schieben im Gefecht:** Mehrere eigene Trupps gehen gemeinsam auf einen Gegner und verteilen sich um ihn (`Battle._separate`, `_encircle`). Dadurch gewinnt die Überzahl schneller, Schwierigkeit nachstellen.
+- **Eigene Grenzen:** Unterhauptleute (einer je eigenem Dorf), Heiler (3) und Erwecker (2) zählen nicht mehr zur Truppengrenze. Fehlt ein Fußtrupp oder fehlen die Pioniere, lässt sich davon immer einer ausbilden (`Mission.APART`, `FOOT`, `posts`, `_spare`).
+- **Hasen-Späher in Kapitel 2** bleiben nach dem Film stehen und gehören zum Heer.
+- **Generäle in den Anfangsfilmen** sind zu sehen, wenn sie sprechen.
+- **Nebel in Kapitel 8:** Jede Bank kriecht wie eine Raupe aus fünf Ballen, zwei kleine Schwaden zeigen voraus. Man sieht darin weiter als vorher (`moor.gd`, `Battle.MIST`).
+- **Vulkan in Kapitel 6** neu gebaut: Krater mit Lavasee, Rinnen, Rauch (`Terrain._build_volcano`).
+- **Trauerweiden** statt der Bäume mit abstehenden Pfählen, **Kristallwagen** mit Speichenrädern und Ochsen (`Machines.wagon`), **Dörfer** in Schnee und Salz passend zur Gegend (`village_look.gd`).
+- **Schritte und Waffen je Truppentyp:** Rüstung, schwer, leicht, Pfoten; Schwert, Axt, Speer, Krallen (`Sound.STEPS`, `ARMS`). Höchstens zwei Arten von Schritten zugleich. Bogen und Armbrust klingen dunkler, ohne Zischen. Erzeugt mit `entwurf/ton/geraeusche.py`.
+- **8 Bit überall neu:** Alle Stücke spielen dieselben Noten wie das Orchester, umgesetzt für fünf Stimmen (`entwurf/ton/acht.py`, Dateien mit `_b`). Die Auswahl heißt jetzt „Orchester“ und „8 Bit“.
 
 ## Fertig in 0.34
 

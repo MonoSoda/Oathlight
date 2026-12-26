@@ -23,8 +23,8 @@ const TEXT := {
 	"hare": "Erkunden die Karte. Fuchs und Kauz finden versteckte Feinde.",
 	"hunter": "Schnelle Schützen mit kurzer Reichweite. Ihre Brandpfeile setzen Feinde in Flammen.",
 	"archer": "Schießen am weitesten, im Knien noch weiter. Im Nahkampf sind sie schwach.",
-	"healer": "Heilt verwundete Trupps in der Nähe. Höchstens zwei.",
-	"reviver": "Holt Gefallene zurück in ihren Trupp. Höchstens einer.",
+	"healer": "Heilt verwundete Trupps in der Nähe. Höchstens drei, zählt nicht zur Truppengrenze.",
+	"reviver": "Holt Gefallene zurück in ihren Trupp. Höchstens zwei, zählt nicht zur Truppengrenze.",
 }
 
 static var on := _usual() # die Selbsttests spielen ohne Auswahl

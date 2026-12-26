@@ -607,7 +607,7 @@ func _keep(m: Node) -> void:
 		_sim(m, 0.2)
 	_check("Vertrauen wird gezaehlt", Relief.trust() == (4 if good else 1))
 	_check("Jeder Held hat eigene Trupps", q.crew(0).size() == 4 and q.crew(1).size() == (4 if good else 5) and q.crew(2).size() == 4)
-	_check("Fuenf eigene Trupps und Pioniere", ms.squads_of(Squad.GOOD) == (7 if good else 8), str(ms.squads_of(Squad.GOOD)))
+	_check("Fuenf eigene Trupps und Pioniere", ms.squads_of(Squad.GOOD) == (6 if good else 7), str(ms.squads_of(Squad.GOOD)))
 	_check("Vorsprung durch Urshkas Buendnis", b.squads.filter(func(s: Squad) -> bool: return s.kind == "orc" and s.ally).size() == (0 if good else 2))
 	_sim(m, 0.3)
 	await _look(m, Vector2(0, -10), 190.0, "feste_karte")
@@ -799,17 +799,17 @@ func _swamp(m: Node) -> void:
 	for s in b.squads:
 		if s.side == Squad.EVIL and s != orc and s.pos.distance_to(mid) < 60.0:
 			s.hurt(9999.0)
-	_drop(guard, mid + Vector2(4, 0))
+	_drop(guard, mid + Vector2(10, 0))
 	_drop(orc, mid + Vector2(-10, 0))
 	b._look()
-	_check("Im Nebel sieht man einander nicht", guard.misty and not orc.seen and not guard.seen and b.view(guard) < 10.0)
-	_drop(orc, mid + Vector2(-3, 0))
+	_check("Im Nebel sieht man einander nicht", guard.misty and not orc.seen and not guard.seen and b.view(guard) <= Battle.MIST)
+	_drop(orc, mid + Vector2(-2, 0))
 	b._look()
 	_check("nur ganz nah", orc.seen)
 	orc.hurt(9999.0)
 	var at := q.bank(0)
 	_sim(m, 10.0)
-	_check("Die Baenke wandern dorthin, wo der Pfeil zeigt", Vector2(q.bank(0).x, q.bank(0).y).distance_to(Vector2(at.x, at.y)) > 14.0)
+	_check("Die Baenke kriechen den kleinen Schwaden nach", q.scouts(0).size() == 2 and q.body(0).size() == 3 and Vector2(q.bank(0).x, q.bank(0).y).distance_to(Vector2(at.x, at.y)) > 14.0)
 	for s in b.squads:
 		if s.side == Squad.EVIL:
 			s.hurt(9999.0)
@@ -1942,9 +1942,7 @@ func _leaders(m: Node, v: Village) -> void:
 	c.order(v.at)
 	_sim(m, 10.0)
 	_check("Hauptmann geht wieder hinein", v.leader == c)
-	_check("Unterhauptmann ausheben", ms.recruit(v, "officer") and ms.recruit(v, "officer") and ms.recruit(v, "officer"))
-	v.queue.pop_back()
-	v.queue.pop_back()
+	_check("Unterhauptmann ausheben", ms.recruit(v, "officer") and v.queue.size() == 1 and not ms.recruit(v, "officer"))
 	_sim(m, 15.0)
 	var o: Squad = null
 	for s in ms.leaders():
@@ -1969,9 +1967,10 @@ func _leaders(m: Node, v: Village) -> void:
 	v.folk = 70.0
 	v.queue.clear()
 	ms.recruit(v, "officer")
-	ms.recruit(v, "officer")
-	_check("Hoechstens drei Unterhauptleute", v.queue.size() == 2 and not ms.recruit(v, "officer") and ms.refusal(v, "guard") == "")
+	_check("Ein Unterhauptmann je Dorf", ms.posts() == 2 and v.queue.size() == 1 and not ms.recruit(v, "officer") and ms.refusal(v, "guard") == "")
+	_limits(m, v)
 	v.queue.clear()
+	hands = ms.spawn.call("engineer", w.post + Vector2(4, 0), 0.0)
 	# Hordendorf: Turm einreissen, dann neu bauen
 	var lair: Village = ms.villages[2]
 	lair.folk = 0.0
@@ -2107,8 +2106,10 @@ func _fresh(m: Node) -> void:
 		_sim(m, 8.0)
 	_check("Hauptmann ist im Dorf", v.leader != null)
 	_check("Zweiter Heiler erlaubt", ms.recruit(v, "healer"), ms.refusal(v, "healer"))
-	_check("Dritter Heiler nicht", not ms.recruit(v, "healer"), ms.refusal(v, "healer"))
-	_check("Nur ein Erwecker", ms.recruit(v, "reviver") and not ms.recruit(v, "reviver"))
+	_check("Dritter Heiler erlaubt", ms.recruit(v, "healer"), ms.refusal(v, "healer"))
+	_check("Vierter Heiler nicht", not ms.recruit(v, "healer"), ms.refusal(v, "healer"))
+	v.queue.clear()
+	_check("Zwei Erwecker, kein dritter", ms.recruit(v, "reviver") and ms.recruit(v, "reviver") and not ms.recruit(v, "reviver"))
 	# Dorf allein ausgewaehlt
 	m._choose([g])
 	m._tap_village(v)
@@ -4003,6 +4004,16 @@ func _war_song() -> void:
 		run.call(2.0)
 		calm.append(me._calm_now)
 	_check("Friedliche Stuecke wechseln sich ab", calm[0] == calm[3] and calm[0] != calm[1] and calm[1] != calm[2] and calm[2] != calm[0] and me._deck[me._on].volume_db > -1.0, str(calm))
+	# Jedes neue Stueck gibt es auch in 8 Bit, gleich lang
+	Sound._tune_now = "b"
+	var odd := []
+	for f: String in Sound.CALM + Sound.WARS["mission"] + Sound.WARS["burg"] + [Sound.FINAL, "burg", "sieg", "niederlage", "ausklang", "karte_0", "karte_1", "karte_2", "karte_3", "karte_4"]:
+		var new := Sound._piece(f)
+		if new == null or new == Sound._stream(f + ".ogg") or absf(new.get_length() - Sound._stream(f + ".ogg").get_length()) > 0.2:
+			odd.append(f)
+	_check("Jedes Stueck auch in 8 Bit", odd.is_empty() and absf(Sound._stream("titel_a.ogg").get_length() - Sound._stream("titel_b.ogg").get_length()) < 0.2 and absf(Sound._stream("prolog_a.ogg").get_length() - Sound._stream("prolog_b.ogg").get_length()) < 0.2, str(odd))
+	var mute := (Sound.STEPS.values() + Sound.ARMS.values() + ["marsch", "schwert", "pfeil", "treffer"]).filter(func(n: String) -> bool: return me._kinds(n).is_empty())
+	_check("Jeder Truppentyp hat Schritte und Waffen", mute.is_empty() and Sound.STEPS.keys().all(func(k: String) -> bool: return k in Squad.KINDS), str(mute))
 	Sound._tune_now = was
 	me.set_process(true)
 
@@ -4273,6 +4284,84 @@ func _news(m: Node) -> void:
 		two.step(0.05)
 		b._separate(0.05)
 	_check("Trupps blockieren sich nicht", one.pos.y < lane.y + 2.0 and two.pos.y < lane.y + 6.0, "%s %s" % [one.pos, two.pos])
+	_gang(m)
+	_seen_speakers()
+
+
+## Truppengrenze erreicht: Unterhauptleute, Heiler und Erwecker zaehlen getrennt, ein Fusstrupp und Pioniere gehen immer.
+func _limits(m: Node, v: Village) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var had := b.squads.duplicate()
+	v.queue.clear()
+	for s: Squad in had:
+		if s.side == Squad.GOOD and (s.kind in Mission.FOOT or s.kind in ["engineer", "healer", "reviver"]):
+			s.hurt(99999.0)
+	_sim(m, 0.2)
+	while ms.squads_of(Squad.GOOD) < ms.most():
+		ms.spawn.call("archer", v.at + Vector2(30, 30), 0.0)
+	v.folk = 500.0
+	_check("Voll: keine Schuetzen mehr", ms.refusal(v, "archer") != "")
+	_check("Voll: Unterhauptmann, Heiler und Erwecker gehen noch", ["officer", "healer", "reviver"].all(func(k: String) -> bool: return ms.refusal(v, k) == ""))
+	_check("Voll: ein Fusstrupp und Pioniere gehen, wenn sie fehlen", ms.refusal(v, "guard") == "" and ms.refusal(v, "engineer") == "")
+	ms.recruit(v, "guard")
+	_check("Der zweite Fusstrupp braucht Platz", ms.refusal(v, "dwarf") != "" and ms.refusal(v, "engineer") == "")
+	v.queue.clear()
+	var before := ms.squads_of(Squad.GOOD)
+	var extra: Array[Squad] = []
+	for k: String in ["healer", "healer", "healer", "reviver", "reviver"]:
+		extra.append(ms.spawn.call(k, v.at + Vector2(-30, 30), 0.0))
+	_check("Drei Heiler und zwei Erwecker, sie zaehlen nicht mit", ms.squads_of(Squad.GOOD) == before and ms.refusal(v, "healer") != "" and ms.refusal(v, "reviver") != "")
+	for s: Squad in b.squads.duplicate():
+		if s not in had and s.side == Squad.GOOD:
+			s.hurt(99999.0)
+	_sim(m, 0.2)
+
+
+## Mehrere Trupps gehen gemeinsam auf einen Gegner, ohne sich wegzuschieben.
+func _gang(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	for s: Squad in b.squads:
+		s.hurt(99999.0 if s.side == Squad.EVIL else 0.0)
+	_sim(m, 0.2)
+	var at := _clearing(m, Vector2(4, 28) * GROW, 16.0)
+	var foe: Squad = ms.spawn.call("orc", at, 0.0)
+	foe.toughen(30.0)
+	var pack: Array[Squad] = []
+	for i in 4:
+		var s: Squad = ms.spawn.call("guard", at + Vector2(-9 + i * 6, 14), PI)
+		s.toughen(10.0)
+		pack.append(s)
+	for s in pack:
+		s.attack(foe)
+	var held := 0
+	for i in 200:
+		m.advance(0.05)
+		if i >= 100 and pack.all(func(s: Squad) -> bool: return s.fighting):
+			held += 1
+	var least := INF
+	for i in 4:
+		for j in i:
+			least = minf(least, pack[i].pos.distance_to(pack[j].pos))
+	_check("Vier Trupps kaempfen zugleich gegen einen", held > 80, "%d von 100" % held)
+	_check("Sie verteilen sich um ihn herum", least > 1.8, "%.1f" % least)
+	_check("Der Gegner wird nicht weggeschoben", foe.pos.distance_to(at) < 8.0, "%.1f" % foe.pos.distance_to(at))
+	pack.append(foe)
+	for s in pack:
+		s.hurt(999999.0)
+	_sim(m, 0.2)
+
+
+## In jeder Eroeffnung ist zu sehen, wer von den Generaelen spricht. Die Hasen aus Kapitel 2 spielen danach mit.
+func _seen_speakers() -> void:
+	for n in Levels.LIST.size():
+		for shot: Dictionary in Story._tale(n):
+			var who: String = shot.get("who", "")
+			if who in ["ysmeth", "merrowin", "urshka", "qarrith", "vharoth"]:
+				_check("%s ist im Bild" % who, shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == who and c["at"].distance_to(shot["to"][0]) < shot["to"][1] * 0.3))
+	var scout: Array = Story._tale(4)[0]["cast"][0]["way"]
+	_check("Hasen bleiben, wo sie im Film ankommen", Levels.LIST[4]["troops"].any(func(t: Array) -> bool: return t[0] == "hare" and t[1] == scout[-1]))
 
 
 ## Regler fuer die Feinheit der Pixel und die beiden Hasen mit ihren Tieren.

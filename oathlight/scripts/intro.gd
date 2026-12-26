@@ -151,7 +151,7 @@ func _veil(shots: Array) -> void:
 			s.halo.visible = false # im Film stoert der Ring
 		if s.side == Squad.EVIL:
 			s.visible = false # die echte Horde verraet sich noch nicht
-		elif s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]:
+		elif s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain", "hare"]:
 			s.visible = s.inside == null and not shots.any(func(shot: Dictionary) -> bool: return shot.get("cast", []).any(func(c: Dictionary) -> bool: return c["kind"] == s.kind)) # sonst waere er doppelt da
 		elif shots.any(func(shot: Dictionary) -> bool: return shot.get("solo", false)):
 			s.visible = false

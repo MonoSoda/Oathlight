@@ -315,7 +315,7 @@ static func _tale(level: int) -> Array:
 		4:
 			return [
 				{"follow": true, "from": [Vector2(4, 0), 24.0, -0.45], "to": [Vector2(-3, 2), 32.0, -0.1],
-					"cast": [{"kind": "hare", "at": Vector2(-62, 50.5), "way": [Vector2(-70, 52), Vector2(-96, 60)], "pace": 0.8, "stay": true}],
+					"cast": [{"kind": "hare", "at": Vector2(-62, 50.5), "way": [Vector2(-70, 52), Vector2(-94, 63)], "pace": 0.8, "stay": true}],
 					"text": "Das Tal ist frei, doch die Feuer bleiben kalt. Eine Spur führt nach Osten, und die schnellsten Ohren des Bundes sind ihr gefolgt."},
 				{"from": [Vector2(18, 43), 42.0, 0.4], "to": [Vector2(31, 41), 46.0, 0.1], "mark": "Die Südfurt", "mark_at": Vector2(23, 42), "foe": true,
 					"cast": [{"kind": "orc", "at": Vector2(37, 42), "face": -1.6}, {"kind": "goblin", "at": Vector2(42, 34), "way": [Vector2(33, 36)]}],
@@ -358,7 +358,8 @@ static func _tale(level: int) -> Array:
 				{"from": [Vector2(-40, 40), 70.0, 0.4], "to": [Vector2(-22, 26), 58.0, 0.15], "text": "Nach der Belagerung verfolgte der Bund die Spur zurück. Jemand hatte der Horde jeden Wagen und jede Furt genannt. Die Spur endet hier, im Riesenwald."},
 				{"from": ["Silberlaub", 60.0, 0.35], "to": ["Silberlaub", 46.0, 0.1], "mark": "Silberlaub", "text": "Haus Silberlaub hält seine Türen seit Tagen geschlossen. Die Eidfeuer an den Wegen sind kalt."},
 				{"from": ["start", 34.0, -0.25], "to": ["start", 28.0, 0.0], "who": "sileth", "mood": "seufzend", "text": "Hauptmann, im Dunkeln gehört dieser Wald nicht mehr uns. Er gehört Ysmeth Halblicht. Wenn ihr trotzdem geht, dann gehe ich mit."},
-				{"from": [Vector2(73, -80), 34.0, -0.4], "to": [Vector2(73, -81), 24.0, 0.0], "mark": "Silberquell", "mark_at": Vector2(73, -81), "foe": true, "who": "ysmeth", "mood": "fragend", "text": "Ein Hauptmann mit brennendem Schwert, wie reizend. Kommt nur näher. Ich sehe euch schon die ganze Zeit."},
+				{"from": [Vector2(73, -80), 34.0, -0.4], "to": [Vector2(73, -81), 24.0, 0.0], "mark": "Silberquell", "mark_at": Vector2(73, -81), "foe": true,
+					"cast": [{"kind": "ysmeth", "at": Vector2(73, -82), "face": 0.0, "stay": true}], "who": "ysmeth", "mood": "fragend", "text": "Ein Hauptmann mit brennendem Schwert, wie reizend. Kommt nur näher. Ich sehe euch schon die ganze Zeit."},
 				{"from": [Vector2(-28, 34), 40.0, 0.3], "to": [Vector2(-28, 34), 28.0, 0.05], "mark": "Wegkreuz", "mark_at": Vector2(-28, 34), "text": "Sechs Feuerschalen stehen im Wald. Wo eine brennt, seht ihr weit, und Ysmeth kann sich dort nicht verstecken. Tarin entzündet sie mit einem Schwerthieb."},
 				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Dann machen wir Licht. Feuer für Feuer, bis ihr der Schatten ausgeht!"},
 			]
@@ -401,8 +402,9 @@ static func _tale(level: int) -> Array:
 				{"from": ["start", 32.0, -0.25], "to": ["start", 26.0, 0.0], "who": mate, "mood": "entschlossen", "text": word},
 				{"from": [Vector2(-88, 4), 44.0, 0.35], "to": [Vector2(-88, 0), 30.0, 0.05], "mark": "Westlaterne", "mark_at": Vector2(-88, 0), "foe": true, "text": "Drei alte Wachlaternen stehen im Moor. Die Horde bewacht sie, denn ihr Licht vertreibt die Dunkelheit um den Turm. Mit welcher ihr anfangt, entscheidet ihr."},
 				{"from": ["Torfbruch", 58.0, 0.3], "to": ["Torfbruch", 46.0, 0.1], "mark": "Torfbruch", "text": "In Torfbruch und Binsenried leben noch Leute, die das Moor kennen. Dort bekommt ihr Verstärkung."},
-				{"from": [Vector2(0, 4), 60.0, -0.3], "to": [Vector2(0, 0), 44.0, 0.0], "mark": "Vharoths Turm", "mark_at": Vector2(0, -10), "foe": true, "who": "qarrith", "mood": "seufzend", "text": "Besuch? Im Moor? Um diese Zeit? Bitte fasst die Laternen nicht an. Oh. Jetzt wisst ihr von den Laternen."},
-				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Achtet auf die Pfeile am Boden, dorthin zieht der Nebel. Wir holen uns die Laternen, eine nach der anderen!"},
+				{"from": [Vector2(0, 22), 36.0, -0.2], "to": [Vector2(0, 26), 22.0, 0.0], "mark": "Vharoths Turm", "mark_at": Vector2(0, -10), "foe": true,
+					"cast": [{"kind": "qarrith", "at": Vector2(0, 27), "face": 0.0, "stay": true}], "who": "qarrith", "mood": "seufzend", "text": "Besuch? Im Moor? Um diese Zeit? Bitte fasst die Laternen nicht an. Oh. Jetzt wisst ihr von den Laternen."},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Achtet auf die kleinen Schwaden, dorthin kriecht der Nebel. Wir holen uns die Laternen, eine nach der anderen!"},
 			]
 		10:
 			return [

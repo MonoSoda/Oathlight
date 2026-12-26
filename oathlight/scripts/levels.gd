@@ -195,7 +195,7 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-34, 60, 9), Vector3(-20, -20, 9), Vector3(-8, -72, 11), Vector3(36, 60, 9), Vector3(30, -34, 7), Vector3(-78, -40, 14), Vector3(92, 48, 12), Vector3(-84, 14, 9), Vector3(84, -62, 9)],
 		"hills": [Vector4(-104, -96, 26, 7.0), Vector4(-30, 106, 22, 6.0), Vector4(108, 100, 24, 7.0), Vector4(-114, 10, 14, 5.0), Vector4(8, -114, 18, 5.0)],
 		"troops": [
-			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)], ["engineer", Vector2(-106, 64)],
+			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)], ["engineer", Vector2(-106, 64)], ["hare", Vector2(-94, 63)],
 			["goblin", Vector2(-52, 15)],
 			# Suedfurt: Wegposten, Wache am Ufer, Schuetzen auf der Anhoehe
 			["goblin", Vector2(-14, 44)], ["orc", Vector2(36, 42)], ["undead", Vector2(30, 48)], ["darkelf", Vector2(50, 8)], ["orc", Vector2(72, 20)],
@@ -375,7 +375,7 @@ const LIST: Array[Dictionary] = [
 		],
 		"raid": {"first": 220.0, "every": 160.0, "squads": 1, "cap": 19},
 	},	{
-		"sky": "Moor bei Nacht: Nebelbänke ziehen umher, Pfeile zeigen ihre Richtung. Wer darin steckt, ist unsichtbar und sieht selbst kaum etwas. Das gilt für beide Seiten.", "kind": "moor", "symbol": "flame", "seed": 131, "night": true,
+		"sky": "Moor bei Nacht: Nebelbänke ziehen umher, kleine Schwaden kriechen ihnen voraus. Wer darin steckt, ist unsichtbar und sieht selbst kaum etwas. Das gilt für beide Seiten.", "kind": "moor", "symbol": "flame", "seed": 131, "night": true,
 		"first": [], "title": "Der vergessene Turm", "goal": "Zündet die drei Wachlaternen an und stellt Qarrith",
 		"brief": "Mitten im Moor steht der Turm, in dem Vharoth einst Wache hielt. Niemand im Bund spricht darüber. In seinem Wachbuch muss stehen, was damals geschah. Qarrith hütet es, freundlich, höflich und immer einen Satz zu ehrlich.",
 		"hint": "Schicke Trupps oder Tarin zu den drei Wachlaternen, die Reihenfolge ist egal. Im Nebel kommst du ungesehen heran. Brennen alle drei, ist der Weg zum Turm frei.",

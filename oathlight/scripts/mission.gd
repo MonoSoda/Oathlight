@@ -22,7 +22,8 @@ const PER_VILLAGE := 3 # und so viele mehr je eigenem Dorf
 const HAIL := 17.0 # so nah muss ein Anfuehrer oder Bote an einen verbuendeten Posten
 const WARNING := 45.0 # so lange vorher kuendigt sich der Angriff auf einen Posten an
 const LEASH := 20.0 # so weit entfernt sich ein Posten im Kampf
-const OFFICERS := 3 # so viele Unterhauptleute zugleich
+const APART: Array[String] = ["officer", "healer", "reviver"] # haben eine eigene Grenze und zaehlen nicht zur Truppengrenze
+const FOOT: Array[String] = ["guard", "spear", "dwarf", "wolf"] # davon ist immer wenigstens ein Trupp zu bekommen, ebenso Pioniere
 const NEAR := 28.0 # so nah am Zaun zieht ein Anfuehrer von selbst ein
 const FAST := 1.0 / 8.0 # Pioniere bauen den Turm in 8 Sekunden
 const SLOW := 1.0 / 30.0 # Goblins und, wenn es keine Pioniere mehr gibt, alle anderen in 30
@@ -615,7 +616,7 @@ func _gate(v: Village) -> Vector2:
 
 
 func squads_of(side: int) -> int:
-	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind != "herald" and s.kind not in Squad.PALS and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null).size() if side == Squad.GOOD else 0)
+	return battle.squads.filter(func(s: Squad) -> bool: return s.side == side and s.kind != "wagon" and not s.ally and not s.bonus and s.kind != "herald" and s.kind not in Squad.PALS and (side == Squad.EVIL or s.kind not in APART) and (side == Squad.EVIL or not s.stats.has("machine"))).size() + (_bands() if side == Squad.GOOD else 0) + (villages.filter(func(v: Village) -> bool: return v.leader != null and v.leader.kind not in APART).size() if side == Squad.GOOD else 0)
 
 
 ## Gebautes Geraet zaehlt nicht mit. Haben sich die Pioniere ganz aufgeteilt, belegt es zusammen
@@ -685,22 +686,16 @@ func refusal(v: Village, kind: String) -> String:
 	if not picks.is_empty() and not offers(kind):
 		return tr("Diese Truppe hast du nicht mitgenommen.")
 	if kind == "officer":
-		var n := leaders().filter(func(s: Squad) -> bool: return s.kind == "officer").size()
-		for w in villages:
-			n += w.queue.filter(func(q: Dictionary) -> bool: return q["kind"] == "officer").size()
-		if n >= OFFICERS:
-			return tr("Mehr als drei Unterhauptleute kannst du nicht haben.")
+		if _have(["officer"]) >= posts():
+			return tr("Je Dorf kannst du einen Unterhauptmann haben. Nimm weitere Dörfer ein.")
 	if Squad.KINDS[kind].has("limit"):
-		var n := battle.squads.filter(func(s: Squad) -> bool: return s.kind == kind and not s.dead).size()
-		for w in villages:
-			n += w.queue.filter(func(q: Dictionary) -> bool: return q["kind"] == kind).size()
-		if n >= Squad.KINDS[kind]["limit"]:
+		if _have([kind]) >= Squad.KINDS[kind]["limit"]:
 			return tr("Spezialtruppe: Mehr als %d davon kannst du nicht führen.") % Squad.KINDS[kind]["limit"]
 	if v.folk < cost(kind):
 		return tr("Zu wenige Bewohner.")
 	if v.queue.size() >= QUEUE:
 		return tr("Hier werden schon drei Trupps ausgebildet.")
-	if squads_of(Squad.GOOD) + in_training() >= most():
+	if squads_of(Squad.GOOD) + in_training() >= most() and not _spare(kind):
 		if level["kind"] == "waves" or not villages.any(func(w: Village) -> bool: return w.side != Squad.GOOD):
 			return tr("Mehr als %d Trupps kannst du nicht führen.") % most()
 		return tr("Mehr als %d Trupps kannst du nicht führen. Jedes weitere Dorf erlaubt %d mehr.") % [most(), PER_VILLAGE]
@@ -716,8 +711,27 @@ func most() -> int:
 func in_training() -> int:
 	var n := 0
 	for v in villages:
-		n += v.queue.size()
+		n += v.queue.filter(func(q: Dictionary) -> bool: return q["kind"] not in APART).size()
 	return n
+
+
+## So viele Unterhauptleute zugleich: einer je eigenem Dorf.
+func posts() -> int:
+	return maxi(1, villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD and not v.ruined()).size())
+
+
+## Lebende eigene Trupps dieser Arten, auch im Dorf und in Ausbildung.
+func _have(kinds: Array) -> int:
+	var n := battle.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind in kinds and not s.dead and not s.ally).size()
+	for v in villages:
+		n += int(v.leader != null and v.leader.kind in kinds and v.leader not in battle.squads)
+		n += v.queue.filter(func(q: Dictionary) -> bool: return q["kind"] in kinds).size()
+	return n
+
+
+## Geht auch, wenn die Truppengrenze erreicht ist.
+func _spare(kind: String) -> bool:
+	return kind in APART or (kind == "engineer" and _have(["engineer"]) == 0) or (kind in FOOT and _have(FOOT) == 0)
 
 
 func cost(kind: String) -> int:

@@ -9,6 +9,13 @@ enum {LAMPS, ROAD, MASKS, OPEN, DONE}
 const GLOOM := [0.0, 34.0, 44.0, 54.0] # Halbmesser der Dunkelheit, je nachdem wie viele Laternen fehlen
 const NEAR := 40.0 # so nah am Turm beginnt der Kampf
 const DRIFT := 1.9 # so schnell ziehen die Baenke, langsamer als jeder Trupp
+const STRIDE := 7.0 # so weit rutscht die Raupe mit jedem Schub
+const SLIDE := 0.6 # Anteil der Zeit, in der sie rutscht, sonst ruht sie
+const LAG := 0.13 # um so viel spaeter folgt der naechste Ballen
+const SCOUTS := 2 # die ersten Ballen sind nur Vorboten
+const MIDDLE := 3
+# Ballen von vorn nach hinten: Abstand zur Mitte und Halbmesser (mal Groesse der Bank), Dichte, Schichten
+const PARTS := [[2.02, 0.20, 1.9, 2], [1.66, 0.29, 1.7, 2], [0.95, 0.66, 1.15, 2], [0.0, 0.88, 1.0, 3], [-0.98, 0.64, 1.1, 2]]
 const ROUNDS := 3
 const TALK := 13.0 # alle so viele Sekunden plappert er
 const VEIL := 15.0 # so gross ist die Dunkelheit, die er wirft
@@ -61,7 +68,7 @@ var quick := 0 # beim ersten Versuch gefunden
 var misses := 0 # Fehlgriffe in dieser Runde
 var ran := 0.0 # so weit sind die Baenke gezogen
 var held := true
-var _banks: Array = [] # je Bank: Weg, Laenge, Halbmesser, Knoten, Pfeile
+var _banks: Array = [] # je Bank: Weg, Laenge, Groesse, Ballen
 var _dark := MeshInstance3D.new()
 var _veil := MeshInstance3D.new()
 var _sign := MeshInstance3D.new()
@@ -158,28 +165,11 @@ func _make_bank(route: Array) -> void:
 	var long := 0.0
 	for i in line.size() - 1:
 		long += (line[i] as Vector2).distance_to(line[i + 1])
-	var arrows := []
-	for i in 3:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		# Schlanker Windstrich mit Spitze, das Ende verliert sich
-		var solid := Color.WHITE
-		var gone := Color(1, 1, 1, 0)
-		for side: float in [-1.0, 1.0]:
-			for q: Array in [[Vector2(0, 0.6), solid], [Vector2(0.22 * side, 0.6), solid], [Vector2(0, -4.2), gone], [Vector2(0, 1.9), solid], [Vector2(1.25 * side, 0.0), solid], [Vector2(0, 0.55), solid]]:
-				st.set_color(q[1])
-				st.add_vertex(Vector3(q[0].x, 0, q[0].y))
-		var chalk := Thunder._light(Color(0.82, 0.92, 1.0, 0.75 - 0.18 * i))
-		chalk.vertex_color_use_as_albedo = true
-		chalk.render_priority = 3
-		chalk.no_depth_test = true
-		st.set_material(chalk)
-		var a := MeshInstance3D.new()
-		a.mesh = st.commit()
-		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(a)
-		arrows.append(a)
-	_banks.append({"line": line, "long": long, "r": float(route[0]), "node": _cloud(route[0], Color("8fa3cf"), 0.85, 4, 1.2), "arrows": arrows})
+	var r: float = route[0]
+	var clouds: Array[MeshInstance3D] = []
+	for part: Array in PARTS:
+		clouds.append(_cloud(r * part[1], Color("8fa3cf"), part[2], part[3], 1.5))
+	_banks.append({"line": line, "long": long, "r": r, "clouds": clouds})
 
 
 ## Ort auf dem Rundweg einer Bank, far Meter hinter ihrem Anfang.
@@ -193,14 +183,38 @@ func _along(b: Dictionary, far: float) -> Vector2:
 	return b["line"][0]
 
 
+## Schub fuer Schub: Jeder Ballen wartet kurz und rutscht dann nach, vorn zuerst, wie eine Raupe.
+func _crawl(late: float) -> float:
+	var u := ran / STRIDE - late
+	return (floorf(u) + smoothstep(1.0 - SLIDE, 1.0, u - floorf(u)) + late) * STRIDE
+
+
+## Ein Ballen der Raupe: Ort und Halbmesser.
+func _part(i: int, k: int) -> Vector3:
+	var b: Dictionary = _banks[i]
+	var p := _along(b, _crawl(k * LAG) + PARTS[k][0] * b["r"])
+	return Vector3(p.x, p.y, b["r"] * PARTS[k][1])
+
+
+## Die Mitte einer Bank.
 func bank(i: int) -> Vector3:
-	var p := _along(_banks[i], ran)
-	return Vector3(p.x, p.y, _banks[i]["r"])
+	return _part(i, MIDDLE)
 
 
-## Dorthin zieht die Bank als Naechstes.
-func heading(i: int) -> Vector2:
-	return _along(_banks[i], ran + _banks[i]["r"] + 12.0)
+## Alle Ballen, die verbergen. Die kleinen Schwaden davor zeigen nur die Richtung.
+func body(i: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for k in range(SCOUTS, PARTS.size()):
+		out.append(_part(i, k))
+	return out
+
+
+## Die kleinen Schwaden, die der Bank vorauskriechen.
+func scouts(i: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for k in SCOUTS:
+		out.append(_part(i, k))
+	return out
 
 
 func banks() -> int:
@@ -210,16 +224,15 @@ func banks() -> int:
 func _place_banks() -> void:
 	mission.terrain.drift.clear()
 	for i in _banks.size():
-		var b := bank(i)
-		mission.terrain.drift.append(b)
-		_banks[i]["node"].position = _ground(Vector2(b.x, b.y))
-		for k in 3:
-			var far: float = ran + b.z + 3.0 + k * 4.5 + fposmod(ran * 1.4, 4.5) * 0.5
-			var p := _along(_banks[i], far)
-			var q := _along(_banks[i], far + 1.0)
-			var a: MeshInstance3D = _banks[i]["arrows"][k]
-			a.position = _ground(p, 0.4)
-			a.rotation.y = atan2(q.x - p.x, q.y - p.y)
+		mission.terrain.drift.append_array(body(i))
+		for k in PARTS.size():
+			var at := _part(i, k)
+			var cloud: MeshInstance3D = _banks[i]["clouds"][k]
+			cloud.position = _ground(Vector2(at.x, at.y))
+			# Beim Nachrutschen zieht sich der Ballen zusammen und wird hoeher
+			var u := fposmod(ran / STRIDE - k * LAG, 1.0)
+			var hump := sin(PI * clampf((u - 1.0 + SLIDE) / SLIDE, 0.0, 1.0))
+			cloud.scale = Vector3(1.0 - 0.10 * hump, 1.0 + 0.7 * hump, 1.0 - 0.10 * hump)
 	if veil_stay > 0.0:
 		var v := place(veil_i)
 		mission.terrain.drift.append(Vector3(v.x, v.y, VEIL))

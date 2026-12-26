@@ -120,13 +120,8 @@ func _draw() -> void:
 	if moor:
 		var unit := size.x / Terrain.SIZE
 		for i in moor.banks():
-			var b := moor.bank(i)
-			var mid := _spot(Vector2(b.x, b.y))
-			draw_circle(mid, b.z * unit, Color(0.78, 0.86, 1.0, 0.45))
-			var way := (_spot(moor.heading(i)) - mid).normalized()
-			var tip := mid + way * (b.z * unit + 6.0)
-			var wing := way.orthogonal() * 3.5
-			draw_colored_polygon(PackedVector2Array([tip, tip - way * 5.0 + wing, tip - way * 5.0 - wing]), Color("e4eeff"))
+			for b in moor.body(i) + moor.scouts(i):
+				draw_circle(_spot(Vector2(b.x, b.y)), b.z * unit, Color(0.78, 0.86, 1.0, 0.42))
 		var hub := _spot(moor.tower())
 		if moor._r > 0.0:
 			draw_circle(hub, moor._r * unit, Color(0.10, 0.06, 0.20, 0.8))

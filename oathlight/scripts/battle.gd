@@ -5,14 +5,14 @@ extends Node3D
 
 const GLIMPSE := 15.0 # so weit leuchtet fuer den Spieler ein verbuendeter Posten
 const CONTACT := 4.6
+const RING_PACE := 2.6 # so schnell verteilen sich Trupps um einen gemeinsamen Gegner
 const SIGHT := 30.0
 const FAR_EYES := {"hare": 42.0} # Spaeher sehen von Natur aus weiter
 const HIGH := 4.5 # ab hier gilt der Boden als Anhoehe
 const SPOT_HIDDEN := 7.5 # so nah muss man an einen versteckten Trupp heran
 const DARK := 0.66 # Anteil der Sicht, der nachts ohne Feuer bleibt
 const PROWL := 1.2 # so viel haerter schlaegt die Horde im Dunkeln zu
-const MURK := 9.0 # in den wandernden Baenken des Moors
-const MIST := 14.0 # Sicht, sobald einer von beiden im Nebel steht
+const MIST := 17.0 # Sicht, sobald einer von beiden im Nebel steht
 const PACE := 0.8
 const UP := 2.0 # ab diesem Unterschied schiesst man von oben weiter
 const KNEEL := 1.33 # so viel weiter schiessen kniende Schuetzen
@@ -419,15 +419,10 @@ func gloom(p: Vector2) -> bool:
 	return dark and not in_light(p) and not posts.any(func(q: Vector2) -> bool: return q.distance_to(p) < Sight.POST)
 
 
-## Sicht im Nebel. In den dichten Baenken des Moors ist sie noch kuerzer.
-func mist() -> float:
-	return MURK if not terrain.drift.is_empty() else MIST
-
-
 ## Sichtweite eines Trupps. Genau so weit ist auch die Karte um ihn herum hell.
 func view(s: Squad) -> float:
 	if s.misty:
-		return mist()
+		return MIST
 	return (FAR_EYES.get(s.kind, SIGHT) + (10.0 if ground(s) > HIGH else 0.0)) * (DARK if gloom(s.pos) else 1.0)
 
 
@@ -450,7 +445,7 @@ func _sight(a: Squad, b: Squad) -> float:
 		return SPOT_HIDDEN
 	if b.combat_t <= 0.0 and not reaches(a, b):
 		return SPOT_HIDDEN
-	return minf(view(a), mist()) if b.misty else view(a)
+	return minf(view(a), MIST) if b.misty else view(a)
 
 
 func use_skill(s: Squad, at := Vector2.INF) -> bool:
@@ -970,14 +965,25 @@ func _arc(w: Dictionary, q: float) -> Vector3:
 	return a.lerp(b, q) + Vector3.UP * sin(q * PI) * a.distance_to(b) * 0.22
 
 
+## Trupps halten Abstand, solange niemand kaempft. Im Gefecht schiebt keiner den anderen weg:
+## Eigene Trupps verteilen sich rund um den gemeinsamen Gegner, so koennen mehrere auf einen gehen.
 func _separate(delta: float) -> void:
 	for i in squads.size():
 		for j in range(i + 1, squads.size()):
 			var a := squads[i]
 			var b := squads[j]
-			var gap := 5.0 if a.side == b.side else 3.6
 			var d := b.pos - a.pos
-			if d.length() >= gap or a.marching or b.marching or a.post or b.post:
+			if d.length() >= 5.0 and (a.foe == null or a.foe != b.foe or d.length() > CONTACT * 2.0):
+				continue
+			if a.marching or b.marching or a.post or b.post:
+				continue
+			var busy := _busy(a) or _busy(b)
+			if a.side == b.side and busy:
+				if a.fighting and b.fighting and a.foe == b.foe and a.foe:
+					_encircle(a, b, delta)
+				continue
+			var gap := 5.0 if a.side == b.side else (2.4 if busy else 3.6)
+			if d.length() >= gap:
 				continue
 			var push := (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * (gap - d.length()) * delta * 1.5
 			# Fahrende Wagen haben Vorfahrt, sonst versperren eigene Trupps ihnen fuer immer den Weg
@@ -991,6 +997,31 @@ func _separate(delta: float) -> void:
 			if not second and _may(b, b.pos + push):
 				b.pos += push
 				b.wake()
+
+
+## Kaempft gerade oder stuermt auf einen nahen Gegner zu.
+func _busy(s: Squad) -> bool:
+	return s.fighting or (s.foe != null and not s.foe.dead and s.pos.distance_to(s.foe.pos) < CONTACT * 2.5)
+
+
+## Zwei Trupps am selben Gegner ruecken um ihn herum auseinander, ohne den Kontakt zu verlieren.
+func _encircle(a: Squad, b: Squad, delta: float) -> void:
+	var mid := a.foe.pos
+	var wide := angle_difference((a.pos - mid).angle(), (b.pos - mid).angle())
+	if absf(wide) > PI / 3.0:
+		return
+	var turn := (1.0 if wide >= 0.0 else -1.0) * RING_PACE * delta
+	for pair: Array in [[a, -turn], [b, turn]]:
+		var s: Squad = pair[0]
+		if s.firm or s.standing():
+			continue
+		var arm := s.pos - mid
+		if arm.length() < 2.4:
+			arm = (arm.normalized() if arm.length() > 0.1 else Vector2.from_angle(squads.find(s) * 2.4)) * (arm.length() + 2.0 * delta)
+		var to: Vector2 = mid + arm.rotated(pair[1] / maxf(arm.length(), 2.0))
+		if _may(s, to):
+			s.pos = to
+			s.wake()
 
 
 func _may(s: Squad, to: Vector2) -> bool:

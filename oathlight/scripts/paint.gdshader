@@ -15,7 +15,7 @@ void vertex() {
 }
 
 // Maserung im Holz, Fugen im Stein, Schindeln auf Daechern. Grundfarben bleiben.
-vec3 worked(vec3 c, float near) {
+vec3 worked(vec3 c, float near, float kind) {
 	vec3 n = normalize(stance);
 	float top = max(max(c.r, c.g), c.b);
 	float low = min(min(c.r, c.g), c.b);
@@ -23,6 +23,11 @@ vec3 worked(vec3 c, float near) {
 	vec3 side = abs(n.y) > 0.97 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), n));
 	vec2 p = vec2(dot(own, side), dot(own, cross(n, side)));
 	float mark = 1.0;
+	if (kind < 0.6) {
+		// Laub: weiche Bueschel, unten im Schatten
+		mark = (0.70 + 0.50 * puff(own.xz * 2.6 + own.y * 1.9)) * (0.80 + 0.35 * puff(p * 7.0)) * mix(0.82, 1.08, smoothstep(-0.4, 0.7, n.y));
+		return c * mix(1.0, mark, near);
+	}
 	if (frost > 0.5 && n.y > 0.25) {
 		// Winter: Schneedecke mit weichen Wehen, am Rand schauen die Schindeln hervor
 		float row = fract(p.y / 0.30);
@@ -83,7 +88,7 @@ void fragment() {
 	if (fancy > 0.5) {
 		// Weit weg blendet das Muster aus, damit nichts flimmert
 		float fine = max(fwidth(own.x), max(fwidth(own.y), fwidth(own.z)));
-		c = worked(c, 1.0 - smoothstep(0.07 + 0.10 * mason, 0.20 + 0.25 * mason, fine));
+		c = worked(c, 1.0 - smoothstep(0.07 + 0.10 * mason, 0.20 + 0.25 * mason, fine), COLOR.a);
 	}
 	c = veil(vivid(c), lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));

@@ -17,8 +17,8 @@ const KINDS := {
 	"cat": {"name": "Katzen-Schleicher", "side": GOOD, "men": 16, "cols": 8, "hp": 8.0, "atk": 0.8, "speed": 5.8, "range": 0.0, "shot": 0.0},
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"rider": {"name": "Menschen-Reiter", "side": GOOD, "men": 12, "cols": 4, "hp": 26.0, "atk": 1.5, "speed": 8.4, "range": 0.0, "shot": 0.0, "gap": 1.9, "limit": 2},
-	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
-	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 1},
+	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 3},
+	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
 	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 16, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.8, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
 	"captain": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
@@ -1100,34 +1100,7 @@ static func _make_meshes() -> void:
 
 	_meshes["reviver"] = _reviver(_meshes["healer"], mat)
 
-	# Ochsenkarren voller Leuchtkristalle
-	var k := MeshKit.new()
-	k.box(Vector3(0, 1.0, -0.6), Vector3(1.7, 0.5, 3.0), wood)
-	for i in 7:
-		var lean := Basis(Vector3.RIGHT, 0.35 * sin(i * 2.1)) * Basis(Vector3.BACK, 0.3 * cos(i * 1.7))
-		var gem := CylinderMesh.new()
-		gem.bottom_radius = 0.34
-		gem.top_radius = 0.0
-		gem.height = 1.3 + 0.35 * (i % 3)
-		gem.radial_segments = 5
-		gem.rings = 0
-		k.add(gem, Transform3D(lean, Vector3(0.45 * (i % 3 - 1), 1.75, -1.6 + i * 0.33)), [Color("6fe3f2"), Color("a7f3ff"), Color("8fb4ff")][i % 3])
-	k.box(Vector3(0, 0.9, 1.9), Vector3(0.12, 0.12, 2.4), leather)
-	for x: float in [-0.98, 0.98]:
-		for z: float in [-1.5, 0.4]:
-			var wheel := CylinderMesh.new()
-			wheel.top_radius = 0.62
-			wheel.bottom_radius = 0.62
-			wheel.height = 0.16
-			wheel.radial_segments = 10
-			wheel.rings = 0
-			k.add(wheel, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(x, 0.62, z)), leather)
-		k.box(Vector3(x * 0.55, 1.05, 2.3), Vector3(0.7, 0.75, 1.5), Color("8d6847"))
-		k.box(Vector3(x * 0.55, 1.3, 3.2), Vector3(0.45, 0.45, 0.55), Color("7a583b"))
-		k.box(Vector3(x * 0.55, 1.6, 3.2), Vector3(0.95, 0.1, 0.1), Color("efe6cf"))
-		for z: float in [1.75, 2.85]:
-			k.box(Vector3(x * 0.55, 0.38, z), Vector3(0.4, 0.76, 0.2), Color("6b4d31"))
-	_meshes["wagon"] = k.build(mat)
+	_meshes["wagon"] = Machines.wagon().build(mat)
 	_meshes["ram"] = Machines.ram(false).build(mat)
 	_meshes["hordram"] = Machines.ram(true).build(mat)
 	_meshes["sapper"] = Machines.sapper().build(mat)
