@@ -6,6 +6,10 @@
 global uniform sampler2D plants : filter_nearest_mipmap, repeat_disable; // gemalte Blaetter, siehe look_sprite.gdshaderinc
 #endif
 
+#if LOOK == 4
+global uniform sampler2D troop_map : filter_linear, repeat_disable; // 1 = hier steht ein Trupp im Freien (terrain.gd)
+#endif
+
 void fragment() {
 	vec3 c = COLOR.rgb;
 	vec3 n = normalize(stance);
@@ -102,6 +106,12 @@ void fragment() {
 	} else if (leaf) {
 		// Laubdaecher aus denselben Blattbuescheln wie die Baeume
 		vec2 a = own.xz / 0.90;
+		// Grosse Kronen oeffnen sich bueschelweise dort, wo dahinter ein Trupp steht
+		vec3 ray = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
+		vec2 behind = at + ray.xz / max(-ray.y, 0.2) * max(own.y, 0.0);
+		if (own.y > 0.9 && texture(troop_map, behind / 403.2 + 0.5).r > 0.30 + 0.35 * puff(at * 1.6 + own.y)) {
+			discard;
+		}
 		float inside = 1.0;
 		if (cut.x > 50.0) {
 			a = cut / 3.0;

@@ -1070,9 +1070,50 @@ func _build_loners() -> void:
 			_loners.append([mm, i, chunks[key][i][2], 1.0, shade])
 
 
+const MARKS := 128 # Felder der Truppenkarte je Seite, gut drei Meter breit
+var _marks := {} # Feld -> 0..1
+var _mark_map := Image.create(MARKS, MARKS, false, Image.FORMAT_R8)
+var _mark_pic: ImageTexture
+
+
+## Alter Wald: Karte der Trupps im Freien. Pflanzen davor werden durchscheinend (look_plant.gdshaderinc), im Wald bleibt alles dicht.
+func _mark_troops(spots: Array[Vector2]) -> void:
+	var want := {}
+	var side := SIZE / MARKS
+	for p in spots:
+		if in_forest(p):
+			continue
+		var c := Vector2i(((p + Vector2.ONE * HALF) / side).floor())
+		for z in range(-2, 3):
+			for x in range(-2, 3):
+				var q := c + Vector2i(x, z)
+				if x * x + z * z < 7 and q.x >= 0 and q.y >= 0 and q.x < MARKS and q.y < MARKS:
+					want[q] = true
+					if not _marks.has(q):
+						_marks[q] = 0.0
+	var fresh := _mark_pic == null
+	for q: Vector2i in _marks.keys():
+		var to := move_toward(_marks[q], 1.0 if want.has(q) else 0.0, 0.25)
+		if to != _marks[q]:
+			fresh = true
+			_mark_map.set_pixelv(q, Color(to, 0, 0))
+		if to == 0.0:
+			_marks.erase(q)
+		else:
+			_marks[q] = to
+	if fresh:
+		if _mark_pic == null:
+			_mark_pic = ImageTexture.create_from_image(_mark_map)
+			RenderingServer.global_shader_parameter_set("troop_map", _mark_pic)
+		else:
+			_mark_pic.update(_mark_map)
+
+
 ## Freie Kronen verdecken keine Trupps: Steht einer dahinter, werden sie durchscheinend.
 ## Die Kamera schaut immer nach Norden, eine Krone verdeckt also den Boden noerdlich vom Stamm.
 func thin_crowns(spots: Array[Vector2]) -> void:
+	if Looks.now == Looks.WILDS:
+		_mark_troops(spots)
 	for l: Array in _loners:
 		var mid: Vector2 = l[2] - Vector2(0, 4.6 if Looks.now == Looks.WILDS else 3.6)
 		var want := 1.0
@@ -1694,6 +1735,12 @@ func foot(x: float, z: float) -> float:
 ## Boden, Baeume und Bewuchs im gewaehlten Aussehen
 func wear() -> void:
 	var blocky := Looks.now == Looks.BLOCKS
+	if Looks.now == Looks.WILDS and tree_material.next_pass == null:
+		var ghost := ShaderMaterial.new()
+		ghost.shader = load("res://scripts/tree_ghost.gdshader")
+		tree_material.next_pass = ghost
+	elif Looks.now != Looks.WILDS:
+		tree_material.next_pass = null
 	if blocky and _tops.is_empty():
 		_tops.resize(N * N)
 		for z in N:

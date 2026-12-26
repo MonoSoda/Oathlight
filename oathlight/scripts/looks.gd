@@ -116,6 +116,8 @@ static func aged(c: Color) -> Color:
 static func wear(what: int, terrain: Terrain) -> void:
 	begin(what)
 	terrain.wear()
+	for v: Village in terrain.get_tree().get_nodes_in_group("villages"):
+		v.wear()
 	var day: Variant = terrain.get_parent().get("daylight")
 	if day:
 		day.aim()

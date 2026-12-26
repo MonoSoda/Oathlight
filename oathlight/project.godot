@@ -59,6 +59,10 @@ grain_map={
 "type": "sampler2D",
 "value": ""
 }
+troop_map={
+"type": "sampler2D",
+"value": ""
+}
 plants={
 "type": "sampler2D",
 "value": ""

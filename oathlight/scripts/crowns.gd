@@ -109,9 +109,9 @@ static func painted(mat: Material, sort: int) -> ArrayMesh:
 
 
 static func _wilds(k: Foliage.Leafy, sort: int) -> void:
-	var size: float = [6.3, 6.0, 6.8, 5.4, 4.6, 5.0, 5.0][sort] # Kantenlaenge des ganzen Bildes in Metern
+	var size: float = [6.3, 6.0, 6.8, 4.6, 4.2, 5.0, 5.0][sort] # Kantenlaenge des ganzen Bildes in Metern
 	var foot := 0.045 # so weit ueber dem Bildrand steht der Fuss
-	for layer in ([0] if sort == 6 else [-1, 0, 1]):
+	for layer in ([0] if sort == 6 else [1, 0, -1]):
 		for i: int in [0, 1, 2, 0, 2, 3]:
 			var spot: Vector2 = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)][i]
 			k.v.append(Vector3((spot.x - 0.5) * size, (1.0 - foot - spot.y) * size, 0))

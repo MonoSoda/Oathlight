@@ -237,13 +237,26 @@ void fragment() {
 	if (snow) {
 		soil = mix(vec3(0.285, 0.330, 0.400), vec3(0.420, 0.470, 0.535), floor((soft * 0.5 + mid * 0.5) * 7.0) / 7.0);
 	}
+	// Erde lebt von kleinen Dellen: dunkle Mulde, darueber eine helle Kante
+	float dent = puff(q * 1.15 + 31.0) * 0.7 + puff(q * 3.1 + 7.0) * 0.3;
+	vec2 above = q + vec2(0.20, 0.20);
+	float dent_up = puff(above * 1.15 + 31.0) * 0.7 + puff(above * 3.1 + 7.0) * 0.3;
+	soil *= 1.0 + clamp(floor((dent - dent_up) * 13.0 + 0.5) * 0.05, -0.10, 0.10);
+	soil *= dent < 0.34 ? 0.88 : 1.0;
 	vec2 path = path_at(q);
+	float fringe = puff(q * vec2(3.4, 1.5) + 5.0); // ausgefranste Raender, wie mit Halmen gezeichnet
 	float rough = path.x + (soft - 0.5) * 2.4;
 	float dry = step(-0.2, tall);
-	float way = dry * (1.0 - smoothstep(2.4, 4.6, rough));
-	float cover = green * (1.0 - way) * smoothstep(0.33, 0.47, big * 0.62 + mid * 0.18 + soft * 0.20 + 0.03);
-	vec3 low = mix(vec3(0.090, 0.200, 0.130), vec3(0.160, 0.290, 0.150), floor(smoothstep(0.30, 0.70, soft * 0.5 + mid * 0.5) * 5.0) / 5.0);
-	vec3 g = mix(soil, low, floor(cover * 4.0 + mid * 0.8) / 4.8);
+	float way = dry * floor((1.0 - smoothstep(2.9, 4.1, rough + (fringe - 0.5) * 2.4)) * 3.0 + 0.5) / 3.0;
+	float grown = big * 0.62 + mid * 0.16 + soft * 0.22 + (fringe - 0.5) * 0.10 + 0.03;
+	float cover = green * (1.0 - way) * floor(smoothstep(0.375, 0.425, grown) * 3.0 + 0.5) / 3.0;
+	// Wiese: viele kurze Pinselstriche in vier nahen Gruentoenen, grosse helle und dunkle Flecken
+	float stroke = puff(q * vec2(2.2, 5.2)) * 0.55 + puff(q * vec2(5.5, 2.6) + 23.0) * 0.45;
+	float shade = floor(clamp(stroke * 0.75 + (soft - 0.5) * 0.9 + 0.12, 0.0, 0.999) * 5.0) / 4.0;
+	vec3 low = mix(vec3(0.082, 0.178, 0.128), vec3(0.185, 0.305, 0.150), shade);
+	low = mix(low, low * vec3(1.35, 1.12, 0.80), floor(smoothstep(0.50, 0.70, big) * 3.0) / 3.0 * 0.6);
+	low *= grown < 0.44 ? 0.80 : 1.0; // dunkler Saum zur Erde hin
+	vec3 g = mix(soil, low, cover);
 	// Bueschel in zwei Groessen, am Fleckenrand lockerer
 	if (green > 0.4 && dry > 0.5) {
 		vec3 a = tuft_at(q, 0.96, 0.0);
@@ -260,13 +273,13 @@ void fragment() {
 	// Pfade: ausgetretene, etwas hellere Erde mit flachen Steinplatten
 	if (way > 0.02) {
 		vec3 worn = snow ? vec3(0.40, 0.37, 0.36) : vec3(0.290, 0.248, 0.202);
-		worn *= 0.92 + 0.16 * floor(mid * 4.0) / 3.0;
+		worn *= (0.92 + 0.16 * floor(mid * 4.0) / 3.0) * (1.0 + clamp(floor((dent - dent_up) * 13.0 + 0.5) * 0.05, -0.10, 0.10));
 		if (paved || big > 0.46) {
 			// Unregelmaessige Platten, in Erde versunken: nur manche schauen heraus
 			vec2 s = stones(q * 0.95);
 			float who = s.y;
 			float slab = step(paved ? 0.10 : 0.70, who) * step(0.11, s.x) * step(rough, paved ? 3.4 : 2.2);
-			vec3 rock = mix(vec3(0.285, 0.275, 0.240), vec3(0.385, 0.365, 0.310), fract(who * 9.0)) * (s.x > 0.30 ? 1.06 : 0.92);
+			vec3 rock = mix(vec3(0.285, 0.275, 0.240), vec3(0.385, 0.365, 0.310), fract(who * 9.0)) * (s.x > 0.30 ? 1.06 : 0.86) * (0.92 + 0.16 * floor(fringe * 4.0) / 3.0) * (abs(fract(who * 5.0 + (q.x + q.y * 0.6) * 0.42) - 0.5) < 0.03 ? 0.66 : 1.0);
 			worn = mix(worn * (paved ? 0.72 : 1.0), rock, slab);
 		}
 		g = mix(g, worn, way);
@@ -293,9 +306,11 @@ void fragment() {
 	}
 	float shore = tall + (soft - 0.5) * 0.4;
 	if (shore < 0.02) {
-		vec3 bank = mix(vec3(0.115, 0.130, 0.125), vec3(0.290, 0.235, 0.165), smoothstep(-0.55, -0.05, shore));
-		float pebble = rnd(floor(at / 0.36) + 3.0);
-		g = pebble > 0.90 ? bank * 1.55 : bank;
+		// Flache Mulden sind feuchte Erde wie ringsum, erst naeher am Wasser wird daraus heller Sand
+		vec3 bank = mix(soil * vec3(0.98, 0.90, 0.82), vec3(0.290, 0.235, 0.165) * (0.92 + 0.16 * floor(mid * 4.0) / 3.0), floor(smoothstep(-0.12, -0.42, shore) * 3.0 + 0.5) / 3.0);
+		bank = mix(vec3(0.115, 0.130, 0.125), bank, smoothstep(-0.75, -0.40, shore));
+		vec2 grit = stones(q * 1.7);
+		g = grit.y > 0.90 && grit.x > 0.16 ? bank * 1.28 : bank;
 	}
 	if (salt > 0.5) {
 		g = mix(vec3(0.345, 0.310, 0.300), vec3(0.455, 0.415, 0.390), floor((mid * 0.5 + soft * 0.5) * 6.0) / 6.0) * mix(1.0, 0.78, way);

@@ -1046,7 +1046,7 @@ static func adorn(on: bool, tree: SceneTree) -> void:
 
 ## Von weit oben genuegt ein Drittel der Dreiecke. Etwas Spielraum, damit es an der Grenze nicht hin und her springt.
 static func see_from(dist: float, tree: SceneTree) -> void:
-	var away := AWAY * (0.62 if lean else 1.0)
+	var away := AWAY * (0.62 if lean else 1.0) * (0.72 if Looks.now == Looks.WILDS else 1.0) # im Alten Wald schon frueher: klare, ruhige Figuren
 	_distant = dist > (away - 6.0 if _distant else away)
 	_swap(tree)
 

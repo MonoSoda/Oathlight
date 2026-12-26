@@ -74,7 +74,7 @@ vec3 flat_of(vec3 v, mat4 model, mat4 camera) {
 	float part = 0.7853982;
 	float turn = (floor(yaw / part + 0.5) * part - yaw) * far;
 	v.xz = vec2(v.x * cos(turn) + v.z * sin(turn), v.z * cos(turn) - v.x * sin(turn));
-	vec3 w = mat3(model) * v;
+	vec3 w = mat3(model) * v * mix(1.06, 1.20, far); // von weitem etwas groesser, sonst bleibt nur ein Pixelhaufen
 	vec2 to = normalize(camera[2].xz + vec2(0.0, 0.0001));
 	float deep = dot(w.xz, to);
 	w.xz -= to * deep * mix(0.25, 0.78, far);

@@ -39,6 +39,8 @@ var _grown := 0.0
 var known := NONE # Besitzer, den der Spieler zuletzt gesehen hat
 var near := true # gerade in Sichtweite
 var _whole: MeshInstance3D
+var _huts: Array[MeshInstance3D] = [] # Huetten im Original und im Alten Wald, siehe wear()
+var _hut_kits: Array[MeshKit] = []
 var _flags: MeshInstance3D
 var _aura := MeshInstance3D.new() # Lichtkreis um eigene Doerfer
 var _aura_mat := ShaderMaterial.new()
@@ -72,6 +74,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	var kit := MeshKit.new()
 	var flags := MeshKit.new()
 	_choose_hall(fort)
+	_hut_kits.assign([MeshKit.new(), MeshKit.new()])
 	var look_of := VillageLook.new(self, kit, flags) if style != "" else null
 	var armory: Barracks = Barracks.new(self, kit, flags) if t.castle else null # in der Burg steht kein Dorf
 	if armory:
@@ -93,11 +96,20 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	node.mesh = kit.build(MeshKit.paint_material())
 	add_child(node)
 	_whole = node
+	for k in _hut_kits:
+		var huts := MeshInstance3D.new()
+		if k.parts() > 0:
+			huts.mesh = k.build(MeshKit.paint_material())
+		add_child(huts)
+		_huts.append(huts)
+	_hut_kits.clear()
+	add_to_group("villages")
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = flags.build(_cloth)
 	add_child(cloth)
 	_flags = cloth
 	_make_rubble()
+	wear()
 	towered = t.castle == null
 	post = at
 	if towered:
@@ -210,11 +222,18 @@ func _make_rubble() -> void:
 	add_child(_rubble)
 
 
+## Im Alten Wald stehen andere Haeuser an denselben Stellen.
+func wear() -> void:
+	for i in _huts.size():
+		_huts[i].visible = damage < 1.0 and (i == 1) == (Looks.now == Looks.WILDS)
+
+
 func _set_damage(to: float) -> void:
 	damage = clampf(to, 0.0, 1.0)
 	if _whole:
 		_whole.visible = damage < 1.0
 		_flags.visible = damage < 1.0
+		wear()
 		_rubble.visible = damage >= 1.0
 
 
@@ -399,6 +418,8 @@ func _hut(kit: MeshKit, c: Vector3, i: int) -> void:
 	if horde:
 		_tent(kit, c, i)
 		return
+	OldHome.new(_hut_kits[1], c, i)
+	kit = _hut_kits[0]
 	if i % 3 == 0:
 		# Langhaus
 		var body := BoxMesh.new()

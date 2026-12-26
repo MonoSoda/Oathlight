@@ -5396,7 +5396,7 @@ func _outfits(m: Node) -> void:
 	Squad.see_from(30.0, m.get_tree()) # sonst zaehlt je nach Kamera die einfache Fassung
 	var figure: int = Squad.figure("guard").surface_get_array_len(0)
 	var paint: Shader = load("res://scripts/ground.gdshader")
-	var plain: String = Looks._codes["paint"][1] if "paint" in Looks._codes else paint.code # Urtext, auch wenn der Lauf in einem Paket beginnt
+	var plain: String = Looks._codes["ground"][1] if "ground" in Looks._codes else paint.code # Urtext, auch wenn der Lauf in einem Paket beginnt
 	var turns := range(1, Looks.NAMES.size()) + [Looks.PLAIN]
 	if "--nur" in a:
 		turns = [int(a[a.find("--nur") + 1]), Looks.PLAIN]

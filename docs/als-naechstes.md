@@ -8,6 +8,9 @@
 
 ## Gesammelt für 0.37
 
+- **Alter Wald neu gemalt** (nach dem Bild vom Handy): Bäume, Büsche, Schilf, Farn und Halme sind gemalte Pixelbilder in drei Schichten (`entwurf/wald_bilder/malen.py`, `art/wald/pflanzen.png`, `look_sprite.gdshaderinc`, `look_plant.gdshaderinc`), aus der Nähe entsteht Tiefe. Truppen sind flach, in acht Blickrichtungen und etwas größer (`flat_of` in `stance.gdshaderinc`), aus der Nähe wieder räumlicher. Pflanzen vor Trupps im Freien werden durchscheinend (Truppenkarte `troop_map`, `tree_ghost.gdshader`), im Wald bleibt alles dicht. Neuer Boden, helles Quaderwerk, eigene Häuser (`old_home.gd`).
+- Übung: Heiler wird dort nicht mehr angeboten.
+
 - Waldregel: Jeder Wald zählt für sich.
 - Tempo-Knopf im Automodus. Er baut Brücken und freie Türme von selbst und sucht versteckte Feinde auf.
 - Flüsse in Kapitel 1 bis 3: eine bewachte Furt, weit weg eine kaputte Brücke zur schwachen Flanke. Beide Seiten können Brücken einreißen.
