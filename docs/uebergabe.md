@@ -1,11 +1,11 @@
 # Übergabe
 
-Stand: Version **0.35.1** (Code 39) ist fertig, alle Prüfungen fehlerfrei. Neu sind Pikk als eigene Figur (`haeuptling`), beide Schlussszenen von Kapitel 9 mit Musik (`ende`) und Abspann, der Automodus in der Pause, Tarins neuer Kopf mit goldenem Kranz, der Ladebildschirm, dichte Figuren und sparsameres Ultra. Aus 0.35 stammen Gefechte ohne Schieben, eigene Grenzen für Unterhauptleute, Heiler und Erwecker, Geräusche je Truppentyp, 8-Bit-Fassungen aller Stücke, Vulkan, Wagen, Weiden und Nebel. Texturpakete ruhen auf dem Zweig `arbeit/pakete`. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Der Auftraggeber testet länger auf dem Handy, danach Rückmeldungen sammeln.
+Stand: Version **0.36** (Code 40). Neu sind zwei Aussehen für das ganze Spiel (Original und „Alter Wald“, Knopf „Aussehen“ in den Optionen, auch auf Titelbild und Weltkarte), ein ruhigeres Original, Hasen-Späher als Spezialtruppe, Türme nur noch außerhalb der Felder und selbsttätige Sparstufen für Hoch und Ultra. Der Feldzug ist mit neun Kapiteln vollständig. Die Fassung liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Alter Wald und die Bildrate, danach Rückmeldungen sammeln.
 
 ## So arbeiten wir
 
 - Erst planen und mehrere Neuerungen sammeln, dann **eine größere Version** bauen. Keine APK zwischendurch. Wer etwas zeigen will, schickt ein Bild oder ein kurzes Video.
-- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.34“ in `docs/als-naechstes.md` eintragen.
+- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.37“ in `docs/als-naechstes.md` eintragen.
 - Während des Bauens gezielt prüfen, was sich geändert hat. Alle Prüfungen laufen vor jeder Version.
 - Bei Musik, Figuren und Oberflächen kurz zwei bis drei Varianten zeigen. Bei klaren Aufträgen direkt bauen.
 - Knöpfe, Tafeln und Schrift (Jersey 15) sind entschieden. Neues folgt diesem Stil.

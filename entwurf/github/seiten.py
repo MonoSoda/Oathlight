@@ -117,6 +117,7 @@ readme = (
    ('Living landscapes:', 'enchanted forest, mountains, wetland, golden woods, meadows and wasteland, with gusts of wind'),
    ('Pioneers', 'build archer towers, rams and catapults right where you want them, and raise fallen bridges, plank by plank'),
    ('An orchestra of its own:', 'calm on the march, heavy in battle, with 8-bit tunes as an option'),
+   ('Two looks:', 'the bright original or the dark Old Forest, for the whole game, title screen and map included'),
    ('Graphics your way:', 'four levels from Low to Ultra, a slider for pixel size and new or classic figures, previewed live on the title screen'),
    ('Three save slots,', 'plus autosave when you leave')]) + '</div>')
  + slab('play', '<h2>How it plays</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
@@ -139,7 +140,7 @@ readme = (
  + cut('end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Light the fires.</p>', 'height:380px'))
 
 diary = (
- hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 26, 2026 &nbsp;·&nbsp; Version 0.35.1', 760)
+ hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 26, 2026 &nbsp;·&nbsp; Version 0.36', 760)
  + slab('02_playtest', '<h2>A small playtest</h2><p>It all began with one question: can an old-school tactics game feel good on a phone? Small armies, real terrain, ambushes in the woods, and all of it steered with a thumb.</p><p>The first playtest was tiny: a ford, a forest and a handful of squads. It ran smoothly, but the forest was only scenery. So it became a <b>hiding place</b>. Attack from it and you catch the enemy off guard. That is still one of the most important rules today.</p>' + f'<img class=pic src="{pic("docs/bilder/wald.jpg")}">')
  + slab('03_world', '<h2>A world of its own</h2><p>Then came the story. Humans, elves, dwarves and beastfolk swore each other an oath, and as long as it holds, nine fires burn above the land. One night they all go out. That gave the game its name: <b>Oathlight</b>, the light of the oath.</p>' + two((raw('p0.png'), 'Nine fires above the land', 'object-position:top'), (raw('p5.png'), 'Vharoth and the horde', 'object-position:top')))
  + slab('04_look', '<h2>Pixels, but in 3D</h2><p>After many drafts the choice fell on bold 3D figures in a pixel grid. You decide how fine the pixels are. High and Ultra add leafy trees, flowers, rocks and undergrowth, and Ultra lets the light play across it all.</p>' + f'<img class=pic src="{raw("ultra.png")}" style="height:470px;object-fit:cover">')
@@ -149,6 +150,13 @@ diary = (
  + slab('08_tarin', '<h2>Tarin</h2><p>For a long time the captain was just a figure with a crown. Now he has a face, a name and a burning sword: <b>Tarin Wehrfeld</b>. Squads near him hit harder, and his Oathflame sets the enemies around him on fire. Leaving him in camp is safe. Taking him along is worth it.</p>' + f'<img class=pic src="{raw("heer.png")}" style="background:radial-gradient(#5a3a8c,#1d1236 75%)">')
  + slab('09_formations', '<h2>Not everyone was in the army</h2><p>Shieldbearers, elves and dwarves learned to march and stand in neat rows. A wolf pack did not. So every people has its own formation: wolves follow their leader, cats hunt in a half circle, goblins run as a mob, orcs push forward as a wedge, and the undead shuffle along as they please.</p>' + f'<img class=pic src="{pic("docs/bilder/kampf.jpg")}">')
  + cut('09b_troops', '<div class=btn style="background:#7a3fa0">Meet the troops: open the skill sheets</div>')
+ + slab('09a_new36', '<h2>New in 0.36: a second look for the whole game</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('Old Forest:', 'a darker, earthier style with chunky pixels, slimmer figures, leafy crowns and copper-framed buttons. Switch it in the options whenever you like'),
+   ('Everywhere at once:', 'the title screen, the campaign map and all chapters change with it'),
+   ('A calmer original:', 'greens and turquoise are a little quieter, so your troops stand out more'),
+   ('No more dotted trees:', 'when a squad walks behind a tree, its crown shrinks instead of turning into a pattern of dots'),
+   ('Scouts for everyone:', 'the hare scout is a specialist now, at your side in every chapter, two at most, and takes no troop slot'),
+   ('Steadier frame rate:', 'High and Ultra ease off by themselves when a battle gets too big')]) + '</div>' + f'<img class=pic src="{raw("wald_kapitel.png")}">' + two((raw('wald_titel.png'), 'Old Forest on the title screen', ''), (raw('wald_karte.png'), 'and on the campaign map', '')))
  + slab('09a_new351', '<h2>New in 0.35.1: Pikk, and a proper ending</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Meet Pikk:', 'the chieftain of Crookbrook finally has a figure of his own, with a horned staff, a patchwork cloak and a drum. He waits for you in the village in chapter two'),
    ('A new look for Tarin:', 'a grown-up face, long hair tied back with a red ribbon, and a golden wreath that carries the oath flame'),
@@ -226,7 +234,7 @@ UNITS = [ # Truppe, Name, Volk, ab wann, wozu, Faehigkeit, was sie tut
  ('dwarf', 'Axemen', 'Dwarves', 'After chapter 2', 'Tough and strong, but slow.', 'Anvil stance', 'They stand firm and take only half damage.'),
  ('wolf', 'Wolf berserkers', 'Beastfolk', 'After chapter 3', 'They hit very hard and run as a pack.', 'Frenzy', 'They transform and charge the nearest enemy. Until it is over they take no orders.'),
  ('cat', 'Cat stalkers', 'Beastfolk', 'After chapter 3', 'Fast and quiet.', 'Shadowpaw', 'They stay hidden even outside forests until they attack, but move more slowly.'),
- ('hare', 'Hare scouts', 'Beastfolk', 'After chapter 3', 'Two animal whisperers who explore the map and see farther than anyone. Their fox and owl find hidden foes.', '', '')]
+ ('hare', 'Hare scouts', 'Beastfolk', 'Always with you', 'An animal whisperer who explores the map and sees farther than anyone. Fox and owl find hidden foes. Two at most, and they take no troop slot.', '', '')]
 FOES = [('goblin', 'Goblins', 'come as a mob'), ('orc', 'Orcs', 'push forward as a wedge'), ('undead', 'Undead', 'slow, and in no hurry'), ('imp', 'Imps', 'many, small and fast'), ('darkelf', 'Dark elf archers', 'shoot from afar'), ('ogre', 'Ogre', 'alone, but huge. Send spearmen')]
 def bars(k):
     s = KINDS[k]; out = ''

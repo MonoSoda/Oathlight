@@ -1,21 +1,21 @@
 # Als Nächstes
 
-1. **0.35.1 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
+1. **0.36 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
 2. **Eigene Musik je Kapitel**, entschieden: jedes Kapitel mit eigenem Stück (ruhig und Kampf, gleiche Melodie, gleicher Takt), dazu überall das kurze Motiv des Eids. Charakter: 1 warm mit Zupfsaiten, 2 frech mit Holz, 3 gläsern, 4 karg mit Spieluhr, 5 Harfe und Flöte, 6 Amboss und tiefer Chor, 7 weit mit Rahmentrommeln, 8 leise und schief, 9 das Motiv groß und traurig. Nur Vharoth bekommt ein eigenes Kampfstück, die Generäle eine gesteigerte Fassung ihrer Kapitelmusik. Rückmeldung zur ersten Hörprobe: Kampfmusik aus großen Trommeln und Trompeten, dazu hohe Streicher und einzelne Klaviertöne, etwas schneller als der Titel, wird immer epischer. **Keine liegenden Dauertöne**, auch nicht in den friedlichen Stücken und im Titel. Zweite Hörprobe `epos.py` war „viel zu fröhlich“, gewünscht ist Schlachtmusik: kein Dur, keine steigenden Fanfaren, keine hüpfenden Rhythmen. Dritte Hörprobe: `entwurf/ton/schlacht.py` (Kampf), `kapitel.py` (friedlich), `titel_orchester.py` (Titel: gleiche Melodie, wenig Trommeln und Bass, Klaviersolo in der Mitte; `titel_klar.py` war zu basslastig). Nach dem Ja die übrigen Kapitel und die 8-Bit-Fassungen. Im Spiel muss die Kampfmusik dann bei jedem Gefecht von vorn beginnen und danach auf Takt 4 zurückspringen, bisher läuft sie stumm mit.
 3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
-## Gesammelt für 0.36
-
-Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
+## Fertig in 0.36
 
 - **Hasen-Späher sind Spezialtruppe:** eine einzelne Figur mit Fuchs und Kauz, in jedem Kapitel und im Wellenmodus von Anfang an dabei, höchstens zwei, zählt nicht zur Truppengrenze und belegt keinen Platz der Truppenwahl (`Roster.FIXED`, `Mission.APART`). Eine Figur hält so viel aus und schlägt so hart wie früher beide. Ältere Spielstände werden beim Laden angepasst.
 - **Kapitel 2:** Der Späher steht im Film nicht mehr in einem Trupp. Der Platz wurde vorher an gewählte Truppen vergeben.
 - **Laden:** Karte und Leisten griffen kurz auf entfernte Spähtiere zu.
 - **Türme stehen auf keinem Feld mehr:** `village.gd` meidet Äcker bei der Platzsuche, in Kapitel 2 betraf es Schilfgrund und Zählposten. Die Prüfung `--erzaehlt` achtet darauf.
 - **Bildrate Hoch und Ultra:** Reichen weniger Bildpunkte nicht, schaltet `pace.gd` drei Sparstufen dazu (`Gfx.ease`: Schatten, Bewuchs und Figuren, Kanten). Gemessen im Prüfrechner 10, 19 und 21 % weniger Bildzeit. Ultra-Schatten 3072 statt 4096. Auf dem Handy noch nicht gegengeprüft.
-- **Texturpaket „Alter Wald“:** Probe auf dem Zweig `arbeit/pakete` (LOOK 4), Bilder sind verschickt, Zustimmung steht aus.
+- **Zwei Aussehen für das ganze Spiel:** Knopf „Aussehen“ in den Optionen, „Original“ und „Alter Wald“ (`looks.gd`, LOOK 4). Alter Wald ändert Boden, Bäume, Figuren, Wasser, Licht, Markierungen, Knöpfe, Titelbild und Weltkarte, nie die Regeln. Wunsch war die Stimmung von Drova und Divinum, in 3D und ohne lose Bildpunkte. Klötzchenwelt, Bilderbuch und Düstere Sage liegen unfertig im Code und sind nicht wählbar (`Looks.OFFER`).
+- **Original ruhiger:** Grün und Türkis gedämpft (`calm` in `look.gdshaderinc`), insgesamt etwas dunkler.
+- **Kein Punktmuster an Kronen:** Steht ein Trupp hinter einem freien Baum, zieht sich die Krone zusammen (`tree.gdshader`), im Alten Wald fallen ganze Laubbüschel weg.
 
 ## Fertig in 0.35.1
 
