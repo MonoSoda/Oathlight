@@ -2392,8 +2392,10 @@ func _vharoth_finery(armed: bool) -> void:
 	z_cape_star(c, 0.5, FLAME, 0.8, soul.lightened(0.2) if not armed else soul, 0.012)
 
 
-## Feines, weiches Gesicht mit mehr Punkten: schmales Kinn, hohe Wangen, kleine Nase
-func h_fair(at: Vector3, r: float, skin: Color, blush: Color) -> Dictionary:
+## Feines, weiches Gesicht mit mehr Punkten: schmales Kinn, hohe Wangen, kleine Nase.
+## o: jaw = Breite des Untergesichts, nose = Hoehe, wide = Breite der Nase, chin = Kinn nach vorn, brow = Brauenwulst,
+## cheek = Wangenknochen, long = Laenge des Untergesichts, red = wie kraeftig die Wangen gefaerbt sind
+func h_fair(at: Vector3, r: float, skin: Color, blush: Color, o := {}) -> Dictionary:
 	# Hoehe, Breite, Tiefe vorn
 	var list := [[-1.1, 0.2, 0.62], [-1.04, 0.29, 0.82], [-0.93, 0.39, 0.9], [-0.8, 0.49, 0.9], [-0.62, 0.62, 0.92], [-0.45, 0.735, 0.94], [-0.3, 0.83, 0.95], [-0.14, 0.915, 0.95], [0.04, 0.94, 0.945], [0.22, 0.95, 0.96], [0.44, 0.94, 0.97], [0.76, 0.86, 0.88]]
 	var way := [-1.8, -1.35, -1.02, -0.76, -0.54, -0.36, -0.2, -0.09, 0.0, 0.09, 0.2, 0.36, 0.54, 0.76, 1.02, 1.35, 1.8]
@@ -2402,19 +2404,19 @@ func h_fair(at: Vector3, r: float, skin: Color, blush: Color) -> Dictionary:
 	for q: Array in list:
 		var row := []
 		for a: float in way:
-			var x: float = sin(a) * q[1]
+			var x: float = sin(a) * q[1] * lerpf(1.0, o.get("jaw", 1.0), smoothstep(0.0, -0.6, q[0]))
 			var z: float = cos(a) * (q[2] if cos(a) > 0.0 else 0.9)
-			var y: float = q[0] if q[0] > -0.4 else -0.4 + (q[0] + 0.4) * 0.9
-			z += 0.17 * hill.call(x, y, 0.0, -0.27, 0.11, 0.13) + 0.07 * hill.call(x, y, 0.0, -0.02, 0.09, 0.26) # Nase
-			z += 0.045 * hill.call(x, y, 0.0, -0.57, 0.2, 0.12) + 0.03 * hill.call(x, y, 0.0, -0.9, 0.2, 0.12) # Lippen, Kinn
+			var y: float = q[0] if q[0] > -0.4 else -0.4 + (q[0] + 0.4) * 0.9 * o.get("long", 1.0)
+			z += o.get("nose", 1.0) * (0.17 * hill.call(x, y, 0.0, -0.27, 0.11 * o.get("wide", 1.0), 0.13) + 0.07 * hill.call(x, y, 0.0, -0.02, 0.09 * o.get("wide", 1.0), 0.26)) # Nase
+			z += 0.045 * hill.call(x, y, 0.0, -0.57, 0.2, 0.12) + (0.03 + o.get("chin", 0.0)) * hill.call(x, y, 0.0, -0.9, 0.2, 0.12) # Lippen, Kinn
 			for s: float in [-1.0, 1.0]:
-				z += 0.035 * hill.call(x, y, s * 0.52, -0.3, 0.24, 0.2) - 0.045 * hill.call(x, y, s * 0.34, 0.1, 0.24, 0.16)
+				z += o.get("brow", 0.0) * hill.call(x, y, s * 0.36, 0.38, 0.3, 0.1) + (0.035 + o.get("cheek", 0.0)) * hill.call(x, y, s * 0.52, -0.3, 0.24, 0.2) - 0.045 * hill.call(x, y, s * 0.34, 0.1, 0.24, 0.16)
 			row.append(at + V(x, y, z) * r)
 		grid.append(row)
 	var tone := func(_i: int, _j: int, p: Vector3, c: Color) -> Color:
 		var q := (p - at) / r
 		var red: float = hill.call(absf(q.x), q.y, 0.56, -0.32, 0.24, 0.17)
-		c = c.lerp(blush, 0.75 * red)
+		c = c.lerp(blush, 0.75 * red * float(o.get("red", 1.0)))
 		if q.y < -1.0:
 			return c.darkened(0.1)
 		return c.lightened(0.25 * float(hill.call(q.x, q.y, 0.0, -0.22, 0.06, 0.12)))
