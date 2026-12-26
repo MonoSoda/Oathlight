@@ -1869,9 +1869,11 @@ func _planning(m: Node) -> void:
 	m._process(0.0)
 	_check("Knopf leuchtet", m.hud.orders["ward"].button_pressed)
 	await _look(m, at, 45.0, "verteidigen")
+	var stay := guard.ward_stay
+	_check("Er stellt sich nicht um", guard.pos.distance_to(at + Vector2(-14, 0)) < 1.0, "%.1f" % guard.pos.distance_to(at + Vector2(-14, 0)))
 	crew.order(at + Vector2(13, 8))
 	_sim(m, 8.0)
-	_check("Er geht mit", guard.pos.distance_to(crew.pos) < 10.0 and guard.warding(), "%.1f" % guard.pos.distance_to(crew.pos))
+	_check("Auch wenn der Schuetzling weiterzieht", guard.pos.distance_to(stay) < 1.0 and guard.warding(), "%.1f" % guard.pos.distance_to(stay))
 	var near := crew.pos
 	for i in 32:
 		var p := crew.pos + Vector2.from_angle(i * TAU / 32.0) * 12.0
@@ -1887,15 +1889,15 @@ func _planning(m: Node) -> void:
 	_check("Er stellt sich dem Angreifer", met, "Feind %s, gesehen %s, Wache %s, Pioniere %s" % [thief.pos if is_instance_valid(thief) else "tot", thief.seen if is_instance_valid(thief) else "", guard.pos, crew.pos])
 	if is_instance_valid(thief):
 		thief.hurt(99999.0)
-	_sim(m, 8.0)
-	_check("Danach zurueck an seinen Platz", guard.warding() and guard.pos.distance_to(crew.pos + guard.ward_off) < 3.0, "%.1f" % guard.pos.distance_to(crew.pos + guard.ward_off))
+	_sim(m, 14.0)
+	_check("Danach zurueck an seinen Platz", guard.warding() and guard.pos.distance_to(stay) < 3.0, "%.1f" % guard.pos.distance_to(stay))
 	thief = ms.spawn.call("goblin", crew.pos + Vector2(-34, 0), 0.0)
 	thief.firm = true
 	var far := 0.0
 	for k in 100:
 		m.advance(0.05)
-		far = maxf(far, guard.pos.distance_to(crew.pos))
-	_check("Ferne Feinde locken ihn nicht weg", far < 12.0, "%.1f" % far)
+		far = maxf(far, guard.pos.distance_to(stay))
+	_check("Ferne Feinde locken ihn nicht weg", far < 4.0, "%.1f" % far)
 	thief.hurt(99999.0)
 	var saved: Dictionary = SaveGame._collect(m)
 	SaveGame.apply(m, saved)

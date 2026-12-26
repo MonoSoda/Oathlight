@@ -741,19 +741,14 @@ func _finger(at: Vector2, wrong: Callable) -> Squad:
 	return best
 
 
-## Verteidigen: Die ausgewaehlten Trupps stellen sich um das Angetippte, gehen mit und wehren Angreifer ab.
+## Verteidigen: Die ausgewaehlten Trupps bleiben stehen und eilen erst zum Angetippten, wenn dort Gefahr droht.
 func _protect(at: Vector2) -> void:
 	var wrong := func(s: Squad) -> bool: return s.side != Squad.GOOD or s in chosen or s.inside != null
 	var who := hud.bars.pick(at)
 	if who == null or wrong.call(who):
 		who = _finger(at, wrong)
-	var mid := Vector2.ZERO
-	for s in chosen:
-		mid += s.pos / chosen.size()
 	var spot := Vector2.INF
-	var room := 7.5
 	var name := ""
-	var bench := Vector2.INF # nur hier ist Platz, etwa vor einer Bruecke
 	if who:
 		spot = who.pos
 		name = tr(who.stats["name"])
@@ -775,26 +770,16 @@ func _protect(at: Vector2) -> void:
 			var d := q - b.at
 			if absf(d.dot(b.along)) < Bridge.LONG + 3.0 and absf(d.dot(b.along.orthogonal())) < Bridge.WIDE + 1.5:
 				spot = b.at
-				bench = b.bench(mid)
 				name = tr("Brücke")
 		var g: Gate = terrain.castle.gate_at(q) if terrain.castle else null
 		if g:
 			spot = g.at
-			bench = g.bench()
 			name = tr(g.title)
-	var base := (mid - spot).angle() if mid.distance_to(spot) > 1.0 else 0.0
-	var taken: Array[Vector2] = []
-	for i in chosen.size():
-		var want := spot + Vector2.from_angle(base + i * TAU / chosen.size()) * room
-		if bench != Vector2.INF:
-			var out := (bench - spot).normalized()
-			want = bench + out.orthogonal() * (i - (chosen.size() - 1) / 2.0) * 7.0
-		var p := _free_place(terrain.outside(want), bench if bench != Vector2.INF else terrain.outside(spot, mid), taken)
-		taken.append(p)
-		chosen[i].protect(who, spot, p)
+	for s in chosen:
+		s.protect(who, spot)
 	Sound.troop("befehl", chosen)
 	_mark(spot, Color("7fc4ff"))
-	hud.hint.text = tr("Beschützt jetzt: %s. Angreifer werden abgewehrt, aber nicht verfolgt.") % name if name != "" else tr("Beschützt jetzt diesen Ort. Angreifer werden abgewehrt, aber nicht verfolgt.")
+	hud.hint.text = tr("Beschützt jetzt: %s. Der Trupp wartet hier und eilt hin, sobald Gefahr droht.") % name if name != "" else tr("Beschützt jetzt diesen Ort. Der Trupp wartet hier und eilt hin, sobald Gefahr droht.")
 
 
 func _on_tap(at: Vector2) -> void:

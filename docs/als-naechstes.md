@@ -11,6 +11,7 @@
 Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
 - **Lebensleiste:** bleibt voll und wechselt von Grün über Gelb zu Rot. Erst im Roten wird sie kürzer, und erst dort fallen Leute (`Squad.bar`).
+- **Verteidigen:** Der Trupp bleibt stehen, wo er ist, und eilt erst zum Schützling, wenn dort ein Feind auftaucht. Danach kehrt er an seinen Platz zurück (`Squad.ward_stay`, `Battle._alarm`).
 - **Felsrand:** Alle stehen auf der Höhe ihrer Truppmitte. Wer in der Reihe keinen Platz hat, rückt dicht daneben auf (`Squad._perch`, `Terrain.level_with`).
 - **Weltkarte:** Von Kapitel 8 zu 9 dreht sich die Welt nicht weiter, die Kamera steigt mit Tarin den Weg hinauf und blickt schräg von oben auf die Feste (`WorldMap.at`, `rise`).
 - **Weiter Blick:** Ab Entfernung 52 zeigen 16 Truppen eine einfache Fassung (`*_fern.res`, etwa die Hälfte der Dreiecke), Gras und Kraut werden beim Rauszoomen in kleinen Schritten weniger. Auf Ultra 23 bis 38 % weniger Dreiecke bei weitem Blick. Bildrate auf dem Handy noch messen.

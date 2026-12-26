@@ -669,6 +669,8 @@ func _think(s: Squad, delta: float) -> void:
 	if t == null and s.warding() and s.flee_t <= 0.0 and not s.stats.has("shy"):
 		t = _threat(s)
 		s.foe = t # merken, sonst ruft ihn sein Platz gleich wieder zurueck
+		if t and s.pos.distance_to(t.pos) > 16.0:
+			s.dash()
 	if t == null:
 		if s.chasing:
 			s.chasing = false
@@ -792,14 +794,19 @@ func _spirit(s: Squad) -> float:
 const WARD := 17.0 # so nah darf ein Feind dem Schuetzling nicht kommen
 
 
-## Wer beschuetzt, geht mit und kehrt nach jedem Kampf auf seinen Platz zurueck.
+## Wer weiter weg wartet, bricht frueher auf, sonst kaeme er zu spaet.
+func _alarm(s: Squad) -> float:
+	return WARD + clampf((s.ward_stay.distance_to(s.ward_at) - 10.0) * 0.4, 0.0, 12.0)
+
+
+## Wer beschuetzt, wartet an seinem Platz, eilt bei Gefahr hin und kehrt danach dorthin zurueck.
 func _stay_by(s: Squad) -> void:
 	if not s.warding() or s.post or s.raging():
 		return
 	if s.ward:
 		s.ward_at = s.ward.pos
 	if s.foe and not s.foe.dead:
-		if s.foe.pos.distance_to(s.ward_at) < WARD + 7.0 or s.pos.distance_to(s.foe.pos) < maxf(range_of(s), CONTACT):
+		if s.foe.pos.distance_to(s.ward_at) < _alarm(s) + 7.0 or (s.ward and s.foe.foe == s.ward) or s.pos.distance_to(s.foe.pos) < maxf(range_of(s), CONTACT):
 			return
 		# Weglocken laesst er sich nicht
 		s.foe = null
@@ -808,11 +815,8 @@ func _stay_by(s: Squad) -> void:
 		s.repath_t = 0.0
 	if s.repath_t > 0.0 or s.fighting:
 		return
-	var to := terrain.outside(s.ward_at + s.ward_off)
-	if not terrain.open(to):
-		to = terrain.outside(s.ward_at, s.pos)
-	var moving := s.ward != null and not s.ward.path.is_empty()
-	if s.pos.distance_to(to) < (4.0 if moving else 2.0) or (not s.path.is_empty() and s.path[-1].distance_to(to) < 3.0):
+	var to := s.ward_stay
+	if s.pos.distance_to(to) < 2.0 or (not s.path.is_empty() and s.path[-1].distance_to(to) < 3.0):
 		return
 	s.repath_t = 0.6
 	s.pace = 1.0
@@ -820,8 +824,6 @@ func _stay_by(s: Squad) -> void:
 	if s.path.is_empty() or s.path[-1].distance_to(s.pos) < 1.5:
 		s.path.clear() # naeher heran geht es nicht
 		s.repath_t = 3.0
-	elif s.pos.distance_to(to) > 16.0:
-		s.dash()
 
 
 ## Feind, der dem Schuetzling am naechsten ist oder ihn schon angreift.
@@ -832,7 +834,7 @@ func _threat(s: Squad) -> Squad:
 		if b.side == s.side or b.dead or not b.seen or s.truce != b.truce or s.truce == Squad.PEACE:
 			continue
 		var d := b.pos.distance_to(s.ward_at) - (10.0 if s.ward and b.foe == s.ward else 0.0)
-		if d < WARD and d < score and (float(s.stats["range"]) > 0.0 or not _walled(s, b)):
+		if d < _alarm(s) and d < score and terrain.linked(s.pos, b.pos) and (float(s.stats["range"]) > 0.0 or not _walled(s, b)):
 			score = d
 			best = b
 	return best

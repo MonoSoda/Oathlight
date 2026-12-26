@@ -154,7 +154,7 @@ var beat := PackedVector2Array() # die beiden Enden einer Patrouille
 var beat_t := 0.0
 var ward: Squad # diesen Trupp beschuetzt er
 var ward_at := Vector2.INF # Ort, den er beschuetzt. Bei einem Trupp geht der Ort mit
-var ward_off := Vector2.ZERO # sein Platz daneben
+var ward_stay := Vector2.ZERO # hier wartet er, bis er gebraucht wird
 var scatter := false # Katapult: viele kleine Steine statt eines grossen Felsens
 var ring := Vector2.INF # Baustelle, um die sich die Pioniere stellen
 var snub_t := 0.0 # der Feind war nicht zu erreichen, weiter zum Ziel
@@ -342,15 +342,20 @@ func warding() -> bool:
 	return ward_at != Vector2.INF
 
 
-## who: Trupp oder null, at: der Ort, spot: wo dieser Trupp dabei stehen soll.
-func protect(who: Squad, at: Vector2, spot: Vector2) -> void:
-	order(spot)
-	if raging():
+## who: Trupp oder null, at: der Ort. Er bleibt stehen, wo er ist, und eilt erst bei Gefahr dorthin.
+func protect(who: Squad, at: Vector2) -> void:
+	if raging() or post: # vom Turm aus wehrt er ohnehin alles ab
 		return
-	marching = false # wer unterwegs auf Angreifer trifft, wehrt sie ab
+	var facing := yaw if is_nan(stand_yaw) or not path.is_empty() else stand_yaw
+	order(pos)
+	path.clear()
+	marching = false
+	flee_t = 0.0
+	home = pos
+	stand_yaw = facing
 	ward = who
 	ward_at = at
-	ward_off = spot - at
+	ward_stay = pos
 
 
 func unward() -> void:
