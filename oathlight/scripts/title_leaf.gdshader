@@ -31,6 +31,51 @@ void vertex() {
 	VERTEX.y += sin(TIME * 3.1 + VERTEX.x * 7.0 + root.z) * 0.025 * UV.y;
 }
 
+#if LOOK == 4
+// Alter Wald: Laubbueschel wie im Spiel (look_tree.gdshaderinc), dazu das Gegenlicht des Abends
+void fragment() {
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
+	float inside = 1.0;
+	if (loose > 0.5) {
+		inside = clump(cut);
+		if (inside < 0.0) {
+			discard;
+		}
+	}
+	vec3 c = COLOR.rgb * tint.rgb;
+	vec3 shine = vec3(0.0);
+	if (bark > 0.5) {
+		c = mix(vec3(0.135, 0.095, 0.080), vec3(0.290, 0.205, 0.150), floor(puff(vec2(own.x + own.z, own.y) * vec2(6.0, 0.9)) * 5.0) / 5.0) * (tall < 0.7 ? 0.72 : 1.0);
+	} else {
+		float grey = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
+		bool white = min(min(tint.r, tint.g), tint.b) > 0.84 && tint.b > tint.r; // Schneeland
+		bool rust = !white && (tint.b > tint.g || tint.r > tint.g * 1.12);
+		bool pine = !rust && COLOR.b > COLOR.r * 1.25;
+		vec3 deep = rust ? vec3(0.140, 0.070, 0.045) : (pine ? vec3(0.045, 0.080, 0.075) : vec3(0.060, 0.085, 0.045));
+		vec3 high = rust ? vec3(0.560, 0.330, 0.130) : (pine ? vec3(0.260, 0.400, 0.310) : vec3(0.400, 0.430, 0.185));
+		if (rust && tint.b > tint.g) { // verdorbenes Land
+			deep = vec3(0.075, 0.055, 0.095);
+			high = vec3(0.270, 0.205, 0.330);
+		}
+		vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		vec2 i = floor(cut / 3.0);
+		float v = 0.02 + grey * 1.45 + (rnd(i + 3.0) - 0.5) * 0.34 + (puff(own.xz * 0.35 + own.y * 0.8) - 0.5) * 0.5;
+		v += loose > 0.5 ? (rnd(floor(cut * 1.67) + 5.0) - 0.5) * 0.20 + (0.5 - fract(cut.y / 3.0)) * 0.42 - 0.26 * (1.0 - smoothstep(0.02, 0.12, inside)) : -0.10;
+		v *= mix(0.70, 1.0, smoothstep(0.8, 3.0, tall));
+		v = floor(clamp(v, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
+		c = white ? mix(vec3(0.17, 0.22, 0.27), vec3(0.60, 0.65, 0.71), v) : mix(deep, high, v);
+		vec3 w = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		shine = c * tint.w + c * back * 0.6 * smoothstep(0.2, 0.9, dot(-w, sun)) * v;
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.5));
+	}
+	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
+	EMISSION = shine + (bark < 0.5 ? ALBEDO * glow : vec3(0.0));
+	FOG = dim(foot, length(VERTEX));
+	ROUGHNESS = 1.0;
+}
+#else
 void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
@@ -64,3 +109,4 @@ void fragment() {
 	FOG = dim(foot, length(VERTEX));
 	ROUGHNESS = 1.0;
 }
+#endif

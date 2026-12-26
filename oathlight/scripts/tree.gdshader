@@ -19,6 +19,12 @@ void vertex() {
 	bark = UV.x;
 	loose = UV.y;
 	cut = UV2;
+#if LOOK == 0
+	if (bark < 0.5) {
+		// Steht ein Trupp dahinter, zieht sich die Krone zu einem kleinen Schopf am Stamm zusammen. Kein Punktmuster
+		VERTEX = mix(vec3(0.0, 1.75, 0.0), VERTEX, mix(0.30, 1.0, smoothstep(0.30, 1.0, COLOR.a)));
+	}
+#endif
 	float t = TIME * 1.1 + root.x * 0.13 + root.z * 0.17;
 	VERTEX.x += (sin(t) + 0.4 * sin(t * 2.3)) * 0.022 * max(VERTEX.y - 0.8, 0.0) * rich;
 	float blow = breeze(root.xz);
@@ -28,20 +34,15 @@ void vertex() {
 	VERTEX.y += sin(TIME * 3.1 + VERTEX.x * 7.0 + root.z) * 0.02 * UV.y * step(0.5, fancy);
 }
 
+#if LOOK > 0
+#include "res://scripts/look_tree.gdshaderinc"
+#else
 void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL; // Blaetter und Kronen sind von beiden Seiten gleich beleuchtet
 	}
 	if (COLOR.a < 0.05) {
 		discard;
-	}
-	if (COLOR.a < 0.99 && bark < 0.5 && tall > 1.7) {
-		// Steht ein Trupp dahinter, wird die Krone durchscheinend (Punktraster)
-		ivec2 d = ivec2(FRAGCOORD.xy) % 4;
-		int m = (d.x ^ d.y) * 4 + d.y; // versetztes 4x4-Muster
-		if ((float((m % 4) * 4 + m / 4) + 0.5) / 16.0 > COLOR.a) {
-			discard;
-		}
 	}
 	vec3 c = COLOR.rgb;
 	float vein = 1.0;
@@ -86,3 +87,4 @@ void fragment() {
 	EMISSION = shine;
 	ROUGHNESS = 1.0;
 }
+#endif

@@ -121,7 +121,7 @@ func _rest(delta: float) -> void:
 	visible = keeper.visible
 	_beat += delta
 	pos = keeper.pet_spot(kind)
-	var ground := terrain.height(pos.x, pos.y)
+	var ground := terrain.foot(pos.x, pos.y)
 	rotation.y = keeper.yaw
 	if kind == "fox":
 		var hop := absf(sin(_beat * 11.0)) * 0.22 if not keeper.path.is_empty() else 0.0
@@ -182,7 +182,7 @@ func _pose(from: Vector2) -> void:
 	if kind == "owl":
 		scale = Vector3.ONE * 1.3
 	visible = true
-	var ground := maxf(terrain.height(pos.x, pos.y), Terrain.WATER)
+	var ground := maxf(terrain.foot(pos.x, pos.y), Terrain.WATER)
 	var way := pos - from
 	if way.length() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(way.x, way.y), 0.3)

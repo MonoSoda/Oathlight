@@ -193,6 +193,8 @@ func _run() -> void:
 		await _planning(m)
 	elif "--titelflug" in OS.get_cmdline_user_args():
 		await _title_tour(m)
+	elif "--aussehen" in OS.get_cmdline_user_args():
+		await _outfits(m)
 	elif "--neu" in OS.get_cmdline_user_args():
 		await _news(m)
 	elif "--rundgang" in OS.get_cmdline_user_args():
@@ -5201,3 +5203,146 @@ func _taught_early(m: Node3D, tell: Callable, reached: Callable) -> void:
 	await _press(hud.all_button)
 	_check("Alle fuer den Wald", m.chosen.size() == 3, str(m.chosen.size()))
 	await _tap_at(m, Lesson.WOOD)
+
+
+## Alle Pakete nacheinander: dieselben drei Bilder (Dorf, Gefecht zwischen Wald und Wasser, Menue).
+## --stufe 0 bis 3 waehlt die Grafik, --nur 1 bis 3 zeigt nur ein Paket, --breit nimmt den zugeklappten Bildschirm.
+func _outfits(m: Node) -> void:
+	var a := OS.get_cmdline_user_args()
+	var b: Battle = m.battle
+	var t: Terrain = m.terrain
+	m.manual = true
+	var grade := int(a[a.find("--stufe") + 1]) if "--stufe" in a else Gfx.stored()
+	Gfx.apply(grade, t, m.pixels)
+	get_window().size = Vector2i(1395, 567) if "--breit" in a else Vector2i(1235, 1060)
+	# Dorf mit eigenen Trupps davor
+	var home: Village = m.mission.villages[0]
+	for v: Village in m.mission.villages:
+		if v.at.distance_to(t.start) < home.at.distance_to(t.start):
+			home = v
+	home.side = Squad.GOOD
+	home.look()
+	var front := home.at + Vector2(0, 21)
+	for i in 5:
+		var q := front + Vector2(-16 + 8 * i, 1.5 * (i % 2))
+		m._spawn(["guard", "archer", "captain", "dwarf", "healer"][i], q if t.walkable(q) else front, 0.0)
+	# Gefecht: freies Feld, Wald auf der einen, Wasser auf der anderen Seite
+	var field := t.start
+	var best := -INF
+	for z in range(-150, 150, 4):
+		for x in range(-150, 150, 4):
+			var p := Vector2(x, z)
+			if not t.walkable(p) or t.in_forest(p) or t.height(x, z) < 0.3 or p.distance_to(home.at) < 40.0:
+				continue
+			var good := 0.0
+			for k in 16:
+				var q := p + Vector2.from_angle(k * TAU / 16.0) * Vector2(19, 13)
+				good += float(t.in_forest(q)) - 0.04 * absf(t.height(q.x, q.y) - t.height(p.x, p.y))
+				good += 1.2 * float(t.height(q.x, q.y) < Terrain.WATER)
+				good += 0.5 * float(t.on_road(q))
+				q = p + Vector2.from_angle(k * TAU / 16.0) * 8.0
+				good -= 1.5 * float(t.in_forest(q) or not t.walkable(q) or t.height(q.x, q.y) < 0.1)
+			if good > best:
+				best = good
+				field = p
+	var men: Array[Squad] = []
+	for i in 3:
+		men.append(m._spawn(["guard", "spear", "archer"][i], field + [Vector2(-5, -3), Vector2(-5, 4), Vector2(-12, 0)][i], PI / 2.0))
+		m._spawn(["goblin", "orc", "undead"][i], field + [Vector2(3, -3), Vector2(3.5, 4), Vector2(10, 1)][i], -PI / 2.0)
+	b.squads = m.squads.filter(func(s: Squad) -> bool: return not s.dead)
+	m.cam.look_to(field)
+	m.cam.dist = 38.0
+	m.cam.apply()
+	_sim(m, 1.6)
+	m._choose(men.slice(0, 1))
+	var way := t.find_path(t.start, home.at + Vector2(0, 30))
+	var tall := t.height(field.x, field.y)
+	var ground: Mesh = t._lands[14][0].mesh
+	Squad.see_from(30.0, m.get_tree()) # sonst zaehlt je nach Kamera die einfache Fassung
+	var figure: int = Squad.figure("guard").surface_get_array_len(0)
+	var paint: Shader = load("res://scripts/ground.gdshader")
+	var plain := paint.code
+	var turns := range(1, Looks.NAMES.size()) + [Looks.PLAIN]
+	if "--nur" in a:
+		turns = [int(a[a.find("--nur") + 1]), Looks.PLAIN]
+	for look: int in turns:
+		var t0 := Time.get_ticks_msec()
+		Looks.wear(look, t)
+		print("  %s: Wechsel in %d ms" % [Looks.NAMES[look], Time.get_ticks_msec() - t0])
+		_sim(m, 0.1)
+		m.hud.title._label()
+		_check("%s: Name im Knopf" % Looks.NAMES[look], tr(Looks.NAMES[look]) in m.hud.title.outfit.text)
+		_check("%s: Regeln unveraendert" % Looks.NAMES[look], t.height(field.x, field.y) == tall and t.find_path(t.start, home.at + Vector2(0, 30)) == way)
+		_check("%s: Shader" % Looks.NAMES[look], (paint.code == plain) == (look == Looks.PLAIN))
+		_check("%s: Stufen im Gelaende" % Looks.NAMES[look], (t._lands[14][0].mesh != ground) == (look == Looks.BLOCKS))
+		Squad.see_from(30.0, m.get_tree())
+		_check("%s: Figuren" % Looks.NAMES[look], (Squad.figure("guard").surface_get_array_len(0) != figure) == (look == Looks.BLOCKS), "%d statt %d Ecken" % [Squad.figure("guard").surface_get_array_len(0), figure])
+		if DisplayServer.get_name() == "headless" or (look == Looks.PLAIN and "--nur" in a):
+			continue
+		await _look(m, home.at + Vector2(0, 9), 50.0, "aussehen_%d_dorf" % look)
+		await _look(m, field, 38.0, "aussehen_%d_kampf" % look)
+		if "--zeit" in a: # Bildzeit auf diesem Rechner, nur zum Vergleich der Pakete untereinander
+			for spot: Array in [[field, 38.0], [field, 92.0]]:
+				m.cam.look_to(spot[0])
+				m.cam.dist = spot[1]
+				await get_tree().process_frame
+				for i in 3:
+					RenderingServer.force_draw()
+				var quick := INF
+				for i in 16:
+					var from := Time.get_ticks_usec()
+					RenderingServer.force_draw()
+					quick = minf(quick, (Time.get_ticks_usec() - from) / 1000.0)
+				print("  %s: %.0f ms je Bild, Abstand %d, %d Dreiecke" % [Looks.NAMES[look], quick, spot[1], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			continue
+		if "--nah" in a:
+			await _look(m, front, 17.0, "aussehen_%d_nah" % look)
+			await _look(m, field, 17.0, "aussehen_%d_nah2" % look)
+		if "--orte" in a: # Feld, Kartenrand und Burghof
+			m.sight.shown.assign([Vector3(0, 0, 900)])
+			_sim(m, 0.7)
+			for i in mini(t.fields.size(), 2):
+				await _look(m, t.fields[i].get_center(), 34.0, "aussehen_%d_feld%d" % [look, i])
+			await _look(m, Vector2(Terrain.HALF - 22.0, -40), 80.0, "aussehen_%d_rand" % look)
+			if t.castle:
+				await _look(m, Vector2(0, 6), 95.0, "aussehen_%d_hof" % look)
+			m.sight.shown.clear()
+		if "--kurz" in a:
+			continue
+		await _look(m, field, 92.0, "aussehen_%d_fern" % look)
+		m.hud.title.open()
+		for i in 900:
+			if m.hud.title.scene.stage >= 0 and m.hud.title._live.modulate.a >= 1.0:
+				break
+			await get_tree().process_frame
+		await _shot("aussehen_%d_titel" % look)
+		m.hud.title._show(true)
+		await _wait(0.1)
+		await _shot("aussehen_%d_menue" % look)
+		m.hud.title._show(false)
+		m.hud.title.hide()
+	# Der Knopf in den Optionen wechselt auch Titelbild und Weltkarte, hin und wieder zurueck
+	var title: Title = m.hud.title
+	title.open()
+	title._show(true)
+	Looks.wear(Looks.PLAIN, t) # auch wenn der Lauf mit --mit begann
+	for look: int in [Looks.WILDS, Looks.PLAIN]:
+		title.outfit.pressed.emit()
+		_check("%s: per Knopf gewaehlt" % Looks.NAMES[look], Looks.now == look) # gespeichert wird in Pruefungen nichts
+		for i in 1500:
+			await get_tree().process_frame
+			if title.scene.stage >= 0 and title.scene.level == title._rich:
+				break
+		_check("%s: Titelbild neu gebaut" % Looks.NAMES[look], title.scene.stage >= 0 and title.scene.level == title._rich)
+		m.hud.choice.open("", false)
+		var map: WorldMap = m.hud.choice.world
+		_check("%s: Weltkarte" % Looks.NAMES[look], map._trees.visible == (look == Looks.PLAIN) and (map._wilds.any(func(w: Node3D) -> bool: return w.visible)) == (look == Looks.WILDS))
+		for file: String in ["title_land", "title_leaf", "world_ground", "world_paint", "galaxy"]:
+			_check("%s: %s" % [Looks.NAMES[look], file], load("res://scripts/%s.gdshader" % file).code.begins_with("#define LOOK 4") == (look == Looks.WILDS))
+		m.hud.choice.hide()
+	title._show(false)
+	title.hide()
+	for word in Looks.NAMES:
+		TranslationServer.set_locale("en")
+		_check("Uebersetzt: " + word, word == "Original" or tr(word) != word)
+	TranslationServer.set_locale("de")

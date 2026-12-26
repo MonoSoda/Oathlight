@@ -41,6 +41,7 @@ func show_for(list: Array[Squad], delta: float) -> void:
 	if bows.is_empty() or _wait > 0.0:
 		return
 	_wait = 0.05
+	(material_override as StandardMaterial3D).albedo_color = Looks.aged(Color("8fdcff"))
 	_mesh.clear_surfaces()
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var some := false
@@ -53,8 +54,8 @@ func show_for(list: Array[Squad], delta: float) -> void:
 				var b := _edge(s, i + k + 1)
 				if absf(a.distance_to(s.pos) - b.distance_to(s.pos)) > 3.0 or bows.any(func(o: Squad) -> bool: return o != s and a.distance_to(o.pos) < _wide.get(o, 0.0) - 0.3):
 					continue
-				var side := (a - s.pos).normalized() * WIDTH
-				var side_b := (b - s.pos).normalized() * WIDTH
+				var side := (a - s.pos).normalized() * (0.22 if Looks.now == Looks.WILDS else WIDTH)
+				var side_b := (b - s.pos).normalized() * (0.22 if Looks.now == Looks.WILDS else WIDTH)
 				for p: Vector2 in [a, b, b + side_b, a, b + side_b, a + side]:
 					_mesh.surface_add_vertex(Vector3(p.x, maxf(battle.terrain.height(p.x, p.y), Terrain.WATER) + 0.35, p.y))
 				some = true

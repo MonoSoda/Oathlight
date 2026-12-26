@@ -149,6 +149,9 @@ float cloud(vec2 p) {
 	return puff(p);
 }
 
+#if LOOK > 0
+#include "res://scripts/look_ground.gdshaderinc"
+#else
 void fragment() {
 	vec3 c = vivid(COLOR.rgb);
 	bool fine = fancy > 0.5;
@@ -269,3 +272,4 @@ void fragment() {
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ROUGHNESS = 1.0;
 }
+#endif

@@ -43,6 +43,7 @@ func _ready() -> void:
 	if "--level" in args and Levels.ask: # nur beim ersten Start
 		Levels.current = int(args[args.find("--level") + 1])
 	Gfx.prepare()
+	Looks.begin(Looks.stored())
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 60 # im Kampf regelt das PixelView
 		Gfx.ask_screen()
@@ -270,6 +271,9 @@ func _ready() -> void:
 		Gfx.apply(int(hud.title.quality.value), terrain, pixels)
 		Gfx.ask_screen())
 	Gfx.apply(Gfx.stored(), terrain, pixels)
+	hud.title.dressed.connect(func(what: int) -> void: Looks.wear(what, terrain))
+	if Looks.now != Looks.PLAIN:
+		terrain.wear()
 	pixels.eased.connect(func(step: int) -> void: Gfx.ease(step, terrain, pixels))
 	if veil:
 		get_viewport().disable_3d = false
@@ -351,6 +355,7 @@ func _make_marker() -> void:
 	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.visible = false
 	add_child(_marker)
+	Looks.sign(_marker, Color("ffd45c"), Vector2(1.15, 0.09), 3.0)
 	var kit := MeshKit.new()
 	for w: Array in [[-0.35, 1.5, 0.35, 5.0]]:
 		kit.tri(Vector3(w[0], 0, w[1]), Vector3(w[0], 0, w[3]), Vector3(w[2], 0, w[3]), Color.WHITE)
@@ -375,6 +380,7 @@ func _make_marker() -> void:
 	_flag.mesh = pole.build(plain)
 	_flag.visible = false
 	add_child(_flag)
+	Looks.sign(_flag, Color("b8a088"), Vector2.ZERO, 0.0)
 
 
 func _spawn(kind: String, at: Vector2, facing: float) -> Squad:
@@ -1259,6 +1265,7 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 func _mark(p: Vector2, color: Color) -> void:
 	_marker.position = Vector3(p.x, terrain.height(p.x, p.y) + 0.2, p.y)
 	(_marker.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
+	Looks.dye(_marker, color)
 	_marker_t = 0.8
 
 

@@ -63,6 +63,13 @@ void fragment() {
 	vec3 c = COLOR.rgb;
 	float fine = max(fwidth(own.x), max(fwidth(own.y), fwidth(own.z))) / scale;
 	c = worked(c, 1.0 - smoothstep(0.10, 0.28, fine));
+#if LOOK == 4
+	{
+		float v = dot(c, vec3(0.3, 0.59, 0.11));
+		c = mix(vec3(v), c, 0.55) * vec3(0.70, 0.64, 0.58);
+		c *= 0.86 + 0.28 * floor(puff(vec2(own.x + own.z, own.y) * 0.8) * 5.0) / 5.0; // verwittert
+	}
+#endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	EMISSION = ALBEDO * own_light;
 	ROUGHNESS = 1.0;

@@ -132,6 +132,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
+	Looks.sign(_ring, Color("ffe9a0"), Vector2(loop.inner_radius + 0.35, 0.17), 36.0, false, 0.34)
 
 
 ## Platz des Flaggenturms: dicht am Zaun, neben dem Weg und auf derselben Hoehe wie das Dorf.
@@ -312,6 +313,7 @@ func light() -> float:
 func show_ring(power: float) -> void:
 	_ring.visible = power > 0.0
 	_ring_mat.albedo_color = Color(Color("ff9a7a") if side == Squad.EVIL else Color("ffe9a0"), 0.85 * power)
+	Looks.dye(_ring, _ring_mat.albedo_color)
 
 
 func _set_side(to: int) -> void:
@@ -540,6 +542,7 @@ func _light_seat(glow: MeshKit) -> void:
 	_seat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_seat.visible = false
 	add_child(_seat)
+	Looks.sign(_seat, Color("8f7a6a"), Vector2.ZERO, 0.0)
 
 
 ## Fellzelt der Horde mit herausragenden Stangen und Knochen.

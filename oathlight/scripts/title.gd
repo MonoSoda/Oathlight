@@ -13,6 +13,7 @@ signal pixels(on: bool)
 signal finer(level: int)
 signal richer(level: int)
 signal faster # Bildrate geaendert
+signal dressed(what: int) # anderes Aussehen
 
 var start_button := TitleButton.new("Kampagne", 23, "red", "camp")
 var wave_button := TitleButton.new("Wellenmodus", 23, "violet", "swords")
@@ -24,6 +25,7 @@ var back_button := TitleButton.new("Zurück", 20, "grey", "door")
 var tongue := TitleButton.new()
 var shade := TitleButton.new()
 var look := TitleButton.new()
+var outfit := TitleButton.new() # Aussehen: Original und die Pakete
 var models := TitleButton.new() # neue oder klassische Figuren
 var speed := TitleButton.new() # hoechste Bildrate
 var unlock := TitleButton.new()
@@ -158,7 +160,7 @@ func _ready() -> void:
 		fine = int(value)
 		finer.emit(int(value))
 		_label())
-	for b: Control in [_quality_box, _grade_box, look, shade, models, speed, tongue, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button, license_button]:
+	for b: Control in [_quality_box, outfit, _grade_box, look, shade, models, speed, tongue, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button, license_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -203,6 +205,13 @@ func _ready() -> void:
 		faster.emit()
 		_label())
 	speed.visible = OS.has_feature("mobile") or "--test" in OS.get_cmdline_user_args() # am PC regelt es der Bildschirm
+	outfit.pressed.connect(func() -> void:
+		var next := Looks.OFFER[(Looks.OFFER.find(Looks.now) + 1) % Looks.OFFER.size()]
+		Lang._store("aussehen", next)
+		dressed.emit(next)
+		scene.level = -1 # auch das Titelbild neu bauen
+		_rich = -1
+		_label())
 	look.pressed.connect(func() -> void:
 		_pixel_on = not _pixel_on
 		Lang._store("pixel", _pixel_on)
@@ -465,6 +474,7 @@ func _label() -> void:
 	models.text = tr("Figuren: %s") % (tr("klassisch") if KGame.classic else tr("neu"))
 	speed.text = tr("Bildrate: %s") % (tr("bis 120") if Gfx.rate() == 120 else "60")
 	_quality_note.text = tr("Grafik: %s") % tr(Gfx.NAMES[int(quality.value)])
+	outfit.text = tr("Aussehen: %s") % tr(Looks.NAMES[Looks.now])
 	look.text = tr("Stil: %s") % (tr("Pixel") if _pixel_on else tr("glatt"))
 	_grade_note.text = tr("Pixel fein: %d") % (int(grade.value) + 1)
 	_grade_box.modulate.a = 1.0 if _pixel_on else 0.45
@@ -477,5 +487,5 @@ func _label() -> void:
 			break
 		n += int(b.visible)
 	for i in 2:
-		_blanks[i].visible = posmod(-n, options.columns) > i
+		_blanks[i].visible = posmod(-n, options.columns) > i and not (options.columns == 3 and n % 3 == 1) # flach: beide Knoepfe passen noch in die Reihe
 	unlock.text = tr("Alle Kapitel offen: %s") % (tr("an") if Lang.read("alles_offen", false) else tr("aus"))

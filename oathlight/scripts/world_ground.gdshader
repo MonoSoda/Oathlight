@@ -58,6 +58,28 @@ void fragment() {
 	float cliff = smoothstep(0.78, 0.62, n.y + (puff(q * 1.4) - 0.5) * 0.12);
 	float band = floor((own.y + puff(q * 0.6) * 0.8) / 0.45);
 	c = mix(c, mix(vec3(0.46, 0.42, 0.50), vec3(0.62, 0.57, 0.62), rnd(vec2(band, 4.0))) * mix(vec3(1.0), vec3(0.6, 0.45, 0.85), k.b), cliff * 0.85);
+#if LOOK == 4
+	{
+		// Alter Wald: Erde mit Grasflecken, Laub und Moor je Land, ausgetretene Wege
+		float v = dot(c, vec3(0.3, 0.59, 0.11));
+		float soft = puff(q * 0.5 + 11.0);
+		float some = puff(q * 1.3 + 70.0);
+		vec3 soil = mix(vec3(0.225, 0.165, 0.130), vec3(0.310, 0.230, 0.170), floor((soft * 0.6 + some * 0.4) * 6.0) / 6.0);
+		vec3 land = texture(tones, uv).rgb;
+		float fall = smoothstep(0.02, 0.16, land.r - land.g) * green; // Herbstland
+		vec3 low = mix(mix(vec3(0.125, 0.180, 0.110), vec3(0.235, 0.275, 0.135), soft), mix(vec3(0.270, 0.175, 0.090), vec3(0.400, 0.270, 0.125), soft), fall);
+		float cover = smoothstep(0.34, 0.54, puff(q * 0.22 + 310.0) * 0.6 + some * 0.4);
+		vec3 wild = mix(soil, low, floor((0.25 + 0.75 * cover) * 4.0 + some * 0.8) / 4.8);
+		wild = mix(wild, mix(vec3(0.33, 0.38, 0.45), vec3(0.56, 0.61, 0.67), smoothstep(0.28, 0.68, drift)), k.g);
+		wild = mix(wild, mix(vec3(0.090, 0.070, 0.115), vec3(0.195, 0.150, 0.225), some), k.b);
+		wild = mix(wild, vec3(0.395, 0.305, 0.220) * (0.86 + 0.22 * peb.y), on);
+		wild = mix(wild, wild * 0.70, rim);
+		wild = mix(wild, vec3(0.300, 0.245, 0.175) * (0.85 + 0.3 * some), 1.0 - smoothstep(0.42, 0.62, shore));
+		c = mix(wild, vec3(v) * vec3(0.58, 0.58, 0.54), cliff * 0.85);
+	}
+#else
+	c = calm(c) * vec3(0.83, 0.82, 0.86);
+#endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	EMISSION = vec3(0.95, 0.35, 1.0) * vein * (0.75 + 0.25 * sin(TIME * 1.6 + q.x)) * (1.0 - on);
 	ROUGHNESS = 1.0;

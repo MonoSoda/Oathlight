@@ -1,9 +1,12 @@
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
+#include "res://scripts/look.gdshaderinc"
 // Dunkler Rand um alles, was sich vom Hintergrund abhebt: Figuren, Baeume, Haeuser, Felskanten.
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float thick = 1.0;
+#if LOOK == 0
 global uniform float fancy;
+#endif
 uniform int taps = 0; // Richtungen fuer die Schatten in Ecken und am Fuss von Dingen
 uniform float lines = 1.0;
 
@@ -16,6 +19,9 @@ float far_at(vec2 uv, vec4 k) {
 	return -(k.x * z + k.y) / (k.z * z + k.w);
 }
 
+#if LOOK > 0
+#include "res://scripts/look_edge.gdshaderinc"
+#else
 void fragment() {
 	vec4 k = vec4(INV_PROJECTION_MATRIX[2].z, INV_PROJECTION_MATRIX[3].z, INV_PROJECTION_MATRIX[2].w, INV_PROJECTION_MATRIX[3].w);
 	vec2 px = thick / VIEWPORT_SIZE;
@@ -48,3 +54,4 @@ void fragment() {
 	}
 	ALPHA = 1.0 - (1.0 - edge) * (1.0 - dim);
 }
+#endif

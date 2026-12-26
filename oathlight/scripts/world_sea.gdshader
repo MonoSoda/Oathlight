@@ -28,5 +28,8 @@ void fragment() {
 	if (NORMAL.y < 0.0 && !FRONT_FACING) {
 		c *= 1.0;
 	}
+#if LOOK == 4
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.36) * vec3(0.38, 0.50, 0.50); // dunkles, stilles Wasser
+#endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 }

@@ -37,5 +37,8 @@ void fragment() {
 	// Schaum am Ufer
 	float e = UV.x + (puff(spot.xz * 1.6 + TIME * 0.2) - 0.5) * 0.8;
 	c = mix(c, vec3(0.95) * max(sky, vec3(0.45)), smoothstep(0.55, 0.15, e) * 0.65);
+#if LOOK == 4
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.45) * vec3(0.44, 0.56, 0.56);
+#endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 }

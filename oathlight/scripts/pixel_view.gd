@@ -8,6 +8,8 @@ const FINE: Array[float] = [1.0, 1.4, 1.9, 2.6, 3.6, 5.0]
 ## Kameraabstand und Pixelzeilen: Je weiter weg, desto feiner, sonst erkennt man die Truppen nicht.
 const STEPS: Array[Vector2] = [Vector2(0, 340), Vector2(40, 560), Vector2(60, 800), Vector2(84, 1000)]
 
+const WILD: Array[float] = [360.0, 420.0, 480.0, 560.0]
+
 var cam: Camera3D # Kamera des Spiels, gibt den Blick vor
 var on := false: set = _set_on
 var asleep := false: set = _set_asleep # ein Menue verdeckt die Welt
@@ -123,6 +125,8 @@ func grain() -> float:
 
 func _plain() -> float:
 	var s := get_window().size
+	if Looks.now == Looks.WILDS: # grobe Bildpunkte gehoeren zum Aussehen, weit weg etwas feiner
+		return maxf(1.0, roundf(mini(s.x, s.y) / WILD[_step]))
 	return maxf(1.0, mini(s.x, s.y) / (STEPS[_step].y * FINE[fine]))
 
 

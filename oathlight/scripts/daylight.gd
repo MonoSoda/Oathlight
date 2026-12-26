@@ -24,7 +24,7 @@ var _motes := CPUParticles3D.new()
 func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	sun = light
 	# Die Sonne steht fest. Wandert sie, springen die Schattenkanten staendig und flackern.
-	sun.rotation_degrees = Vector3(-50, -38, 0)
+	aim()
 	env = world
 	snow = cold
 	storm = Levels.now().get("salt", false)
@@ -75,6 +75,11 @@ func setup(light: DirectionalLight3D, world: Environment, cold: bool) -> void:
 	add_child(_motes)
 
 
+## Sonnenstand, je Aussehen ein anderer
+func aim() -> void:
+	sun.rotation_degrees = Looks.LIGHT[Looks.now].get("sun", Vector3(-50, -38, 0))
+
+
 func reset() -> void:
 	clock = 20.0 if ash or storm or not fixed else DAY * 0.8
 	_paint()
@@ -119,5 +124,7 @@ func _paint() -> void:
 		env.ambient_light_energy = 0.62
 	_motes.emitting = not ash and fancy > 1.5 and night < 0.3 and not snow and not rain
 	env.background_color = Color("2b3640").lerp(Color("191636"), night) # Rand der Welt, so dunkel wie Unerkundetes
+	if Looks.now != Looks.PLAIN:
+		Looks.light(self)
 	_flies.emitting = night > 0.45 and not snow
 	RenderingServer.global_shader_parameter_set("night", night)
