@@ -85,6 +85,10 @@ static var _sets := {} # schlichte (false) und verzierte (true) Figuren
 static var _ornate := false
 static var _banners := {}
 static var _disc: Mesh
+var _perched := PackedVector2Array() # Plaetze am Felsrand, siehe _perch()
+var _perch_for := []
+var _perch_at := Vector2.INF
+var _perch_yaw := 0.0
 static var _covers := {} # Einfaerbungen im Wald
 static var _paint: ShaderMaterial
 
@@ -241,6 +245,8 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 		_yaws.append(yaw)
 		_walk.append(0.0)
 		_phase.append(randf() * 0.9 + (i % 2) * 0.3)
+	if terrain.near_cliff(pos):
+		_men = _perch().duplicate()
 	_buf.resize(men * FLOATS)
 	_disc_buf.resize(men * 12)
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -417,6 +423,11 @@ func health() -> float:
 ## Staerke im Vergleich zum vollen Trupp.
 func strength() -> float:
 	return clampf(hp / (_full * float(stats["hp"])), 0.0, 1.0)
+
+
+## Laenge der Lebensleiste: Sie bleibt voll und wechselt nur die Farbe, bis der Trupp im Roten ist. Erst dort wird sie kuerzer.
+func bar() -> float:
+	return clampf(strength() / RED, 0.0, 1.0)
 
 
 ## Marsch ohne Rueckzugsverhalten, fuer die Horde.
@@ -750,6 +761,56 @@ func _slot(i: int) -> Vector2:
 	return pos + Vector2(fwd.y, -fwd.x) * across - fwd * back
 
 
+## Am Felsrand: Jeder steht auf derselben Hoehe wie die Mitte des Trupps, wer dort keinen Platz in der Reihe hat,
+## rueckt daneben auf. Niemand steht im anderen, niemand rutscht hinunter.
+func _perch() -> PackedVector2Array:
+	var state := [men, fighting, skill_t > 0.0, ring]
+	if _perched.size() == men and _perch_for == state and pos.distance_to(_perch_at) < 0.6 and absf(angle_difference(yaw, _perch_yaw)) < 0.2:
+		return _perched
+	_perch_for = state
+	_perch_at = pos
+	_perch_yaw = yaw
+	_perched.resize(men)
+	var near := _gap * 0.8 # so dicht duerfen sie stehen
+	var late := PackedInt32Array()
+	var taken := PackedVector2Array()
+	for i in men:
+		var q := _slot(i)
+		if terrain.level_with(pos, q):
+			_perched[i] = q
+			taken.append(q)
+		else:
+			late.append(i)
+	if late.is_empty():
+		return _perched
+	var free := PackedVector2Array()
+	for z in range(-7, 8):
+		for x in range(-7, 8):
+			var q := pos + Vector2(x + 0.5 * (z & 1), z * 0.87) * near
+			var clear := terrain.level_with(pos, q)
+			for t in taken:
+				if not clear:
+					break
+				clear = t.distance_squared_to(q) > near * near * 0.8
+			if clear:
+				free.append(q)
+	for i in late:
+		var want := _slot(i)
+		var best := -1
+		var least := INF
+		for k in free.size():
+			var d := free[k].distance_to(want) + free[k].distance_to(pos) * 0.5
+			if d < least:
+				least = d
+				best = k
+		if best < 0:
+			_perched[i] = terrain.keep(pos, want)
+			continue
+		_perched[i] = free[best]
+		free.remove_at(best)
+	return _perched
+
+
 func step(delta: float) -> void:
 	if post == null and terrain.yard(pos) != Vector3.ZERO and not enters(pos):
 		# In ein Dorf duerfen nur Anfuehrer, alle anderen werden hinausgeschoben
@@ -821,10 +882,11 @@ func _place(delta: float) -> void:
 	if _crouch != low:
 		busy = true
 	var tight := terrain.near_cliff(pos) and post == null
+	var perch := _perch() if tight else PackedVector2Array()
 	var mixed: bool = _full > 1 and KGame.varied(stats.get("mesh", kind))
 	for i in men:
 		var p := _men[i]
-		var to := (terrain.keep(pos, _slot(i)) if tight else _slot(i)) - p
+		var to := (perch[i] if tight else _slot(i)) - p
 		var d := to.length()
 		var speed := 0.0
 		if d > 0.03:
@@ -963,13 +1025,24 @@ static func figure(kind: String) -> ArrayMesh:
 
 ## Verzierte Figuren fuer die Grafikstufen Hoch und Ultra. Vorhandene Trupps wechseln sofort.
 static func adorn(on: bool, tree: SceneTree) -> void:
-	if on == _ornate and KGame.classic == _classic:
-		return
 	_ornate = on
 	_classic = KGame.classic
+	_swap(tree)
+
+
+## Von weit oben genuegt ein Drittel der Dreiecke. Etwas Spielraum, damit es an der Grenze nicht hin und her springt.
+static func see_from(dist: float, tree: SceneTree) -> void:
+	_distant = dist > (AWAY - 6.0 if _distant else AWAY)
+	_swap(tree)
+
+
+static func _swap(tree: SceneTree) -> void:
+	if _dressed == _set_of():
+		return
 	var before := _meshes
 	if _sets.has(_set_of()):
 		_meshes = _sets[_set_of()]
+		_dressed = _set_of()
 	else:
 		_meshes = {}
 		_make_meshes()
@@ -987,14 +1060,25 @@ static func adorn(on: bool, tree: SceneTree) -> void:
 
 
 static var _classic: bool = KGame.classic
+static var _distant := false
+static var _dressed := -1 # welcher Satz Figuren gerade zu sehen ist
+const AWAY := 52.0 # ab dieser Entfernung der Kamera die einfache Fassung
 
 
 static func _set_of() -> int:
-	return int(_ornate) + 2 * int(_classic)
+	return int(_ornate) + 2 * int(_classic) + 4 * int(_distant)
 
 
 static func _make_meshes() -> void:
 	_sets[_set_of()] = _meshes
+	_dressed = _set_of()
+	if _distant and _sets.has(_dressed - 4):
+		# Fernfassung: nur die Trupps sind einfacher, alles andere ist dasselbe Netz
+		_meshes.merge(_sets[_dressed - 4])
+		if not _classic:
+			for figure: String in KGame.FAR:
+				_meshes[figure] = KGame.build_far(figure, _paint)
+		return
 	var blue := Color("2f69b3")
 	var gold := Color("e0b85a")
 	var wood := Color("7a5a38")

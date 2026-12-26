@@ -1283,6 +1283,7 @@ func _process(delta: float) -> void:
 		sight.step(delta, battle, mission)
 	weather.follow(cam.target, running)
 	terrain.see_from(cam.dist)
+	Squad.see_from(cam.dist, get_tree())
 	pixels.busy = running and "--test" not in OS.get_cmdline_user_args()
 	_crown_t -= delta
 	if _crown_t <= 0.0:

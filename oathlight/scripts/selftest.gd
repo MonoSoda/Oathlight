@@ -1294,6 +1294,53 @@ func _claims(m: Node) -> void:
 
 
 ## Wege, Verstecke, Anhoehen und Doerfer, ohne Bedienung.
+## Am Felsrand steht niemand im anderen und niemand auf der falschen Hoehe, auch nicht nach einem Marsch.
+## Dazu die Lebensleiste und die einfachen Figuren von weit oben.
+func _ledge(m: Node) -> void:
+	var t: Terrain = m.terrain
+	var list: Array[Squad] = []
+	for plateau: Array in t.level["plateaus"]:
+		var top := Vector2(plateau[0].x, plateau[0].y)
+		for k in 12:
+			for r: float in [plateau[0].z - 4.0, plateau[0].z + 7.0]:
+				var p := top + Vector2.from_angle(k * TAU / 12.0) * r
+				if t.open(p) and t.near_cliff(p) and list.size() < 40:
+					list.append(m._spawn(["guard", "archer", "dwarf", "rider"][k % 4], p, k * 1.0))
+	var judge := func(name: String) -> void:
+		var wrong := 0
+		var inside := 0
+		for s in list:
+			for i in s.men:
+				wrong += int(not t.level_with(s.pos, s._men[i]))
+				for j in i:
+					inside += int(s._men[i].distance_to(s._men[j]) < 0.5)
+		_check(name, list.size() > 10 and wrong == 0 and inside == 0, "%d Trupps, %d falsche Hoehe, %d ineinander" % [list.size(), wrong, inside])
+	judge.call("Am Felsrand hat jeder seinen Platz")
+	for s in list:
+		s.yaw += 1.2
+		s.stand_yaw = s.yaw
+		for i in 60:
+			s.wake()
+			s._place(0.05)
+	judge.call("Auch nach dem Drehen bleiben alle oben")
+	var s := list[0]
+	var full := s.hp
+	s.hp = full * 0.6
+	_check("Leiste bleibt voll und wird gelb", s.bar() == 1.0 and Bars.tone(s) == Color("f4c53c") and s.men == s._full)
+	s.hurt(full * 0.25)
+	_check("Erst im Roten wird sie kuerzer und Leute fallen", s.bar() < 0.9 and Bars.tone(s) == Color("ec4632") and s.men < s._full, "%.2f %d" % [s.bar(), s.men])
+	Squad.see_from(Squad.AWAY + 1.0, get_tree())
+	var tris := func() -> int: return (s._mm.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
+	var plain: int = tris.call()
+	Squad.see_from(Squad.AWAY - 3.0, get_tree())
+	var held: bool = tris.call() == plain
+	Squad.see_from(20.0, get_tree())
+	_check("Von weit oben einfachere Figuren", held and plain * 1.6 < tris.call(), "%d statt %d" % [plain, tris.call()])
+	for q in list:
+		q.hurt(1e9)
+	m.start()
+
+
 func _rules(m: Node) -> void:
 	m.manual = true
 	var t: Terrain = m.terrain
@@ -1306,6 +1353,7 @@ func _rules(m: Node) -> void:
 		for k in 24:
 			cliff = cliff or not t.walkable(top + side * (t.rim(plateau, side) - 6.0 + k * 0.5))
 		_check("Steilhang gesperrt", cliff)
+	_ledge(m)
 	var s: Squad = m.squads[1]
 	var wood := Vector2(-34, 54) * GROW
 	_check("Wald ist begehbar", t.in_forest(wood) and t.walkable(wood))
@@ -4064,12 +4112,17 @@ func _news(m: Node) -> void:
 		await _tap(map.next.get_global_rect().get_center())
 		await _wait(1.0)
 		_check("Pfeil dreht die Welt", map.step == 1)
+		var side: float = map.world.turn
+		map.world.at = 8.0
+		_check("Zur Feste geht es hinauf, nicht weiter im Kreis", is_equal_approx(map.world.turn, 7 * WorldMap.STEP) and map.world.rise == 1.0)
+		map.world.at = 1.0
+		map.world.turn = side
 		await _tap(map.spot(0))
 		await _wait(1.0)
 		_check("Turm antippen", map.step == 0, str(map.spot(0)))
 		await _tap(map.next.get_global_rect().get_center())
 		await _wait(1.2)
-		_check("Welt folgt der Auswahl", map.step == 1 and absf(map.world.turn - WorldMap.STEP) < 0.05 and map.play.disabled, "%d %.2f" % [map.step, map.world.turn])
+		_check("Welt folgt der Auswahl", map.step == 1 and absf(map.world.at - 1.0) < 0.05 and map.play.disabled, "%d %.2f" % [map.step, map.world.turn])
 		for i in 2:
 			var from := Vector2(size.x * 0.75, tall * 0.3)
 			await _touch(from, true)

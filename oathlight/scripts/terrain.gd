@@ -282,6 +282,17 @@ func keep(mid: Vector2, p: Vector2) -> Vector2:
 	return mid
 
 
+## Steht man hier auf derselben Hoehe wie dort, ohne dass ein Steilhang dazwischen liegt?
+func level_with(mid: Vector2, p: Vector2) -> bool:
+	if is_cliff(p) or absf(height(p.x, p.y) - height(mid.x, mid.y)) > 2.4:
+		return false
+	var steps := int(mid.distance_to(p) / 1.2)
+	for i in range(1, steps):
+		if is_cliff(mid.lerp(p, float(i) / steps)):
+			return false
+	return true
+
+
 ## Verdeckt das Gelaende den Blick von oben auf diesen Ort?
 func blocks_view(eye: Vector3, at: Vector3) -> bool:
 	var way := (eye - at).normalized()

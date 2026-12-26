@@ -8,6 +8,13 @@ const ZONES: Array[int] = [0, 0, 1, 2, 2, 3, 3, 3, 4] # Wiesen, Moor, Schnee, He
 const REACH := 52
 
 var turn := 0.0 # Blickwinkel, 0 zeigt den ersten Turm
+var rise := 0.0 # 0: Blick von der Seite, 1: naeher und schraeg von oben auf die Mitte
+## Bei welchem Turm die Kamera steht, mit Nachkommastellen dazwischen. Zum letzten Turm geht es hinauf statt weiter im Kreis.
+var at := 0.0:
+	set(value):
+		at = value
+		turn = minf(at, RINGS.size() - 2) * STEP
+		rise = smoothstep(0.0, 1.0, at - (RINGS.size() - 2))
 var eye := Camera3D.new()
 var spots: Array[Vector2] = []
 var _heights := PackedFloat32Array()
@@ -484,8 +491,8 @@ func mark(i: int) -> void:
 ## Hauptmann neben Turm i oder unterwegs zum naechsten
 func hero(i: int, k := 0.0) -> void:
 	var beside := func(s: Vector2) -> Vector2:
-		var out := s.normalized() if s.length() > 1.0 else Vector2.from_angle(PI / 2.0 - (spots.size() - 1) * STEP)
-		return s + out * 2.6 - out.orthogonal() * 3.0
+		var out := s.normalized() if s.length() > 1.0 else spots[-2].normalized() # auf der Seite, von der der Weg kommt
+		return s + out * (2.6 if s.length() > 1.0 else 4.6) - out.orthogonal() * 3.0
 	var a: Vector2 = beside.call(spots[i])
 	var b: Vector2 = beside.call(spots[mini(i + 1, spots.size() - 1)])
 	var mid := road(i, k)
@@ -550,8 +557,8 @@ func step(delta: float) -> void:
 		(_sword.material_override as ShaderMaterial).set_shader_parameter("clock", _clock)
 	_ring.scale = Vector3.ONE * (1.0 + 0.06 * sin(_clock * 4.0))
 	var place := Basis(Vector3.UP, turn)
-	eye.basis = place * Basis.from_euler(Vector3(deg_to_rad(-33.4), 0, 0))
-	eye.position = place * Vector3(5, 59.5, 97)
+	eye.basis = place * Basis.from_euler(Vector3(deg_to_rad(lerpf(-33.4, -56.0, rise)), 0, 0))
+	eye.position = place * Vector3(5, 59.5, 97).lerp(Vector3(3, 77, 43), rise)
 	var aspect := float(size.x) / size.y
 	eye.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(13.0)) * clampf(2.3 / aspect, 1.0, 1.55)))
 	_sun.rotation.y = deg_to_rad(-38.0) + turn
