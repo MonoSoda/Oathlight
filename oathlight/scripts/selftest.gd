@@ -564,6 +564,29 @@ func _smithy(m: Node) -> void:
 
 
 ## Stellt einen Trupp ohne Marsch an einen Ort.
+## Pikk wartet im Dorf, empfaengt Tarin in einer kurzen Szene, danach kommt die Frage.
+func _meet_pikk(m: Node) -> void:
+	var ms: Mission = m.mission
+	m.start()
+	m.manual = true
+	m.advance(0.05)
+	_check("Pikk ist von weitem nicht zu sehen", ms.elder != null and not ms.elder.visible and ms.elder not in m.squads)
+	ms.captain().pos = ms.fort().post
+	m.advance(0.05)
+	_check("Pikk steht im Dorf", ms.elder.visible and ms.elder.men == 1 and m.terrain.walkable(ms.elder.pos))
+	ms.phase = "parley"
+	ms.topic = "pikk"
+	m.manual = false
+	ms.parley.emit("pikk")
+	await _through(m, "krummbach", 2, "krumm")
+	_check("Danach fragt er", m.hud.story.visible)
+	m.hud.story.visible = false
+	Sound.hush()
+	ms.phase = ""
+	m.start()
+	m.manual = false
+
+
 ## Ueberspringt eine Szene und macht unterwegs Bilder davon.
 func _through(m: Node, name: String, shots: int, tag := "salz") -> void:
 	m.manual = false
@@ -1156,6 +1179,8 @@ func _told(m: Node) -> void:
 		await _tap(m.intro.skip.get_global_rect().get_center())
 	await _wait(0.2)
 	_check("Darsteller sind weg", m.intro.actors.is_empty())
+	if m.mission.level["kind"] == "parley":
+		await _meet_pikk(m)
 	_check("Danach beginnt die Mission", not m.intro.visible and m.hud.visible and m.sight.shown.is_empty() and m.cam.swing == 0.0 and m.cam.lean == 0.0)
 	await _wait(0.4)
 	_check("Die Zeit laeuft", m.mission.clock > was)

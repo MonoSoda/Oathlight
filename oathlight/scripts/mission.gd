@@ -822,8 +822,8 @@ func _seat_elder() -> void:
 	var v := fort()
 	elder = Squad.new()
 	add_child(elder)
-	var at := v.at + Vector2(-5.5, 8.5)
-	elder.setup(terrain, "haeuptling", at, (terrain.start - at).angle_to(Vector2.DOWN) * 0.4)
+	var at := v.at + Vector2(-1.0, 10.5)
+	elder.setup(terrain, "haeuptling", at, -0.15)
 	elder.visible = false
 
 
