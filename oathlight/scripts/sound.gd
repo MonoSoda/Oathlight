@@ -111,7 +111,7 @@ static func voice(who: String, text: String, mood := "", secs := 0.0) -> void:
 	if me == null:
 		return
 	hush()
-	if text == "":
+	if text == "" or (speed() == 0.0 and secs <= 0.0): # sofort: der Text steht gleich ganz da
 		return
 	if who not in WHO:
 		who = "soldat"
@@ -231,6 +231,27 @@ static func set_style(name: String) -> void:
 	_style_now = ""
 	if _me():
 		_it._slots.clear()
+
+
+## Wie schnell der Text einlaeuft, der Textton laeuft mit. 0 = sofort ganz da
+const SPEEDS: Array[float] = [1.0, 1.6, 2.5, 0.0]
+const SPEED_NAMES: Array[String] = ["normal", "schnell", "sehr schnell", "sofort"]
+static var _speed_now := -1
+
+
+static func speed_step() -> int:
+	if _speed_now < 0:
+		_speed_now = clampi(int(Lang.read("texttempo", 0)), 0, SPEEDS.size() - 1)
+	return _speed_now
+
+
+static func speed() -> float:
+	return SPEEDS[speed_step()]
+
+
+static func set_speed(step: int) -> void:
+	_speed_now = posmod(step, SPEEDS.size())
+	Lang._store("texttempo", _speed_now)
 
 
 static var _style_now := ""
@@ -712,7 +733,7 @@ static func _clock(who: String, text: String, mood: String, secs: float) -> Pack
 		sum += 5.0 if c in ",;:" else (8.0 if c in ".!?…\n" else (4.0 if c in "–—" else (0.0 if c in "„“”\"»«" else 1.0)))
 		out.append(sum)
 	var lead: float = LEAD + MOODS.get(mood, 0.0) * 0.5
-	var pace: float = 1.0 / WHO[who] if secs <= 0.0 else maxf(secs - lead, 0.1) / maxf(sum, 1.0)
+	var pace: float = 1.0 / (WHO[who] * maxf(speed(), 1.0)) if secs <= 0.0 else maxf(secs - lead, 0.1) / maxf(sum, 1.0)
 	for i in out.size():
 		out[i] = out[i] * pace + lead
 	out[0] = 0.0
@@ -730,7 +751,7 @@ static func plan(who: String, text: String, mood: String, secs := 0.0) -> Array:
 		for k in text.length():
 			if text[k] in " .,;:!?…\n–—-„“”\"»«’'":
 				continue
-			if letters % 2 == 0:
+			if letters % 2 == 0 and (out.is_empty() or times[k] - out[-1][0] > 0.055): # sonst wird es ein Surren
 				out.append([times[k], 0, 0.85])
 			letters += 1
 		return out

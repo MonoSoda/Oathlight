@@ -207,7 +207,7 @@ void fragment() {
 }
 #elif LOOK == 4
 // Alter Wald: ruhige dunkle Erde, darauf Grasflecken aus gezeichneten Buescheln. Mit Absicht billig zu rechnen
-const float DOT = 0.16;
+#define DOT (1.52 * pixel_dot) // 0.16 auf Stufe 3 des Reglers
 
 // Ein Bueschel je Feld: Halme verschieden hoch, unten dunkel, Spitzen hell. x = Deckung, y = Hoehe am Halm, z = Zufall
 vec3 tuft_at(vec2 p, float wide, float luck) {

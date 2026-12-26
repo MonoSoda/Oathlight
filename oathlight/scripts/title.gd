@@ -30,6 +30,7 @@ var models := TitleButton.new() # neue oder klassische Figuren
 var speed := TitleButton.new() # hoechste Bildrate
 var unlock := TitleButton.new()
 var meter := TitleButton.new() # Bildrate in der Schlacht anzeigen
+var pace := TitleButton.new() # Textgeschwindigkeit
 var robot := TitleButton.new() # der Computer spielt, nur fuer Testfassungen
 var _blanks: Array[Control] = [Control.new(), Control.new()] # halten Zurueck und Sound in der letzten Reihe
 var sound_button := TitleButton.new("Sound", 20, "violet", "horn")
@@ -160,7 +161,7 @@ func _ready() -> void:
 		fine = int(value)
 		finer.emit(int(value))
 		_label())
-	for b: Control in [_quality_box, outfit, _grade_box, look, shade, models, speed, tongue, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button, license_button]:
+	for b: Control in [_quality_box, outfit, _grade_box, look, shade, models, speed, tongue, pace, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button, license_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -223,6 +224,10 @@ func _ready() -> void:
 	meter.pressed.connect(func() -> void:
 		Hud.metered = not Hud.metered
 		Lang._store("fps", Hud.metered)
+		_label())
+	pace.pressed.connect(func() -> void:
+		Sound.set_speed(Sound.speed_step() + 1)
+		Sound.voice("tarin", tr("Zündet die Warnfeuer an! Kein Tor fällt, solange wir dahinter stehen!"), "schrei")
 		_label())
 	robot.pressed.connect(func() -> void:
 		Autoplay.on = not Autoplay.on
@@ -427,7 +432,7 @@ func _process(delta: float) -> void:
 	var dotted := _pixel_on
 	var grain := 1.0 if _rich > 0 else 1.4
 	if dotted:
-		grain = maxf(1.0, mini(win.x, win.y) / (300.0 * PixelView.FINE[fine]))
+		grain = maxf(1.0, mini(win.x, win.y) / (300.0 * (PixelView.FINE[fine] if Looks.now != Looks.WILDS else 1.9 * PixelView.WILD_FINE[fine])))
 	if scene.crisp == dotted:
 		scene.crisp = not dotted
 	scene.shade(_shadow_on)
@@ -480,6 +485,7 @@ func _label() -> void:
 	_grade_box.modulate.a = 1.0 if _pixel_on else 0.45
 	grade.editable = _pixel_on
 	meter.text = tr("FPS-Anzeige: %s") % (tr("an") if Hud.metered else tr("aus"))
+	pace.text = tr("Text: %s") % tr(Sound.SPEED_NAMES[Sound.speed_step()])
 	robot.text = tr("Automodus: %s") % (tr("an") if Autoplay.on else tr("aus"))
 	var n := 0
 	for b in options.get_children():

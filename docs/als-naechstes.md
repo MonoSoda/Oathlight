@@ -6,6 +6,18 @@
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
+## Gesammelt für 0.37
+
+- Waldregel: Jeder Wald zählt für sich.
+- Tempo-Knopf im Automodus. Er baut Brücken und freie Türme von selbst und sucht versteckte Feinde auf.
+- Flüsse in Kapitel 1 bis 3: eine bewachte Furt, weit weg eine kaputte Brücke zur schwachen Flanke. Beide Seiten können Brücken einreißen.
+- Furten sind klar zu erkennen: heller Steinboden, Trittsteine, Pfähle mit Tüchern, Schrift auf der Karte.
+- Heiler sind Spezialtruppe wie die Späher: immer dabei, höchstens zwei, zählen nicht mit.
+- Alter Wald: eigene gemalte Symbole. Ultra mit feineren Bildpunkten, Licht durchs Laub, Lichtbahnen und Spiegelungen.
+- Pixel-Regler wirkt jetzt auch im Alten Wald. Stufe 3 ist das Bild der 0.36, 4 bis 6 sind feiner.
+- Option „Text“: normal, schnell, sehr schnell, sofort. Der Textton läuft im selben Tempo mit.
+- Stimmen, offen: Gemurmel aus Rechnung wurde abgelehnt („random Töne“). Neuer Ansatz `entwurf/ton/sprecher.py` mit freien Sprachstimmen (Thorsten-Voice und Kerstin, beide CC0). Hörproben A (echte Sätze) und B (Fantasiesprache) liegen beim Nutzer, erst nach der Wahl einbauen. Bei Einbau in die Lizenzseite aufnehmen.
+
 ## Fertig in 0.36
 
 - **Hasen-Späher sind Spezialtruppe:** eine einzelne Figur mit Fuchs und Kauz, in jedem Kapitel und im Wellenmodus von Anfang an dabei, höchstens zwei, zählt nicht zur Truppengrenze und belegt keinen Platz der Truppenwahl (`Roster.FIXED`, `Mission.APART`). Eine Figur hält so viel aus und schlägt so hart wie früher beide. Ältere Spielstände werden beim Laden angepasst.

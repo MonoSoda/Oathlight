@@ -8,7 +8,9 @@ const FINE: Array[float] = [1.0, 1.4, 1.9, 2.6, 3.6, 5.0]
 ## Kameraabstand und Pixelzeilen: Je weiter weg, desto feiner, sonst erkennt man die Truppen nicht.
 const STEPS: Array[Vector2] = [Vector2(0, 340), Vector2(40, 560), Vector2(60, 800), Vector2(84, 1000)]
 
+## Alter Wald: Pixelzeilen je Abstand auf Stufe 3, daneben der Faktor je Stufe des Reglers
 const WILD: Array[float] = [360.0, 420.0, 480.0, 560.0]
+const WILD_FINE: Array[float] = [0.6, 0.8, 1.0, 1.4, 2.0, 3.0]
 
 var cam: Camera3D # Kamera des Spiels, gibt den Blick vor
 var on := false: set = _set_on
@@ -127,7 +129,10 @@ func _plain() -> float:
 	var s := get_window().size
 	if Looks.now == Looks.WILDS: # grobe Bildpunkte gehoeren zum Aussehen, weit weg etwas feiner
 		var ultra := Gfx.now > 2 # malt feiner, die Bildpunkte bleiben aber zu sehen
-		return maxf(2.0 if ultra and mini(s.x, s.y) > 800 else 1.0, roundf(mini(s.x, s.y) / (WILD[_step] * (1.5 if ultra else 1.0))))
+		var wide := mini(s.x, s.y) / (WILD[_step] * (1.5 if ultra else 1.0) * WILD_FINE[fine])
+		if fine > 2: # feiner als vorgesehen, bis hin zu jedem Punkt des Bildschirms
+			return maxf(1.0, wide)
+		return maxf(2.0 if ultra and mini(s.x, s.y) > 800 else 1.0, roundf(wide))
 	return maxf(1.0, mini(s.x, s.y) / (STEPS[_step].y * FINE[fine]))
 
 
