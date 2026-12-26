@@ -27,8 +27,10 @@ func _lamp(turn: Vector3, energy: float, color: Color, dark := false) -> Directi
 	return l
 
 
-func _ready() -> void:
-	var out := OS.get_environment("S") + "/bilder/"
+var _back: DirectionalLight3D
+
+
+func _stage() -> StandardMaterial3D:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -42,7 +44,7 @@ func _ready() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
 	_lamp(Vector3(-34, -36, 0), 0.66, Color("fff0d8"), true)
 	_lamp(Vector3(-8, 40, 0), 0.24, Color("a8c0ff"))
-	var back := _lamp(Vector3(-28, 152, 0), 0.8, Color.WHITE)
+	_back = _lamp(Vector3(-28, 152, 0), 0.8, Color.WHITE)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
@@ -57,6 +59,14 @@ func _ready() -> void:
 	view.msaa_3d = Viewport.MSAA_8X
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	get_window().size = Vector2i(1024, 1024)
+	return mat
+
+
+func _ready() -> void:
+	var out := OS.get_environment("S") + "/bilder/"
+	var mat := _stage()
+	var cam := get_viewport().get_camera_3d()
+	var view := get_viewport()
 	var only := OS.get_environment("NUR")
 	for q: String in SHOT:
 		if only and q not in only.split(","):
@@ -69,7 +79,7 @@ func _ready() -> void:
 		n.material_override = mat
 		n.rotation.y = c[1]
 		add_child(n)
-		back.light_color = Color(c[5])
+		_back.light_color = Color(c[5])
 		var far: float = c[3] * 0.5 / tan(deg_to_rad(7.0))
 		cam.position = Vector3(c[4], c[2] + far * (c[6] if c.size() > 6 else 0.12), far)
 		cam.look_at(Vector3(c[4], c[2], 0.0))

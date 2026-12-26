@@ -1,11 +1,11 @@
 # Übergabe
 
-Stand: Version **0.32** (Code 34) ist fertig, alle Prüfungen fehlerfrei. Neu sind der Automodus und die Fehlerliste vom Handy. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Kapitel 7 bis 9 auf dem Handy spielen, Schwierigkeit und Flüssigkeit beurteilen.
+Stand: Version **0.33** (Code 35) ist fertig, alle Prüfungen fehlerfrei. Neu sind alle Figuren, die Gesprächsbilder, die Waffenhalle, „Verteidigen“ und mehr Truppen durch Dörfer. Texturpakete ruhen auf dem Zweig `arbeit/pakete`. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Kapitel 7 bis 9 auf dem Handy spielen, Schwierigkeit und Flüssigkeit beurteilen.
 
 ## So arbeiten wir
 
 - Erst planen und mehrere Neuerungen sammeln, dann **eine größere Version** bauen. Keine APK zwischendurch. Wer etwas zeigen will, schickt ein Bild oder ein kurzes Video.
-- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.32“ in `docs/als-naechstes.md` eintragen.
+- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.34“ in `docs/als-naechstes.md` eintragen.
 - Während des Bauens gezielt prüfen, was sich geändert hat. Alle Prüfungen laufen vor jeder Version.
 - Bei Musik, Figuren und Oberflächen kurz zwei bis drei Varianten zeigen. Bei klaren Aufträgen direkt bauen.
 - Knöpfe, Tafeln und Schrift (Jersey 15) sind entschieden. Neues folgt diesem Stil.
@@ -80,7 +80,7 @@ bash werkzeug/figuren.sh orc           # Figur neu backen
 2. `bash werkzeug/einrichten.sh apk`, etwa 2 GB. Die Zustimmung zu den Android-SDK-Bedingungen liegt vor.
 3. Den Schlüssel `oathlight-test.keystore` nach `oathlight/` legen und das Passwort als `OATH_KEY_PASS` setzen. Beides steckt im Schlüsselpaket, das der Auftraggeber hat und in den Chat hochlädt. **Nie einen neuen Schlüssel anlegen**, sonst lässt sich die App nicht mehr über die alte installieren.
 4. `bash werkzeug/apk.sh`. Der Fingerabdruck muss mit dem der letzten APK in `download/` übereinstimmen.
-5. Dateien in `download/` ersetzen, Bildtafeln neu bauen: `cd entwurf/github && python3 seiten.py roh /tmp/oathlight/seiten`. Alt-Texte in `README.md` und `docs/devlog/README.md` von Hand anpassen, `TROOPS.md` entsteht von selbst.
+5. Dateien in `download/` ersetzen, Bildtafeln neu bauen: `cd entwurf/github && python3 seiten.py roh /tmp/oathlight/seiten`. Die Bildbeschreibungen in `README.md` und im Tagebuch sowie `TROOPS.md` entstehen von selbst, neue Tafeln vorher in `docs/devlog/README.md` eintragen. Figurenbilder: `res://style/ganz.tscn`.
 6. APK schicken, dann fragen, ob die Version auf `main` soll. GitHub-Releases sind aus der Cloud gesperrt.
 
 ## Offene Rückfragen

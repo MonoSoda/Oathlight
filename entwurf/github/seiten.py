@@ -58,7 +58,7 @@ b{font-weight:400;color:#ffd98a}
 .list div:before{content:'';position:absolute;left:2px;top:11px;width:10px;height:10px;background:#ff9a3a;transform:rotate(45deg)}
 table{width:100%%;font-size:27px;border-collapse:collapse}td,th{font-weight:400;text-align:left;padding:7px 10px;border-bottom:3px solid #3a2858}th{color:#ffd98a}
 .unit{display:grid;grid-template-columns:236px 1fr;gap:28px}.fig{height:236px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(#4a2f78,#1d1236 72%%);border:4px solid #c98a34;outline:4px solid #171022;align-self:start;padding:10px}
-.fig img{width:200px;height:200px;object-fit:contain;image-rendering:pixelated}.tag{float:right;font-size:24px;color:#171022;padding:2px 14px;margin-top:6px}
+.fig img{width:210px;height:210px;object-fit:contain}.tag{float:right;font-size:24px;color:#171022;padding:2px 14px;margin-top:6px}
 .bar{display:grid;grid-template-columns:96px 1fr 62px;align-items:center;gap:12px;font-size:24px;color:#cdbff0;height:30px}.seg{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:16px}.seg i{background:#35254f}
 .skill{margin-top:16px;padding:10px 16px;background:#2b1b45;border-left:6px solid #ff9a3a}.foes{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.foes .fig{height:200px}.foes .fig img{width:170px;height:170px}.foes p{margin-top:12px;text-align:center;font-size:25px}
 .btn{height:96px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff6dc;text-shadow:3px 3px 0 #0a0614;margin:10px 14px;box-shadow:0 0 0 4px #171022,0 0 0 8px #e0a848,0 0 0 12px #171022;border-top:4px solid #ffffff44}
@@ -110,17 +110,19 @@ readme = (
    ('Campaign:', 'a prologue and all nine chapters, with weather, day and night, narrated camera flights and choices that shape the ending'),
    ('Generals of the horde:', 'hunt Ysmeth through a dark forest, outwit Merrowin, duel Urshka and listen closely to Qarrith, who always says one word too many'),
    ('Tutorial:', 'Falk the messenger shows you the ropes in five minutes'),
-   ('Wave mode:', 'ten attacks on Oathwatch castle with breakable gates, siege engines, rewards and lasting upgrades'),
+   ('Wave mode:', 'ten attacks on Oathwatch castle with breakable gates, siege engines, lasting upgrades and rewards built around the castle: tower guards, pit traps, oil barrels'),
    ('Pick your troops:', 'three kinds to start with, then one more slot and a new people for each chapter you win'),
-   ('Twelve kinds of troops:', 'from shieldbearers and elf archers to wolf berserkers, cat stalkers and hare scouts'),
+   ('Twelve kinds of troops:', 'from shieldbearers and elf archers to wolf berserkers, cat stalkers and hare scouts, and no two soldiers in a squad look quite alike'),
    ('Their own formations:', 'armies stand in rows, wolves run as a pack, goblins come as a mob'),
    ('Living landscapes:', 'enchanted forest, mountains, wetland, golden woods, meadows and wasteland, with gusts of wind'),
-   ('Pioneers', 'build archer towers, catapults and rams and raise fallen bridges, plank by plank'),
+   ('Pioneers', 'build archer towers, rams and catapults right where you want them, and raise fallen bridges, plank by plank'),
    ('An orchestra of its own:', 'calm on the march, heavy in battle, with 8-bit tunes as an option'),
-   ('Graphics your way:', 'four levels from Low to Ultra and a slider for pixel size, previewed live on the title screen'),
+   ('Graphics your way:', 'four levels from Low to Ultra, a slider for pixel size and new or classic figures, previewed live on the title screen'),
    ('Three save slots,', 'plus autosave when you leave')]) + '</div>')
  + slab('play', '<h2>How it plays</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Take villages:', 'tear down the horde\u2019s flag tower, let pioneers build yours, then the captain moves in and trains troops'),
+   ('More villages, more army:', 'you lead nine squads, and every village you hold makes room for three more'),
+   ('Defend:', 'tap a squad, village, bridge or gate, and your troops guard it and return after every fight'),
    ('Protect Tarin:', 'if he falls, the chapter is lost'),
    ('Use high ground:', 'you see and shoot farther from above'),
    ('Hide in forests:', 'attack from hiding and you catch the enemy off guard'),
@@ -136,16 +138,25 @@ readme = (
  + cut('end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Light the fires.</p>', 'height:380px'))
 
 diary = (
- hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 25, 2026 &nbsp;·&nbsp; Version 0.32', 760)
+ hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 26, 2026 &nbsp;·&nbsp; Version 0.33', 760)
  + slab('02_playtest', '<h2>A small playtest</h2><p>It all began with one question: can an old-school tactics game feel good on a phone? Small armies, real terrain, ambushes in the woods, and all of it steered with a thumb.</p><p>The first playtest was tiny: a ford, a forest and a handful of squads. It ran smoothly, but the forest was only scenery. So it became a <b>hiding place</b>. Attack from it and you catch the enemy off guard. That is still one of the most important rules today.</p>' + f'<img class=pic src="{pic("docs/bilder/wald.jpg")}">')
  + slab('03_world', '<h2>A world of its own</h2><p>Then came the story. Humans, elves, dwarves and beastfolk swore each other an oath, and as long as it holds, nine fires burn above the land. One night they all go out. That gave the game its name: <b>Oathlight</b>, the light of the oath.</p>' + two((raw('p0.png'), 'Nine fires above the land', 'object-position:top'), (raw('p5.png'), 'Vharoth and the horde', 'object-position:top')))
  + slab('04_look', '<h2>Pixels, but in 3D</h2><p>After many drafts the choice fell on bold 3D figures in a pixel grid. You decide how fine the pixels are. High and Ultra add leafy trees, flowers, rocks and undergrowth, and Ultra lets the light play across it all.</p>' + f'<img class=pic src="{raw("ultra.png")}" style="height:470px;object-fit:cover">')
  + slab('05_villages', '<h2>Villages worth fighting for</h2><p>At first you simply walked into a village. Now a flag tower guards it. Tear down the one of the horde and let your pioneers build your own. Until it stands, the garrison may strike back. And no two villages look the same.</p>' + two((pic('docs/bilder/dorf.jpg'), 'Oakstead beneath the light tree', ''), (pic('docs/bilder/pfahldorf.jpg'), 'Brookfold on its stilts', '')))
  + slab('06_castle', '<h2>Oathwatch must not fall</h2><p>In wave mode you defend a castle with three gates. Gates can break, and pioneers patch them up again. After every wave you pick a reward, and the Oath Sparks you earn make the castle stronger for good.</p>' + f'<img class=pic src="{pic("docs/bilder/burg.jpg")}">')
  + slab('07_pioneers', '<h2>Pioneers build things up</h2><p>We dropped traps that you could place anywhere. They did not fit the game. Instead, pioneers raise fallen bridges and open new ways across the river. Everything they build grows before your eyes, plank by plank.</p>' + f'<img class=pic src="{pic("docs/bilder/bruecke.jpg")}" >')
- + slab('08_tarin', '<h2>Tarin</h2><p>For a long time the captain was just a figure with a crown. Now he has a face, a name and a burning sword: <b>Tarin Wehrfeld</b>. Squads near him hit harder, and his Oathflame sets the enemies around him on fire. Leaving him in camp is safe. Taking him along is worth it.</p>' + f'<img class=pic src="{raw("troops.png")}">')
+ + slab('08_tarin', '<h2>Tarin</h2><p>For a long time the captain was just a figure with a crown. Now he has a face, a name and a burning sword: <b>Tarin Wehrfeld</b>. Squads near him hit harder, and his Oathflame sets the enemies around him on fire. Leaving him in camp is safe. Taking him along is worth it.</p>' + f'<img class=pic src="{raw("heer.png")}" style="background:radial-gradient(#5a3a8c,#1d1236 75%)">')
  + slab('09_formations', '<h2>Not everyone was in the army</h2><p>Shieldbearers, elves and dwarves learned to march and stand in neat rows. A wolf pack did not. So every people has its own formation: wolves follow their leader, cats hunt in a half circle, goblins run as a mob, orcs push forward as a wedge, and the undead shuffle along as they please.</p>' + f'<img class=pic src="{pic("docs/bilder/kampf.jpg")}">')
  + cut('09b_troops', '<div class=btn style="background:#7a3fa0">Meet the troops: open the skill sheets</div>')
+ + slab('09a_new33', '<h2>New in 0.33: every figure rebuilt</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('All troops, heroes and generals:', 'finer faces, armour and weapons, and small differences from man to man. Prefer the old ones? Switch to classic figures in the options'),
+   ('Sharp portraits:', 'everyone who speaks now has a crisp new picture in the speech bubble'),
+   ('Villages pay off:', 'you start with room for nine squads, and each village adds three'),
+   ('Defend:', 'a new order. Your troops guard a squad, a village, a bridge or a gate, and come back after every fight'),
+   ('Choose the building site:', 'a see-through preview shows where the pioneers will build. Green fits, red does not'),
+   ('Two kinds of shots:', 'catapults fire one heavy stone at machines and towers, or a spray of small ones at troops'),
+   ('A castle worth holding:', 'a stone armoury, market stalls and a green courtyard, plus new rewards made for the defence'),
+   ('A prettier land:', 'furrowed fields, snowy roofs, and hills that fade into the haze beyond the map')]) + '</div>' + f'<img class=pic src="{raw("generaele.png")}" style="background:radial-gradient(#6a3060,#160e2c 75%)"><p class="mid dim">Ysmeth, Merrowin, Vharoth, Urshka and Qarrith</p>' + two((raw('gesichter.jpg'), 'New portraits', ''), (raw('burg_halle.jpg'), 'The armoury of Oathwatch', '')))
  + slab('09a_new32', '<h2>New in 0.32</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Watch mode for testers:', 'switch it on in the options and the computer plays for you. Switch it off at any time and take over yourself'),
    ('Cobbles you can see:', 'the stones in villages and on roads stay visible when you zoom out, on High and Ultra'),
@@ -168,7 +179,7 @@ diary = (
    ('Odrun joins the companions:', 'free her from her prison, and she makes the weapons of your army glow'),
    ('Clear targets:', 'whatever your squads attack now carries a red ring and crossed swords'),
    ('Your last decision matters:', 'what you did with the first general changes how this chapter begins')]) + '</div>' + f'<img class=pic src="{raw("lava_scene.png")}">' + two((raw('odrun_scene.png'), 'Odrun is free', ''), (raw('merrowin_scene.png'), 'Merrowin at the Great Forge', '')))
- + slab('11_next', '<h2>What comes next</h2><div class=list><div>Fine-tuning the last three chapters after playing them on a phone</div><div>Stone slingers</div><div>Troops on the castle walls</div></div>')
+ + slab('11_next', '<h2>What comes next</h2><div class=list><div>Fine-tuning after more play on real phones</div><div>Stone slingers</div><div>Troops on the castle walls</div></div>')
  + cut('12_end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Thank you for reading. Light the fires.</p>', 'height:380px'))
 
 import re
@@ -201,7 +212,7 @@ def bars(k):
 def unit(k, name, folk, when, text, skill, does):
     fig = raw('t_%s.png' % {'captain': 'hero'}.get(k, k)); men = int(KINDS[k]['men'])
     return slab('t_' + k, f'<div class=unit><div class=fig><img src="{fig}"></div><div><span class=tag style="background:{PEOPLE[folk]}">{folk}</span><h2>{name}</h2><p class=dim style="margin:-6px 0 8px">{when} · {"works alone" if men == 1 else "%d in a squad" % men}</p>{bars(k)}</div></div><p style="margin-top:16px">{text}</p>' + (f'<div class=skill><b>{skill}:</b> {does}</div>' if skill else ''))
-troops = (cut('t_start', '<div style="padding-top:44px"><h1>Meet the troops</h1><p class=mid style="font-size:30px;margin-top:10px">Who marches with you, and who stands in your way</p><p class=mid style="margin-top:14px">The numbers are for a whole squad, straight from version 0.32.</p></div>')
+troops = (cut('t_start', '<div style="padding-top:44px"><h1>Meet the troops</h1><p class=mid style="font-size:30px;margin-top:10px">Who marches with you, and who stands in your way</p><p class=mid style="margin-top:14px">The numbers are for a whole squad, straight from version 0.33.</p></div>')
  + ''.join(unit(*u) for u in UNITS)
  + slab('t_foes', '<h2>The horde</h2><div class=foes>' + ''.join(f'<div><div class=fig><img src="{raw("t_%s.png" % k)}"></div><p><b>{n}</b><br>{t}</p></div>' for k, n, t in FOES) + '</div>')
  + cut('t_end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Pick your squads and light the fires.</p>', 'height:380px'))
@@ -212,6 +223,17 @@ def troops_md():
     out += '<img src="troops/t_foes.webp" width="100%" align="top" alt="The horde: ' + '. '.join(f'{n}, {t}' for _, n, t in FOES) + '."><img src="troops/t_end.webp" width="100%" align="top" alt="Pick your squads and light the fires."></p>\n\n<p align="center"><a href="README.md">Back to the dev diary</a> · <a href="../../README.md">Back to the game</a></p>\n'
     open(os.path.join(ROOT, 'docs/devlog/TROOPS.md'), 'w').write(out)
 
+def alts(md, body):
+    """Beschreibungstexte der Tafeln in README und Tagebuch aus dem Seitentext erneuern"""
+    p = os.path.join(ROOT, md); t = open(p).read()
+    for part in body.split('<div class=cut id=')[1:]:
+        i, rest = part.split(' ', 1); words = re.sub(r'</(h1|h2|p|div)>', '. ', rest.split('>', 1)[1])
+        words = re.sub(r'</t[hd]>', ', ', re.sub(r'</tr>', '. ', words)); words = re.sub(r'<br>|&nbsp;', ' ', words); words = re.sub(r'<[^>]+>', '', words); words = re.sub(r'\s+', ' ', words)
+        words = re.sub(r'([.:?!])(?: ?\.)+', r'\1', words).replace(', .', '.').replace('"', "'").strip(' .')
+        t = re.sub(r'(/%s\.webp"[^>]*? alt=")[^"]*"' % i, lambda m: m[1] + words + '."', t)
+    open(p, 'w').write(t)
+
 if __name__ == '__main__':
     slices('troops', troops, 5, 'docs/devlog/troops'); troops_md()
     slices('readme', readme, 3, 'docs/page'); slices('diary', diary, 8, 'docs/devlog/page')
+    alts('README.md', readme); alts('docs/devlog/README.md', diary)
