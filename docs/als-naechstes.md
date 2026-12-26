@@ -1,12 +1,16 @@
 # Als Nächstes
 
-1. **0.37 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
+1. **0.38 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
 2. **Eigene Musik je Kapitel**, entschieden: jedes Kapitel mit eigenem Stück (ruhig und Kampf, gleiche Melodie, gleicher Takt), dazu überall das kurze Motiv des Eids. Charakter: 1 warm mit Zupfsaiten, 2 frech mit Holz, 3 gläsern, 4 karg mit Spieluhr, 5 Harfe und Flöte, 6 Amboss und tiefer Chor, 7 weit mit Rahmentrommeln, 8 leise und schief, 9 das Motiv groß und traurig. Nur Vharoth bekommt ein eigenes Kampfstück, die Generäle eine gesteigerte Fassung ihrer Kapitelmusik. Rückmeldung zur ersten Hörprobe: Kampfmusik aus großen Trommeln und Trompeten, dazu hohe Streicher und einzelne Klaviertöne, etwas schneller als der Titel, wird immer epischer. **Keine liegenden Dauertöne**, auch nicht in den friedlichen Stücken und im Titel. Zweite Hörprobe `epos.py` war „viel zu fröhlich“, gewünscht ist Schlachtmusik: kein Dur, keine steigenden Fanfaren, keine hüpfenden Rhythmen. Dritte Hörprobe: `entwurf/ton/schlacht.py` (Kampf), `kapitel.py` (friedlich), `titel_orchester.py` (Titel: gleiche Melodie, wenig Trommeln und Bass, Klaviersolo in der Mitte; `titel_klar.py` war zu basslastig). Nach dem Ja die übrigen Kapitel und die 8-Bit-Fassungen. Im Spiel muss die Kampfmusik dann bei jedem Gefecht von vorn beginnen und danach auf Takt 4 zurückspringen, bisher läuft sie stumm mit.
 3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
-## Gesammelt für 0.38
+## Gesammelt für 0.39
+
+(noch nichts)
+
+## Fertig in 0.38
 
 - Fuchs und Kauz: Der Fuchs bleibt am Ziel sitzen, bis man ihn zurückruft (Knopf nochmals tippen). Der Kauz kreist dreimal und kommt heim. Ihre Ausdauer sinkt mit der Entfernung zum Späher, und auf dem Rückweg holen sie ihn auch im Laufen ein.
 - **Prolog neu gemalt** (`painting.gd`, Bilder aus `entwurf/prolog/bilder.py`): neun Szenen mit Tiefe statt des 3D-Films, rund 80 Sekunden. Kampf am Turm (`der_sturm`), letzte Flamme (`letzter_turm`), Musik ab Sekunde 55 neu, kein Feuerknistern und kein Textton über der Musik. Neue Geschichte um Somnar, den Gott der Albträume, siehe `ideen.md`.

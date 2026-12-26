@@ -1,11 +1,11 @@
 # Übergabe
 
-Stand: Version **0.37** (Code 41). Neu sind der Prolog als 3D-Film, Vharoths Vorgeschichte (geopfertes Tal Hellgrund), neue Eidtürme und Vharoths Burg um seinen alten Turm, eine Szene am Turm nach jedem Sieg, Kartenränder mit Felswall und runden Ecken, neu gebaute Hauptfiguren mit Gesten und Mienen, kurze echte Laute mit Textton, der neu gemalte Alte Wald, Flüsse mit einer Furt und ferner Brücke und Heiler als Spezialtruppe. Der Feldzug ist mit neun Kapiteln vollständig. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Prolog, Kartenränder, Alter Wald, Bildrate und Akku.
+Stand: Version **0.38** (Code 42). Neu sind der gemalte Prolog um Somnar, den Gott der Albträume, mit neuem Schluss der Musik, die Waffen der Hüter (Tarins Schwert, Vharoths violett brennende Glefe), das neue Ende in Kapitel 9 (Vharoth stellt sich Somnar und stirbt, Tarin schließt das Siegel), zwei Endbilder je nach Entscheidungen, angeglichene Texte in allen Kapiteln und neues Verhalten von Fuchs und Kauz. Der Feldzug ist mit neun Kapiteln vollständig. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Prolog, Kapitel 9 und Akku. Offen ist die Frage, ob Somnar nach jedem Sieg am Horizont zu sehen sein und mit jedem Feuer kleiner werden soll.
 
 ## So arbeiten wir
 
 - Erst planen und mehrere Neuerungen sammeln, dann **eine größere Version** bauen. Keine APK zwischendurch. Wer etwas zeigen will, schickt ein Bild oder ein kurzes Video.
-- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.38“ in `docs/als-naechstes.md` eintragen.
+- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.39“ in `docs/als-naechstes.md` eintragen.
 - Während des Bauens gezielt prüfen, was sich geändert hat. Alle Prüfungen laufen vor jeder Version.
 - Bei Musik, Figuren und Oberflächen kurz zwei bis drei Varianten zeigen. Bei klaren Aufträgen direkt bauen.
 - Knöpfe, Tafeln und Schrift (Jersey 15) sind entschieden. Neues folgt diesem Stil.

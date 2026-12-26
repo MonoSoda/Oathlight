@@ -105,7 +105,7 @@ readme = (
  + slab('pictures', '<h2>From the game</h2>' + two(
    (pic('docs/bilder/dorf.jpg'), 'Take villages and train troops', ''), (pic('docs/bilder/burg.jpg'), 'Hold Oathwatch castle in wave mode', ''),
    (pic('docs/bilder/pfahldorf.jpg'), 'Brookfold, held by the horde', ''), (pic('docs/bilder/schnee.jpg'), 'Winter on Hoarfrost Hill', ''),
-   (raw('p5.png'), 'The prologue, a film in 3D', ''), (raw('map.png'), 'The campaign map, a world you can turn', '')))
+   (raw('somnar38.png'), 'The painted prologue: Somnar, god of nightmares', ''), (raw('map.png'), 'The campaign map, a world you can turn', '')))
  + slab('features', '<h2>What is in it</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Campaign:', 'a prologue and all nine chapters, with weather, day and night, narrated camera flights and choices that shape the ending'),
    ('Generals of the horde:', 'hunt Ysmeth through a dark forest, outwit Merrowin, duel Urshka and listen closely to Qarrith, who always says one word too many'),
@@ -141,7 +141,7 @@ readme = (
  + cut('end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Light the fires.</p>', 'height:380px'))
 
 diary = (
- hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 26, 2026 &nbsp;·&nbsp; Version 0.37', 760)
+ hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 26, 2026 &nbsp;·&nbsp; Version 0.38', 760)
  + slab('02_playtest', '<h2>A small playtest</h2><p>It all began with one question: can an old-school tactics game feel good on a phone? Small armies, real terrain, ambushes in the woods, and all of it steered with a thumb.</p><p>The first playtest was tiny: a ford, a forest and a handful of squads. It ran smoothly, but the forest was only scenery. So it became a <b>hiding place</b>. Attack from it and you catch the enemy off guard. That is still one of the most important rules today.</p>' + f'<img class=pic src="{pic("docs/bilder/wald.jpg")}">')
  + slab('03_world', '<h2>A world of its own</h2><p>Then came the story. Humans, elves, dwarves and beastfolk swore each other an oath, and as long as it holds, nine fires burn above the land. One night they all go out. That gave the game its name: <b>Oathlight</b>, the light of the oath.</p>' + two((raw('p0.png'), 'Nine fires above the land', 'object-position:top'), (raw('p5.png'), 'Vharoth and the horde', 'object-position:top')))
  + slab('04_look', '<h2>Pixels, but in 3D</h2><p>After many drafts the choice fell on bold 3D figures in a pixel grid. You decide how fine the pixels are. High and Ultra add leafy trees, flowers, rocks and undergrowth, and Ultra lets the light play across it all.</p>' + f'<img class=pic src="{raw("ultra.png")}" style="height:470px;object-fit:cover">')
@@ -151,6 +151,15 @@ diary = (
  + slab('08_tarin', '<h2>Tarin</h2><p>For a long time the captain was just a figure with a crown. Now he has a face, a name and a burning sword: <b>Tarin Wehrfeld</b>. Squads near him hit harder, and his Oathflame sets the enemies around him on fire. Leaving him in camp is safe. Taking him along is worth it.</p>' + f'<img class=pic src="{raw("heer.png")}" style="background:radial-gradient(#5a3a8c,#1d1236 75%)">')
  + slab('09_formations', '<h2>Not everyone was in the army</h2><p>Shieldbearers, elves and dwarves learned to march and stand in neat rows. A wolf pack did not. So every people has its own formation: wolves follow their leader, cats hunt in a half circle, goblins run as a mob, orcs push forward as a wedge, and the undead shuffle along as they please.</p>' + f'<img class=pic src="{pic("docs/bilder/kampf.jpg")}">')
  + cut('09b_troops', '<div class=btn style="background:#7a3fa0">Meet the troops: open the skill sheets</div>')
+ + slab('09a_new38', '<h2>New in 0.38: a painted prologue and a new ending</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('Painted by the pixel:', 'the prologue is back in its old style, with nine new moving pictures and depth you can feel'),
+   ('Why the fires matter:', 'beneath the land sleeps Somnar, god of nightmares. Nine fires keep him there, and each one that goes out lets him stir'),
+   ('Weapons of the keepers:', 'only they can carry oath fire. Tarin took the last flame onto his sword, and Vharoth has a burning glaive of his own'),
+   ('A new finale:', 'chapter nine now ends very differently. We will not spoil it'),
+   ('Two closing pictures:', 'who stands beside Tarin at the end depends on the choices you made along the way'),
+   ('New music at the close:', 'the last part of the prologue theme is rewritten, for orchestra and in 8 bit'),
+   ('Fox and owl:', 'the fox waits at its goal until you call it back, the owl circles three times and flies home. The further they go, the more tired they get'),
+   ('A story that adds up:', 'texts from chapter one to nine now fit the prologue and your choices')]) + '</div>' + f'<img class=pic src="{raw("tarin38.png")}"><p class="mid dim">Tarin sets out to light every tower anew</p>' + two((raw('sturm38.png'), 'The keeper stands alone', ''), (raw('flamme38.png'), 'The last flame', '')))
  + slab('09a_new37', '<h2>New in 0.37: a film, new faces and a repainted forest</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('A prologue like a film:', 'eight scenes in 3D tell of the oath, the keeper nobody relieved and the night all fires went out'),
    ('Vharoth has a past:', 'why does he raise a horde? Follow the hints and the last chapters will tell you'),
