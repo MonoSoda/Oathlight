@@ -7,13 +7,14 @@ extends Node
 const DIR := "res://audio/"
 const BUSES := {"musik": "Musik", "effekte": "Effekte", "stimmen": "Stimmen"} # auch Schluessel der Lautstaerken
 const USUAL := 8 # Lautstaerke 0 bis 10, solange nichts gewaehlt wurde
-const TRACKS := { # Bei Titel und Prolog laufen zwei Fassungen gleichzeitig, 16 und 8 Bit
-	"titel": ["titel_a", "titel_b"], "prolog": ["prolog_a", "prolog_b"], "karte": ["karte_%d"], "mission": ["mission_%s"], "burg": ["burg"],
+const TRACKS := { # Bei Titel und Prolog laufen Orchester und 8 Bit gleichzeitig, so geht der Wechsel ohne Sprung
+	"titel": ["titel_a", "titel_b"], "prolog": ["prolog_a", "prolog_b"], "karte": ["karte_%d"], "mission": [], "burg": ["burg"],
 	"sieg": ["sieg"], "niederlage": ["niederlage"],
 }
 ## Schlachtmusik: Jedes Gefecht beginnt mit einer anderen Fassung von vorn. Ist es vorbei, klingt sie aus,
 ## ein kurzes Stueck ("ausklang") fuehrt zurueck in die friedliche Musik.
-const WARS := {"mission": {"a": ["schlacht_1", "schlacht_2", "schlacht_3"], "b": ["mission_b_kampf"]}, "burg": {"a": ["burg_kampf"], "b": ["burg_kampf"]}}
+const WARS := {"mission": ["schlacht_1", "schlacht_2", "schlacht_3"], "burg": ["burg_kampf"]}
+const RETRO := "_b" # Endung der 8-Bit-Fassung eines Stuecks
 const FINAL := "schlacht_vharoth" # laeuft, sobald Vharoth sich stellt
 ## Friedliche Musik im Einsatz: nach jedem Gefecht und nach jedem Durchlauf das naechste Stueck
 const CALM := ["friedlich_1", "friedlich_2", "friedlich_3"]
@@ -45,6 +46,18 @@ const CALLS := {
 }
 const LIKE := {"rauna": "tier", "urshka": "horde", "qarrith": "elf", "vharoth": "horde", "waechter": "tarin"} # leihen sich eine vorhandene Stimme
 const ORDERS := {"wahl": "fragend", "befehl": "entschlossen", "angriff": "schrei"}
+## Schritte und Waffen klingen je Truppentyp, nicht je Trupp. Wer hier fehlt: Ruestung und Schwert
+const STEPS := {
+	"orc": "marsch_schwer", "ogre": "marsch_schwer", "urshka": "marsch_schwer", "vharoth": "marsch_schwer", "merrowin": "marsch_schwer",
+	"archer": "marsch_leicht", "hunter": "marsch_leicht", "darkelf": "marsch_leicht", "engineer": "marsch_leicht", "sapper": "marsch_leicht", "healer": "marsch_leicht", "reviver": "marsch_leicht", "sileth": "marsch_leicht", "ysmeth": "marsch_leicht", "goblin": "marsch_leicht", "pikk": "marsch_leicht",
+	"wolf": "marsch_pfote", "cat": "marsch_pfote", "hare": "marsch_pfote", "rauna": "marsch_pfote", "imp": "marsch_pfote",
+	"rider": "hufe", "herald": "hufe", "wagon": "ruf_wagen", "catapult": "ruf_wagen", "ram": "ruf_wagen", "hordram": "ruf_wagen", "hurler": "ruf_wagen",
+}
+const ARMS := {
+	"dwarf": "axt", "orc": "axt", "ogre": "axt", "urshka": "axt", "vharoth": "axt", "odrun": "axt", "spear": "speer",
+	"wolf": "kralle", "cat": "kralle", "hare": "kralle", "rauna": "kralle", "imp": "kralle",
+}
+const WALKS := 2 # so viele Arten von Schritten sind zugleich zu hoeren, die naechsten zuerst
 const AS := {"catapult": "wagen", "ram": "wagen", "wagon": "wagen", "pikk": "engineer", "rauna": "wolf"}
 
 static var _it: Sound
@@ -234,7 +247,7 @@ static func style() -> String:
 static var _tune_now := ""
 
 
-## Musikstil: "a" (16 Bit) oder "b" (8 Bit)
+## Musikstil: "a" (Orchester) oder "b" (8 Bit, dieselben Stuecke mit der Endung _b)
 static func tune() -> String:
 	if _tune_now == "":
 		_tune_now = "b" if Lang.read("musikart", "a") == "b" else "a"
@@ -255,8 +268,12 @@ static func set_tune(which: String) -> void:
 	Lang._store("musikart", which)
 	_tune_now = ""
 	if _me() and _it.is_inside_tree():
-		_it._tracks.erase("mission")
-		if _it._song == "mission":
+		_it._war.stop()
+		_it._coda.stop()
+		for name: String in _it._tracks.keys():
+			if name not in ["titel", "prolog"]:
+				_it._tracks.erase(name)
+		if _it._song not in ["", "titel", "prolog"]:
 			_it._start_song()
 
 
@@ -325,6 +342,12 @@ static func _stream(file: String) -> AudioStream:
 	return load(DIR + file) if ResourceLoader.exists(DIR + file) else null
 
 
+## Ein Musikstueck in der gewaehlten Fassung
+static func _piece(file: String) -> AudioStream:
+	var retro := _stream(file + RETRO + ".ogg") if tune() == "b" else null
+	return retro if retro else _stream(file + ".ogg")
+
+
 ## Im Hintergrund ist das Spiel stumm.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
@@ -367,11 +390,11 @@ func _start_song() -> void:
 		var both := AudioStreamSynchronized.new()
 		var n := 0
 		for file: String in ([CALM[_calm_now]] if calm else TRACKS[_song]):
-			var s := _stream((file % (stage if _song == "karte" else tune()) if "%" in file else file) + ".ogg")
+			var name := file % stage if "%" in file else file
+			var s := _stream(name + ".ogg") if _song in ["titel", "prolog"] else _piece(name)
 			if s == null:
 				continue
 			s.loop = not calm and _song not in ["sieg", "niederlage", "prolog"]
-			s.loop_offset = 20.0 if file == "titel_b" else 0.0 # danach ohne den Trommelanfang weiter
 			both.stream_count = n + 1
 			both.set_sync_stream(n, s)
 			n += 1
@@ -386,7 +409,7 @@ func _start_song() -> void:
 
 
 func _wanders() -> bool:
-	return _song == "mission" and tune() == "a"
+	return _song == "mission"
 
 
 ## Welche der beiden Fassungen klingen soll
@@ -403,8 +426,8 @@ func _blend() -> void:
 
 ## Schlachtmusik starten, aneinanderreihen und ausklingen lassen
 func _march(delta: float) -> void:
-	var list: Array = WARS.get(_song, {}).get(tune(), [])
-	var final := _final and _song == "mission" and tune() == "a"
+	var list: Array = WARS.get(_song, [])
+	var final := _final and _song == "mission"
 	if _war.playing and final != (_war_file == FINAL) and _want_heat > 0.0 and not list.is_empty():
 		var old := _gone
 		_gone = _war
@@ -421,7 +444,7 @@ func _march(delta: float) -> void:
 			if not final:
 				_war_now = (_war_now + 1 + (randi() % maxi(list.size() - 1, 1))) % list.size() if _war_now >= 0 else randi() % list.size()
 			_war_file = FINAL if final else list[_war_now]
-			_war.stream = _stream(_war_file + ".ogg")
+			_war.stream = _piece(_war_file)
 			_war.volume_db = -60.0
 			if _war.stream:
 				_war.stream.loop = final or list.size() == 1
@@ -429,9 +452,9 @@ func _march(delta: float) -> void:
 		_fighting = true
 	elif not on and _fighting:
 		_fighting = false
-		if not list.is_empty() and tune() == "a":
+		if not list.is_empty():
 			_still = HUSH
-			_coda.stream = _stream("ausklang.ogg")
+			_coda.stream = _piece("ausklang")
 			_coda.play()
 	_still = maxf(_still - delta, 0.0)
 	_war_vol = move_toward(_war_vol, 1.0 if on else 0.0, delta / (0.5 if on else (EBB if not list.is_empty() else FADE)))
@@ -570,20 +593,24 @@ func _listen(delta: float, battle: Battle, mission: Mission) -> void:
 		elif s.work != "" or (s.kind == "engineer" and s.skill_t > 0.0) or not s.craft.is_empty() and s.path.is_empty():
 			what = "bauen"
 		elif not s.path.is_empty() and s.post == null:
-			what = "hufe" if s.mounted() or s.kind == "herald" else ("ruf_wagen" if AS.get(s.kind, "") == "wagen" else "marsch")
+			what = STEPS.get(s.kind, "marsch")
 		for w: String in [what, "heilung" if s.mend_t > 0.0 else ""]:
 			if w != "":
 				var h := hearing(s.pos)
 				if h > closest.get(w, [0.0])[0]:
 					closest[w] = [h, s]
-	const PAUSE := {"oger": 7.0, "bauen": 0.9, "hufe": 0.72, "marsch": 0.58, "heilung": 6.0, "ruf_wagen": 1.6}
+	const PAUSE := {"oger": 7.0, "bauen": 0.9, "hufe": 0.72, "marsch": 0.58, "marsch_schwer": 0.7, "marsch_leicht": 0.5, "marsch_pfote": 0.44, "heilung": 6.0, "ruf_wagen": 1.6}
 	const FORCE := {"heilung": 0.45, "ruf_wagen": 0.3, "bauen": 0.8}
+	var walks := closest.keys().filter(func(w: String) -> bool: return w == "hufe" or w.begins_with("marsch"))
+	walks.sort_custom(func(a: String, b: String) -> bool: return closest[a][0] > closest[b][0])
+	for w: String in walks.slice(WALKS):
+		closest.erase(w)
 	for w: String in closest:
 		if _due(w, PAUSE[w]):
 			_effect(w, closest[w][1].pos, FORCE.get(w, 1.0))
 	if not fights.is_empty() and _due("schwert", maxf(0.38 / sqrt(fights.size()), 0.13)):
 		var s: Squad = fights.pick_random()
-		_effect("schwert" if randf() < 0.68 else "treffer", s.pos, 1.0)
+		_effect(ARMS.get(s.kind, "schwert") if randf() < 0.68 else "treffer", s.pos, 1.0)
 	# Hitze der Schlacht: schnell da. Der Kampf ist vorbei, sobald niemand mehr einen Gegner hat
 	var hot := 0.0
 	for s in battle.squads:
