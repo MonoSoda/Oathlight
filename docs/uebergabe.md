@@ -1,6 +1,6 @@
 # Übergabe
 
-Stand: Version **0.35.1** (Code 38) ist fertig. Neu sind Pikk als eigene Figur (`haeuptling`), beide Schlussszenen von Kapitel 9 mit Musik (`ende`) und Abspann, der Automodus in der Pause, dichte Figuren und sparsameres Ultra. Aus 0.35 stammen Gefechte ohne Schieben, eigene Grenzen für Unterhauptleute, Heiler und Erwecker, Geräusche je Truppentyp, 8-Bit-Fassungen aller Stücke, Vulkan, Wagen, Weiden und Nebel. Texturpakete ruhen auf dem Zweig `arbeit/pakete`. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Der Auftraggeber testet länger auf dem Handy, danach Rückmeldungen sammeln.
+Stand: Version **0.35.1** (Code 38) ist fertig. Neu sind Pikk als eigene Figur (`haeuptling`), beide Schlussszenen von Kapitel 9 mit Musik (`ende`) und Abspann, der Automodus in der Pause, Tarins neuer Kopf, dichte Figuren und sparsameres Ultra. Aus 0.35 stammen Gefechte ohne Schieben, eigene Grenzen für Unterhauptleute, Heiler und Erwecker, Geräusche je Truppentyp, 8-Bit-Fassungen aller Stücke, Vulkan, Wagen, Weiden und Nebel. Texturpakete ruhen auf dem Zweig `arbeit/pakete`. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Der Auftraggeber testet länger auf dem Handy, danach Rückmeldungen sammeln.
 
 ## So arbeiten wir
 
@@ -89,7 +89,7 @@ bash werkzeug/figuren.sh orc           # Figur neu backen
 - Wie laufen Mittel (Ziel 120) und Ultra auf dem Handy?
 - Kapitel 5: zu dunkel oder zu schwer? Kapitel 6: Der Testspieler gewinnt hier am seltensten, zuletzt drei von vier Spielen.
 - Übung: Kommen auch die anderen Testspieler damit zurecht?
-- Wie alt ist Tarin, wenn er schon Vharoths Hilferuf trug? Und soll Vharoth in den ersten Kapiteln schon vorkommen?
+- Tarin ist Mitte zwanzig und trug Vharoths Hilferuf mit vierzehn, also vor gut zehn Jahren. Soll Vharoth in den ersten Kapiteln schon vorkommen?
 
 ## Später
 

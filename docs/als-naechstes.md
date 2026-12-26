@@ -14,6 +14,7 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt. Noch n
 
 - **Pikk als eigene Figur:** Häuptling mit Hornstab, Flickenmantel und Trommel (`_pikk` in `k_troops.gd`, Art `haeuptling` in `squad.gd`). Er wartet in Krummbach und empfängt Tarin (`Mission.elder`, Szene `krummbach`). `pikk` bleibt der Trupp „Pikks Goblins“. Klassische Figuren zeigen dafür einen alten Goblin.
 - **Schlussszenen von Kapitel 9:** Tarin liest aus dem Buch (`vorleser`), Vharoth legt Glefe und Helm ab und geht in den Morgen. Gutes Ende: alle am Feuer, Odrun neben Pikk oder Urshka, danach alle drei Feuer. Allein: Tarin sitzt mit Laterne auf einer Stufe (`wache`). Beide mit eigenem Stück (`ende.ogg`) und Abspann (`Story._credits`).
+- **Tarins Kopf neu:** Mitte zwanzig, längeres Gesicht, kleinere Augen, violettes Haar mit Mittelscheitel und Zopf im roten Band (`_hero_head` in `k_troops.gd`, Wahl des Auftraggebers). Stirnband und Stachelhaar sind weg.
 - **Filmszenen können mehr:** `hour` Tageszeit, `song` Musik, `lamp` Laternenschein, `show` aufgedeckte Orte, `credits` Abspann (`intro.gd`).
 
 - **Lizenzen:** Seite unter Optionen (`license_page.gd`) mit der eigenen Lizenz, Godot samt Bausteinen, Schrift und Instrumentenklängen. Eigene Regeln in `LICENSE.md`: Mods und geänderte Fassungen erlaubt, 1:1-Kopien nicht. Ändert sich dort etwas, auch `OWN` in `license_page.gd` und den Abschnitt in `README.md` anpassen.

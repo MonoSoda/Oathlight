@@ -151,11 +151,12 @@ diary = (
  + cut('09b_troops', '<div class=btn style="background:#7a3fa0">Meet the troops: open the skill sheets</div>')
  + slab('09a_new351', '<h2>New in 0.35.1: Pikk, and a proper ending</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Meet Pikk:', 'the chieftain of Crookbrook finally has a figure of his own, with a horned staff, a patchwork cloak and a drum. He waits for you in the village in chapter two'),
+   ('A new look for Tarin:', 'a grown-up face and long hair, tied back with a red ribbon'),
    ('The story ends in style:', 'both endings are now full scenes, with their own music and closing credits. Which one you see is up to your choices. No spoilers here'),
    ('Watch mode in the pause menu:', 'a purple button lets the computer take over, or hands the army back to you'),
    ('Everyone on stage:', 'Sileth, Odrun and Rauna now stand with their troops in the opening of chapter nine'),
    ('No more see-through knights:', 'collars, helmets and cloaks have an inside now'),
-   ('Kinder to your battery:', 'Ultra draws about a fifth less when zoomed out, and the pause screen rests')]) + '</div>' + f'<img class=pic src="{raw("pikk_scene.png")}">')
+   ('Kinder to your battery:', 'Ultra draws about a fifth less when zoomed out, and the pause screen rests')]) + '</div>' + two((raw('pikk_scene.png'), 'Pikk in Crookbrook', ''), (raw('tarin_neu.png'), 'Tarin, new look', '')))
  + slab('09a_new35', '<h2>New in 0.35: bug reports, answered</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Gang up on them:', 'your squads no longer push each other aside in a fight. Several can surround the same enemy'),
    ('Room for specialists:', 'lieutenants, healers and revivers have their own limits now, and you can always train one foot squad and one of pioneers if you have none left'),
