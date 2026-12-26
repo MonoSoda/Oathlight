@@ -2,7 +2,7 @@
 import sys, json, os
 import numpy as np
 from PIL import Image
-Z = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../oathlight/art/prolog/'); W, H, VW, VH = 600, 220, 520, 200
+Z = os.environ.get('ZIEL', '') and os.environ['ZIEL'] + '/' or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../oathlight/art/prolog/'); W, H, VW, VH = 600, 220, 520, 200
 
 
 def wert(k, t):

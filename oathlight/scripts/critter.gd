@@ -1,16 +1,19 @@
 class_name Critter
 extends Node3D
 ## Spaehtier des Hasenvolks. Der Fuchs durchsucht den Wald, der Kauz ueberfliegt die Karte.
-## Beide haben Ausdauer in Metern und kehren um, bevor sie zu muede werden.
+## Die Ausdauer sinkt mit der Entfernung zum Spaeher. Der Fuchs bleibt am Ziel, bis man ihn ruft,
+## der Kauz kreist dreimal und fliegt heim. Zurueck sind beide schneller als jeder Trupp.
 
 enum { HOME, OUT, WAIT, BACK }
 
 const KINDS := {
-	"fox": {"name": "Fuchs", "range": 130.0, "rest": 30.0, "speed": 9.0, "sight": 14.0, "idle": 3.0},
-	"owl": {"name": "Kauz", "range": 240.0, "rest": 45.0, "speed": 13.0, "sight": 26.0, "idle": 8.0},
+	"fox": {"name": "Fuchs", "range": 80.0, "rest": 30.0, "speed": 9.0, "sight": 14.0},
+	"owl": {"name": "Kauz", "range": 130.0, "rest": 45.0, "speed": 13.0, "sight": 26.0},
 }
 const READY := 0.4 # ab diesem Anteil Ausdauer zieht das Tier wieder los
 const SCARE := 6.0 # so nah darf der Fuchs an Feinde heran
+const LAPS := 3 # Kreise des Kauzes
+const CIRCLE := 9.0
 const SHOT := 22.0 # so weit treffen feindliche Schuetzen den Kauz
 
 var kind := "fox"
@@ -24,6 +27,9 @@ var told := "" # Meldung fuer den Spieler, wird von Main abgeholt
 var _target := Vector2.ZERO
 var _path := PackedVector2Array()
 var _repath_t := 0.0
+var _back_t := 0.0
+var _round := 0.0 # schon geflogener Winkel
+var _from := 0.0
 var _aimed := 0.0
 var _beat := 0.0
 var _wings: Array[Node3D] = []
@@ -62,14 +68,14 @@ func send(to: Vector2) -> bool:
 	_aimed = 0.0
 	pos = keeper.pos
 	_target = to
-	_path = terrain.find_path(pos, to) if kind == "fox" else PackedVector2Array([to])
+	_path = terrain.find_path(pos, to) if kind == "fox" else PackedVector2Array([to - (to - pos).limit_length(CIRCLE)])
 	state = OUT
 	return true
 
 
 ## Der Fuchs wittert auch Versteckte. Der Kauz sieht weit, aber nicht durch Baumkronen und Nebel.
 func sees(b: Squad) -> bool:
-	if state == HOME or energy <= 0.0:
+	if state == HOME:
 		return false
 	if kind == "owl" and (b.hidden or b.misty):
 		return false
@@ -88,32 +94,49 @@ func step(delta: float, battle: Battle) -> void:
 	var from := pos
 	if state == OUT:
 		_walk(delta, data["speed"])
-		if _path.is_empty():
-			state = WAIT
+		if _path.is_empty() or energy <= 0.0:
+			_arrive()
 	elif state == WAIT:
-		energy -= data["idle"] * delta
 		if kind == "owl":
-			pos = _target + Vector2.from_angle(_beat * 1.6) * 4.0
+			# Weite Kreise ueber dem Ziel, nach dem dritten geht es heim
+			_round += data["speed"] / CIRCLE * delta
+			pos = pos.move_toward(_target + Vector2.from_angle(_from + _round) * CIRCLE, data["speed"] * 1.3 * delta)
+			if _round >= TAU * LAPS:
+				turn_back()
+		elif energy <= 0.0 and _away() > data["range"] + 6.0: # der Spaeher ist weitergezogen
+			turn_back()
 	else:
 		_repath_t -= delta
 		if _repath_t <= 0.0:
-			_repath_t = 0.7
+			_repath_t = 0.5
 			_path = terrain.find_path(pos, keeper.pos) if kind == "fox" else PackedVector2Array([keeper.pos])
-		# Erschoepfte Tiere schleppen sich blind nach Hause
-		_walk(delta, data["speed"] * (0.45 if energy <= 0.0 else (1.4 if scared else 1.0)))
-		if pos.distance_to(keeper.pos) < 3.0:
+		# Wird unterwegs immer schneller und holt den Spaeher so auch im Laufen ein
+		_back_t += delta
+		_walk(delta, data["speed"] * (1.5 + minf(_back_t * 0.12, 1.5)))
+		if _away() < 3.0:
 			state = HOME
-			if scared:
-				energy = 0.0
+			energy = 0.0 if scared else float(data["range"])
 			return
-	if state != WAIT:
-		energy -= from.distance_to(pos)
-	energy = maxf(energy, 0.0)
+	# Je weiter weg vom Spaeher, desto leerer
+	energy = maxf(data["range"] - _away(), 0.0)
 	if state != BACK:
 		_danger(delta, battle)
-		if state != BACK and energy < pos.distance_to(keeper.pos) * 1.2:
-			_turn_back()
 	_pose(from)
+
+
+func _away() -> float:
+	return pos.distance_to(keeper.pos)
+
+
+## Am Ziel oder am Ende der Kraft: Der Fuchs bleibt sitzen, der Kauz beginnt zu kreisen
+func _arrive() -> void:
+	state = WAIT
+	_path.clear()
+	_round = 0.0
+	if kind == "owl":
+		var way := (pos - keeper.pos).normalized()
+		_target = pos + way * CIRCLE
+		_from = (-way).angle()
 
 
 ## Zu Hause sitzt der Fuchs neben seinem Hasen, der Kauz auf dessen Schulter.
@@ -134,8 +157,10 @@ func _rest(delta: float) -> void:
 			_wings[i].rotation.z = -1.35 if i == 0 else 1.35
 
 
-func _turn_back() -> void:
+## Auch auf Zuruf
+func turn_back() -> void:
 	state = BACK
+	_back_t = 0.0
 	_repath_t = 0.0
 
 
@@ -161,7 +186,7 @@ func _danger(delta: float, battle: Battle) -> void:
 		if kind == "fox" and d < SCARE:
 			scared = true
 			told = "Der Fuchs wurde verscheucht und läuft zurück. Dort sind Feinde!"
-			_turn_back()
+			turn_back()
 			return
 		if kind == "owl" and s.stats["range"] > 0.0 and d < SHOT and (near == null or d < near.pos.distance_to(pos)):
 			near = s
@@ -175,7 +200,7 @@ func _danger(delta: float, battle: Battle) -> void:
 		told = "Dunkelelfen haben auf den Kauz geschossen. Er kehrt um und muss sich erholen."
 		near.combat_t = maxf(near.combat_t, 2.5)
 		battle.warn_shots(near, position)
-		_turn_back()
+		turn_back()
 
 
 func _pose(from: Vector2) -> void:

@@ -8,7 +8,8 @@
 
 ## Gesammelt für 0.38
 
-- Noch nichts.
+- Fuchs und Kauz: Der Fuchs bleibt am Ziel sitzen, bis man ihn zurückruft (Knopf nochmals tippen). Der Kauz kreist dreimal und kommt heim. Ihre Ausdauer sinkt mit der Entfernung zum Späher, und auf dem Rückweg holen sie ihn auch im Laufen ein.
+- Prolog neu gemalt (in Arbeit): Tarins Schlussszene und zwei Endbilder stehen, siehe `entwurf/prolog/bilder.py`.
 
 ## Fertig in 0.37
 

@@ -4036,7 +4036,7 @@ func _scouts(m: Node, hare: Squad) -> void:
 	var fox := b.critter(hare, "fox")
 	_check("Bodentipp schickt den Fuchs", fox.state == Critter.OUT and m.aiming == "" and hare.path.is_empty())
 	fox.state = Critter.HOME
-	fox.energy = 130.0
+	fox.energy = 80.0
 	b._look()
 	var before := foe.seen
 	fox.send(wood)
@@ -4055,15 +4055,45 @@ func _scouts(m: Node, hare: Squad) -> void:
 	_check("Fuchs wird verscheucht und muss ruhen", fox.scared and not fox.ready_to_go() and fox.wait_left() > 10.0, "%.0f s" % fox.wait_left())
 	foe.pos = Vector2(110, 110) * GROW
 	fox.scared = false
-	fox.energy = 130.0
+	fox.energy = 80.0
 	fox.send(Vector2(-100, -100) if from.x > 0 else Vector2(100, -100))
 	var far := 0.0
-	for i in 1200:
+	var fair := true
+	for i in 500:
 		m.advance(0.05)
 		far = maxf(far, fox.pos.distance_to(hare.pos))
-		if fox.state == Critter.HOME:
+		fair = fair and absf(fox.share() - clampf(1.0 - fox.pos.distance_to(hare.pos) / 80.0, 0.0, 1.0)) < 0.02
+	_check("Ausdauer begrenzt den Fuchs", far < 84.0 and fair, "%.0f m" % far)
+	_check("Der Fuchs bleibt am Ziel", fox.state == Critter.WAIT)
+	m.chosen.assign([hare])
+	m._aim("fox")
+	_check("Der Fuchs laesst sich rufen", fox.state == Critter.BACK and m.aiming == "")
+	hare.order(from + (from - fox.pos).limit_length(60.0))
+	hare.running = true
+	var took := 0.0
+	while fox.state != Critter.HOME and took < 40.0:
+		m.advance(0.05)
+		took += 0.05
+	_check("Er holt den laufenden Spaeher ein", fox.state == Critter.HOME and fox.ready_to_go(), "%.0f s" % took)
+	hare.pos = from
+	hare.order(from)
+	var kauz := b.critter(hare, "owl")
+	kauz.energy = 130.0
+	kauz.send(from + (Vector2.ZERO - from).limit_length(40.0))
+	var turned := 0.0
+	var last := Vector2.ZERO
+	for i in 1200:
+		m.advance(0.05)
+		if kauz.state == Critter.WAIT:
+			var now := kauz.pos - kauz._target
+			if last != Vector2.ZERO:
+				turned += absf(last.angle_to(now))
+			last = now
+		if kauz.state == Critter.HOME:
 			break
-	_check("Ausdauer begrenzt den Fuchs", fox.state == Critter.HOME and far < 85.0, "%.0f m" % far)
+	_check("Der Kauz kreist dreimal und kommt heim", kauz.state == Critter.HOME and (kauz.scared or absf(turned / TAU - 3.0) < 0.25), "%.1f Kreise" % (turned / TAU))
+	kauz.scared = false
+	kauz.energy = 130.0
 	var elf: Squad = m.mission.spawn.call("darkelf", from + Vector2(0, 60), 0.0)
 	if not t.walkable(elf.pos):
 		elf.pos = from + Vector2(0, -60)

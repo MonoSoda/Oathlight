@@ -752,11 +752,21 @@ func _group(index: int, keep: bool) -> void:
 
 
 func _aim(kind: String) -> void:
+	if kind in Critter.KINDS and aiming != kind:
+		var pets: Array[Critter] = []
+		for s in chosen:
+			if kind in s.pets and not s.dead:
+				pets.append(battle.critter(s, kind))
+		if not pets.is_empty() and not pets.any(func(c: Critter) -> bool: return c.ready_to_go()):
+			for c in pets: # niemand mehr da zum Losschicken: heimrufen
+				if c.state == Critter.OUT or c.state == Critter.WAIT:
+					c.turn_back()
+			return
 	aiming = "" if aiming == kind else kind
 	if aiming == "fox":
-		hud.hint.text = tr("Tippe auf den Ort, den der Fuchs durchsuchen soll. Er wittert auch versteckte Feinde.")
+		hud.hint.text = tr("Tippe auf den Ort, den der Fuchs durchsuchen soll. Er wittert auch Versteckte und bleibt dort, bis du ihn zurückrufst.")
 	elif aiming == "owl":
-		hud.hint.text = tr("Tippe auf den Ort, den der Kauz überfliegen soll. Unter Bäume und in Nebel sieht er nicht.")
+		hud.hint.text = tr("Tippe auf den Ort, den der Kauz überfliegen soll. Er kreist dreimal und kommt zurück. Unter Bäume und in Nebel sieht er nicht.")
 	else:
 		hud.hint.text = ""
 

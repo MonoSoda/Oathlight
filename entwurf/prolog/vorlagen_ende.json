@@ -1,0 +1,226 @@
+[
+{
+"schatten": "5a4a90",
+"grund": 0.75,
+"rand": 1.8,
+"glatt": true,
+"sun": [
+0.35,
+0.35,
+-0.9
+],
+"tint": "ffc080",
+"kraft": 1.6,
+"fov": 30,
+"size": [
+900,
+1000
+],
+"to": [
+0,
+1.3,
+0
+],
+"kampf": -0.2,
+"geste": 0,
+"name": "held_sileth",
+"kind": "sileth",
+"eye": [
+-1.2,
+0.6,
+-6.6
+]
+},
+{
+"schatten": "5a4a90",
+"grund": 0.75,
+"rand": 1.8,
+"glatt": true,
+"sun": [
+0.35,
+0.35,
+-0.9
+],
+"tint": "ffc080",
+"kraft": 1.6,
+"fov": 30,
+"size": [
+900,
+1000
+],
+"to": [
+0,
+1.3,
+0
+],
+"kampf": -0.2,
+"geste": 0,
+"name": "held_rauna",
+"kind": "rauna",
+"eye": [
+1.2,
+0.6,
+-6.6
+]
+},
+{
+"schatten": "5a4a90",
+"grund": 0.75,
+"rand": 1.8,
+"glatt": true,
+"sun": [
+0.35,
+0.35,
+-0.9
+],
+"tint": "ffc080",
+"kraft": 1.6,
+"fov": 30,
+"size": [
+900,
+1000
+],
+"to": [
+0,
+1.3,
+0
+],
+"kampf": -0.2,
+"geste": 0,
+"name": "held_odrun",
+"kind": "odrun",
+"eye": [
+-1.6,
+0.6,
+-6.5
+]
+},
+{
+"schatten": "5a4a90",
+"grund": 0.75,
+"rand": 1.8,
+"glatt": true,
+"sun": [
+0.35,
+0.35,
+-0.9
+],
+"tint": "ffc080",
+"kraft": 1.6,
+"fov": 30,
+"size": [
+900,
+1000
+],
+"to": [
+0,
+1.3,
+0
+],
+"kampf": -0.2,
+"geste": 0,
+"name": "held_pikk",
+"kind": "pikk",
+"eye": [
+1.4,
+0.6,
+-6.5
+]
+},
+{
+"schatten": "5a4a90",
+"grund": 0.75,
+"rand": 1.8,
+"glatt": true,
+"sun": [
+0.35,
+0.35,
+-0.9
+],
+"tint": "ffc080",
+"kraft": 1.6,
+"fov": 30,
+"size": [
+900,
+1000
+],
+"to": [
+0,
+1.3,
+0
+],
+"kampf": -0.2,
+"geste": 0,
+"name": "held_urshka",
+"kind": "urshka",
+"eye": [
+-1.4,
+0.6,
+-6.6
+]
+},
+{
+"schatten": "5a4a90",
+"grund": 0.75,
+"rand": 1.8,
+"glatt": true,
+"sun": [
+0.35,
+0.35,
+-0.9
+],
+"tint": "ffc080",
+"kraft": 1.6,
+"fov": 30,
+"size": [
+900,
+1000
+],
+"to": [
+0,
+1.3,
+0
+],
+"kampf": -0.2,
+"geste": 0,
+"name": "held_ysmeth",
+"kind": "ysmeth",
+"eye": [
+1.4,
+0.6,
+-6.6
+]
+},
+{
+"schatten": "5a4a90",
+"grund": 0.75,
+"rand": 1.8,
+"glatt": true,
+"sun": [
+0.35,
+0.35,
+-0.9
+],
+"tint": "ffc080",
+"kraft": 1.6,
+"fov": 30,
+"size": [
+900,
+1000
+],
+"to": [
+0,
+1.3,
+0
+],
+"kampf": -0.2,
+"geste": 0,
+"name": "sitzt",
+"kind": "hero_sitzt",
+"eye": [
+1.6,
+0.8,
+-6.4
+]
+}
+]
