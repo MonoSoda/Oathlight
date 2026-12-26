@@ -1587,6 +1587,7 @@ func h_face(at: Vector3, r: float, skin: Color, o := {}) -> Dictionary:
 	var chin: float = o.get("chin", 0.0)
 	var way := [-1.8, -1.2, -0.78, -0.44, -0.16 * o.get("wide", 1.0), 0.0, 0.16 * o.get("wide", 1.0), 0.44, 0.78, 1.2, 1.8]
 	# y, Breite, Tiefe vorn, Nase
+	var long: float = o.get("long", 1.0) # laengeres Untergesicht macht aelter
 	var list := [[-1.04, 0.34 * jaw, 0.52, 0.0], [-0.92, 0.46 * jaw, 0.86 + chin, 0.0], [-0.62, 0.7 * jaw, 0.9 + chin * 0.4, 0.0], [-0.36, 0.84 * lerpf(1.0, jaw, 0.5), 0.95, 0.0], [-0.24, 0.9, 0.96, 0.27 * nose], [0.08, 0.95, 0.96, 0.08 * nose], [0.36, 0.95, 1.0 + brow, 0.02], [0.74, 0.86, 0.9, 0.0]]
 	var grid := []
 	for q: Array in list:
@@ -1602,7 +1603,7 @@ func h_face(at: Vector3, r: float, skin: Color, o := {}) -> Dictionary:
 			if q[0] in [-0.36, -0.24] and j in [2, 8]:
 				z += cheek
 				x *= 1.0 + cheek * 0.6
-			row.append(at + V(x, q[0], z) * r)
+			row.append(at + V(x, q[0] * (long if q[0] < -0.3 else 1.0), z) * r)
 		grid.append(row)
 	var shade := skin.darkened(0.16)
 	var tone := func(i: int, j: int, _p: Vector3, c: Color) -> Color:
@@ -1941,30 +1942,36 @@ func _hero(wild := 1.0, pose := "") -> void:
 	var h := V(0, 1.7, 0.03)
 	var r := 0.158
 	mark(SMOOTH)
-	# Jugendlicher Held: schmales Kinn, grosse, wache Augen unter klaren Brauen, glatte Haut
-	var face := h_face(h, r, SKIN, {"jaw": 0.93, "chin": 0.04, "nose": 0.92, "wide": 1.0, "cheek": 0.02, "blush": SKIN.lerp(Color("e0704a"), 0.16)})
-	h_eyes(face, Color("5a3bc8"), Color("241a3a"), dark, 0.2, {"y": 0.05, "w": 0.175, "h": 0.145, "by": 1.85, "bw": 1.15, "lw": 0.7, "bl": 0.06})
-	h_mouth(face, -0.57, 0.175, 0.012, Color("8a4434"), SKIN.darkened(0.08), 0.012)
-	mark()
-	h_up([[h.y - 0.75 * r, 1.0 * r, 0.75 * r, dark, h.z - 0.045], [h.y - 0.1 * r, 1.12 * r, 0.98 * r, hair.darkened(0.12), h.z - 0.03], [h.y + 0.5 * r, 1.12 * r, 1.0 * r, hair, h.z - 0.02]], 7, {"a0": 1.25, "a1": TAU - 1.25})
-	h_up([[h.y + 0.62 * r, 1.08 * r, 1.08 * r, hair, h.z], [h.y + 1.0 * r, 0.82 * r, 0.86 * r, hair, h.z], [h.y + 1.24 * r, 0.0, 0.0, hair, h.z]], 9)
-	h_up([[h.y + 0.46 * r, 1.12 * r, 1.12 * r, red, h.z], [h.y + 0.74 * r, 1.1 * r, 1.1 * r, red, h.z]], 10)
-	var tip := hair.lightened(0.16)
-	# Pony und Schlaefen, darueber die wilde Krone: gebogene, spitze Straehnen
-	for q: Array in [[-0.62, 0.95, 0.8, -0.98, 0.62, 1.0, -1.14, 0.12, 0.95, 0.27], [-0.3, 1.1, 0.85, -0.52, 0.76, 1.2, -0.52, 0.46, 1.24, 0.25], [0.08, 1.15, 0.85, 0.02, 0.8, 1.26, 0.12, 0.4, 1.28, 0.24], [0.42, 1.05, 0.8, 0.6, 0.72, 1.16, 0.74, 0.44, 1.12, 0.25], [0.72, 0.9, 0.65, 1.02, 0.58, 0.85, 1.2, 0.0, 0.8, 0.26], [-0.98, 0.4, 0.3, -1.12, 0.0, 0.4, -1.08, -0.45, 0.45, 0.2], [0.98, 0.4, 0.3, 1.12, 0.0, 0.4, 1.08, -0.45, 0.45, 0.2]]:
-		h_lock(h + V(q[0], q[1], q[2]) * r, h + V(q[3], q[4], q[5]) * r, h + V(q[6], q[7], q[8]) * r, q[9] * r, hair, dark if q[7] < -0.4 else tip, V(q[3], 0.4, q[5]), 0.5, 1.25)
-	for q: Array in [[-0.55, 0.8, 0.35, -1.05, 1.2, 0.2, -1.75, 1.2, -0.1], [-0.3, 0.95, 0.45, -0.55, 1.5, 0.35, -0.95, 1.9, 0.1], [0.05, 1.0, 0.4, 0.1, 1.6, 0.3, -0.05, 2.15, 0.1], [0.42, 0.95, 0.35, 0.75, 1.45, 0.25, 1.25, 1.75, 0.0], [0.62, 0.75, 0.1, 1.15, 0.95, -0.05, 1.8, 0.85, -0.3], [-0.0, 0.95, -0.2, 0.0, 1.45, -0.5, 0.1, 1.75, -1.05], [-0.55, 0.65, -0.4, -1.05, 0.8, -0.75, -1.65, 0.45, -1.1], [0.6, 0.65, -0.4, 1.05, 0.75, -0.75, 1.55, 0.35, -1.1]]:
-		h_lock(h + V(q[0], q[1], q[2]) * r, h + V(q[3], q[4], q[5]) * r, h + V(q[6], q[7], q[8]) * r, 0.36 * r, hair, tip, V(q[3], 1.0, q[5]), 0.6, 1.5)
-	# Pferdeschwanz mit roter Schleife
-	h_form([[h + V(0, 0.09, -0.15), 0.06, 0.06, red], [h + V(0, 0.12, -0.23), 0.07, 0.07, wine]], 6, {"fwd": Vector3.UP})
-	h_form([[h + V(0, 0.13, -0.21), 0.05, 0.05, hair], [h + V(-0.02, 0.06, -0.34), 0.09, 0.075, hair], [h + V(-0.045, -0.13, -0.42), 0.085, 0.07, [hair, hair.lightened(0.06)]], [h + V(-0.055, -0.36, -0.42), 0.058, 0.05, [hair, dark]], [h + V(-0.0, -0.58, -0.35), 0.0, 0.0, dark]], 6, {"fwd": Vector3.RIGHT, "side": 0.55})
-	h_lock(h + V(-0.02, -0.05, -0.37), h + V(-0.1, -0.24, -0.45), h + V(-0.13, -0.46, -0.4), 0.045, hair, dark, Vector3.FORWARD)
-	for s: float in [-1.0, 1.0]:
-		h_lock(h + V(s * 0.03, 0.12, -0.2), h + V(s * 0.13, 0.1, -0.29), h + V(s * 0.2, -0.05 - 0.05 * s, -0.36), 0.04, red, wine, Vector3.FORWARD)
+	_hero_head(h, r, hair, dark)
 	if pose == "sitzt":
 		for i in k.v.size():
 			if i >= _seat: # alles ueber der Huefte sinkt auf die Stufe
 				k.v[i] += V(0, -0.42, 0)
+
+
+## Tarins Kopf: Mitte zwanzig, laengeres Gesicht mit klarer Kinnlinie, ruhige Augen
+func _hero_head(h: Vector3, r: float, hair: Color, dark: Color) -> void:
+	var tip := hair.lightened(0.14)
+	var face := h_face(h, r, SKIN, {"jaw": 1.0, "chin": 0.07, "nose": 1.05, "wide": 0.95, "cheek": 0.0, "long": 1.1, "blush": SKIN.lerp(Color("d0684a"), 0.1)})
+	h_eyes(face, Color("5a3bc8"), Color("241a3a"), dark, 0.16, {"dx": 0.37, "y": 0.06, "w": 0.18, "h": 0.115, "by": 2.05, "bw": 1.1, "lw": 0.6, "bl": 0.06})
+	h_mouth(face, -0.66, 0.19, 0.015, Color("8a4434"), SKIN.darkened(0.08), 0.01)
+	mark()
+	var turn := [0]
+	var lock := func(q: Array, w: float, flat := 0.5, end: Variant = null) -> void:
+		turn[0] += 1
+		var c: Color = [hair, hair.darkened(0.14), hair.lightened(0.07)][turn[0] % 3]
+		h_lock(h + V(q[0], q[1], q[2]) * r, h + V(q[3], q[4], q[5]) * r, h + V(q[6], q[7], q[8]) * r, w * r, c, end if end != null else tip, V(q[3], 0.5, q[5]), flat, 1.2)
+	# Seitenscheitel, halblang, nach rechts ueber die Stirn gekaemmt
+	h_up([[h.y - 0.8 * r, 0.86 * r, 0.7 * r, dark, h.z - 0.04], [h.y - 0.1 * r, 1.08 * r, 1.0 * r, hair.darkened(0.12), h.z - 0.025], [h.y + 0.5 * r, 1.1 * r, 1.04 * r, hair, h.z - 0.015]], 9, {"a0": 1.2, "a1": TAU - 1.2})
+	h_up([[h.y + 0.48 * r, 1.1 * r, 1.06 * r, hair, h.z - 0.01], [h.y + 0.85 * r, 1.0 * r, 1.02 * r, hair, h.z - 0.01], [h.y + 1.15 * r, 0.66 * r, 0.72 * r, tip, h.z - 0.01], [h.y + 1.27 * r, 0.0, 0.0, tip, h.z - 0.01]], 9)
+	for q: Array in [[-0.5, 1.05, 0.55, 0.1, 1.05, 1.12, 0.62, 0.42, 1.05], [-0.45, 1.12, 0.35, 0.45, 1.12, 0.95, 1.02, 0.22, 0.72], [-0.52, 0.95, 0.7, -0.18, 0.86, 1.18, 0.22, 0.4, 1.16]]:
+		lock.call(q, 0.36)
+	for q: Array in [[-0.52, 1.02, 0.6, -0.92, 0.72, 0.8, -1.06, -0.05, 0.62], [-0.6, 1.0, 0.3, -1.1, 0.6, 0.4, -1.12, -0.35, 0.3], [0.8, 0.8, 0.5, 1.12, 0.35, 0.42, 1.08, -0.4, 0.34]]:
+		lock.call(q, 0.32, 0.5, dark)
+	for q: Array in [[-0.4, 1.15, 0.1, 0.35, 1.5, 0.15, 1.05, 1.05, -0.1], [-0.35, 1.15, -0.2, 0.3, 1.45, -0.35, 0.95, 0.9, -0.7], [-0.4, 1.12, -0.1, -0.9, 1.05, -0.4, -1.15, 0.4, -0.6], [-0.42, 1.0, 0.45, -0.85, 1.05, 0.35, -1.18, 0.55, 0.1], [-0.4, 1.05, 0.35, 0.1, 1.36, 0.55, 0.75, 1.1, 0.65], [0.5, 1.0, -0.2, 1.0, 0.75, -0.1, 1.3, 0.15, -0.15]]:
+		lock.call(q, 0.42)
+	for q: Array in [[-0.6, 0.2, -0.9, -0.75, -0.5, -1.0, -0.62, -1.15, -0.8], [0.0, 0.2, -1.0, 0.0, -0.55, -1.12, 0.1, -1.3, -0.9], [0.6, 0.2, -0.9, 0.75, -0.5, -1.0, 0.7, -1.1, -0.8]]:
+		lock.call(q, 0.42, 0.45, dark)
 
 
 var _seat := 0

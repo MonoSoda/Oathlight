@@ -13,7 +13,7 @@ func _ready() -> void:
 		var n := MeshInstance3D.new()
 		n.mesh = _first(load("res://style/game/%s.res" % q) as ArrayMesh)
 		n.material_override = mat
-		n.rotation.y = 0.5
+		n.rotation.y = 0.5 + float(OS.get_environment("DREH")) # DREH=3.1 zeigt den Ruecken
 		add_child(n)
 		_back.light_color = Color("ffd8a0")
 		# Ausschnitt genau um die Figur
