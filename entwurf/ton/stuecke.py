@@ -87,14 +87,31 @@ def prolog():
     s = Stueck(72, 40)
     f = takte("Dm | F | Gm | Dm:2 A:2 | Dm", 4); figur(s, "harfe", 0, f, "0-2-4-3-", .5, 45, 58, 1.6); s.melodie("oboe", 2, "D4 1 A4 1.5 r .5 G4 .5 E4 .5 F4 2 r 1 | Bb4 1 A4 .5 G4 .5 D4 1 r 1 | F4 1 E4 2 D4 2 r 1", 70) # bis 16,7 s
     t = 20; g = takte("Dm | Bb | Gm | A", 4); s.melodie("cello", t, "D4 2 F4 1.5 r .5 | D4 1 E4 .5 F4 .5 Bb3 1.5 r .5 | G4 1.5 F4 .5 D4 1.5 r .5 | E4 1 C#4 2 r 1", 84); figur(s, "celli", t, g, "0", .5, 38, 64, .5, ()); trommel(s, "gran", t, 4, 4, .5, "x.o.....", 38, 84); flaeche(s, "zittern", t + 8, takte("Gm | A", 4), 55, 67, 58)
-    s.ton("gran", 37.2, 4, 38, 116); s.ton("schlag", 37.2, 4, 57, 74); flaeche(s, "zittern", 38, takte("Dm | A", 4), 50, 64, 60); s.melodie("klavier", 39, "D5 1 A4 1.5 r .5 G4 1 E4 1.5", 60) # 31 s: das Feuer erlischt
-    t = 46; h = takte("Bb | Gm | A | A", 4); figur(s, "celli", t, h, "0010", .5, 38, 84, .55, (0,)); s.melodie(["posaunen", "tuba"], t, "Bb2 3 r 1 | G2 3 r 1 | A2 3 r 1 | A2 3 r 1", 84); s.melodie("hoerner", t, "D4 1.5 F4 .5 D4 1 r 1 | G4 1.5 Bb4 .5 G4 1 r 1 | A4 1 C#5 1 E5 1 r 1 | E5 3 r 1", 88); trommel(s, "taiko", t, 4, 4, .5, "X..x..x.", 45, 84); wirbel(s, "schlag", t + 12, t + 16, 38, 14, 96); wirbel(s, "pauken", t + 13, t + 16, 45, 24, 104)
-    wirbel(s, "schlag", 62, 64, 38, 80, 104)
-    t = 64; T = "D4 2 A4 2 | G4 1.5 E4 .5 F4 2"; k = takte("Dm | C:2 F:2", 4) # 53 s: Tarin; s.ton("schlag", t, 4, 57, 100); s.melodie(["hoerner", "trompeten"], t, T, 104); s.melodie("geigen", t, T, 96, 1); s.melodie("posaunen", t, T, 90, -1); flaeche(s, "chor", t, k, 57, 76, 90); figur(s, "bratschen", t, k, "0121", .25, 50, 80, .7, (0,)); figur(s, "celli", t, k, "0010", .5, 38, 88, .7, (0, 3)); grund(s, ["baesse", "tuba"], t, k, 28, 92); trommel(s, "taiko", t, 4, 2, .5, "X..xX.xx", 48, 92); trommel(s, "gran", t, 4, 2, .5, "X...X...", 40, 96)
-    t = 72; s.ton("schlag", t, 4, 57, 96); s.ton("gran", t, 3, 40, 104)
-    for w, n in (("hoerner", (50, 57, 62)), ("posaunen", (38, 45)), ("geigen", (62, 69, 74)), ("chor", (57, 62, 65))):
-        for q in n: s.ton(w, t, 2.5, q, 92)
-    s.melodie("harfe", t + 3, "A4 .5 G4 .5 E4 .5 F4 1.5 D4 2", 58)
+    s.ton("gran", 37.0, 3, 38, 84); s.melodie("cello", 37.2, "F4 1 E4 .5 D4 1.2", 78); s.melodie("harfe", 37.2, "D3 .5 A3 .5 D4 .5 F4 1.2", 52) # 31 s: sein Gesicht, die Trauer
+    E = 40.08; s.ton("gran", E, 4, 38, 116); s.ton("schlag", E, 4, 57, 74); flaeche(s, "zittern", E + .8, takte("Dm | A", 4), 50, 64, 60); s.melodie("klavier", E + 1.8, "D5 1 A4 1.5 r .5 G4 1 E4 1.5", 60) # 31 s: das Feuer erlischt
+    t = 48.88; h = takte("Bb | Gm | A | A", 4); figur(s, "celli", t, h, "0010", .5, 38, 84, .55, (0,)); s.melodie(["posaunen", "tuba"], t, "Bb2 3 r 1 | G2 3 r 1 | A2 3 r 1 | A2 3 r 1", 84); s.melodie("hoerner", t, "D4 1.5 F4 .5 D4 1 r 1 | G4 1.5 Bb4 .5 G4 1 r 1 | A4 1 C#5 1 E5 1 r 1 | E5 3 r 1", 88); trommel(s, "taiko", t, 4, 4, .5, "X..x..x.", 45, 84); wirbel(s, "schlag", t + 12, t + 16, 38, 14, 96); wirbel(s, "pauken", t + 13, t + 16, 45, 24, 104)
+    wirbel(s, "schlag", 64.88, 66.4, 38, 80, 104)
+    # 55,4 s: die letzte Glut. Klavier allein, darunter ein Herzschlag
+    t = 66.48; s.ton("gran", t, 4, 38, 96); s.melodie("klavier", t + .8, "D5 1 A5 1.4 G5 .5 E5 .5 F5 1.6 E5 .5 D5 1.3", 66); s.melodie("klavier", t + .8, "D3 .5 A3 .5 D4 1.4 Bb2 .5 F3 .5 Bb3 1.2 A2 .5 E3 .5 A3 1.2", 48)
+    for z, v in ((2.4, 60), (2.75, 48), (4.8, 66), (5.15, 54), (6.6, 74), (6.95, 60)): s.ton("gran", t + z, 1, 38, v)
+    # 61,9 s: seine Augen. Horn allein, dann faengt die Klinge Feuer, und alles laeuft hinauf
+    t = 74.28; s.melodie("hoerner", t, "D4 .8 A4 1.3", 76); s.melodie("harfe", t, "D3 .4 A3 .4 D4 .4 F4 .4 A4 .6", 60)
+    z = t + 2.3; s.ton("gran", z, 3, 38, 112); s.ton("schlag", z, 3, 57, 78); wirbel(s, "schlag", z, t + 5, 38, 34, 96)
+    for i, n in enumerate((50, 53, 55, 57, 58, 60, 61, 64)): s.ton("celli", z + i * .34, .32, n, 78 + 4 * i); s.ton("geigen", z + i * .34, .32, n + 12, 74 + 4 * i); s.ton("bratschen", z + i * .34, .32, n + 7 if n + 7 < 70 else n, 60 + 4 * i)
+    s.melodie("trompeten", t + 4.3, "A4 .24 A4 .24 A4 .24", 92)
+    # 66,1 s: das Heldenbild. Das Motiv des Eids mit vollem Orchester. 70,3 s: auf dem Gipfel. 72,1 s: der Name, in Dur
+    t = 79.32; T = "D4 1 A4 1.5 G4 .5 E4 .5 F4 .5 A4 1.04 | Bb4 1 C5 1.16"
+    k = [(0, 2.5, "Dm"), (2.5, 1, "C"), (3.5, 1.54, "F"), (5.04, 1, "Bb"), (6.04, 1.16, "C")]
+    s.melodie(["hoerner", "trompeten"], t, T, 104); s.melodie("geigen", t, T, 98, 1); s.melodie("posaunen", t, T, 88, -1); flaeche(s, "chor", t, k, 57, 74, 88, .92); flaeche(s, "bratschen", t, k, 50, 62, 78, .9)
+    for z, d, a in k:
+        n = akkord(a)[0]; s.ton("baesse", t + z, d * .92, n + 24 + (12 if n < 4 else 0), 96); s.ton("tuba", t + z, d * .9, n + 24 + (12 if n < 4 else 0), 84); s.ton("gran", t + z, 2, 38, 112)
+    s.ton("schlag", t, 4, 57, 104); s.ton("schlag", t + 5.04, 4, 57, 92); figur(s, "celli", t, k, "00100010", .25, 38, 84, .6, (0, 4)); trommel(s, "taiko", t, 1, 7, .5, "Xx", 45, 88); wirbel(s, "schlag", t + 6.04, t + 7.2, 38, 56, 104)
+    t = 86.52; s.ton("schlag", t, 5, 57, 112); s.ton("schlag", t, 5, 49, 100); s.ton("gran", t, 4, 38, 118)
+    def dur(z, d, v):
+        for w, n in (("hoerner", (50, 57, 66)), ("posaunen", (38, 45, 50)), ("trompeten", (62, 69)), ("geigen", (74, 78, 81)), ("bratschen", (57, 62)), ("chor", (57, 62, 66, 69)), ("baesse", (26, 38)), ("tuba", (38,))):
+            for q in n: s.ton(w, z, d, q, v)
+    dur(t, 2.3, 100); s.melodie("harfe", t + .5, "D4 .25 F#4 .25 A4 .25 D5 .25 F#5 .25 A5 .8", 70); s.melodie("trompeten", t + 1, "D5 .5 A5 1 G5 .33 E5 .33", 90); trommel(s, "taiko", t + 1, 1, 1, .5, "xx", 45, 78)
+    s.ton("gran", t + 2.6, 3, 38, 112); s.ton("schlag", t + 2.6, 5, 57, 90); dur(t + 2.6, 1.7, 94); s.melodie("harfe", t + 4.2, "F#4 .4 A4 .4 D5 1.2", 58)
     return s, "Prolog", 0
 
 

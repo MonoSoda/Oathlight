@@ -126,6 +126,12 @@ static func voice(who: String, text: String, mood := "", secs := 0.0) -> void:
 	me._long = me._times[-1]
 
 
+## Der Text laeuft weiter ein, aber ohne Ton.
+static func still() -> void:
+	if is_instance_valid(_it):
+		_it._plan = []
+
+
 static func hush() -> void:
 	if is_instance_valid(_it):
 		_it._plan = []

@@ -71,8 +71,8 @@
 },
 {
 "kind": "hero",
-"schatten": "6a5490",
-"grund": 0.7,
+"schatten": "a888b8",
+"grund": 1.0,
 "rand": 1.4,
 "name": "nah_hell",
 "geste": 0,
@@ -103,8 +103,9 @@
 2.3,
 1.25
 ],
-"feuerkraft": 1.3,
-"glatt": true
+"feuerkraft": 0.75,
+"glatt": true,
+"feuerton": "ffc080"
 },
 {
 "kind": "hero",
@@ -635,5 +636,45 @@
 "rand": 2.0,
 "kampf": -0.9,
 "glatt": true
+},
+{
+"kind": "hero",
+"rand": 1.6,
+"to": [
+0,
+1.2,
+0.5
+],
+"fov": 36,
+"size": [
+1200,
+1200
+],
+"glatt": true,
+"eye": [
+-5.0,
+1.4,
+1.6
+],
+"geste": 8,
+"much": 0.9,
+"kampf": 0.8,
+"name": "tarin_beugt",
+"schatten": "7a70b8",
+"grund": 0.8,
+"sun": [
+0.2,
+0.1,
+1
+],
+"tint": "ff9a50",
+"kraft": 1.4,
+"feuer": [
+0.2,
+1.2,
+1.9
+],
+"feuerkraft": 2.0,
+"feuerton": "ffb060"
 }
 ]

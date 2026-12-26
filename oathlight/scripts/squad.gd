@@ -146,7 +146,7 @@ var home := Vector2.ZERO
 var drag := 1.0 # Bremse durch Hindernisse
 var burn_t := 0.0
 var burn := 0.0
-var _sword: MultiMeshInstance3D # Feuer am Schwert des Hauptmanns
+var _sword: MultiMeshInstance3D # Feuer an der Waffe eines Hueters: Tarin oder Vharoth
 var _blaze: MultiMeshInstance3D # Flammen, solange der Trupp brennt
 var trait_name := "" # Besonderheit eines Ogers
 var wave := false # gehoert zu einem Angriff der Horde
@@ -275,15 +275,15 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	_body.multimesh = _mm
 	_body.custom_aabb = AABB(Vector3(-14, -6, -14), Vector3(28, 14, 28))
 	add_child(_body)
-	if stats.get("mesh", "") == "hero":
+	if stats.get("mesh", "") == "hero" or type == "vharoth": # die Waffen der Hueter tragen Eidfeuer
 		_sword = MultiMeshInstance3D.new()
 		_sword.multimesh = MultiMesh.new()
 		_sword.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		_sword.multimesh.use_colors = true
 		_sword.multimesh.use_custom_data = true
-		_sword.multimesh.mesh = Flame.blade()
+		_sword.multimesh.mesh = Flame.blade(false, type == "vharoth")
 		_sword.multimesh.instance_count = 1
-		_sword.material_override = Flame.look("oath", 1)
+		_sword.material_override = Flame.look("cold", 1, 2.311) if type == "vharoth" else Flame.look("oath", 1)
 		_sword.custom_aabb = _body.custom_aabb
 		_sword.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_sword)
@@ -997,7 +997,7 @@ func _place(delta: float) -> void:
 			_disc_buf[o + 11] = p.y - pos.y
 	_mm.buffer = _buf
 	if _sword:
-		_sword.multimesh.mesh = Flame.blade(_mm.mesh == _meshes["hero_blaze"])
+		_sword.multimesh.mesh = Flame.blade(_mm.mesh == _meshes["hero_blaze"], kind == "vharoth")
 		_sword.multimesh.buffer = _buf
 	_scorch()
 	if selected:

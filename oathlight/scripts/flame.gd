@@ -10,6 +10,8 @@ const TINTS := {
 
 const GRIP := Vector3(-0.4, 1.1, 0.31) # Tarins Schwert, wie in k_troops.gd
 const EDGE := Vector3(-0.3015, 0.9045, 0.3015)
+const HILT := Vector3(-1.436, 2.982, 0.531) # Klinge von Vharoths Glefe
+const POINT := Vector3(-0.2016, 0.9776, 0.0605)
 
 static var _looks := {}
 static var _blades := {}
@@ -85,8 +87,9 @@ func _build(mat: Material) -> ArrayMesh:
 
 
 ## Gemeinsames Material je Farbe und Traeger. Alle Feuer einer Farbe werden zusammen gezeichnet.
-static func look(tint: String, bearer := 0) -> ShaderMaterial:
-	var key := "%s%d" % [tint, bearer]
+## tall: Traeger mit der Schulter in dieser Hoehe, sonst Tarin
+static func look(tint: String, bearer := 0, tall := 0.0) -> ShaderMaterial:
+	var key := "%s%s%d" % [tint, "_hoch" if tall > 0.0 else "", bearer]
 	if key not in _looks:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://scripts/flame.gdshader")
@@ -94,30 +97,35 @@ static func look(tint: String, bearer := 0) -> ShaderMaterial:
 			var c: Color = TINTS[tint][i]
 			m.set_shader_parameter(["core", "mid", "rim"][i], Vector3(c.r, c.g, c.b))
 		m.set_shader_parameter("bearer", bearer)
+		if tall > 0.0:
+			m.set_shader_parameter("joint", Vector2(tall, tall))
 		m.render_priority = 1 # nach Gras und Laub, sonst scheinen sie durch die Flamme
 		_looks[key] = m
 	return _looks[key]
 
 
-## Feuer an Tarins Schwert. Es steckt in einer Schar mit einer Figur, damit es dieselbe Haltung bekommt wie er.
+## Feuer an der Waffe eines Hueters: Tarins Schwert oder Vharoths Glefe. Es steckt in einer Schar mit einer Figur, damit es dieselbe Haltung bekommt wie er.
 ## wild: waehrend der Eidflamme schlaegt es hoch.
-static func blade(wild := false) -> ArrayMesh:
-	if wild not in _blades:
+static func blade(wild := false, glaive := false) -> ArrayMesh:
+	var key := Vector2i(int(wild), int(glaive))
+	if key not in _blades:
 		var f := Flame.new()
 		f._luck.seed = 5
-		var more := 1.55 if wild else 1.0
-		f._card(GRIP + EDGE * 0.75, Vector2.ONE * 1.9 * more, 0.25, 0.5)
+		var grip := HILT if glaive else GRIP
+		var edge := POINT * 1.35 if glaive else EDGE
+		var more := 1.55 if wild else (1.35 if glaive else 1.0)
+		f._card(grip + edge * 0.75, Vector2.ONE * 1.9 * more, 0.25, 0.5)
 		# Eine lange Flamme huellt die Klinge ein, kleinere zuengeln daran nach oben
-		f._card(GRIP + EDGE * 0.12, Vector2(0.50, 1.62) * Vector2(more, lerpf(1.0, more, 0.6)), 0.0, 0.0, EDGE)
+		f._card(grip + edge * 0.12, Vector2(0.50, 1.62 if not glaive else 1.45) * Vector2(more, lerpf(1.0, more, 0.6)), 0.0, 0.0, edge)
 		for i in 7:
 			var t := 0.25 + i * 0.145
-			var way := (EDGE + Vector3(0.35 * sin(i * 2.4), 0.55, 0.35 * cos(i * 2.4))).normalized()
-			f._card(GRIP + EDGE * t, Vector2(0.34, 0.58 + 0.12 * (i % 3)) * more, 0.0, 0.0 if i % 3 == 1 else 0.5, way)
+			var way := (edge + Vector3(0.35 * sin(i * 2.4), 0.55, 0.35 * cos(i * 2.4))).normalized()
+			f._card(grip + edge * t, Vector2(0.34, 0.58 + 0.12 * (i % 3)) * more, 0.0, 0.0 if i % 3 == 1 else 0.5, way)
 		for i in 9:
-			f._card(GRIP + EDGE * (0.3 + 0.1 * i), Vector2(0.055, 0.9 * more), 0.5, 0.5 if i % 3 == 0 else 1.0)
-		_blades[wild] = f._build(null)
+			f._card(grip + edge * (0.3 + 0.1 * i), Vector2(0.055, 0.9 * more), 0.5, 0.5 if i % 3 == 0 else 1.0)
+		_blades[key] = f._build(null)
 		f.free()
-	return _blades[wild]
+	return _blades[key]
 
 
 ## Spielzeit, damit Feuer in der Pause stillsteht. Die Titel- und Weltkartenfeuer laufen mit der echten Zeit.

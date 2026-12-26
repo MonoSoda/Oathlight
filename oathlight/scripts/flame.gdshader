@@ -13,6 +13,7 @@ uniform float clock = -1.0; // Spielzeit, steht in der Pause. Unter 0 gilt die e
 uniform float rank = -1.0; // eigene Grafikstufe (Titelbild), sonst die des Spiels
 uniform float lean = 0.3; // so weit neigt sich die Flamme zur schraegen Kamera
 uniform float ahead = 0.22; // so weit rueckt die Flamme vor den, der brennt
+uniform vec2 joint = vec2(1.42, 1.704); // Schulter des Traegers
 uniform int bearer = 0; // 0 steht fest, sonst am Schwert: 1 Spiel, 2 Titelbild, 3 Weltkarte
 varying flat vec4 what;
 varying flat float level;
@@ -27,8 +28,8 @@ void vertex() {
 	vec3 foot = VERTEX;
 	vec3 tip = VERTEX + NORMAL;
 	if (bearer == 1) {
-		foot = stance_of(foot, vec2(2.0, 1.42), vec2(0.0, 1.704), INSTANCE_CUSTOM, now);
-		tip = stance_of(tip, vec2(2.0, 1.42), vec2(0.0, 1.704), INSTANCE_CUSTOM, now);
+		foot = stance_of(foot, vec2(2.0, joint.x), vec2(0.0, joint.y), INSTANCE_CUSTOM, now);
+		tip = stance_of(tip, vec2(2.0, joint.x), vec2(0.0, joint.y), INSTANCE_CUSTOM, now);
 #if LOOK == 4
 		foot = flat_of(foot, MODEL_MATRIX, INV_VIEW_MATRIX);
 		tip = flat_of(tip, MODEL_MATRIX, INV_VIEW_MATRIX);

@@ -213,10 +213,10 @@
 1.7,
 0
 ],
-"fov": 40,
+"fov": 49.73,
 "size": [
-1000,
-1100
+1200,
+1400
 ],
 "sun": [
 -0.7,
@@ -813,5 +813,252 @@
 "kraft": 1.1,
 "name": "burg_turm",
 "an": false
+},
+{
+"to": [
+0,
+1.4,
+0
+],
+"fov": 38,
+"size": [
+900,
+900
+],
+"glatt": true,
+"schatten": "7a68a0",
+"grund": 0.85,
+"tint": "ffb070",
+"kraft": 1.4,
+"sun": [
+1,
+0.6,
+0.4
+],
+"name": "sturm_hueter",
+"kind": "vharoth_frei",
+"geste": 2,
+"much": 1,
+"eye": [
+-4,
+1.2,
+3.4
+]
+},
+{
+"to": [
+0,
+1.9,
+0
+],
+"fov": 38,
+"size": [
+900,
+900
+],
+"glatt": true,
+"schatten": "7a68a0",
+"grund": 0.85,
+"tint": "ffb070",
+"kraft": 1.4,
+"sun": [
+1,
+0.6,
+0.4
+],
+"name": "sturm_glefe",
+"kind": "glefe",
+"geste": 0,
+"eye": [
+0,
+1.9,
+6.6
+]
+},
+{
+"to": [
+0,
+1.4,
+0
+],
+"fov": 38,
+"size": [
+900,
+900
+],
+"glatt": true,
+"schatten": "7a68a0",
+"grund": 0.85,
+"tint": "ffb070",
+"kraft": 1.4,
+"sun": [
+-1,
+0.5,
+0.6
+],
+"name": "sturm_orc_l",
+"kind": "orc",
+"steif": true,
+"kampf": 0.4,
+"eye": [
+4,
+1.2,
+3.4
+]
+},
+{
+"to": [
+0,
+1.4,
+0
+],
+"fov": 38,
+"size": [
+900,
+900
+],
+"glatt": true,
+"schatten": "7a68a0",
+"grund": 0.85,
+"tint": "ffb070",
+"kraft": 1.4,
+"sun": [
+1,
+0.6,
+0.4
+],
+"name": "sturm_orc_r",
+"kind": "orc",
+"steif": true,
+"kampf": 0.4,
+"eye": [
+-4,
+1.2,
+3.4
+]
+},
+{
+"to": [
+0,
+1.4,
+0
+],
+"fov": 38,
+"size": [
+900,
+900
+],
+"glatt": true,
+"schatten": "7a68a0",
+"grund": 0.85,
+"tint": "ffb070",
+"kraft": 1.4,
+"sun": [
+-1,
+0.5,
+0.6
+],
+"name": "sturm_undead_l",
+"kind": "undead",
+"steif": true,
+"kampf": 0.4,
+"eye": [
+4,
+1.2,
+3.4
+]
+},
+{
+"to": [
+0,
+1.4,
+0
+],
+"fov": 38,
+"size": [
+900,
+900
+],
+"glatt": true,
+"schatten": "7a68a0",
+"grund": 0.85,
+"tint": "ffb070",
+"kraft": 1.4,
+"sun": [
+1,
+0.6,
+0.4
+],
+"name": "sturm_undead_r",
+"kind": "undead",
+"steif": true,
+"kampf": 0.4,
+"eye": [
+-4,
+1.2,
+3.4
+]
+},
+{
+"to": [
+0,
+1.4,
+0
+],
+"fov": 38,
+"size": [
+900,
+900
+],
+"glatt": true,
+"schatten": "7a68a0",
+"grund": 0.85,
+"tint": "ffb070",
+"kraft": 1.4,
+"sun": [
+-1,
+0.5,
+0.6
+],
+"name": "sturm_goblin_l",
+"kind": "goblin",
+"steif": true,
+"kampf": 0.4,
+"eye": [
+4,
+1.2,
+3.4
+]
+},
+{
+"to": [
+0,
+1.4,
+0
+],
+"fov": 38,
+"size": [
+900,
+900
+],
+"glatt": true,
+"schatten": "7a68a0",
+"grund": 0.85,
+"tint": "ffb070",
+"kraft": 1.4,
+"sun": [
+1,
+0.6,
+0.4
+],
+"name": "sturm_goblin_r",
+"kind": "goblin",
+"steif": true,
+"kampf": 0.4,
+"eye": [
+-4,
+1.2,
+3.4
+]
 }
 ]

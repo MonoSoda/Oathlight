@@ -14,18 +14,19 @@ const SCENES := [
 	{"secs": 9.5, "text": "Unter dem Land schläft Somnar, der Gott der Albträume. Einst war er wach, und die Nacht nahm kein Ende."},
 	{"secs": 7.5, "text": "Töten konnte ihn niemand. Da schworen die Völker einen Eid und bannten ihn mit neun Feuern in den Schlaf."},
 	{"secs": 7.0, "text": "Er schläft, solange in jedem Turm jemand wacht. Am Rand der Welt hielt einer die treueste Wache."},
-	{"secs": 7.0, "text": "Ein Heer fiel in das Tal seiner Familie ein. Er rief um Hilfe. Das Feuer verlassen durfte er nicht."},
-	{"secs": 7.5, "text": "Niemand kam. Da löschte er sein Feuer selbst, und um den Turm wuchs eine Festung. Tief unten ging ein Auge auf."},
+	{"secs": 9.4, "text": "Er ahnte den Angriff und rief um Hilfe. Niemand kam. Er hielt den Turm allein, und unten im Tal starb seine Familie."},
+	{"secs": 7.5, "text": "Sein Hass und Somnars Flüstern verdarben das Feuer. Um den Turm wuchs eine Festung, und tief unten ging ein Auge auf."},
 	{"secs": 7.5, "text": "Vharoth nennen sie ihn jetzt. Er will Somnar wecken und auf alle loslassen, die ihn im Stich ließen."},
-	{"secs": 7.0, "text": "In einer einzigen Nacht erlosch Feuer um Feuer, und mit jedem wurde der Schlaf des Gottes leichter."},
-	{"secs": 15.5, "text": "Doch Hauptmann Tarin hob das letzte Feuer auf, und mit ihm den alten Eid.", "name": 10.2},
+	{"secs": 7.0, "text": "In einer einzigen Nacht löschte er Feuer um Feuer, und mit jedem wurde der Schlaf des Gottes leichter."},
+	{"secs": 6.5, "text": "Nur ein Turm hielt noch stand. Sein Hüter, Hauptmann Tarin, nahm die letzte Flamme auf sein Schwert."},
+	{"secs": 15.5, "text": "Nur die Waffe eines Hüters kann Eidfeuer tragen. Mit ihr zog Tarin los, um alle Türme neu zu entzünden.", "name": 10.2},
 ]
 ## Nach dem letzten Feuer: ein Bild fuer jedes der beiden Enden. Wer neben Tarin steht, entscheidet Story.friends().
 const ENDS := {
 	"wache": {"secs": 14.0, "name": 5.0, "text": "Somnar schläft. Und solange jede Nacht jemand kommt und ablöst, wird er nie wieder träumen.",
-		"shots": [{"bild": "ende_wache", "ab": 0.0, "feuer": 0.5, "von": [300, 124], "bis": [300, 96], "fahrt": 5.0}]},
+		"shots": [{"bild": "ende_wache", "ab": 0.0, "von": [300, 124], "bis": [300, 96], "fahrt": 5.0}]},
 	"allein": {"secs": 14.0, "sky": true, "name": 5.0, "text": "Somnar schläft. Tarin wacht über ihm, Nacht für Nacht, und wartet auf Ablösung.",
-		"shots": [{"bild": "ende_allein", "ab": 0.0, "feuer": 0.4, "wind": 0.35, "von": [262, 118], "bis": [306, 100], "fahrt": 7.0}]},
+		"shots": [{"bild": "ende_allein", "ab": 0.0, "wind": 0.15, "von": [262, 118], "bis": [306, 100], "fahrt": 7.0}]},
 }
 ## Nach einem Sieg springt das Feuer dieses Kapitels an, siehe Kindling
 const FIRES := [
@@ -37,9 +38,9 @@ const FIRES := [
 	{"secs": 12.5, "text": "Das sechste Feuer brennt. Noch tiefer als die tiefste Esse der Zwerge fällt ein Auge zu."},
 	{"secs": 12.5, "text": "Das siebte Feuer brennt. Über das weiße Salz sieht man es zwei Tagesreisen weit."},
 	{"secs": 12.5, "text": "Das achte Feuer brennt, und Somnar schläft wieder tiefer. Nun fehlt nur noch ein Feuer: Vharoths."},
-	{"secs": 12.5, "text": "Das neunte Feuer brennt, und Somnar schläft. Die Mauern sinken, und übrig bleibt, was hier immer stand: ein Turm mit einem Licht."},
+	{"secs": 12.5, "text": "Das neunte Feuer brennt wieder golden, und Somnar schläft. Die Mauern sinken, und übrig bleibt, was hier immer stand: ein Turm mit einem Licht."},
 ]
-const SWELL := 53.0 # ab hier traegt die Musik des Prologs die Szene
+const SWELL := 61.9 # ab hier traegt die Musik des Prologs die Szene
 
 var step := 0
 var scenes: Array = SCENES
@@ -163,6 +164,8 @@ func _show(i: int) -> void:
 	_hold = scenes[i]["secs"]
 	if Sound.left() > _hold * READ: # sonst bliebe kaum Zeit zum Lesen, und die Schnitte liefen der Musik davon
 		Sound.voice("chronik", _text.text, "", _hold * READ)
+	if film == null: # die gemalten Bilder traegt die Musik allein
+		Sound.still()
 	_place()
 
 
