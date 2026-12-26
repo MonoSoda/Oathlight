@@ -218,6 +218,7 @@ var _act_far := 0.0 # wie weit sie ausgefuehrt ist
 var _act_next := REST
 var _act_goal := 0.0
 var _act_left := INF
+var show_yaw := NAN # im Film: hierhin wendet sich, wer spricht
 var _spot := PackedInt32Array() # Platz in der Aufstellung, siehe Formation
 var _buf := PackedFloat32Array()
 var _disc_buf := PackedFloat32Array()
@@ -907,7 +908,7 @@ func act(what: int, much := 1.0, secs := INF) -> void:
 
 ## Steht jemand im Film, laeuft nur die Geste weiter
 func pose(delta: float) -> void:
-	if star() >= 0 and (_act_next != _act or _act_far != _act_goal or _act_left < INF):
+	if star() >= 0 and (_act_next != _act or _act_far != _act_goal or _act_left < INF or not is_nan(show_yaw) or absf(angle_difference(_yaws[0], yaw)) > 0.5):
 		_place(delta)
 
 
@@ -960,7 +961,10 @@ func _place(delta: float) -> void:
 		if ring != Vector2.INF:
 			rest = atan2(ring.x - p.x, ring.y - p.y)
 		var want := atan2(to.x, to.y) if d > 0.9 else rest
-		_yaws[i] = rotate_toward(_yaws[i], want, 6.0 * delta)
+		if not is_nan(show_yaw):
+			rest = show_yaw
+			want = show_yaw
+		_yaws[i] = rotate_toward(_yaws[i], want, (6.0 if is_nan(show_yaw) else 3.0) * delta)
 		_walk[i] = move_toward(_walk[i], speed, 5.0 * delta)
 		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], rest)) > 0.01:
 			busy = true

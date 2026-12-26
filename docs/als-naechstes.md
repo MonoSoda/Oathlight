@@ -22,7 +22,7 @@
 - **Stimmen:** Vor dem Text ein kurzer echter Laut, danach ein gleichmäßiger Textton nach Art klassischer Rollenspiele, selbst erzeugt (`entwurf/ton/textton.py`). Knopf „Stimmen“: „Laute und Textton“ oder „nur Textton“. Laute aus freien Aufnahmen (`entwurf/ton/laute.py`, Herkunft in `laute_quellen.txt`, Nennung in `licenses/sounds.txt`). Welcher Laut zu welcher Zeile gehört, steht als „mood“ in `story.gd`: ernste Stellen bleiben still, Qarrith kichert nur beim Necken. Gesprochene Sätze sind abgelehnt und entfernt.
 - **Hauptfiguren bewegen sich eigen:** Atmen, Blicke, Gewicht verlagern, wehender Umhang, dazu Gesten (reden, zornig, lachen, trauern, staunen, denken, rufen, verbeugen, zuhören). `star_of` in `stance.gdshaderinc`, `Squad.act`, Regie in `Intro._direct`. Gilt in beiden Aussehen, bei „Klassischen Figuren“ nicht. Nach Änderungen an einer Hauptfigur neu backen, die Teile stehen in UV2.
 - **Mienen im Gesprächsbild:** fünf je Figur (froh, zorn, trauer, staunt, denkt), je Zeile als „mien“ in `story.gd`, sonst aus „mood“. Im Alten Wald grob gemalt (`face_worn.gdshader`).
-- Im Nachtfilm stand ein einzelnes Glühwürmchen als Quadrat im Bild, jetzt schwirren sie dort.
+- Im Nachtfilm stand ein einzelnes Glühwürmchen als Quadrat im Bild, in Filmen sind sie jetzt aus.
 
 ## Fertig in 0.36
 

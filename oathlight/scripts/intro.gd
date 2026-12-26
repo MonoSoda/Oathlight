@@ -193,6 +193,7 @@ func finish() -> void:
 	for s: Node in get_tree().get_nodes_in_group("squads"):
 		if s is Squad:
 			s.act(Squad.REST)
+			s.show_yaw = NAN
 		if s is Squad and s.halo:
 			s.halo.visible = true
 		if s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]):
@@ -270,6 +271,8 @@ func _direct(who: String, mien: String, s: Dictionary) -> void:
 		if a.kind in PLAYS.get(who, [who]) and (_voice_of == null or a in actors):
 			_voice_of = a
 	for a in folk:
+		# Wer im Heer steht, blickt zum Feind und spraeche sonst mit dem Ruecken zur Kamera
+		a.show_yaw = s["from"].w * 0.5 + 0.3 if a == _voice_of and a not in actors and s.has("from") else NAN
 		if a.kind in does:
 			a.act(does[a.kind])
 		elif a == _voice_of:

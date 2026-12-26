@@ -85,7 +85,10 @@ func reset() -> void:
 	_paint()
 
 
-func follow(at: Vector3, running: bool) -> void:
+## Im Film steht die Kamera nah, dort waeren Gluehwuermchen und Staub nur Quadrate
+func follow(at: Vector3, running: bool, seen: bool) -> void:
+	_flies.visible = seen
+	_motes.visible = seen
 	_flies.position = at + Vector3(0, 2.4, 0)
 	_flies.speed_scale = 1.0 if running else 0.0
 	_motes.position = _flies.position

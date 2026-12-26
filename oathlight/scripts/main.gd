@@ -1349,7 +1349,7 @@ func _process(delta: float) -> void:
 			terrain.clear_view(Vector2(cam.position.x, cam.position.z), Vector2(cam.target.x, cam.target.z))
 		else:
 			terrain.thin_crowns(spots)
-	daylight.follow(cam.target, running or intro.visible) # auch im Film schwirren sie, sonst steht ein einzelnes still im Bild
+	daylight.follow(cam.target, running, not intro.visible)
 	if not manual and running:
 		# Schneller Automodus: mehrere Schritte je Bild, keiner laenger als bei 30 Bildern
 		var span := delta * Autoplay.pace()

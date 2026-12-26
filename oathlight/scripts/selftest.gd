@@ -4317,6 +4317,21 @@ func _war_song(m: Node) -> void:
 		if mien != "" and face != "" and (mien not in Faces.MIENS or not ResourceLoader.exists(Faces.FILE % (face + "_" + mien))):
 			blank.append(face + " " + mien)
 	_check("Jede Miene in der Geschichte ist da", blank.is_empty(), str(blank))
+	var flat := []
+	for k: String in Squad.STARS:
+		var net := load("res://figures/game/%s.res" % k) as Mesh
+		if net == null or not (net.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2):
+			flat.append(k)
+	_check("Hauptfiguren haben bewegliche Teile", flat.is_empty(), str(flat))
+	var t: Squad = m.battle.squads.filter(func(s: Squad) -> bool: return s.kind == "captain")[0]
+	t.act(Squad.TALK)
+	for i in 30:
+		t.pose(0.05)
+	var said := t._buf[16]
+	t.act(Squad.REST)
+	for i in 30:
+		t.pose(0.05)
+	_check("Tarin redet mit den Haenden und kommt zur Ruhe", KGame.classic or (int(said) == 8 + Squad.TALK and fmod(said, 1.0) > 0.9 and is_equal_approx(t._buf[16], 8.0)), "%.2f %.2f" % [said, t._buf[16]])
 	var style := Sound._style_now
 	var menu := m.hud.title.sounds as SoundMenu
 	var voices := []
