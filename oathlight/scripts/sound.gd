@@ -32,7 +32,7 @@ const SAME := 3 # so viele gleiche Effekte zugleich
 # audio/stimmen/<wer>_<Fassung>_<Gefuehl>.ogg. "ton" hat keine Ausrufe, nur einen gleichbleibenden
 # Ton je Figur (<wer>_text.wav). "aus" schaltet alles ab.
 const STYLES := ["wort", "ton"] # die Aufnahmen von "acht" liegen noch da, sind aber nicht mehr waehlbar
-const STYLE := "wort" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
+const STYLE := "ton" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
 # Gefuehl -> Laenge des Ausrufs in Sekunden
 const MOODS := {"entschlossen": 0.36, "fragend": 0.42, "ueberrascht": 0.42, "lachend": 0.68, "seufzend": 0.68, "schrei": 0.62}
 const LEAD := 0.2 # Sekunden, bevor der Text einlaeuft
