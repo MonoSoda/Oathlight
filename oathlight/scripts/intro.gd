@@ -13,10 +13,10 @@ const FADE := 0.28 # Abblende vor und Aufblende nach einem Schnitt
 const LEAVE := 1.5 # so lange gleitet die Kamera am Ende ins Spiel
 const WHO := {
 	"chronik": ["Aus der Eidchronik", ""],
-	"tarin": ["Tarin Wehrfeld (Hauptmann)", "captain"],
-	"soldat": ["Bote des Bundes", "guard"],
-	"bote": ["Falk (Bote)", "herald"],
-	"tier": ["Fennik Langspur (Späher)", "hare"],
+	"tarin": ["Tarin Wehrfeld (Hauptmann)", "tarin"],
+	"soldat": ["Bote des Bundes", "soldat"],
+	"bote": ["Falk (Bote)", "falk"],
+	"tier": ["Fennik Langspur (Späher)", "fennik"],
 	"sileth": ["Sileth vom Haus Silberlaub", "sileth"],
 	"ysmeth": ["Ysmeth Halblicht (Generalin)", "ysmeth"],
 	"odrun": ["Odrun Kettengrund", "odrun"],
@@ -26,7 +26,7 @@ const WHO := {
 	"vharoth": ["Vharoth (der letzte Wächter)", "vharoth"],
 	"waechter": ["Vharoth", "vharoth_frei"],
 	"merrowin": ["Merrowin der Zähler (General)", "merrowin"],
-	"zwerg": ["Dagna (Grubenmeisterin)", "dwarf"],
+	"zwerg": ["Dagna (Grubenmeisterin)", "dagna"],
 }
 
 var cam: CameraRig
@@ -75,8 +75,7 @@ func _ready() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Hud.style(_more, 14)
 	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	Faces.frame(_face)
 	_face.size = Vector2(78, 78)
 	for l: Control in [_who, _text, _more, _face]:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -204,7 +203,7 @@ func _next() -> void:
 		_text.text = tr(s["text"])
 		var who: Array = WHO[s.get("who", "chronik")]
 		_who.text = tr(who[0])
-		_face.texture = load("res://icons/%s.png" % who[1]) if who[1] != "" else null
+		_face.texture = Faces.of(who[1]) if who[1] != "" else null
 		_hold = maxf(3.2, _text.text.length() / PACE + 1.4)
 		# Geht der Satz ueber mehrere Bilder, teilen sie sich seine Zeit
 		var parts := 1

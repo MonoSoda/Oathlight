@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://i5gxp6jvt5g1"
-path="res://.godot/imported/pikk.jpg-fba402d541d84eaa12553d4e19669f1e.ctex"
+uid="uid://bbouy7hsramkl"
+path="res://.godot/imported/falk.webp-dd362f16c7b266620d0eac3496e10c4d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/pikk.jpg"
-dest_files=["res://.godot/imported/pikk.jpg-fba402d541d84eaa12553d4e19669f1e.ctex"]
+source_file="res://faces/falk.webp"
+dest_files=["res://.godot/imported/falk.webp-dd362f16c7b266620d0eac3496e10c4d.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

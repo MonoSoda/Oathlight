@@ -25,9 +25,8 @@ func _ready() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	board.add_child(row)
-	_face.texture = load("res://icons/rider.png")
-	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_face.texture = Faces.of("falk")
+	Faces.frame(_face)
 	_face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_face)

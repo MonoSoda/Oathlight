@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmtcctgnk1ni8"
-path="res://.godot/imported/sileth.png-092271dae60769a75219fc3efcda0316.ctex"
+uid="uid://da06ddcn72o2b"
+path="res://.godot/imported/sileth.webp-58ba70cb954d7e33b4f2a5a8694bf7c9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sileth.png"
-dest_files=["res://.godot/imported/sileth.png-092271dae60769a75219fc3efcda0316.ctex"]
+source_file="res://faces/sileth.webp"
+dest_files=["res://.godot/imported/sileth.webp-58ba70cb954d7e33b4f2a5a8694bf7c9.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

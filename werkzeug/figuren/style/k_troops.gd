@@ -1608,6 +1608,8 @@ func h_face(at: Vector3, r: float, skin: Color, o := {}) -> Dictionary:
 	var tone := func(i: int, j: int, _p: Vector3, c: Color) -> Color:
 		if i == 0:
 			return skin.darkened(0.22)
+		if o.has("stubble") and (i == 1 or (i == 2 and j not in [4, 5, 6])):
+			return o["stubble"]
 		if i in [3, 4] and j in [2, 8]:
 			return blush
 		if i == 5 and j in [2, 3, 7, 8]:
@@ -1681,10 +1683,10 @@ func h_eyes(face: Dictionary, iris: Color, lash: Color, brow: Color, tilt := 0.0
 		h_patch(face, [pt.call(ix - 0.56, 0.0), pt.call(ix - 0.34, 0.78), pt.call(ix + 0.34, 0.86), pt.call(ix + 0.56, 0.1), pt.call(ix + 0.3, -0.76), pt.call(ix - 0.3, -0.78)], 0.035, iris)
 		h_patch(face, [pt.call(ix - 0.26, 0.05), pt.call(ix, 0.58), pt.call(ix + 0.26, 0.05), pt.call(ix, -0.48)], 0.05, o.get("pupil", Color("1c1030")))
 		h_patch(face, [pt.call(ix + 0.08, 0.35), pt.call(ix + 0.22, 0.62), pt.call(ix + 0.42, 0.4), pt.call(ix + 0.25, 0.14)], 0.062, o.get("glint", Color("ffffff")))
-		h_line(face, [pt.call(-1.05, 0.12), pt.call(-0.45, 0.95), pt.call(0.45, 1.1), pt.call(1.25, 0.45)], [0.03, 0.07, 0.09, 0.03], 0.055, lash)
+		h_line(face, [pt.call(-1.05, 0.12), pt.call(-0.45, 0.95), pt.call(0.45, 1.1), pt.call(1.25, 0.45)], [0.03, 0.07, 0.09, 0.03].map(func(b: float) -> float: return b * o.get("lw", 1.0)), 0.055, lash)
 		var by: float = o.get("by", 1.75)
 		face.erase("eye")
-		h_line(face, [pt.call(-0.95, by - tilt * 0.6), pt.call(0.2, by + 0.25), pt.call(1.3, by - 0.1)], [0.11, 0.12, 0.04], o.get("bl", 0.04), brow)
+		h_line(face, [pt.call(-0.95, by - tilt * 0.6), pt.call(0.2, by + 0.25), pt.call(1.3, by - 0.1)], [0.11, 0.12, 0.04].map(func(b: float) -> float: return b * o.get("bw", 1.0)), o.get("bl", 0.04), brow)
 
 
 ## Mund: dunkle Linie mit Unterlippe. curve > 0 = Laecheln, skew = schief
@@ -1885,7 +1887,7 @@ func _hero(wild := 1.0) -> void:
 	h_up([[1.085, 0.225, 0.19, GOLD], [1.11, 0.23, 0.195, WHITE], [1.3, 0.278, 0.206, WHITE], [1.37, 0.255, 0.188, GOLD], [1.405, 0.236, 0.172, GOLD], [1.41, 0.2, 0.15, navy], [1.48, 0.12, 0.12, navy]], 10, {"crease": 0.8})
 	m.bumps = []
 	# Halstuch
-	h_up([[1.45, 0.15, 0.145, red.darkened(0.15)], [1.49, 0.158, 0.155, red], [1.56, 0.115, 0.125, wine], [1.56, 0.09, 0.09, wine]], 8)
+	h_up([[1.45, 0.15, 0.145, red.darkened(0.15)], [1.485, 0.158, 0.15, red], [1.535, 0.118, 0.115, wine], [1.535, 0.09, 0.09, wine]], 8)
 	# Schnalle
 	h_form([[V(0, 0.985, 0.19), 0.062, 0.05, WHITE], [V(0, 0.985, 0.215), 0.045, 0.036, GOLD], [V(0, 0.985, 0.222), 0.0, 0.0, GOLD]], 4, {"fwd": Vector3.UP, "turn": PI / 4})
 	# Eidflamme auf der Brust
@@ -1928,17 +1930,18 @@ func _hero(wild := 1.0) -> void:
 	var h := V(0, 1.7, 0.03)
 	var r := 0.158
 	mark(SMOOTH)
-	var face := h_face(h, r, SKIN)
-	h_eyes(face, Color("6a3be0"), Color("241a3a"), dark, 0.35, {"y": 0.04, "by": 1.55})
-	h_mouth(face, -0.56, 0.2, 0.05, Color("8a3c30"), Color("d08466"), 0.02)
+	# Markantes Gesicht: breiter Kiefer, kraeftiges Kinn, schmale Augen unter schweren, geraden Brauen
+	var face := h_face(h, r, SKIN, {"jaw": 1.08, "chin": 0.15, "nose": 1.15, "wide": 1.2, "brow": 0.05, "cheek": -0.1, "blush": SKIN.darkened(0.1), "stubble": SKIN.lerp(dark, 0.34)})
+	h_eyes(face, Color("5a3bc8"), Color("241a3a"), dark, 0.42, {"y": 0.07, "w": 0.2, "h": 0.145, "by": 1.95, "bw": 1.45, "lw": 0.62, "bl": 0.07})
+	h_mouth(face, -0.6, 0.23, 0.0, Color("7a3a2c"), SKIN.darkened(0.12), 0.015)
 	mark()
 	h_up([[h.y - 0.75 * r, 1.0 * r, 0.75 * r, dark, h.z - 0.045], [h.y - 0.1 * r, 1.12 * r, 0.98 * r, hair.darkened(0.12), h.z - 0.03], [h.y + 0.5 * r, 1.12 * r, 1.0 * r, hair, h.z - 0.02]], 7, {"a0": 1.25, "a1": TAU - 1.25})
 	h_up([[h.y + 0.62 * r, 1.08 * r, 1.08 * r, hair, h.z], [h.y + 1.0 * r, 0.82 * r, 0.86 * r, hair, h.z], [h.y + 1.24 * r, 0.0, 0.0, hair, h.z]], 9)
 	h_up([[h.y + 0.46 * r, 1.12 * r, 1.12 * r, red, h.z], [h.y + 0.74 * r, 1.1 * r, 1.1 * r, red, h.z]], 10)
 	var tip := hair.lightened(0.16)
 	# Pony und Schlaefen, darueber die wilde Krone: gebogene, spitze Straehnen
-	for q: Array in [[-0.62, 0.95, 0.8, -0.98, 0.62, 1.0, -1.14, 0.12, 0.95, 0.27], [-0.3, 1.1, 0.85, -0.52, 0.76, 1.2, -0.52, 0.46, 1.24, 0.25], [0.08, 1.15, 0.85, 0.02, 0.8, 1.26, 0.12, 0.4, 1.28, 0.24], [0.42, 1.05, 0.8, 0.6, 0.72, 1.16, 0.74, 0.44, 1.12, 0.25], [0.72, 0.9, 0.65, 1.02, 0.58, 0.85, 1.2, 0.0, 0.8, 0.26], [-0.98, 0.4, 0.4, -1.12, -0.2, 0.52, -1.02, -0.9, 0.62, 0.22], [0.98, 0.4, 0.4, 1.12, -0.2, 0.52, 1.02, -0.9, 0.62, 0.22]]:
-		h_lock(h + V(q[0], q[1], q[2]) * r, h + V(q[3], q[4], q[5]) * r, h + V(q[6], q[7], q[8]) * r, q[9] * r, hair, dark if q[7] < -0.5 else tip, V(q[3], 0.4, q[5]), 0.5, 1.25)
+	for q: Array in [[-0.62, 0.95, 0.8, -0.98, 0.62, 1.0, -1.14, 0.12, 0.95, 0.27], [-0.3, 1.1, 0.85, -0.52, 0.76, 1.2, -0.52, 0.46, 1.24, 0.25], [0.08, 1.15, 0.85, 0.02, 0.8, 1.26, 0.12, 0.4, 1.28, 0.24], [0.42, 1.05, 0.8, 0.6, 0.72, 1.16, 0.74, 0.44, 1.12, 0.25], [0.72, 0.9, 0.65, 1.02, 0.58, 0.85, 1.2, 0.0, 0.8, 0.26], [-0.98, 0.4, 0.3, -1.12, 0.0, 0.4, -1.08, -0.45, 0.45, 0.2], [0.98, 0.4, 0.3, 1.12, 0.0, 0.4, 1.08, -0.45, 0.45, 0.2]]:
+		h_lock(h + V(q[0], q[1], q[2]) * r, h + V(q[3], q[4], q[5]) * r, h + V(q[6], q[7], q[8]) * r, q[9] * r, hair, dark if q[7] < -0.4 else tip, V(q[3], 0.4, q[5]), 0.5, 1.25)
 	for q: Array in [[-0.55, 0.8, 0.35, -1.05, 1.2, 0.2, -1.75, 1.2, -0.1], [-0.3, 0.95, 0.45, -0.55, 1.5, 0.35, -0.95, 1.9, 0.1], [0.05, 1.0, 0.4, 0.1, 1.6, 0.3, -0.05, 2.15, 0.1], [0.42, 0.95, 0.35, 0.75, 1.45, 0.25, 1.25, 1.75, 0.0], [0.62, 0.75, 0.1, 1.15, 0.95, -0.05, 1.8, 0.85, -0.3], [-0.0, 0.95, -0.2, 0.0, 1.45, -0.5, 0.1, 1.75, -1.05], [-0.55, 0.65, -0.4, -1.05, 0.8, -0.75, -1.65, 0.45, -1.1], [0.6, 0.65, -0.4, 1.05, 0.75, -0.75, 1.55, 0.35, -1.1]]:
 		h_lock(h + V(q[0], q[1], q[2]) * r, h + V(q[3], q[4], q[5]) * r, h + V(q[6], q[7], q[8]) * r, 0.36 * r, hair, tip, V(q[3], 1.0, q[5]), 0.6, 1.5)
 	# Pferdeschwanz mit roter Schleife

@@ -4091,7 +4091,7 @@ func _news(m: Node) -> void:
 		m._back()
 		_check("Zurueck ins Hauptmenue", m.hud.title.visible)
 		m.hud.title.hide()
-		m.hud.story.open("res://art/pikk.jpg", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+		m.hud.story.open("pikk", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"a": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "b": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 		await _wait(0.2)
 		_check("Gespraech passt", m.hud.story.answers[1].get_global_rect().end.y <= tall)
 		await _shot("gespraech_%d" % size.x)
@@ -4283,6 +4283,10 @@ func _scale(m: Node) -> void:
 	t.models.pressed.emit()
 	Gfx.apply(0, ground, m.pixels)
 	_check("Figuren: wieder neu", not KGame.classic and troop._mm.mesh == simple)
+	for id: String in Intro.WHO:
+		var file: String = Intro.WHO[id][1]
+		if file != "" and (not ResourceLoader.exists(Faces.FILE % file) or Faces.of(file).get_width() < 500):
+			_check("Gespraechsbild scharf: " + id, false)
 	_check("Grafik versperrt keinen Weg", ground.grid.is_point_solid(Vector2i(40, 40)) == solid)
 	Gfx.apply(Gfx.stored(), ground, m.pixels)
 	t.grade.value = before

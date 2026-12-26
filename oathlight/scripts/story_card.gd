@@ -29,8 +29,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 16)
 	board.add_child(row)
 	_face.custom_minimum_size = Vector2(190, 190)
-	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	Faces.frame(_face)
 	_face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(_face)
 	_col.custom_minimum_size.x = 480
@@ -57,9 +56,9 @@ func _gui_input(e: InputEvent) -> void:
 		Sound.hush()
 
 
-## options: Antwortkennung -> Beschriftung
+## face: Name im Ordner faces, options: Antwortkennung -> Beschriftung
 func open(face: String, speaker: String, text: String, options: Dictionary) -> void:
-	_face.texture = load(face)
+	_face.texture = Faces.of(face)
 	_name.text = tr(speaker)
 	_text.text = tr(text)
 	for b in answers:

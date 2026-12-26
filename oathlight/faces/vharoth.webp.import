@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jg3us3xd4jh2"
-path="res://.godot/imported/vharoth.png-5e6689471bc96cf5d249d6f24dbdb8be.ctex"
+uid="uid://bcgc1wrfxy6ek"
+path="res://.godot/imported/vharoth.webp-7bf19dfa7a7f9c6ccf1afeeee127096a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/vharoth.png"
-dest_files=["res://.godot/imported/vharoth.png-5e6689471bc96cf5d249d6f24dbdb8be.ctex"]
+source_file="res://faces/vharoth.webp"
+dest_files=["res://.godot/imported/vharoth.webp-7bf19dfa7a7f9c6ccf1afeeee127096a.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
