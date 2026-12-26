@@ -1588,7 +1588,7 @@ func show_trees(level_of: int) -> void:
 		_clutter.setup(self)
 	if _clutter:
 		_share = [0.0, 0.55, 1.0][level_of]
-		_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
+		_clutter.show_part(0.0 if Looks.now in [Looks.BLOCKS, Looks.WILDS] else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
 	_leaves(level_of)
 	_leafage = level_of
 	_shown = level_of
@@ -1659,8 +1659,14 @@ func wear() -> void:
 ## Anteil von Gras und Blumen. Von weit oben sind Halme kleiner als ein Pixel, dann genuegt die Haelfte.
 func show_grass(share: float) -> void:
 	_grass = share
-	for mm in greens:
-		mm.visible_instance_count = int(mm.instance_count * lerpf(share, minf(share, 0.6), minf(_thin / 14.0, 1.0)) * _sparse())
+	for i in greens.size():
+		var mm := greens[i]
+		mm.visible_instance_count = int(mm.instance_count * lerpf(share, minf(share, 0.6), minf(_thin / 14.0, 1.0)) * _sparse() * _wild(_green_kinds[i]))
+
+
+## Alter Wald: weniger Halme und Blumen, sonst flirrt es zwischen den groben Bildpunkten
+func _wild(kind: int) -> float:
+	return 1.0 if Looks.now != Looks.WILDS else (0.22 if kind == 1 else 0.40)
 
 
 ## Den dichten Bewuchs von Ultra sieht man nur aus der Naehe, darum gleicht er sich weiter weg an Hoch an. Das schont den Akku.
@@ -1672,7 +1678,7 @@ func see_from(dist: float) -> void:
 		_thin = step
 		show_grass(_grass)
 		if _clutter:
-			_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
+			_clutter.show_part(0.0 if Looks.now in [Looks.BLOCKS, Looks.WILDS] else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
 	if _leafage < 1:
 		return
 	var want := 1

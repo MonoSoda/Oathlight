@@ -10,6 +10,9 @@ varying float blow;
 
 void vertex() {
 	tip = VERTEX.y;
+#if LOOK == 4
+	VERTEX.xz *= max(COLOR.r, COLOR.b) - COLOR.g > 0.16 ? 1.15 : 1.7; // weniger, dafuer kraeftigere Halme
+#endif
 	at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;
 	float t = TIME * 1.5 + at.x * 0.23 + at.y * 0.17;
 	float push = (sin(t) + 0.4 * sin(t * 2.7)) * 0.16 * VERTEX.y;

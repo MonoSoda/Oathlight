@@ -31,12 +31,12 @@ void fragment() {
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.62);
 	c *= mix(vec3(0.86, 0.80, 0.72), vec3(0.66, 0.64, 0.62), bare * smoothstep(0.45, 0.85, top));
 	// Falten und Schmutz in groben Tupfen
-	float worn = puff(vec2(own.x + own.z * 0.7, own.y * 0.6) * 5.5);
-	c *= worn > 0.62 ? 1.10 : (worn < 0.40 ? 0.80 : 1.0);
+	float worn = puff(vec2(own.x + own.z * 0.7, own.y * 0.6) * 3.2);
+	c *= worn > 0.60 ? 1.06 : (worn < 0.42 ? 0.86 : 1.0);
 	c *= own.y < 0.35 ? 0.66 : (own.y < 0.8 ? 0.86 : 1.0);
 	c *= FRONT_FACING ? 1.0 : 0.6;
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
-	EMISSION = ALBEDO * (0.16 + night * 0.34) + (ALBEDO * 0.6 + vec3(0.10, 0.075, 0.04)) * step(0.34, rim);
+	EMISSION = ALBEDO * (0.16 + night * 0.34) + (ALBEDO * 0.30 + vec3(0.05, 0.037, 0.02)) * smoothstep(0.25, 0.6, rim);
 #else
 	// Matter Stoff, dunkler Stahl. Eine kalte Lichtkante hebt jede Figur vom Boden ab
 	if (fancy > 0.5) {

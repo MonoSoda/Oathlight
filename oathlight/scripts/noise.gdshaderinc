@@ -71,3 +71,12 @@ vec2 stones(vec2 p) {
 	}
 	return vec2(b - a, who);
 }
+
+// Alter Wald: Laubbueschel mit fuenf bis sieben Lappen auf einer Karte von 3 x 3. Unter 0 liegt ausserhalb
+float clump(vec2 cut) {
+	vec2 i = floor(cut / 3.0);
+	vec2 f = fract(cut / 3.0) - 0.5;
+	float who = fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453);
+	float a = atan(f.y, f.x);
+	return 0.43 + 0.035 * cos(a * (5.0 + floor(who * 2.99)) + who * 20.0) + 0.028 * cos(a * 13.0 + who * 9.0) - length(f);
+}

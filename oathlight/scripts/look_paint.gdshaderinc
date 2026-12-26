@@ -87,18 +87,17 @@ void fragment() {
 		c *= vec3(0.86, 0.76, 0.68);
 	} else if (leaf) {
 		// Laubdaecher aus denselben Blattbuescheln wie die Baeume
-		vec2 a = own.xz / 0.40;
+		vec2 a = own.xz / 0.90;
+		float inside = 1.0;
 		if (cut.x > 50.0) {
-			a = cut;
-			vec2 f = fract(cut) - 0.5;
-			float t = rnd(floor(cut) + 0.5) * 6.283;
-			f = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * f;
-			if (abs(f.x) > 0.30 * (1.0 - pow(abs(f.y) / 0.52, 1.8))) {
+			a = cut / 3.0;
+			inside = clump(cut);
+			if (inside < 0.0) {
 				discard;
 			}
 		}
 		float who = rnd(floor(a));
-		float v = (cut.x > 50.0 ? 0.50 : 0.22) + 0.34 * n.y + (who - 0.5) * 0.36 + (moss - 0.5) * 0.8 + 0.16 * (fract(a.y) - 0.5);
+		float v = (cut.x > 50.0 ? 0.50 : 0.22) + 0.34 * n.y + (who - 0.5) * 0.28 + (moss - 0.5) * 0.8 + 0.36 * (fract(a.y) - 0.5) + (rnd(floor(a * 5.0)) - 0.5) * 0.20 - 0.22 * (1.0 - smoothstep(0.02, 0.12, inside));
 		c = mix(vec3(0.060, 0.085, 0.050), vec3(0.340, 0.390, 0.190), floor(clamp(v, 0.0, 1.0) * 5.0) / 5.0);
 	} else if (n.y > 0.25 && n.y < 0.95) {
 		float row = floor(p.y / 0.42);

@@ -10,7 +10,7 @@ void fragment() {
 #elif LOOK == 2
 	c = mix(c, vec3(0.62, 0.80, 0.56), 0.35 * (1.0 - bloom)) * mix(vec3(0.66, 0.74, 0.92), vec3(1.10, 1.06, 0.96), smoothstep(0.0, 0.4, tip));
 #elif LOOK == 4
-	c = bloom > 0.5 ? mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.32) * vec3(0.82, 0.76, 0.60) : mix(vec3(0.125, 0.170, 0.095), vec3(0.500, 0.500, 0.270), floor(smoothstep(0.02, 0.42, tip) * 4.0) / 4.0);
+	c = bloom > 0.5 ? mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.32) * vec3(0.70, 0.65, 0.51) : mix(vec3(0.125, 0.170, 0.095), vec3(0.360, 0.385, 0.205), floor(smoothstep(0.02, 0.42, tip) * 4.0) / 4.0);
 #else
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.30 + 0.25 * bloom) * vec3(0.80, 0.78, 0.68) * mix(0.55, 1.05, smoothstep(0.0, 0.5, tip));
 	wet = 0.0;

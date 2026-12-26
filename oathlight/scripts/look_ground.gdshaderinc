@@ -207,7 +207,7 @@ void fragment() {
 }
 #elif LOOK == 4
 // Alter Wald: ruhige dunkle Erde, darauf Grasflecken aus gezeichneten Buescheln. Mit Absicht billig zu rechnen
-const float DOT = 0.12;
+const float DOT = 0.16;
 
 // Ein Bueschel je Feld: Halme verschieden hoch, unten dunkel, Spitzen hell. x = Deckung, y = Hoehe am Halm, z = Zufall
 vec3 tuft_at(vec2 p, float wide, float luck) {
@@ -237,7 +237,6 @@ void fragment() {
 	if (snow) {
 		soil = mix(vec3(0.285, 0.330, 0.400), vec3(0.420, 0.470, 0.535), floor((soft * 0.5 + mid * 0.5) * 7.0) / 7.0);
 	}
-	soil *= seed > 0.965 ? 1.22 : (seed < 0.03 ? 0.84 : 1.0);
 	vec2 path = path_at(q);
 	float rough = path.x + (soft - 0.5) * 2.4;
 	float dry = step(-0.2, tall);
@@ -249,11 +248,12 @@ void fragment() {
 	if (green > 0.4 && dry > 0.5) {
 		vec3 a = tuft_at(q, 0.96, 0.0);
 		vec3 b = tuft_at(q + vec2(0.48, 0.36), 0.72, 17.0);
-		vec3 tip = mix(vec3(0.33, 0.40, 0.20), vec3(0.56, 0.55, 0.30), smoothstep(0.40, 0.66, big));
-		if (b.x > 0.5 && b.z < cover * 0.9) {
-			g = mix(low * 0.85, tip * 0.72, b.y);
+		vec3 tip = mix(vec3(0.33, 0.40, 0.20), vec3(0.45, 0.46, 0.25), smoothstep(0.40, 0.66, big));
+		tip = mix(tip, low * 1.25, smoothstep(0.10, 0.17, fwidth(at.x) + fwidth(at.y) * 0.5)); // von weit oben eine ruhige Flaeche
+		if (b.x > 0.5 && b.z < cover * 0.45) {
+			g = mix(low * 0.95, tip * 0.72, b.y);
 		}
-		if (a.x > 0.5 && a.z < cover * 0.75) {
+		if (a.x > 0.5 && a.z < cover * 0.55) {
 			g = mix(low, tip, a.y);
 		}
 	}
@@ -303,7 +303,7 @@ void fragment() {
 	// Unter den Baeumen: fast schwarzes Laub, einzelne rostrote Blaetter
 	float trees = smoothstep(0.30, 0.55, texture(wood, q / size + 0.5).r + (mid - 0.5) * 0.35);
 	vec3 litter = snow ? vec3(0.26, 0.31, 0.37) : mix(vec3(0.075, 0.095, 0.080), vec3(0.130, 0.125, 0.085), mid);
-	litter = !snow && rnd(floor(at / vec2(0.24, 0.12))) > 0.94 ? vec3(0.36, 0.20, 0.10) : litter;
+	litter = !snow && rnd(floor(at / vec2(0.48, 0.32))) > 0.975 ? vec3(0.24, 0.145, 0.085) : litter;
 	g = mix(g, litter, trees * 0.92);
 	vec3 c = veil(cinder(g), lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));

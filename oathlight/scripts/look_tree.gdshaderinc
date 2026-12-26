@@ -13,17 +13,30 @@ void fragment() {
 		discard;
 	}
 	if (COLOR.a < 0.99 && bark < 0.5 && tall > 1.7) {
+#if LOOK == 4
+		// Steht ein Trupp dahinter, fallen ganze Laubbueschel weg, bis nur der Stamm bleibt. Kein Punktraster
+		float left = (COLOR.a - 0.30) / 0.70;
+		if (loose > 0.5 ? rnd(floor(cut / 3.0) + 9.0) > left : left < 0.6) {
+			discard;
+		}
+#else
 		// Steht ein Trupp dahinter, wird die Krone durchscheinend, wie in tree.gdshader
 		ivec2 d = ivec2(FRAGCOORD.xy) % 4;
 		int m = (d.x ^ d.y) * 4 + d.y;
-#if LOOK == 4
-		if (d.x % 2 + d.y % 2 > 0) { // grobe Bildpunkte: lockere Punkte statt Streifen
-#else
 		if ((float((m % 4) * 4 + m / 4) + 0.5) / 16.0 > COLOR.a) {
+			discard;
+		}
 #endif
+	}
+#if LOOK == 4
+	float inside = 1.0;
+	if (loose > 0.5) {
+		inside = clump(cut);
+		if (inside < 0.0) {
 			discard;
 		}
 	}
+#else
 	if (loose > 0.5) {
 		// Bueschel aus dem Unterholz (foliage.gd)
 		vec2 i = floor(cut);
@@ -34,6 +47,7 @@ void fragment() {
 			discard;
 		}
 	}
+#endif
 	vec3 c = COLOR.rgb;
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec2 p = abs(n.y) > 0.6 ? own.xz : vec2(own.x + own.z, own.y);
@@ -68,13 +82,12 @@ void fragment() {
 		bool rust = c.b > c.g || c.r > c.g * 1.12; // bunte Kronen werden herbstlich
 		bool pine = !rust && c.b > c.r * 1.25;
 		vec3 deep = rust ? vec3(0.140, 0.070, 0.045) : (pine ? vec3(0.045, 0.080, 0.075) : vec3(0.060, 0.085, 0.045));
-		vec3 high = rust ? vec3(0.640, 0.390, 0.150) : (pine ? vec3(0.260, 0.400, 0.310) : vec3(0.450, 0.480, 0.210));
-		// Jede Karte traegt neun Blaetter; jedes hat eine helle Spitze und einen dunklen Fuss
-		vec2 i = loose > 0.5 ? floor(cut) : floor(p / 0.30);
-		float who = rnd(i + 3.0);
+		vec3 high = rust ? vec3(0.640, 0.390, 0.150) : (pine ? vec3(0.260, 0.400, 0.310) : vec3(0.400, 0.430, 0.185));
+		// Jede Karte ist ein Laubbueschel mit gelapptem Rand: oben hell, zum Rand dunkel. Ruhige Flaechen statt Einzelpunkte
+		vec2 i = loose > 0.5 ? floor(cut / 3.0) : floor(p / 0.9);
 		float mass = puff(own.xz * 0.35 + own.y * 0.8);
-		float v = 0.06 + grey * 1.95 + (who - 0.5) * 0.36 + (mass - 0.5) * 0.5 - 0.10 * n.x;
-		v += loose > 0.5 ? (0.5 - fract(cut.y)) * 0.16 : -0.10;
+		float v = 0.02 + grey * 1.45 + (rnd(i + 3.0) - 0.5) * 0.34 + (mass - 0.5) * 0.5 - 0.10 * n.x;
+		v += loose > 0.5 ? (rnd(floor(cut * 1.67) + 5.0) - 0.5) * 0.20 + (0.5 - fract(cut.y / 3.0)) * 0.42 - 0.26 * (1.0 - smoothstep(0.02, 0.12, inside)) : -0.10;
 		v *= mix(0.70, 1.0, smoothstep(0.8, 3.0, tall));
 		v = floor(clamp(v, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
 		c = mix(deep, high, v) ;
