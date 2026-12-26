@@ -25,19 +25,11 @@ const HUSH := 2.5 # erst danach setzt die friedliche Musik wieder ein
 const FADE := 1.4 # Sekunden zwischen zwei Stuecken
 const POOL := 16
 const SAME := 3 # so viele gleiche Effekte zugleich
-# "wort" sind ganze gesprochene Saetze, deutsch oder englisch: audio/sprache/<Sprache>_<Zeile>.ogg, gebaut von
-# entwurf/ton/sprache. Der Text laeuft genau mit, spoken.gd kennt die Zeitpunkte. Fehlt eine Aufnahme, spricht der Textton.
-# Die uebrigen nach Art alter Abenteuerspiele: ein kurzer Ausruf am Anfang der Zeile, danach laeuft
-# der Text mit einem leisen Ton ein. Die Fassungen unterscheiden sich nur in den Ausrufen,
-# audio/stimmen/<wer>_<Fassung>_<Gefuehl>.ogg. "ton" hat keine Ausrufe, nur einen gleichbleibenden
-# Ton je Figur (<wer>_text.wav). "aus" schaltet alles ab.
-const STYLES := ["wort", "ton"] # die Aufnahmen von "acht" liegen noch da, sind aber nicht mehr waehlbar
-const STYLE := "ton" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
-# Gefuehl -> Laenge des Ausrufs in Sekunden
-const MOODS := {"entschlossen": 0.36, "fragend": 0.42, "ueberrascht": 0.42, "lachend": 0.68, "seufzend": 0.68, "schrei": 0.62}
+# Stimmen nach Art alter Abenteuerspiele: ein kurzer echter Laut zur Stimmung der Zeile (audio/laute, gebaut mit
+# entwurf/ton/laute.py), danach laeuft der Text mit einem gleichbleibenden Ton je Figur ein (<wer>_text.wav).
+const STYLES: Array[String] = ["laute", "ton"] # mit Lauten oder nur der Textton
 const LEAD := 0.2 # Sekunden, bevor der Text einlaeuft
 const BEAT := 0.066 # Abstand der Textton-Pieps, gleichmaessig wie ein Uhrwerk
-const EVERY := 3 # alle so viel Zeichen ein Textton
 # Tempo in Zeichen je Sekunde. Der Erzaehler ruft nie, er hat nur den Textton.
 const WHO := {
 	"horde": 16.0, "chronik": 17.0, "zwerg": 18.5, "tarin": 19.0, "soldat": 21.0, "elf": 18.5, "sileth": 18.5, "ysmeth": 17.0, "odrun": 19.5, "merrowin": 15.0, "pikk": 22.0, "tier": 21.5, "rauna": 18.0, "urshka": 16.0, "qarrith": 20.0, "vharoth": 13.0, "waechter": 14.5,
@@ -48,7 +40,6 @@ const CALLS := {
 	"rauna": ["tier", 0.85], "sileth": ["sileth", 1.0], "odrun": ["zwerg", 1.06], "dwarf": ["zwerg", 1.0], "archer": ["elf", 1.0], "healer": ["elf", 0.95], "reviver": ["elf", 1.05], "hare": ["tier", 1.0], "pikk": ["pikk", 1.0],
 }
 const LIKE := {"rauna": "tier", "urshka": "horde", "qarrith": "elf", "vharoth": "horde", "waechter": "tarin"} # leihen sich eine vorhandene Stimme
-const ORDERS := {"wahl": "fragend", "befehl": "entschlossen", "angriff": "schrei"}
 ## Schritte und Waffen klingen je Truppentyp, nicht je Trupp. Wer hier fehlt: Ruestung und Schwert
 const STEPS := {
 	"orc": "marsch_schwer", "ogre": "marsch_schwer", "urshka": "marsch_schwer", "vharoth": "marsch_schwer", "merrowin": "marsch_schwer",
@@ -88,15 +79,12 @@ var _calm_now := -1 # friedliches Stueck, das gerade laeuft
 var _still := 0.0 # Sekunden, bis die friedliche Musik zurueckkommt
 # Stimme
 var _mouths: Array[AudioStreamPlayer] = []
-var _slots := {}
 var _plan: Array = []
 var _times := PackedFloat32Array() # Zeitpunkt jedes Zeichens
 var _speaker := ""
 var _said := 0
-var _spoken := false # gerade laeuft eine Aufnahme, kein Textton
 var _mouth := 0
 var _caller: AudioStreamPlayer # Rufe der Trupps
-var _called := -9999 # wann zuletzt einer sprach
 var _t := 0.0
 var _long := 0.0
 # Schlachtfeld
@@ -108,28 +96,23 @@ var _gates := {}
 
 # --- Nach aussen
 
-## Laesst den Text einlaufen: ein Ausruf mit dem Gefuehl mood aus MOODS, danach nur der Textton.
-## Ohne mood entscheidet das erste Satzzeichen. Die Anzeige folgt ueber shown().
+## Laesst den Text einlaufen: erst der Laut mood, falls es ihn gibt, danach der Textton. Die Anzeige folgt ueber shown().
 ## secs: so lange laeuft der Text ein, 0 nimmt das Tempo der Figur.
 static func voice(who: String, text: String, mood := "", secs := 0.0) -> void:
 	var me := _me()
 	if me == null:
 		return
 	hush()
-	if text == "" or (speed() == 0.0 and secs <= 0.0 and style() != "wort"): # sofort: der Text steht gleich ganz da
+	if text == "" or (speed() == 0.0 and secs <= 0.0): # sofort: der Text steht gleich ganz da
 		return
 	if who not in WHO:
 		who = "soldat"
-	var tone := mood
-	mood = _mood(who, text, mood)
 	me._speaker = who
 	me._said = 0
 	me._t = 0.0
-	if style() == "wort" and me._speak(text):
-		return
-	me._times = _clock(who, text, mood, secs)
-	me._plan = plan(who, text, mood, secs)
-	var cry := _stream("laute/%s_%s.ogg" % [who, tone]) if style() == "ton" else null
+	me._times = _clock(who, text, secs)
+	me._plan = plan(who, text, secs)
+	var cry := _stream("laute/%s_%s.ogg" % [who, mood]) if style() == "laute" and mood != "" else null
 	if cry: # erst der Laut, der Text setzt ein, waehrend er verklingt
 		var wait := minf(cry.get_length() * 0.7, 1.1) if secs <= 0.0 else 0.0
 		for k in range(1, me._times.size()):
@@ -147,17 +130,13 @@ static func hush() -> void:
 	if is_instance_valid(_it):
 		_it._plan = []
 		_it._long = 0.0
-		_it._spoken = false
 		for m in _it._mouths:
 			m.stop()
 
 
-## Zeigt den Text sofort ganz. Eine Aufnahme spricht dabei zu Ende, der Textton hoert auf.
+## Zeigt den Text sofort ganz.
 static func reveal() -> void:
-	if is_instance_valid(_it) and _it._spoken and shown() < 1.0:
-		_it._times.fill(0.0)
-	else:
-		hush()
+	hush()
 
 
 static func speaking() -> bool:
@@ -194,27 +173,11 @@ static func troop(what: String, list: Array) -> void:
 			s = o
 			break
 	me._effect("ruf_" + AS.get(s.kind, s.kind), Vector2.INF, 0.7)
-	if style() == "ton" and what == "angriff" and s.kind in CALLS and not me._caller.playing and not speaking():
+	if style() == "laute" and what == "angriff" and s.kind in CALLS and not me._caller.playing and not speaking():
 		me._caller.stream = _stream("laute/%s_angriff_%d.ogg" % [CALLS[s.kind][0], randi_range(1, 2)])
 		if me._caller.stream:
 			me._caller.pitch_scale = CALLS[s.kind][1] * randf_range(0.97, 1.03)
 			me._caller.play()
-	if s.kind not in CALLS or style() in ["ton", "aus"] or speaking() or (me._caller.playing and (style() == "wort" or me._caller.get_playback_position() < 0.3)):
-		return
-	var call: Array = CALLS[s.kind]
-	if style() == "wort": # ganze Rufe, nicht bei jedem Tipp, sonst nervt es
-		if what != "angriff" and Time.get_ticks_msec() - me._called < 4000:
-			return
-		me._called = Time.get_ticks_msec()
-		var own := ResourceLoader.exists(DIR + "sprache/%s_%s_%s_1.ogg" % [tongue(), s.kind, what]) # Helden haben eigene Rufe
-		var who: String = s.kind if own else ("tier" if call[0] == "pikk" else call[0])
-		me._caller.stream = _stream("sprache/%s_%s_%s_%d.ogg" % [tongue(), who, what, randi_range(1, 2)])
-	else:
-		me._caller.stream = _cry(call[0], ORDERS[what])
-	if me._caller.stream == null:
-		return
-	me._caller.pitch_scale = (1.0 if style() == "wort" and s.kind in ["rauna", "odrun", "sileth"] else call[1]) * randf_range(0.97, 1.03)
-	me._caller.play()
 
 
 ## Springt im laufenden Stueck an eine Stelle, im Prolog beim Weitertippen.
@@ -268,12 +231,10 @@ static func set_loud(kind: String, value: int) -> void:
 		_set_bus(kind, value)
 
 
-## Stimmansatz aus STYLES, auch "aus"
+## Stimmansatz aus STYLES
 static func set_style(name: String) -> void:
-	_style_now = name if name in STYLES else STYLE
-	Lang._store("stimmart", _style_now)
-	if _me():
-		_it._slots.clear()
+	_style_now = name if name in STYLES else STYLES[0]
+	Lang._store("stimmwahl", _style_now)
 
 
 ## Wie schnell der Text einlaeuft, der Textton laeuft mit. 0 = sofort ganz da
@@ -297,39 +258,14 @@ static func set_speed(step: int) -> void:
 	Lang._store("texttempo", _speed_now)
 
 
-const VOICES := ["de", "en", "ton"] # so stehen die Stimmen in den Optionen
-
-
-static var _tongue_now := ""
-
-
-static func tongue() -> String:
-	if _tongue_now == "":
-		_tongue_now = Lang.read("stimmsprache", "text")
-	var want := _tongue_now
-	return want if want in ["en", "de"] else ("en" if Lang.english() else "de")
-
-
-## Gewaehlte Stimme aus VOICES. Solange nichts gewaehlt wurde, spricht das Spiel wie der Text.
-static func pick() -> String:
-	return "ton" if style() == "ton" else tongue()
-
-
-static func set_pick(name: String) -> void:
-	if name != "ton":
-		Lang._store("stimmsprache", name)
-		_tongue_now = name
-	set_style("ton" if name == "ton" else "wort")
-
-
 static var _style_now := ""
 
 
 static func style() -> String:
 	if _style_now == "":
-		_style_now = Lang.read("stimmart", STYLE)
+		_style_now = Lang.read("stimmwahl", STYLES[0]) # "stimmart" gehoerte zu frueheren Fassungen
 		if _style_now not in STYLES:
-			_style_now = STYLE
+			_style_now = STYLES[0]
 	return _style_now
 
 
@@ -449,7 +385,7 @@ func _exit_tree() -> void:
 	for p: AudioStreamPlayer in find_children("*", "AudioStreamPlayer", true, false):
 		p.stop()
 		p.stream = null
-	for held: Dictionary in [_files, _loops, _tracks, _slots, _gates]:
+	for held: Dictionary in [_files, _loops, _tracks, _gates]:
 		held.clear()
 
 
@@ -547,7 +483,7 @@ func _march(delta: float) -> void:
 			_coda.play()
 	_still = maxf(_still - delta, 0.0)
 	_war_vol = move_toward(_war_vol, 1.0 if on else 0.0, delta / (0.5 if on else (EBB if not list.is_empty() else FADE)))
-	var low := db_to_linear((-13.0 if _spoken else -6.0) * _duck)
+	var low := db_to_linear(-6.0 * _duck)
 	if _war.playing:
 		_war.volume_db = linear_to_db(maxf(_war_vol * _war_vol * low, 0.001))
 		if _war_vol <= 0.0:
@@ -583,7 +519,7 @@ func _mix(delta: float) -> void:
 		if not p.playing:
 			continue
 		var now := db_to_linear(p.volume_db)
-		var goal := db_to_linear((-13.0 if _spoken else -6.0) * _duck) * (cos(_heat * PI / 2.0) if _song in WARS else 1.0) if i == _on and _song != "" else 0.0
+		var goal := db_to_linear(-6.0 * _duck) * (cos(_heat * PI / 2.0) if _song in WARS else 1.0) if i == _on and _song != "" else 0.0
 		var quick := 0.08 if _song in ["sieg", "niederlage"] and i == _on else FADE
 		now = move_toward(now, goal, delta / quick)
 		p.volume_db = linear_to_db(maxf(now, 0.001))
@@ -750,7 +686,7 @@ func _talk(delta: float) -> void:
 		_said += 1
 	if due.is_empty():
 		return
-	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else (_beep(_speaker) if style() in ["wort", "ton"] else _ton(_speaker, due[1]))
+	var sound: AudioStream = _beep(_speaker)
 	if sound == null:
 		return
 	_mouth = (_mouth + 1) % _mouths.size()
@@ -760,80 +696,20 @@ func _talk(delta: float) -> void:
 	m.play()
 
 
-## Spielt die Aufnahme zu diesem Text. false, wenn es keine gibt.
-func _speak(text: String) -> bool:
-	var line: String = Spoken.OF.get(text.md5_text().left(8), "")
-	var file := tongue() + "_" + line
-	var sound := _stream("sprache/%s.ogg" % file) if line != "" else null
-	if sound == null or not Spoken.MARKS.has(file):
-		return false
-	var marks: Array = Spoken.MARKS[file] # Anteil des Textes und Zeitpunkt im Wechsel
-	var quick := speed()
-	var k := 0
-	_plan = []
-	_times = PackedFloat32Array()
-	for i in text.length() + 1:
-		var part := float(i) / text.length()
-		while k + 3 < marks.size() - 2 and part > marks[k + 2]:
-			k += 2
-		var at := remap(part, marks[k], marks[k + 2], marks[k + 1], marks[k + 3]) if marks[k + 2] > marks[k] else float(marks[k + 3])
-		_times.append(at / quick if quick > 0.0 else 0.0)
-	_long = sound.get_length()
-	_spoken = true
-	_mouth = (_mouth + 1) % _mouths.size()
-	_mouths[_mouth].stream = sound
-	_mouths[_mouth].volume_db = 0.0
-	_mouths[_mouth].play()
-	return true
-
-
-static func _cry(who: String, mood: String) -> AudioStream:
-	return _stream("stimmen/%s_%s_%s.ogg" % [LIKE.get(who, who), style(), mood])
-
-
 ## Der Piep des Texttons, eine eigene Hoehe je Figur oder je Volk
 static func _beep(who: String) -> AudioStream:
 	var own := _stream("stimmen/%s_text.wav" % who)
 	return own if own else _stream("stimmen/%s_text.wav" % LIKE.get(who, who))
 
 
-## Eine Datei je Figur, darin drei gleich lange Felder: Ton, Nebenton, Satzende.
-func _ton(who: String, field: int) -> AudioStream:
-	if who not in _slots:
-		var out := []
-		var all := _stream("stimmen/%s_ton.wav" % LIKE.get(who, who)) as AudioStreamWAV
-		if all and all.format == AudioStreamWAV.FORMAT_16_BITS:
-			var step := all.data.size() / 6 * 2
-			for i in 3:
-				var w := AudioStreamWAV.new()
-				w.format = AudioStreamWAV.FORMAT_16_BITS
-				w.mix_rate = all.mix_rate
-				w.data = all.data.slice(i * step, (i + 1) * step)
-				out.append(w)
-		_slots[who] = out
-	return _slots[who][field] if _slots[who].size() > field else null
-
-
-## Gefuehl der Zeile, leer heisst ohne Ausruf.
-static func _mood(who: String, text: String, mood: String) -> String:
-	if who == "chronik" or style() in ["wort", "ton", "aus"]:
-		return ""
-	if mood in MOODS:
-		return mood
-	for c in text:
-		if c in ".!?…":
-			return "fragend" if c == "?" else "entschlossen"
-	return "entschlossen"
-
-
-## Zeitpunkt jedes Zeichens. Satzzeichen geben danach eine Pause, der Ausruf bekommt Vorsprung.
-static func _clock(who: String, text: String, mood: String, secs: float) -> PackedFloat32Array:
+## Zeitpunkt jedes Zeichens. Satzzeichen geben danach eine Pause.
+static func _clock(who: String, text: String, secs: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array([0.0])
 	var sum := 0.0
 	for c in text:
 		sum += 5.0 if c in ",;:" else (8.0 if c in ".!?…\n" else (4.0 if c in "–—" else (0.0 if c in "„“”\"»«" else 1.0)))
 		out.append(sum)
-	var lead: float = LEAD + MOODS.get(mood, 0.0) * 0.5
+	var lead := LEAD
 	var pace: float = 1.0 / (WHO[who] * maxf(speed(), 1.0)) if secs <= 0.0 else maxf(secs - lead, 0.1) / maxf(sum, 1.0)
 	for i in out.size():
 		out[i] = out[i] * pace + lead
@@ -841,40 +717,16 @@ static func _clock(who: String, text: String, mood: String, secs: float) -> Pack
 	return out
 
 
-## Sprechplan: [Zeit, Gefuehl als Name oder Feld des Texttons, Staerke]
-static func plan(who: String, text: String, mood: String, secs := 0.0) -> Array:
-	if style() == "aus":
-		return []
-	var times := _clock(who, text, mood, secs)
+## Sprechplan: [Zeit, 0, Staerke] je Piep
+static func plan(who: String, text: String, secs := 0.0) -> Array:
+	var times := _clock(who, text, secs)
 	var out: Array = []
-	if style() in ["wort", "ton"]:
-		var due := 0.0
-		for k in text.length():
-			if text[k] in ".,;:!?…\n–—„“”\"»«":
-				continue # in den Pausen schweigt er
-			due = maxf(due, times[k])
-			while due < times[k + 1]:
-				out.append([due, 0, 0.85])
-				due += BEAT
-		return out
-	var from := 0.0
-	if mood != "":
-		out.append([0.05, mood, 1.0])
-		from = 0.05 + MOODS[mood] * 0.9 # der Textton wartet den Ausruf ab
-	var since := 0 # Zeichen seit Satzbeginn
-	var word := 0
+	var due := 0.0
 	for k in text.length():
-		var c := text[k]
-		if c in ".!?…\n":
-			if since > 0 and times[k] >= from:
-				out.append([times[k], 2, 0.9])
-			since = 0
-			continue
-		if c in "„“”\"»«" or (c == " " and since == 0):
-			continue
-		word += int(c == " ")
-		# Der letzte Ton vor dem Satzende faellt weg, sonst stolpert der Schluss
-		if since % EVERY == 0 and times[k] >= from and (k + 1 >= text.length() or text[k + 1] not in ".!?…"):
-			out.append([times[k], int(word % 3 == 1), 0.8])
-		since += 1
+		if text[k] in ".,;:!?…\n–—„“”\"»«":
+			continue # in den Pausen schweigt er
+		due = maxf(due, times[k])
+		while due < times[k + 1]:
+			out.append([due, 0, 0.85])
+			due += BEAT
 	return out

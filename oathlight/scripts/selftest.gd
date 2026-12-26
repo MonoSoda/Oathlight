@@ -4310,17 +4310,28 @@ func _war_song(m: Node) -> void:
 		if s.get("mood", "") != "" and not Sound._stream("laute/%s_%s.ogg" % [s["who"], s["mood"]]):
 			dumb.append(s["who"] + " " + s["mood"])
 	_check("Jeder Laut in der Geschichte ist da", dumb.is_empty(), str(dumb))
+	var blank := []
+	for s: Dictionary in tales:
+		var mien: String = s.get("mien", Faces.BY_MOOD.get(s.get("mood", ""), ""))
+		var face: String = Intro.WHO.get(s.get("who", "chronik"), ["", ""])[1]
+		if mien != "" and face != "" and (mien not in Faces.MIENS or not ResourceLoader.exists(Faces.FILE % (face + "_" + mien))):
+			blank.append(face + " " + mien)
+	_check("Jede Miene in der Geschichte ist da", blank.is_empty(), str(blank))
 	var style := Sound._style_now
 	var menu := m.hud.title.sounds as SoundMenu
 	var voices := []
-	for i in 3:
+	for i in 2:
 		menu.voice.pressed.emit()
-		voices.append(Sound.pick())
-	_check("Stimmen wechseln zwischen Deutsch, Englisch und Textton", voices.size() == 3 and Sound.VOICES.all(func(v: String) -> bool: return v in voices), str(voices))
+		voices.append(Sound.style())
+	_check("Stimmen wechseln zwischen Lauten und Textton", voices.size() == 2 and Sound.STYLES.all(func(v: String) -> bool: return v in voices), str(voices))
 	Sound._style_now = "ton"
+	Sound.voice("tarin", "Dann finden wir es heraus.", "denkt")
+	var bare: float = me._long
+	Sound._style_now = "laute"
 	Sound.voice("tarin", "Dann finden wir es heraus.")
 	var plain: float = me._long
 	Sound.voice("tarin", "Dann finden wir es heraus.", "denkt")
+	_check("Nur Textton laesst den Laut weg", absf(bare - plain) < 0.01, "%.2f statt %.2f s" % [bare, plain])
 	_check("Erst der Laut, dann der Text", me._long > plain + 0.3 and me._long < plain + 1.2, "%.2f statt %.2f s" % [me._long, plain])
 	Sound.hush()
 	Sound._style_now = style

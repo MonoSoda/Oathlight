@@ -16,7 +16,7 @@ Copyright (c) 2026 MonoSoda. All rights reserved, except for what is allowed bel
 
 ## Third-party parts
 
-The Godot Engine, the font Jersey 15 and the instrument sounds belong to their authors and stay under their own licenses. Nothing here limits those licenses. The full texts are in `oathlight/licenses/` and `oathlight/fonts/OFL.txt`, and in the game under Options, Licenses.
+The Godot Engine, the font Jersey 15 and the instrument and voice sounds belong to their authors and stay under their own licenses. Nothing here limits those licenses. The full texts are in `oathlight/licenses/` and `oathlight/fonts/OFL.txt`, and in the game under Options, Licenses.
 
 ## No warranty
 

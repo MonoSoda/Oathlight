@@ -67,6 +67,7 @@ static func texts() -> Array[String]:
 	out.append("Godot Engine\nThis game uses Godot Engine, available under the following license:\n\n" + Engine.get_license_text())
 	out.append("Jersey 15\n" + FileAccess.get_file_as_string("res://fonts/OFL.txt"))
 	out.append(FileAccess.get_file_as_string("res://licenses/soundfont.txt"))
+	out.append(FileAccess.get_file_as_string("res://licenses/sounds.txt"))
 	var parts := "Third-party parts of Godot Engine\n"
 	for c: Dictionary in Engine.get_copyright_info():
 		parts += "\n" + c["name"] + "\n"

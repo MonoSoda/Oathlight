@@ -6,7 +6,7 @@ signal closed
 
 const KINDS := {"musik": ["Musik", "Music"], "effekte": ["Effekte", "Effects"], "stimmen": ["Stimmen", "Voices"]}
 const TUNES := {"a": ["Orchester", "Orchestra"], "b": ["8 Bit", "8 bit"]}
-const NAMES := {"de": ["Deutsch", "German"], "en": ["Englisch", "English"], "ton": ["Textton", "Text tone"]}
+const NAMES := {"laute": ["Laute und Textton", "Sounds and text tone"], "ton": ["nur Textton", "text tone only"]}
 
 var tune := TitleButton.new()
 var voice := TitleButton.new()
@@ -32,7 +32,7 @@ func setup(title: Title) -> void:
 		Sound.set_tune("a" if Sound.tune() == "b" else "b")
 		label())
 	voice.pressed.connect(func() -> void:
-		Sound.set_pick(Sound.VOICES[(Sound.VOICES.find(Sound.pick()) + 1) % Sound.VOICES.size()])
+		Sound.set_style("ton" if Sound.style() == "laute" else "laute")
 		_say()
 		label())
 	back.pressed.connect(func() -> void: closed.emit())
@@ -65,4 +65,4 @@ func label() -> void:
 	for kind: String in KINDS:
 		_notes[kind].text = "%s: %d" % [KINDS[kind][en], Sound.loud(kind)]
 	tune.text = ["Musikstil: %s", "Music style: %s"][en] % TUNES[Sound.tune()][en]
-	voice.text = ["Stimmen: %s", "Voices: %s"][en] % NAMES[Sound.pick()][en]
+	voice.text = ["Stimmen: %s", "Voices: %s"][en] % NAMES[Sound.style()][en]
