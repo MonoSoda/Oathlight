@@ -2,7 +2,7 @@ extends Node3D
 ## Grosse Bilder fuer die Gespraeche. Aufruf ueber werkzeug/gesichter.sh, danach setzt gesichter.py den Hintergrund dahinter.
 # Name -> Netz, Drehung, Blickhoehe, Bildhoehe, seitlicher Versatz, Farbe des Gegenlichts, Blick von oben (sonst 0.12)
 const SHOT := {
-	tarin = ["hero", 0.36, 2.14, 1.05, 0.02, "ff9a4a"], falk = ["rider", -0.45, 2.36, 0.86, 0.0, "ffd890", -0.22],
+	tarin = ["hero", 0.36, 2.15, 1.05, 0.02, "ff9a4a"], falk = ["rider", -0.45, 2.36, 0.86, 0.0, "ffd890", -0.22],
 	soldat = ["guard_fein", -0.35, 1.68, 1.05, 0.0, "9ac8ff"], fennik = ["hare_fein", -0.4, 1.62, 1.0, 0.0, "ffe08a"],
 	dagna = ["dwarf_fein", -0.5, 1.28, 1.15, 0.0, "ff9a4a", -0.1], pikk = ["pikk", 0.42, 1.36, 1.3, 0.0, "d8ff7a"],
 	sileth = ["sileth", 0.36, 1.87, 0.98, 0.0, "bfffa0"], odrun = ["odrun", 0.34, 1.55, 1.1, 0.0, "ff9a40"],
