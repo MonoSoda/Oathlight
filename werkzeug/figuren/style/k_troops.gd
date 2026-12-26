@@ -2455,7 +2455,7 @@ func h_fair_eyes(face: Dictionary, iris: Color, shine: Color, lash: Color, brow:
 			var low := [-0.2, 0.5 - lid * 0.6, 0.96 - lid, 0.88 - lid, 0.36]
 			h_line(face, range(5).map(func(i: int) -> Vector2: return pt.call(xs[i], (top[i] + low[i]) * 0.5)), range(5).map(func(i: int) -> float: return (top[i] - low[i]) * t), 0.052, skin2)
 		# Oberlid mit Schwung nach aussen, feine Unterwimpern, Lidfalte
-		h_line(face, [pt.call(-1.06, -0.2), pt.call(-0.65, 0.5 - lid * 0.6), pt.call(-0.05, 0.96 - lid), pt.call(0.58, 0.88 - lid), pt.call(1.08, 0.4), pt.call(1.42, 0.62)], [0.02, 0.045, 0.07, 0.08, 0.075, 0.0].map(func(b: float) -> float: return b * o.get("lw", 1.0)), 0.055, lash)
+		h_line(face, [pt.call(-1.06, -0.2), pt.call(-0.65, 0.5 - lid * 0.6), pt.call(-0.05, 0.96 - lid), pt.call(0.58, 0.88 - lid), pt.call(1.08, 0.4), pt.call(lerpf(1.1, 1.42, o.get("wing", 1.0)), lerpf(0.12, 0.62, o.get("wing", 1.0)))], [0.02, 0.045, 0.07, 0.08, 0.075, 0.0].map(func(b: float) -> float: return b * o.get("lw", 1.0)), 0.055, lash)
 		if o.get("lashes", true):
 			for e: Array in [[0.82, 0.68, 1.22, 1.02]]:
 				h_line(face, [pt.call(e[0], e[1]), pt.call(e[2], e[3])], [0.05, 0.0], 0.055, lash)
@@ -2688,7 +2688,12 @@ func _hero(wild := 1.0, pose := "") -> void:
 	h_up([[1.085, 0.225, 0.19, GOLD], [1.11, 0.23, 0.195, WHITE], [1.3, 0.278, 0.206, WHITE], [1.37, 0.255, 0.188, GOLD], [1.405, 0.236, 0.172, GOLD], [1.41, 0.2, 0.15, navy], [1.48, 0.12, 0.12, navy]], 10, {"crease": 0.8})
 	m.bumps = []
 	# Halstuch
-	h_up([[1.45, 0.15, 0.145, red.darkened(0.15)], [1.485, 0.158, 0.15, red], [1.535, 0.118, 0.115, wine], [1.535, 0.09, 0.09, wine]], 8)
+	mark(SMOOTH)
+	for i in 3:
+		var y := 1.452 + i * 0.032
+		var b := 0.165 - i * 0.018
+		h_up([[y - 0.014, b * 0.94, b * 0.88, wine], [y + 0.004, b * 1.04, b, red], [y + 0.026, b * 1.0, b * 0.95, red.lightened(0.06)], [y + 0.036, b * 0.84, b * 0.8, wine]], 12, {"tone": func(_i: int, j: int, _p: Vector3, c: Color) -> Color: return c.darkened(0.16) if (j + i * 2) % 5 == 0 else c})
+	mark()
 	# Schnalle
 	h_form([[V(0, 0.985, 0.19), 0.062, 0.05, WHITE], [V(0, 0.985, 0.215), 0.045, 0.036, GOLD], [V(0, 0.985, 0.222), 0.0, 0.0, GOLD]], 4, {"fwd": Vector3.UP, "turn": PI / 4})
 	# Eidflamme auf der Brust
@@ -2707,7 +2712,10 @@ func _hero(wild := 1.0, pose := "") -> void:
 	part(CAPE)
 	h_mesh(grid, [GOLD, [red.darkened(0.08), red], red, red], false, 0.5, 0.8, Callable(), wine)
 	part(REST)
-	m.dome(V(0.17, 1.46, 0.155), V(0.045, 0.035, 0.045), GOLD, 6, 1, Basis(Vector3.RIGHT, 1.1))
+	var clasp := V(0.17, 1.455, 0.175)
+	var cn := V(0.3, 0.25, 1).normalized()
+	h_form([[clasp - cn * 0.02, 0.05, 0.05, GOLD.darkened(0.2)], [clasp + cn * 0.008, 0.052, 0.052, GOLD], [clasp + cn * 0.012, 0.036, 0.036, wine], [clasp + cn * 0.008, 0.0, 0.0, wine]], 10, {"fwd": Vector3.UP})
+	z_gem(clasp + cn * 0.012, cn, 0.024, glow(Color("ffb040")), 1.3)
 	if pose == "":
 		# Schwertarm mit dreifacher Schulterplatte
 		arm_on()
@@ -2730,7 +2738,7 @@ func _hero(wild := 1.0, pose := "") -> void:
 	else:
 		_hero_reads(navy, pose == "buch")
 	for i in 3:
-		h_plate(V(-0.325 - 0.05 * i, 1.5 - 0.09 * i, 0), V(0.19 - 0.006 * i, 0.13, 0.195), 0.45 + 0.06 * i, steel, GOLD, 6)
+		_hero_schulter(V(-0.325 - 0.05 * i, 1.5 - 0.09 * i, 0), V(0.19 - 0.006 * i, 0.13, 0.195), 0.45 + 0.06 * i, steel, i == 0)
 	if pose == "":
 		part(LEFT)
 		h_arm(1, V(0.28, 1.38, 0), V(0.43, 1.16, 0), V(0.33, 1.03, 0.22), 0.092, navy, WHITE, GOLD, LEATHER, V(1, 0.1, 0.2), 5)
@@ -2749,48 +2757,88 @@ func _hero(wild := 1.0, pose := "") -> void:
 
 
 ## Tarins Kopf: Mitte zwanzig, laengeres Gesicht mit klarer Kinnlinie, ruhige Augen
-func _hero_head(h: Vector3, r: float, hair: Color, dark: Color, red: Color, wine: Color) -> void:
-	var tip := hair.lightened(0.14)
-	var face := h_face(h, r, SKIN, {"jaw": 1.0, "chin": 0.07, "nose": 1.05, "wide": 0.95, "cheek": 0.0, "long": 1.1, "blush": SKIN.lerp(Color("d0684a"), 0.1)})
-	h_eyes(face, Color("5a3bc8"), Color("241a3a"), dark, 0.16, {"dx": 0.37, "y": 0.06, "w": 0.18, "h": 0.115, "by": 2.05, "bw": 1.1, "lw": 0.6, "bl": 0.06})
-	h_mouth(face, -0.66, 0.19, 0.015, Color("8a4434"), SKIN.darkened(0.08), 0.01)
+## Gewoelbte Schulterplatte mit Goldrand und Rippen, oben mit Eidflamme
+func _hero_schulter(at: Vector3, r: Vector3, tilt: float, col: Color, crest: bool) -> void:
+	var b := Basis(Vector3.BACK, tilt)
+	var on := func(y: float, wide: float, a: float) -> Vector3: return at + b * V(sin(a) * wide * r.x, y * r.y, cos(a) * wide * r.z)
+	var pt := func(y: float) -> Vector3: return at + b * V(0, y * r.y, 0)
+	mark(SMOOTH)
+	h_form([[pt.call(-0.42), r.x * 1.06, r.z * 1.06, GOLD.darkened(0.15)], [pt.call(-0.3), r.x * 1.1, r.z * 1.1, GOLD], [pt.call(-0.14), r.x * 1.05, r.z * 1.05, GOLD], [pt.call(-0.12), r.x * 0.98, r.z * 0.98, col.darkened(0.12)], [pt.call(0.2), r.x * 0.95, r.z * 0.95, col], [pt.call(0.62), r.x * 0.74, r.z * 0.74, col], [pt.call(0.9), r.x * 0.38, r.z * 0.38, col], [pt.call(1.0), 0.0, 0.0, col]], 12)
 	mark()
-	# Geschwungene Straehnen vom Scheitel aus: Anfang, Schwung, Spitze in Kopfradien
-	var turn := [0]
-	var lock := func(a: Vector3, b: Vector3, c: Vector3, w: float, end := tip, flat := 0.42) -> void:
-		turn[0] += 1
-		var col: Color = [hair, hair.darkened(0.13), hair.lightened(0.07)][turn[0] % 3]
-		var rings := []
-		for n in 6:
-			var t := n / 5.0
-			var at := a.lerp(b, t).lerp(b.lerp(c, t), t) * r + h
-			var wide: float = [0.55, 0.9, 1.0, 0.86, 0.52, 0.0][n] * w * r
-			rings.append([at, wide, wide * flat, col.lerp(end, t * t)])
-		var out := (a + b * 1.5 + c) * V(1, 0.6, 1)
-		h_form(rings, 4, {"fwd": out if absf(out.normalized().dot((c - a).normalized())) < 0.93 else Vector3.UP})
+	for i in 5: # Rippen
+		var a := -PI / 2 + (i - 2) * 0.62
+		var way := [on.call(-0.14, 1.04, a), on.call(0.2, 0.985, a), on.call(0.6, 0.79, a)]
+		m.strip(way, way.map(func(q: Vector3) -> Vector3: return (q - at).normalized()), 0.016, GOLD)
+	if crest:
+		var n: Vector3 = (b * V(-0.35, 0.62, 0.8)).normalized()
+		var c := at + b * V(-0.28 * r.x, 0.66 * r.y, 0.55 * r.z) + n * 0.016
+		var x := n.cross(Vector3.UP).normalized()
+		var y := x.cross(n)
+		for q: Array in [[0.058, GOLD, 0.0], [0.034, Color("f0501c"), 0.004]]:
+			var pts := []
+			for f: Vector2 in [Vector2(0, -0.8), Vector2(0.62, -0.25), Vector2(0.5, 0.4), Vector2(0.22, 0.2), Vector2(0, 1.35), Vector2(-0.22, 0.2), Vector2(-0.5, 0.4), Vector2(-0.62, -0.25)]:
+				pts.append(c + n * q[2] + (x * f.x + y * f.y) * q[0])
+			for i in 8:
+				m._flat([c + n * q[2], pts[i], pts[(i + 1) % 8]], n, q[1])
+
+
+## Geflochtener Zopf entlang way: Straenge, die sich abwechselnd ueberkreuzen
+func h_plait(way: Array, fat0: float, fat1: float, links: int, hair: Color, dark: Color, out: Vector3) -> Vector3:
+	var n := way.size() - 1
+	var on := func(t: float) -> Vector3:
+		var i := mini(int(t * n), n - 1)
+		return (way[i] as Vector3).cubic_interpolate(way[i + 1], way[maxi(i - 1, 0)], way[mini(i + 2, n)], t * n - i)
+	for i in links:
+		var t := float(i) / links
+		var fat := lerpf(fat0, fat1, t) * (1.0 if i > 0 else 0.8)
+		var c: Vector3 = on.call(t)
+		var e: Vector3 = on.call(minf(t + 3.0 / links, 1.0))
+		var side := (e - c).cross(out).normalized() * (1.0 if i % 2 else -1.0) * fat * 0.55
+		var lift := out * fat * 0.28
+		h_form([[c + side * 1.1, fat * 0.3, fat * 0.25, dark], [c.lerp(e, 0.35) + side * 0.95 + lift, fat * 0.62, fat * 0.5, hair], [c.lerp(e, 0.7) + side * 0.2 + lift, fat * 0.6, fat * 0.48, hair.lightened(0.12)], [e - side * 0.55, 0.0, 0.0, dark]], 6, {"fwd": out, "crease": -0.1, "side": 0.25})
+	return on.call(1.0)
+
+
+func _hero_head(h: Vector3, r: float, hair: Color, dark: Color, red: Color, wine: Color) -> void:
+	var tip := hair.lightened(0.16)
+	mark(SMOOTH)
+	var face := h_fair(h, r, SKIN.lightened(0.06), Color("d8805c"), {"jaw": 1.27, "nose": 1.2, "wide": 1.3, "chin": 0.06, "brow": 0.065, "cheek": 0.02, "long": 1.13, "red": 0.25})
+	h_fair_eyes(face, Color("5a48c8"), Color("a8a0ff"), Color("241a3a"), dark, {"dx": 0.36, "y": 0.06, "w": 0.182, "h": 0.122, "tilt": 0.1, "lw": 0.55, "by": 1.72, "bw": 1.75, "bl": 0.06, "lid": 0.34, "wing": 0.0, "lashes": false})
+	h_fair_mouth(face, -0.6, 0.2, SKIN.lerp(Color("a8503f"), 0.28))
+	for s: float in [-1.0, 1.0]: # Ohren
+		h_form([[h + V(s * 0.9, -0.4, -0.02) * r, 0.03 * r, 0.06 * r, SKIN.darkened(0.08)], [h + V(s * 0.99, -0.12, -0.04) * r, 0.07 * r, 0.15 * r, SKIN], [h + V(s * 1.04, 0.16, -0.08) * r, 0.06 * r, 0.16 * r, SKIN], [h + V(s * 1.0, 0.32, -0.08) * r, 0.0, 0.0, SKIN]], 6)
 	var under := k.v.size()
 	# Mittelscheitel, lang, im Nacken mit rotem Band gebunden
-	h_up([[h.y - 0.7 * r, 0.72 * r, 0.7 * r, dark, h.z - 0.045], [h.y - 0.1 * r, 1.0 * r, 0.98 * r, dark, h.z - 0.022], [h.y + 0.74 * r, 1.0 * r, 1.0 * r, hair.darkened(0.12), h.z - 0.01]], 10, {"a0": 1.2, "a1": TAU - 1.2})
-	h_up([[h.y + 0.7 * r, 0.98 * r, 0.99 * r, hair.darkened(0.1), h.z - 0.006], [h.y + 0.86 * r, 0.9 * r, 0.93 * r, hair, h.z - 0.006], [h.y + 1.08 * r, 0.56 * r, 0.62 * r, hair, h.z - 0.008], [h.y + 1.17 * r, 0.0, 0.0, hair, h.z - 0.008]], 10)
+	h_up([[h.y - 0.7 * r, 0.7 * r, 0.62 * r, dark, h.z - 0.055], [h.y - 0.1 * r, 0.98 * r, 0.86 * r, dark, h.z - 0.036], [h.y + 0.5 * r, 1.03 * r, 1.0 * r, hair.darkened(0.12), h.z - 0.016]], 12, {"a0": 1.35, "a1": TAU - 1.35, "crease": -0.2, "side": 0.3, "lining": dark.darkened(0.3)})
+	h_up([[h.y + 0.5 * r, 1.03 * r, 1.0 * r, hair.darkened(0.1), h.z - 0.016], [h.y + 0.84 * r, 0.9 * r, 0.94 * r, hair, h.z - 0.01], [h.y + 1.15 * r, 0.6 * r, 0.66 * r, hair, h.z - 0.008], [h.y + 1.26 * r, 0.0, 0.0, hair, h.z - 0.008]], 14, {"crease": -0.2, "side": 0.25})
+	var turn := [0]
+	var wave := func(pts: Array, w: float, flat := 0.4) -> void:
+		turn[0] += 1
+		var col: Color = [hair, hair.darkened(0.14), hair.lightened(0.09)][turn[0] % 3]
+		var way := pts.map(func(q: Vector3) -> Vector3: return h + q * r)
+		var mid: Vector3 = pts[pts.size() / 2]
+		h_wave(way, w * r, col, tip if turn[0] % 2 else dark.lightened(0.1), V(mid.x, mid.y * 0.4, mid.z) , flat)
 	for e: float in [-1.0, 1.0]:
-		# nach hinten zum Band
-		lock.call(V(e * 0.05, 1.12, -0.25), V(e * 0.75, 1.5, -1.15), V(e * 0.12, -0.45, -1.25), 0.46, dark)
-		lock.call(V(e * 0.05, 1.14, 0.05), V(e * 1.25, 1.35, -0.45), V(e * 0.22, -0.5, -1.2), 0.46, dark)
-		lock.call(V(e * 0.08, 1.12, 0.3), V(e * 1.6, 1.05, 0.15), V(e * 0.45, -0.55, -1.05), 0.44, dark)
-		lock.call(V(e * 0.55, 0.85, 0.5), V(e * 1.5, 0.35, 0.45), V(e * 0.6, -0.75, -0.75), 0.36, dark)
-		# Vorhang ums Gesicht
-		lock.call(V(e * 0.02, 1.1, 0.5), V(e * 1.12, 1.25, 1.0), V(e * 1.06, -0.55 - 0.25 * e, 0.66), 0.3, dark)
-		lock.call(V(e * 0.0, 1.08, 0.62), V(e * 0.72, 1.28, 1.35), V(e * 1.0, 0.02 + 0.1 * e, 0.92), 0.3)
-		lock.call(V(e * 0.02, 1.06, 0.7), V(e * 0.42, 1.1, 1.42), V(e * 0.62, 0.32, 1.1), 0.24)
-		# lose Spitzen im Nacken
-		lock.call(V(e * 0.6, 0.1, -0.8), V(e * 1.05, -0.5, -0.9), V(e * (0.85 + 0.1 * e), -1.15, -0.55), 0.24, dark)
-	lock.call(V(0.0, 1.13, -0.1), V(0.0, 1.75, -1.35), V(0.0, -0.4, -1.3), 0.46, dark)
-	lock.call(V(-0.04, 1.08, 0.68), V(-0.1, 1.05, 1.38), V(-0.24, 0.36, 1.14), 0.15)
+		# in Bahnen nach hinten zum Band
+		wave.call([V(e * 0.03, 1.21, 0.1), V(e * 0.5, 1.1, -0.35), V(e * 0.72, 0.6, -0.78), V(e * 0.5, 0.05, -1.02), V(e * 0.15, -0.4, -1.2)], 0.27)
+		wave.call([V(e * 0.03, 1.2, 0.35), V(e * 0.7, 0.99, 0.0), V(e * 1.0, 0.4, -0.38), V(e * 0.8, -0.15, -0.78), V(e * 0.2, -0.45, -1.16)], 0.28)
+		wave.call([V(e * 0.04, 1.1, 0.55), V(e * 0.72, 0.86, 0.42), V(e * 1.06, 0.36, 0.05), V(e * 0.98, -0.22, -0.45), V(e * 0.4, -0.55, -1.02)], 0.27)
+		wave.call([V(e * 0.2, 1.1, -0.35), V(e * 0.32, 0.8, -0.82), V(e * 0.3, 0.2, -1.08), V(e * 0.08, -0.4, -1.22)], 0.2)
+		# geschwungene Straehnen vom Scheitel um die Stirn
+		wave.call([V(e * 0.01, 1.08, 0.66), V(e * 0.3, 0.92, 0.96), V(e * 0.76, 0.7, 0.92), V(e * 0.98, 0.18, 0.56), V(e * 1.08, -0.3 - 0.12 * e, 0.46), V(e * (1.0 + 0.06 * e), -0.8 - 0.14 * e, 0.6)], 0.21)
+		wave.call([V(e * 0.02, 1.04, 0.76), V(e * 0.2, 0.86, 1.02), V(e * 0.5, 0.66, 1.08), V(e * 0.8, 0.36, 0.92), V(e * 1.02, 0.1 + 0.08 * e, 0.86)], 0.17)
+		wave.call([V(e * 1.0, 0.1, 0.2), V(e * 1.1, -0.35, 0.16), V(e * 1.02, -0.85, 0.12), V(e * 1.16, -1.15 - 0.1 * e, 0.2)], 0.1, 0.55)
+	wave.call([V(-0.03, 1.02, 0.8), V(-0.14, 0.86, 1.06), V(-0.36, 0.6, 1.1), V(-0.4, 0.4, 1.1)], 0.11)
+	wave.call([V(0.0, 1.23, 0.0), V(0.0, 1.08, -0.66), V(0.02, 0.4, -1.08), V(0.0, -0.38, -1.22)], 0.27)
+	mark()
 	_wreath(h, r, under)
 	# Band und Zopf
 	h_form([[h + V(0, -0.045, -0.185), 0.07, 0.055, hair.darkened(0.1)], [h + V(0, -0.085, -0.215), 0.05, 0.047, red], [h + V(0, -0.12, -0.23), 0.052, 0.05, wine]], 7, {"caps": true})
-	for q: Array in [[0.0, 0.066, -0.6, 0.0], [-0.03, 0.045, -0.5, -0.05], [0.035, 0.042, -0.44, 0.06]]:
-		h_form([[h + V(q[0] * 0.4, -0.11, -0.228), q[1] * 0.6, q[1] * 0.55, hair.darkened(0.1)], [h + V(q[0], -0.2, -0.285), q[1], q[1] * 0.8, hair], [h + V(q[0] + q[3] * 0.4, -0.33, -0.3), q[1] * 0.92, q[1] * 0.7, tip], [h + V(q[0] + q[3] * 0.8, q[2] + 0.1, -0.29), q[1] * 0.5, q[1] * 0.4, hair], [h + V(q[0] + q[3], q[2], -0.26), 0.0, 0.0, dark]], 5)
+	mark(SMOOTH)
+	for q: Array in [[0.0, 0.05, -0.62, 0.0], [-0.045, 0.036, -0.5, -0.05], [0.048, 0.035, -0.46, 0.06], [-0.02, 0.03, -0.56, -0.09], [0.022, 0.03, -0.54, 0.1]]:
+		var w: float = q[1]
+		h_wave([h + V(q[0] * 0.3, -0.11, -0.228), h + V(q[0], -0.2, -0.288 - absf(q[3]) * 0.2), h + V(q[0] + q[3] * 0.5, -0.33, -0.305), h + V(q[0] + q[3] * 0.7, q[2] + 0.1, -0.29), h + V(q[0] + q[3] * 1.2, q[2], -0.25)], w, hair if w > 0.034 else hair.darkened(0.14), tip, V(0, 0, -1), 0.75)
+	mark()
 	for e: float in [-1.0, 1.0]:
 		h_lock(h + V(e * 0.03, -0.1, -0.24), h + V(e * 0.1, -0.13, -0.3), h + V(e * 0.12, -0.3 - 0.04 * e, -0.31), 0.03, red, wine, Vector3.FORWARD)
 
@@ -4231,7 +4279,7 @@ func _odrun() -> void:
 	var hair := Color("ff7a24")
 	var deep := Color("c4481a")
 	var ember := glow(Color("ffb038"))
-	var skin := SKIN.lerp(Color("d87a4a"), 0.25)
+	var skin := SKIN.lerp(Color("d87a4a"), 0.18).lightened(0.16)
 	hip = 0.56
 	sho = 1.12
 	for s: float in [-1.0, 1.0]:
@@ -4285,35 +4333,54 @@ func _odrun() -> void:
 		m.dome(V(s * 0.4, 1.27, 0.0), V(0.03, 0.03, 0.03), GOLD, 4, 1, Basis(Vector3.BACK, -s * 0.4))
 	part(HEAD)
 	var h := V(0, 1.41, 0.05)
-	var r := 0.185
+	var r := 0.18
 	mark(SMOOTH)
-	var face := h_face(h, r, skin, {"jaw": 1.12, "nose": 1.0, "wide": 1.45, "chin": 0.04, "cheek": 0.06, "blush": Color("e07850")})
-	h_eyes(face, Color("d0741c"), Color("5a2410"), deep, 0.3, {"w": 0.215, "h": 0.215, "y": 0.05, "by": 1.65, "pupil": Color("2a1410")})
-	h_mouth(face, -0.55, 0.26, 0.05, Color("8a3a2e"), Color("cf7458"), 0.04)
-	for q: Array in [[-0.62, -0.28], [0.58, -0.32]]: # Russ auf der Wange
-		h_line(face, [Vector2(q[0] - 0.13, q[1] + 0.03), Vector2(q[0], q[1]), Vector2(q[0] + 0.12, q[1] + 0.05)], [0.04, 0.12, 0.03], 0.02, Color("8a5640"))
+	var face := h_fair(h, r, skin, Color("e8683c"), {"jaw": 1.28, "nose": 1.15, "wide": 1.7, "chin": 0.02, "cheek": 0.05, "brow": 0.02, "long": 0.9, "red": 0.8})
+	h_fair_eyes(face, Color("d8801c"), Color("ffd060"), Color("4a1c10"), deep.darkened(0.12), {"dx": 0.37, "y": 0.04, "w": 0.215, "h": 0.185, "tilt": 0.16, "lw": 0.72, "by": 1.72, "bw": 1.75, "bl": 0.06, "lid": 0.12, "wing": 0.4, "lashes": false, "pupil": Color("2a1410")})
+	h_fair_mouth(face, -0.55, 0.235, Color("c0604a"))
+	for s: float in [-1.0, 1.0]:
+		for q: Vector2 in [Vector2(0.3, -0.24), Vector2(0.42, -0.19), Vector2(0.53, -0.26), Vector2(0.4, -0.32)]: # Sommersprossen
+			h_patch(face, [Vector2(s * q.x, q.y + 0.022), Vector2(s * q.x + 0.022, q.y), Vector2(s * q.x, q.y - 0.022), Vector2(s * q.x - 0.022, q.y)], 0.016, skin.darkened(0.28))
+		h_form([[h + V(s * 0.92, -0.4, -0.02) * r, 0.05 * r, 0.08 * r, skin.darkened(0.08)], [h + V(s * 1.04, -0.1, -0.02) * r, 0.1 * r, 0.18 * r, skin], [h + V(s * 1.1, 0.2, -0.06) * r, 0.06 * r, 0.15 * r, skin], [h + V(s * 1.06, 0.34, -0.06) * r, 0.0, 0.0, skin]], 6)
+	h_line(face, [Vector2(-0.72, -0.24), Vector2(-0.58, -0.29), Vector2(-0.45, -0.24)], [0.03, 0.1, 0.03], 0.024, Color("8a5640")) # Russ
+	# Haar: Mittelscheitel, kraeftige Bahnen zu den Zoepfen
+	h_up([[h.y - 0.7 * r, 0.8 * r, 0.7 * r, deep, h.z - 0.06], [h.y - 0.1 * r, 1.03 * r, 0.94 * r, deep, h.z - 0.036], [h.y + 0.5 * r, 1.06 * r, 1.02 * r, hair, h.z - 0.02]], 12, {"a0": 1.3, "a1": TAU - 1.3, "crease": -0.2, "side": 0.3, "lining": deep.darkened(0.4)})
+	h_up([[h.y + 0.5 * r, 1.06 * r, 1.02 * r, hair, h.z - 0.02], [h.y + 0.86 * r, 0.93 * r, 0.96 * r, hair, h.z - 0.012], [h.y + 1.12 * r, 0.58 * r, 0.64 * r, hair, h.z - 0.01], [h.y + 1.22 * r, 0.0, 0.0, hair, h.z - 0.01]], 14, {"crease": -0.2, "side": 0.25})
+	var wave := func(pts: Array, w: float, col: Color, end: Color, flat := 0.4) -> void:
+		var mid: Vector3 = pts[pts.size() / 2]
+		h_wave(pts.map(func(q: Vector3) -> Vector3: return h + q * r), w * r, col, end, V(mid.x, mid.y * 0.4, mid.z), flat)
+	for s: float in [-1.0, 1.0]:
+		wave.call([V(s * 0.02, 1.14, 0.62), V(s * 0.3, 0.94, 0.95), V(s * 0.74, 0.62, 0.86), V(s * 1.04, 0.12, 0.56), V(s * 1.1, -0.72, 0.4)], 0.27, hair, deep)
+		wave.call([V(s * 0.03, 1.2, 0.3), V(s * 0.55, 1.05, 0.5), V(s * 0.98, 0.6, 0.38), V(s * 1.16, 0.0, 0.24), V(s * 1.08, -0.8, 0.34)], 0.29, hair.lightened(0.12), deep)
+		wave.call([V(s * 0.03, 1.22, 0.0), V(s * 0.66, 1.02, -0.1), V(s * 1.08, 0.45, -0.14), V(s * 1.16, -0.15, 0.0), V(s * 1.06, -0.82, 0.28)], 0.31, hair.lerp(deep, 0.35), deep)
+		wave.call([V(s * 0.1, 1.14, -0.45), V(s * 0.5, 0.82, -0.82), V(s * 0.72, 0.2, -0.92), V(s * 0.9, -0.4, -0.55), V(s * 1.0, -0.75, 0.0)], 0.3, hair, deep)
+		wave.call([V(s * 0.08, 1.05, 0.8), V(s * 0.26, 0.82, 1.04), V(s * 0.6, 0.5, 1.02), V(s * 0.8, 0.22, 0.88), V(s * 0.98, 0.06, 0.92)], 0.11, hair.lightened(0.2), hair)
+		wave.call([V(s * 1.02, 0.0, 0.5), V(s * 1.0, -0.5, 0.62), V(s * 0.9, -0.95, 0.74), V(s * 1.02, -1.25, 0.95)], 0.08, hair.lightened(0.2), hair, 0.6)
+		# dicker Zopf mit Goldringen vor der Schulter
+		var base := h + V(s * 1.06, -0.45, 0.34) * r
+		var end := h_plait([base, base + V(s * 0.035, -0.13, 0.055), base + V(s * 0.055, -0.27, 0.095), base + V(s * 0.07, -0.42, 0.11), base + V(s * 0.085, -0.56, 0.09)], 0.086, 0.06, 11, hair, deep, V(s * 0.3, 0.1, 1).normalized())
+		h_form([[base + V(0, 0.03, 0), 0.052, 0.05, GOLD.darkened(0.15)], [base + V(0, 0.015, 0.005), 0.062, 0.06, GOLD], [base + V(0, -0.024, 0.01), 0.062, 0.06, GOLD]], 8, {"caps": true})
+		h_form([[end + V(0, 0.045, 0), 0.05, 0.05, GOLD.darkened(0.15)], [end + V(0, 0.035, 0), 0.058, 0.058, GOLD], [end - V(0, 0.015, 0), 0.058, 0.058, GOLD], [end - V(0, 0.025, 0), 0.048, 0.048, GOLD.darkened(0.15)]], 8, {"caps": true})
+		z_gem(end + V(s * 0.012, 0.01, 0.058), V(s * 0.2, 0, 1).normalized(), 0.02, ember)
+		for i in 3:
+			var x := (i - 1) * 0.024
+			h_wave([end, end + V(x * 1.3, -0.05, 0.012), end + V(x * 1.9 + s * 0.008, -0.11, 0.004), end + V(x * 1.2, -0.17 - 0.02 * (i % 2), -0.012)], 0.03, hair, deep, V(0, 0, 1), 0.65)
 	mark()
-	h_mane(h, r, hair, deep, 0.5, -1.9, 1.08)
-	for q: Array in [[-0.2, 1.05, 0.8, -0.75, 0.75, 1.02, -1.12, 0.1, 0.85, 0.3], [0.15, 1.05, 0.7, 0.8, 0.7, 0.92, 1.08, 0.2, 0.9, 0.3]]:
-		h_lock(h + V(q[0], q[1], q[2]) * r, h + V(q[3], q[4], q[5]) * r, h + V(q[6], q[7], q[8]) * r, q[9] * r, hair, deep, V(q[3], 0.4, 1), 0.45, 0.9)
-	# Zwei dicke geflochtene Zoepfe mit Goldringen
+	# Schutzbrille auf der Stirn: Lederband, dicke Fassungen mit Nieten, glimmende Glaeser
+	h_up([[h.y + 0.66 * r, 1.17 * r, 1.2 * r, LEATHER.darkened(0.1), h.z], [h.y + 0.7 * r, 1.19 * r, 1.22 * r, LEATHER, h.z], [h.y + 0.86 * r, 1.13 * r, 1.16 * r, LEATHER, h.z]], 14)
 	for x: float in [-1.0, 1.0]:
-		var c := h + V(x * 0.19, -0.1, 0.08)
+		var at := h + V(x * 0.078, 0.15, 0.178)
+		var n := V(x * 0.25, 0.25, 1).normalized()
+		var u := n.cross(Vector3.UP).normalized()
+		mark(SMOOTH)
+		h_form([[at, 0.066, 0.06, GOLD.darkened(0.3)], [at + n * 0.012, 0.07, 0.064, GOLD.darkened(0.1)], [at + n * 0.045, 0.068, 0.062, GOLD], [at + n * 0.056, 0.058, 0.053, GOLD.lightened(0.2)], [at + n * 0.054, 0.046, 0.042, LEATHER.darkened(0.45)], [at + n * 0.044, 0.044, 0.04, glow(Color("e8480c"))], [at + n * 0.054, 0.0, 0.0, glow(Color("ff8a20"))]], 10, {"fwd": Vector3.UP})
+		mark()
 		for i in 5:
-			var at := c + V(x * 0.028 * i, -0.115 * i, 0.075 + 0.012 * i)
-			var lean := V(0.045 if i % 2 else -0.045, 0, 0)
-			var w := 0.076 - 0.005 * i
-			var col := hair if i % 2 == 0 else hair.lerp(deep, 0.6)
-			h_form([[at + V(0, 0.095, 0) - lean * 0.7, w * 0.45, w * 0.45, col], [at + V(0, 0.02, 0), w, w * 0.92, [col, col.darkened(0.12)]], [at - V(0, 0.09, 0) + lean * 0.7, w * 0.4, w * 0.4, col]], 5)
-		h_form([[c + V(x * 0.137, -0.56, 0.14), 0.064, 0.064, GOLD], [c + V(x * 0.14, -0.61, 0.14), 0.055, 0.055, GOLD]], 6)
-		h_lock(c + V(x * 0.14, -0.6, 0.14), c + V(x * 0.15, -0.67, 0.145), c + V(x * 0.16, -0.77, 0.13), 0.055, hair, deep)
-	# Schutzbrille auf der Stirn: Lederband, dicke Fassungen, glimmende Glaeser
-	h_up([[h.y + 0.62 * r, 1.15 * r, 1.2 * r, LEATHER, h.z], [h.y + 0.78 * r, 1.13 * r, 1.15 * r, LEATHER, h.z]], 8)
-	for x: float in [-1.0, 1.0]:
-		var at := h + V(x * 0.078, 0.148, 0.17)
-		var n := V(x * 0.25, 0.3, 1).normalized()
-		h_form([[at, 0.068, 0.062, GOLD.darkened(0.2)], [at + n * 0.05, 0.066, 0.06, GOLD], [at + n * 0.055, 0.046, 0.042, glow(Color("ff9a28"))], [at + n * 0.035, 0.0, 0.0, ember]], 6, {"fwd": Vector3.UP})
-	k.box(h + V(0, 0.15, 0.212), V(0.03, 0.022, 0.02), GOLD.darkened(0.2))
+			var o := u * sin(i * TAU / 5 + 0.3) + u.cross(n) * cos(i * TAU / 5 + 0.3)
+			z_gem(at + n * 0.054 + o * 0.056, n, 0.009, WHITE)
+		for q: Array in [[Vector2(-0.35, 0.4), 0.012], [Vector2(0.3, -0.35), 0.006]]:
+			m.disc(at + n * 0.057 + (u * q[0].x - u.cross(n) * q[0].y) * 0.036, n, q[1], q[1] * 1.3, Color("fff4c8"), 6)
+	k.box(h + V(0, 0.152, 0.222), V(0.034, 0.024, 0.02), GOLD.darkened(0.2))
 	_odrun_finery()
 
 
