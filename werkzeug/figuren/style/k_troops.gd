@@ -947,9 +947,9 @@ func paw_leg(s: float, x: float, r: float, fur: Color, paw: Color, z := 0.0, clo
 	k.limb = Vector2(s, hip)
 	var c := cloth if cloth.a > 0 else fur
 	var sides := seg(5, 6)
-	var kn := V(s * x, hip * 0.6, 0.11 + z)
-	m.loft([[V(s * x * 0.8, hip + 0.05, -0.03), r * 1.05, r * 1.2, c], [V(s * x * 0.95, hip * 0.8, 0.03 + z * 0.5), r * 1.02, r * 1.15, c], [kn, r * 0.72, r * 0.8, c]], sides, false, Vector3.BACK, 0, TAU, 0, false)
-	m.loft([[kn + V(0, 0.03, 0), r * 0.68, r * 0.74, fur], [V(s * x * 1.05, hip * 0.3, -0.08 + z), r * 0.44, r * 0.52, fur], [V(s * x * 1.1, 0.06, -0.01 + z), r * 0.46, r * 0.5, paw]], sides, false, Vector3.BACK, 0, TAU, 0, false)
+	var kn := V(s * x, hip * 0.58, hip * 0.14 + z)
+	# Ein Stueck von der Huefte bis zur Fessel, damit das Knie nie aufklafft
+	m.loft([[V(s * x * 0.8, hip + 0.05, -0.03), r * 1.05, r * 1.2, c], [V(s * x * 0.95, hip * 0.8, 0.02 + z * 0.5), r * 1.02, r * 1.12, c], [kn, r * 0.8, r * 0.88, c], [V(s * x * 1.02, hip * 0.46, z), r * 0.64, r * 0.7, fur], [V(s * x * 1.05, hip * 0.28, z - hip * 0.08), r * 0.46, r * 0.54, fur], [V(s * x * 1.1, 0.06, -0.01 + z), r * 0.46, r * 0.5, paw]], sides, false, Vector3.BACK, 0, TAU, 0, false)
 	m.loft([[V(s * x * 1.1, 0.05, z - 0.07), r * 0.42, 0.05, paw], [V(s * x * 1.13, 0.06, z + 0.06), r * 0.62, 0.065, paw], [V(s * x * 1.16, 0.035, z + 0.2), r * 0.5, 0.036, paw]], 4, false, Vector3.UP, PI / 4, TAU + PI / 4)
 	if fine and claw.a > 0:
 		for i in 3:
@@ -3592,7 +3592,7 @@ func _imp() -> void:
 	for s: float in [-1.0, 1.0]:
 		plainly(paw_leg.bind(s, 0.13, 0.095, orange, dark, 0.05 if s < 0 else -0.04))
 	m.bumps = [[V(0, 0.62, 0.17), 0.12, V(0, 0, 0.045)]]
-	m.loft([[V(0, 0.4, -0.02), 0.1, 0.09, orange], [V(0, 0.54, 0.0), 0.19, 0.17, [belly, orange]], [V(0, 0.72, 0.02), 0.185, 0.165, [belly, orange]], [V(0, 0.9, 0.03), 0.175, 0.13, orange], [V(0, 1.04, 0.06), 0.08, 0.08, orange]], seg(8, 9), true, Vector3.BACK, 0, TAU, 0, false)
+	m.loft([[V(0, 0.4, -0.02), 0.1, 0.09, orange], [V(0, 0.54, 0.0), 0.19, 0.17, [belly, orange]], [V(0, 0.72, 0.02), 0.185, 0.165, [belly, orange]], [V(0, 0.9, 0.03), 0.175, 0.13, orange], [V(0, 1.04, 0.06), 0.09, 0.09, orange], [V(0, 1.13, 0.09), 0.08, 0.08, orange]], seg(8, 9), true, Vector3.BACK, 0, TAU, 0, false)
 	m.bumps = []
 	# Schmaler Gurt mit Schaedelschnalle
 	mark()
