@@ -1,6 +1,6 @@
 # Übergabe
 
-Stand: Version **0.34** (Code 36) ist fertig, alle Prüfungen fehlerfrei. Neu sind die längere Übung (20 Schritte), Verteidigen aus dem Stand, die dreifarbige Lebensleiste, fester Stand am Felsrand und einfachere Figuren bei weitem Blick. Texturpakete ruhen auf dem Zweig `arbeit/pakete`. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Der Auftraggeber testet länger auf dem Handy, danach Rückmeldungen sammeln.
+Stand: Version **0.35** (Code 37) ist fertig, alle Prüfungen fehlerfrei. Neu sind Gefechte ohne Schieben, eigene Grenzen für Unterhauptleute, Heiler und Erwecker, Geräusche je Truppentyp, 8-Bit-Fassungen aller Stücke, Vulkan, Wagen, Weiden und Nebel. Texturpakete ruhen auf dem Zweig `arbeit/pakete`. Der Feldzug ist mit neun Kapiteln vollständig, dazu neue Musik mit Orchester, neue Flammen und ein neuer Titelanfang. Sie liegt auf dem Zweig `claude/loving-allen-tt1ht2`, ob sie schon auf `main` ist, zeigt `git log origin/main`. Nächster Schritt: Der Auftraggeber testet länger auf dem Handy, danach Rückmeldungen sammeln.
 
 ## So arbeiten wir
 
