@@ -158,7 +158,7 @@ diary = (
    ('A new finale:', 'chapter nine now ends very differently. We will not spoil it'),
    ('Two closing pictures:', 'who stands beside Tarin at the end depends on the choices you made along the way'),
    ('New music at the close:', 'the last part of the prologue theme is rewritten, for orchestra and in 8 bit'),
-   ('Fox and owl:', 'the fox waits at its goal until you call it back, the owl circles three times and flies home. The further they go, the more tired they get'),
+   ('Fox and owl:', 'both see almost as far as a scout. Send the fox on from place to place while its strength lasts, the owl circles three times and flies home'),
    ('A story that adds up:', 'texts from chapter one to nine now fit the prologue and your choices')]) + '</div>' + f'<img class=pic src="{raw("tarin38.png")}"><p class="mid dim">Tarin sets out to light every tower anew</p>' + two((raw('sturm38.png'), 'The keeper stands alone', ''), (raw('flamme38.png'), 'The last flame', '')))
  + slab('09a_new37', '<h2>New in 0.37: a film, new faces and a repainted forest</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('A prologue like a film:', 'eight scenes in 3D tell of the oath, the keeper nobody relieved and the night all fires went out'),

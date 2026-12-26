@@ -752,19 +752,27 @@ func _group(index: int, keep: bool) -> void:
 
 
 func _aim(kind: String) -> void:
-	if kind in Critter.KINDS and aiming != kind:
+	var again := false # der Fuchs ist schon draussen und bekommt ein neues Ziel
+	if kind in Critter.KINDS:
 		var pets: Array[Critter] = []
 		for s in chosen:
 			if kind in s.pets and not s.dead:
 				pets.append(battle.critter(s, kind))
 		if not pets.is_empty() and not pets.any(func(c: Critter) -> bool: return c.ready_to_go()):
-			for c in pets: # niemand mehr da zum Losschicken: heimrufen
-				if c.state == Critter.OUT or c.state == Critter.WAIT:
-					c.turn_back()
-			return
+			again = pets.any(func(c: Critter) -> bool: return c.can_turn())
+			if aiming == kind or not again:
+				for c in pets: # niemand mehr da zum Losschicken: heimrufen
+					if c.state == Critter.OUT or c.state == Critter.WAIT:
+						c.turn_back()
+				if aiming == kind:
+					aiming = ""
+					hud.hint.text = ""
+				return
 	aiming = "" if aiming == kind else kind
-	if aiming == "fox":
-		hud.hint.text = tr("Tippe auf den Ort, den der Fuchs durchsuchen soll. Er wittert auch Versteckte und bleibt dort, bis du ihn zurückrufst.")
+	if aiming == "fox" and again:
+		hud.hint.text = tr("Tippe auf das neue Ziel für den Fuchs. Noch einmal auf sein Zeichen ruft ihn zurück.")
+	elif aiming == "fox":
+		hud.hint.text = tr("Tippe auf den Ort, den der Fuchs durchsuchen soll. Er wittert auch Versteckte und bleibt dort, solange seine Kraft reicht.")
 	elif aiming == "owl":
 		hud.hint.text = tr("Tippe auf den Ort, den der Kauz überfliegen soll. Er kreist dreimal und kommt zurück. Unter Bäume und in Nebel sieht er nicht.")
 	else:
@@ -891,8 +899,13 @@ func _on_tap(at: Vector2) -> void:
 			hud.hint.text = tr("Neue Trupps aus %s warten vor dem Tor.") % tr(camp.title) if camp.rally == Vector2.INF else tr("Neue Trupps aus %s gehen jetzt zur Fahne.") % tr(camp.title)
 			_mark(mission.gather(camp), Color("ffd45c"))
 			return
+		var pets: Array[Critter] = []
 		for s in chosen:
-			if aiming in s.pets and battle.critter(s, aiming).send(Vector2(to.x, to.z)):
+			if aiming in s.pets and not s.dead:
+				pets.append(battle.critter(s, aiming))
+		var fresh := pets.filter(func(c: Critter) -> bool: return c.ready_to_go()) # wer zu Hause wartet, geht zuerst
+		for c: Critter in fresh if not fresh.is_empty() else pets:
+			if c.send(Vector2(to.x, to.z)):
 				_mark(Vector2(to.x, to.z), Color("ffb14a"))
 				break
 		aiming = ""

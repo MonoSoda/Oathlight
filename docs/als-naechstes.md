@@ -12,7 +12,7 @@
 
 ## Fertig in 0.38
 
-- Fuchs und Kauz: Der Fuchs bleibt am Ziel sitzen, bis man ihn zurückruft (Knopf nochmals tippen). Der Kauz kreist dreimal und kommt heim. Ihre Ausdauer sinkt mit der Entfernung zum Späher, und auf dem Rückweg holen sie ihn auch im Laufen ein. Beide sehen 38 weit, der Späher 42. Versteckte wittert der Fuchs weiter nur auf 14.
+- Fuchs und Kauz: Der Fuchs bleibt am Ziel sitzen, bis man ihn zurückruft (Knopf nochmals tippen). Der Kauz kreist dreimal und kommt heim. Ihre Ausdauer sinkt mit der Entfernung zum Späher, und auf dem Rückweg holen sie ihn auch im Laufen ein. Beide sehen 38 weit, der Späher 42. Versteckte wittert der Fuchs weiter nur auf 14. Solange er Kraft hat, schickt ein Tipp auf sein Zeichen ihn an eine andere Stelle, ein zweiter ruft ihn zurück. Ist die Kraft leer, kehrt er von selbst um.
 - **Prolog neu gemalt** (`painting.gd`, Bilder aus `entwurf/prolog/bilder.py`): neun Szenen mit Tiefe statt des 3D-Films, rund 80 Sekunden. Kampf am Turm (`der_sturm`), letzte Flamme (`letzter_turm`), Musik ab Sekunde 55 neu, kein Feuerknistern und kein Textton über der Musik. Neue Geschichte um Somnar, den Gott der Albträume, siehe `ideen.md`.
 - **Waffen der Hüter:** Nur sie können Eidfeuer tragen. Tarin nahm die letzte Flamme seines Turms auf sein Schwert. Vharoths Glefe brennt violett, auch im Spiel (`Flame.blade`), weil Hass und Somnar sein Feuer verdorben haben.
 - **Neues Ende in Kapitel 9:** Somnar bricht aus und fällt über Dörfer her. Vharoth sieht ein Mädchen nach seinem Vater rufen, erkennt Ilva darin, zerschlägt Somnars Maske und stirbt. Tarin schließt das Siegel. Verziehen wird ihm nicht. Neue Bilder `heimsuchung` und `opfer`.

@@ -608,15 +608,17 @@ func show_scouts(list: Array[Squad], battle: Battle, aiming: String) -> void:
 		var wait := INF
 		var away := true
 		var out := false
+		var turn := false
 		for s: Squad in owners:
 			var c := battle.critter(s, kind)
+			turn = turn or c.can_turn()
 			if c.state == Critter.HOME:
 				away = false
 				wait = minf(wait, c.wait_left())
 			else:
 				out = out or c.state != Critter.BACK
 		out = out and (away or wait > 0.0)
-		b.caption = ("Zurückrufen" if out else "kommt zurück") if away else Critter.KINDS[kind]["name"]
+		b.caption = (("Neues Ziel" if turn and aiming != kind else "Zurückrufen") if out else "kommt zurück") if away else Critter.KINDS[kind]["name"]
 		b.badge = str(ceili(wait)) if not away and wait > 0.0 else ""
 		b.disabled = (away or wait > 0.0) and not out
 		b.set_pressed_no_signal(aiming == kind)

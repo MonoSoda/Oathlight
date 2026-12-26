@@ -4064,11 +4064,30 @@ func _scouts(m: Node, hare: Squad) -> void:
 	var fair := true
 	for i in 500:
 		m.advance(0.05)
+		if fox.state == Critter.BACK:
+			break
 		far = maxf(far, fox.pos.distance_to(hare.pos))
 		fair = fair and absf(fox.share() - clampf(1.0 - fox.pos.distance_to(hare.pos) / 80.0, 0.0, 1.0)) < 0.02
 	_check("Ausdauer begrenzt den Fuchs", far < 84.0 and fair, "%.0f m" % far)
-	_check("Der Fuchs bleibt am Ziel", fox.state == Critter.WAIT)
+	_check("Ohne Kraft kehrt der Fuchs um", fox.state == Critter.BACK and not fox.send(wood))
+	for i in 800:
+		if fox.state == Critter.HOME:
+			break
+		m.advance(0.05)
+	foe.pos = Vector2(110, 110) * GROW
+	fox.send(wood)
+	for i in 300:
+		m.advance(0.05)
+	_check("Der Fuchs bleibt am Ziel", fox.state == Critter.WAIT, str(fox.state))
 	m.chosen.assign([hare])
+	m._aim("fox")
+	_check("Fuchs wartet auf ein neues Ziel", m.aiming == "fox" and fox.state == Critter.WAIT)
+	var stood := fox.pos
+	var spot := from.lerp(wood, 0.4)
+	_check("Der Fuchs geht von dort weiter", fox.send(spot) and fox.pos == stood and fox.state == Critter.OUT)
+	for i in 200:
+		m.advance(0.05)
+	_check("Der Fuchs erreicht das neue Ziel", fox.state == Critter.WAIT and fox.pos.distance_to(spot) < 6.0, "%.1f m" % fox.pos.distance_to(spot))
 	m._aim("fox")
 	_check("Der Fuchs laesst sich rufen", fox.state == Critter.BACK and m.aiming == "")
 	hare.order(from + (from - fox.pos).limit_length(60.0))

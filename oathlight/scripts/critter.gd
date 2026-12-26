@@ -1,7 +1,7 @@
 class_name Critter
 extends Node3D
 ## Spaehtier des Hasenvolks. Der Fuchs durchsucht den Wald, der Kauz ueberfliegt die Karte.
-## Die Ausdauer sinkt mit der Entfernung zum Spaeher. Der Fuchs bleibt am Ziel, bis man ihn ruft,
+## Die Ausdauer sinkt mit der Entfernung zum Spaeher. Der Fuchs bleibt am Ziel, laesst sich weiterschicken und kehrt um, wenn die Kraft ausgeht,
 ## der Kauz kreist dreimal und fliegt heim. Zurueck sind beide schneller als jeder Trupp.
 
 enum { HOME, OUT, WAIT, BACK }
@@ -62,12 +62,18 @@ func wait_left() -> float:
 	return maxf(READY - share(), 0.0) * KINDS[kind]["rest"] * (2.0 if scared else 1.0)
 
 
+## Der Fuchs ist noch bei Kraeften und nimmt unterwegs ein neues Ziel an.
+func can_turn() -> bool:
+	return kind == "fox" and (state == OUT or state == WAIT) and energy > 0.0
+
+
 func send(to: Vector2) -> bool:
-	if not ready_to_go():
+	if not ready_to_go() and not can_turn():
 		return false
 	scared = false
 	_aimed = 0.0
-	pos = keeper.pos
+	if state == HOME:
+		pos = keeper.pos
 	_target = to
 	_path = terrain.find_path(pos, to) if kind == "fox" else PackedVector2Array([to - (to - pos).limit_length(CIRCLE)])
 	state = OUT
@@ -96,7 +102,9 @@ func step(delta: float, battle: Battle) -> void:
 	var from := pos
 	if state == OUT:
 		_walk(delta, data["speed"])
-		if _path.is_empty() or energy <= 0.0:
+		if kind == "fox" and energy <= 0.0:
+			_tire()
+		elif _path.is_empty() or energy <= 0.0:
 			_arrive()
 	elif state == WAIT:
 		if kind == "owl":
@@ -105,8 +113,8 @@ func step(delta: float, battle: Battle) -> void:
 			pos = pos.move_toward(_target + Vector2.from_angle(_from + _round) * CIRCLE, data["speed"] * 1.3 * delta)
 			if _round >= TAU * LAPS:
 				turn_back()
-		elif energy <= 0.0 and _away() > data["range"] + 6.0: # der Spaeher ist weitergezogen
-			turn_back()
+		elif energy <= 0.0: # auch wenn der Spaeher zu weit weggezogen ist
+			_tire()
 	else:
 		_repath_t -= delta
 		if _repath_t <= 0.0:
@@ -130,7 +138,12 @@ func _away() -> float:
 	return pos.distance_to(keeper.pos)
 
 
-## Am Ziel oder am Ende der Kraft: Der Fuchs bleibt sitzen, der Kauz beginnt zu kreisen
+func _tire() -> void:
+	told = "Dem Fuchs geht die Kraft aus. Er läuft zurück."
+	turn_back()
+
+
+## Am Ziel: Der Fuchs bleibt sitzen, der Kauz beginnt zu kreisen
 func _arrive() -> void:
 	state = WAIT
 	_path.clear()
