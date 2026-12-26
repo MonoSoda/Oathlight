@@ -2753,7 +2753,7 @@ func _hero(wild := 1.0, pose := "") -> void:
 	var from := k.v.size()
 	_hero_head(h, r, hair, dark, red, wine)
 	for i in range(from, k.v.size()): # schmaler Kopf
-		k.v[i].x *= 0.91
+		k.v[i].x *= 0.955
 	if pose == "sitzt":
 		for i in k.v.size():
 			if i >= _seat: # alles ueber der Huefte sinkt auf die Stufe
@@ -2809,7 +2809,7 @@ func _hero_head(h: Vector3, r: float, hair: Color, dark: Color, red: Color, wine
 	var skin := SKIN.lightened(0.1)
 	# schlanker Hals
 	h_form([[h + V(0, -1.75, -0.12) * r, 0.5 * r, 0.48 * r, skin.darkened(0.1)], [h + V(0, -1.2, -0.12) * r, 0.44 * r, 0.44 * r, skin.darkened(0.06)], [h + V(0, -0.7, -0.1) * r, 0.5 * r, 0.5 * r, skin.darkened(0.06)]], 10)
-	var face := h_fair(h, r, skin, Color("c88064"), {"jaw": 1.03, "edge": 0.115, "nose": 1.1, "wide": 0.95, "chin": 0.05, "brow": 0.045, "cheek": 0.045, "long": 1.2, "red": 0.1})
+	var face := h_fair(h, r, skin, Color("c88064"), {"jaw": 1.075, "edge": 0.122, "nose": 1.1, "wide": 0.95, "chin": 0.05, "brow": 0.045, "cheek": 0.045, "long": 1.2, "red": 0.1})
 	h_fair_eyes(face, glow(Color("9a84ff")), glow(Color("f4eeff")), Color("120c1c"), dark, {"dx": 0.37, "y": 0.02, "w": 0.215, "h": 0.105, "tilt": 0.42, "lw": 0.72, "by": 2.0, "bw": 1.05, "bl": 0.06, "lid": 0.4, "wing": 0.5, "lashes": false, "pupil": Color("3a2090")})
 	h_fair_mouth(face, -0.68, 0.19, skin.lerp(Color("8a4438"), 0.42), false)
 	for s: float in [-1.0, 1.0]: # Ohren
