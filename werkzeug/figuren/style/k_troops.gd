@@ -5112,7 +5112,7 @@ func _odrun() -> void:
 	# Schwerer Schmiedehammer: kantiger Kopf mit Goldband, die Bahnen gluehen
 	arm_on()
 	var g := V(-0.5, 0.92, 0.36)
-	var d := V(-0.25, 0.95, 0.12).normalized()
+	var d := V(-0.52, 0.85, -0.02).normalized() # nach aussen, sonst liegt der Schatten im Gesicht
 	h_arm(-1, V(-0.33, 1.08, 0), V(-0.54, 0.92, 0.08), g, 0.125, copper, LEATHER, GOLD, skin, d)
 	m.tube([g - d * 0.42, g + d * 0.78], [0.042, 0.046], WOOD, 5, false)
 	h_form([[g - d * 0.47, 0.03, 0.03, GOLD], [g - d * 0.41, 0.06, 0.06, GOLD], [g - d * 0.36, 0.045, 0.045, GOLD]], 5, {"caps": true})

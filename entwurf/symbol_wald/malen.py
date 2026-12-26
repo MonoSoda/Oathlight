@@ -73,7 +73,7 @@ TONE = dict(archer='5d6b38', captain='7a3426', cat='2f5a5c', dwarf='8a5228', eng
     sileth='4a6b38', urshka='70422c', vharoth='46405a', ysmeth='50466e')
 BOX = dict(captain=(86,8,226), archer=(96,26,222), hunter=(88,16,226), cat=(100,8,216), dwarf=(56,-14,290), engineer=(34,-8,290), guard=(56,16,280), hare=(76,-6,250),
     healer=(56,34,340), reviver=(56,34,340), rider=(56,16,270), herald=(56,16,270), merrowin=(78,8,262), odrun=(66,0,270), officer=(46,28,310), qarrith=(56,-8,262), rauna=(88,8,250),
-    sileth=(90,20,224), spear=(66,6,256), urshka=(66,0,272), vharoth=(26,-10,340), wolf=(76,8,254), ysmeth=(56,8,290)) # Ausschnitt: links, oben, Kante
+    sileth=(90,-4,224), spear=(66,6,256), urshka=(66,0,272), vharoth=(26,-10,340), wolf=(76,8,254), ysmeth=(56,8,290)) # Ausschnitt: links, oben, Kante
 for f in sorted(glob.glob(RAW + '/*.png')):
     k = os.path.basename(f)[:-4]
     im = Image.open(f).convert('RGBA')
