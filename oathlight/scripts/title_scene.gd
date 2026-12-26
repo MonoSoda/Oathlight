@@ -254,7 +254,7 @@ func _verge(g: int, run: int) -> bool:
 	for p in _path:
 		if p.z < -6.0 and p.y - _h(p.x, p.z) < 34.0:
 			low.append(p)
-	for i in TUFTS[level]:
+	for i in int(TUFTS[level] * _sparse()):
 		if i % 50 == 0 and not await _pause(run):
 			return false
 		var from: Vector3 = low[_rng.randi() % low.size()]
@@ -379,7 +379,7 @@ func _compose(g: int, run: int) -> bool:
 	for m: ShaderMaterial in [land, _leaf]:
 		m.set_shader_parameter("doom", DOOM_AT)
 		m.set_shader_parameter("foul", float(g < 5))
-		m.set_shader_parameter("haze", Color("ffc9a0").lerp(Color("8a5058"), dread))
+		m.set_shader_parameter("haze", _dusk(Color("ffc9a0").lerp(Color("8a5058"), dread), 0.50))
 		m.set_shader_parameter("thick", lerpf(0.0024, 0.0034, dread))
 	_path.clear()
 	for i in int(FLIGHT[-1][0] * 2.0):
@@ -445,7 +445,7 @@ func _compose(g: int, run: int) -> bool:
 		var s: Vector2 = [Vector2(-24, -58), Vector2(44, -84), Vector2(-20, -140), Vector2(62, -170), Vector2(104, -215)][i]
 		_beacon(Vector3(s.x, _h(s.x, s.y), s.y), 1.25 + i * 0.14, i < mini(g + 1, 5))
 	for i in 5:
-		_mist(Vector3([-20.0, 30.0, -10.0, 60.0, 10.0][i], -13.0 + i * 1.6, -76.0 - i * 36.0), Vector2(150.0 + i * 40.0, 11.0 + i * 3.0), Color(1.0, 0.86, 0.74, 0.55).lerp(Color(0.50, 0.33, 0.36, 0.55), dread), i, 0.04)
+		_mist(Vector3([-20.0, 30.0, -10.0, 60.0, 10.0][i], -13.0 + i * 1.6, -76.0 - i * 36.0), Vector2(150.0 + i * 40.0, 11.0 + i * 3.0), _dusk(Color(1.0, 0.86, 0.74, 0.55).lerp(Color(0.50, 0.33, 0.36, 0.55), dread), 0.50), i, 0.04)
 	var p := _dust(Vector3(3, 3, -3), Vector3(14, 4, 8), [46, 46, 130, 40, 70, 90][g], 8.0, Color(["fff0b0", "e6923c", "ffffff", "d8ffb0", "ff8a4a", "ffc0dc"][g]), [0.045, 0.10, 0.07, 0.05, 0.05, 0.10][g])
 	p.direction = Vector3(1, [0.2, -0.6, -1.0, 0.2, 1.0, -0.5][g], 0)
 	p.initial_velocity_min = 0.2
@@ -573,11 +573,11 @@ func _air(sky: Dictionary, sun: Array, ambient: Array, fog: Array, light_dir := 
 	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
 	env.sky.sky_material = _sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = ambient[0]
+	env.ambient_light_color = _dusk(ambient[0], 1.0)
 	env.ambient_light_energy = ambient[1]
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled = true
-	env.fog_light_color = fog[0]
+	env.fog_light_color = _dusk(fog[0], 0.50)
 	env.fog_density = fog[1]
 	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
@@ -586,7 +586,7 @@ func _air(sky: Dictionary, sun: Array, ambient: Array, fog: Array, light_dir := 
 	var light := DirectionalLight3D.new()
 	var dir := light_dir.normalized() if light_dir != Vector3.ZERO else sun_to
 	light.look_at_from_position(Vector3.ZERO, -dir)
-	light.light_color = sun[0]
+	light.light_color = _dusk(sun[0], 1.05)
 	light.light_energy = sun[1]
 	light.shadow_enabled = level > 0
 	_lamp = light
@@ -597,6 +597,20 @@ func _air(sky: Dictionary, sun: Array, ambient: Array, fog: Array, light_dir := 
 	_root.add_child(light)
 	for m: ShaderMaterial in [_body, _leaf]:
 		m.set_shader_parameter("sun", dir)
+
+
+## Alter Wald: weniger Halme, sonst flirrt es zwischen den groben Bildpunkten
+static func _sparse() -> float:
+	return 0.4 if Looks.now == Looks.WILDS else 1.0
+
+
+## Farben von Licht und Dunst, im Alten Wald grauer und tiefer
+static func _dusk(c: Color, deep := 0.72) -> Color:
+	if Looks.now != Looks.WILDS:
+		return c
+	var grey := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+	var out := Color(grey, grey, grey).lerp(c, 0.6)
+	return Color(out.r * deep, out.g * deep * 0.97, out.b * deep * 0.94, c.a)
 
 
 static func _vec(value: Variant) -> Variant:
@@ -703,6 +717,10 @@ func _tree_mesh(kind: String) -> Mesh:
 		return _shapes[kind]
 	var lod := 2 if level > 1 else 1
 	var mesh: Mesh
+	if Looks.now == Looks.WILDS and not kind.begins_with("far") and kind != "bush": # dieselben Baeume wie im Spiel
+		mesh = Crowns.make(Vector3i(Looks.WILDS, 1, 0 if kind.begins_with("fir") else (1 if kind == "oak1" else 2)), _leaf, false)
+		_shapes[kind] = mesh
+		return mesh
 	match kind:
 		"oak":
 			mesh = Foliage.oak(_leaf, lod)
@@ -885,7 +903,7 @@ func _fill(mm: MultiMesh, list: Array, colors: bool) -> MultiMeshInstance3D:
 
 ## Dichter Teppich vor der Kamera, nach hinten duenner. free(x, z) sagt, ob dort etwas wachsen darf.
 func _carpet(run: int, many: int, x0: float, z0: float, near: float, far: float, tones: Array, free: Callable, flowers: Array = [], open := 1.15) -> bool:
-	for i in int(many * LUSH[level]):
+	for i in int(many * LUSH[level] * _sparse()):
 		var d := near + (far - near) * pow(_rng.randf(), 1.7)
 		var x := x0 + _rng.randf_range(-1.0, 1.0) * (d * open + 1.0)
 		var z := z0 - d

@@ -41,6 +41,10 @@ var _clock := 0.0
 var _isles: Array[Node3D] = []
 var _clouds: Array[Node3D] = []
 var _birds: Array[Node3D] = []
+var _env := Environment.new()
+var _trees: MeshInstance3D
+var _grown: Array = [] # [Baumart, Ort, Groesse, Farbe], daraus entstehen die Baeume fuer den Alten Wald
+var _wilds: Array[MultiMeshInstance3D] = []
 
 
 func _init() -> void:
@@ -83,7 +87,8 @@ func build() -> void:
 	_plants(solid, trees)
 	add_child(_node(solid, _wall))
 	add_child(_node(falls, _flow(Vector3.DOWN, 9.0, 0.7, 0.3)))
-	add_child(_node(trees, _wall))
+	_trees = _node(trees, _wall)
+	add_child(_trees)
 	_sky_life()
 	_alive.shader = load("res://scripts/world_hero.gdshader")
 	_hero.material_override = _alive
@@ -187,6 +192,46 @@ func _sky_life() -> void:
 		p.initial_velocity_min = w[4].length() * 0.7
 		p.initial_velocity_max = w[4].length() * 1.3
 		add_child(p)
+
+
+## Licht und Baeume im gewaehlten Aussehen. Boden, Fels, Wasser und Himmel wechseln in ihren Shadern.
+func dress() -> void:
+	var wild := Looks.now == Looks.WILDS
+	_env.ambient_light_color = Color("9d9aa6") if wild else Color("aab4e8")
+	_env.ambient_light_energy = 0.75 if wild else 0.55
+	_sun.light_color = Color("ffdcae") if wild else Color("ffe6bf")
+	_sun.light_energy = 1.0 if wild else 0.8
+	_trees.visible = not wild
+	if wild and _wilds.is_empty():
+		_plant_wilds()
+	for w in _wilds:
+		w.visible = wild
+
+
+## Dieselben Baeume wie in den Kapiteln, je Art ein Netz mit vielen Kopien
+func _plant_wilds() -> void:
+	var leaf := ShaderMaterial.new()
+	leaf.shader = load("res://scripts/title_leaf.gdshader")
+	leaf.set_shader_parameter("thick", 0.0)
+	leaf.set_shader_parameter("back", Vector3.ZERO)
+	leaf.set_shader_parameter("power", 0.6)
+	for kind in 2:
+		var some := _grown.filter(func(g: Array) -> bool: return g[0] == kind)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = Crowns.make(Vector3i(Looks.WILDS, 0, kind), leaf, false)
+		mm.instance_count = some.size()
+		for i in some.size():
+			var g: Array = some[i]
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * float(g[2]) * 0.74), g[1]))
+			mm.set_instance_color(i, Color.WHITE)
+			mm.set_instance_custom_data(i, Color(g[3], 0.0))
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		add_child(node)
+		_wilds.append(node)
 
 
 func _node(kit: MeshKit, mat: Material) -> MeshInstance3D:
@@ -377,19 +422,22 @@ func _plants(kit: MeshKit, trees: MeshKit) -> void:
 			_piece(trees, at + Vector3(0, 0.4 * s, 0), 0.24 * s, 0.16 * s, 1.1 * s, 5, Color("6a4a34") if zone != 4 else Color("33264a"), 0.0, at.y)
 			if zone == 2 or (zone in [0, 1] and n < -0.12):
 				var fir: Color = [Color("2f8458"), Color("33695a"), Color("4c8a86")][zone]
+				_grown.append([0, at, s, Color("e6eefa") if zone == 2 else Color.WHITE])
 				for k in 3:
 					var y := (0.55 + k * 0.72) * s
 					var w := (1.05 - k * 0.27) * s
 					_shell(trees, at, [[y, w, fir], [y + 0.62 * s, w * 0.52, fir.lightened(0.05 * k)], [y + 1.15 * s, 0.03, Color("eef5ff") if zone == 2 else fir.lightened(0.10)]], 7, 0.10, 4.0, rng)
 			elif zone == 4:
 				if i % 3 == 0:
-					_shell(trees, at, [[0.0, 0.34 * s, Color("8a4fd0")], [1.3 * s, 0.42 * s, Color("a86af0")], [2.3 * s, 0.02, Color("e0b4ff")]], 5, 0.12, 0.0, rng)
+					_shell(kit, at, [[0.0, 0.34 * s, Color("8a4fd0")], [1.3 * s, 0.42 * s, Color("a86af0")], [2.3 * s, 0.02, Color("e0b4ff")]], 5, 0.12, 0.0, rng)
 				else:
+					_grown.append([1, at, s, Color("6f4192")])
 					_crown(trees, at + Vector3(0, 1.45 * s, 0), 0.72 * s, Color("6f4192"), rng)
 			else:
 				var leaf: Color = [Color("4fa34f"), Color("5a8f52"), Color.WHITE, [Color("e58a30"), Color("cf5a2a"), Color("ecbb40")][i % 3]][zone]
 				if zone == 0 and i % 11 == 0:
 					leaf = Color("e79ab8")
+				_grown.append([1, at, s, leaf])
 				_crown(trees, at + Vector3(0, 1.6 * s, 0), 0.92 * s, leaf, rng)
 
 
@@ -582,22 +630,18 @@ func in_front(i: int) -> bool:
 
 
 func _light() -> void:
-	var env := Environment.new()
+	var env := _env
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
 	_sky.shader = load("res://scripts/galaxy.gdshader")
 	env.sky.sky_material = _sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("aab4e8")
-	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	_sun.rotation_degrees = Vector3(-46, -38, 0)
-	_sun.light_color = Color("ffe6bf")
-	_sun.light_energy = 0.8
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.directional_shadow_max_distance = 220.0

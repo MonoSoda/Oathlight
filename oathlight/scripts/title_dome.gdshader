@@ -1,4 +1,5 @@
 shader_type sky;
+#include "res://scripts/look.gdshaderinc"
 // Himmel des Titelbilds: Verlauf, Sonne oder Mond, gemalte Wolkentuerme, Sterne, Milchstrasse, Unheil ueber der dunklen Feste.
 uniform vec3 c0; // Horizont
 uniform vec3 c1;
@@ -109,5 +110,8 @@ void sky() {
 			c = mix(c, t, smoothstep(0.0, 0.075, a));
 		}
 	}
+#if LOOK == 4
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.62) * vec3(0.66, 0.64, 0.62); // bleierner Abend
+#endif
 	COLOR = pow(clamp(c, 0.0, 1.6), vec3(2.2));
 }

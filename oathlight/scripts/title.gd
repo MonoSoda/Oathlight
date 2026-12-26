@@ -209,6 +209,8 @@ func _ready() -> void:
 		var next := Looks.OFFER[(Looks.OFFER.find(Looks.now) + 1) % Looks.OFFER.size()]
 		Lang._store("aussehen", next)
 		dressed.emit(next)
+		scene.level = -1 # auch das Titelbild neu bauen
+		_rich = -1
 		_label())
 	look.pressed.connect(func() -> void:
 		_pixel_on = not _pixel_on

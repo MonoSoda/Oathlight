@@ -70,11 +70,11 @@ void fragment() {
 		// Wie in den Kapiteln: erdige Toene, kuehle Schatten, wenige Farbstufen
 		float v = dot(c, vec3(0.3, 0.59, 0.11));
 		float strong = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
-		c = mix(vec3(v), c, mix(0.55, 0.92, smoothstep(0.35, 0.65, strong)));
-		c *= mix(vec3(0.62, 0.78, 0.92), vec3(0.98, 0.93, 0.82), smoothstep(0.08, 0.50, v));
-		ivec2 grid = ivec2(floor(cell / big)) % 2;
+		c = mix(vec3(v), c, mix(0.85, 1.0, smoothstep(0.35, 0.65, strong)));
+		c *= mix(vec3(0.84, 0.94, 1.0), vec3(1.0, 0.96, 0.88), smoothstep(0.08, 0.50, v));
+		c = pow(max(c, vec3(0.0)), vec3(1.0 / 1.24));
 		float top = max(max(c.r, c.g), c.b);
-		float tone = sqrt(max(top, 0.0)) * 14.0 + ((float((grid.x ^ grid.y) * 2 + grid.y) + 0.5) / 4.0 - 0.5) * 0.75;
+		float tone = sqrt(max(top, 0.0)) * 14.0;
 		c *= pow(floor(tone + 0.5) / 14.0, 2.0) / max(top, 0.001);
 	}
 #elif LOOK == 3

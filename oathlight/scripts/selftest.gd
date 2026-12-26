@@ -5321,6 +5321,27 @@ func _outfits(m: Node) -> void:
 		await _shot("aussehen_%d_menue" % look)
 		m.hud.title._show(false)
 		m.hud.title.hide()
+	# Der Knopf in den Optionen wechselt auch Titelbild und Weltkarte, hin und wieder zurueck
+	var title: Title = m.hud.title
+	title.open()
+	title._show(true)
+	Looks.wear(Looks.PLAIN, t) # auch wenn der Lauf mit --mit begann
+	for look: int in [Looks.WILDS, Looks.PLAIN]:
+		title.outfit.pressed.emit()
+		_check("%s: per Knopf gewaehlt" % Looks.NAMES[look], Looks.now == look) # gespeichert wird in Pruefungen nichts
+		for i in 1500:
+			await get_tree().process_frame
+			if title.scene.stage >= 0 and title.scene.level == title._rich:
+				break
+		_check("%s: Titelbild neu gebaut" % Looks.NAMES[look], title.scene.stage >= 0 and title.scene.level == title._rich)
+		m.hud.choice.open("", false)
+		var map: WorldMap = m.hud.choice.world
+		_check("%s: Weltkarte" % Looks.NAMES[look], map._trees.visible == (look == Looks.PLAIN) and (map._wilds.any(func(w: Node3D) -> bool: return w.visible)) == (look == Looks.WILDS))
+		for file: String in ["title_land", "title_leaf", "world_ground", "world_paint", "galaxy"]:
+			_check("%s: %s" % [Looks.NAMES[look], file], load("res://scripts/%s.gdshader" % file).code.begins_with("#define LOOK 4") == (look == Looks.WILDS))
+		m.hud.choice.hide()
+	title._show(false)
+	title.hide()
 	for word in Looks.NAMES:
 		TranslationServer.set_locale("en")
 		_check("Uebersetzt: " + word, word == "Original" or tr(word) != word)

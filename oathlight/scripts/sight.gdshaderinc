@@ -71,6 +71,6 @@ vec3 vivid(vec3 c) {
 vec3 veil(vec3 c, float light) {
 	vec3 dim = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.5) * mix(vec3(0.30, 0.34, 0.48), vec3(0.66, 0.56, 0.62), ash);
 	// Etwas dunkler und ernster als die reinen Farben. Truppen gehen hier nicht durch und heben sich dadurch besser ab
-	return mix(dim, c * vec3(0.84, 0.85, 0.88), light);
+	return mix(dim, calm(c) * vec3(0.84, 0.85, 0.88), light);
 }
 #endif

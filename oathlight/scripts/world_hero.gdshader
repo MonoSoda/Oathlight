@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled, cull_disabled;
 // Tarin auf der Weltkarte: geht auf der Reise, steht sonst lebendig da und hebt ab und zu das Schwert.
 // UV wie in soldier.gdshader. INSTANCE_CUSTOM: y = geht, z = Schwert erhoben, w = Flamme lodert.
+#include "res://scripts/look.gdshaderinc"
 #include "res://scripts/detail.gdshaderinc"
 #include "res://scripts/mixed.gdshaderinc"
 global uniform float fancy;
@@ -43,6 +44,9 @@ void fragment() {
 	if (!FRONT_FACING) { // Innenseite von Kragen, Aermeln, Helmen und Umhaengen
 		c *= 0.62;
 	}
+#if LOOK == 4
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.68) * vec3(0.84, 0.78, 0.71);
+#endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	EMISSION = (ALBEDO * 0.45 + vec3(0.05)) * rim;

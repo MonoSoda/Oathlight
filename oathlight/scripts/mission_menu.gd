@@ -114,6 +114,7 @@ func _ready() -> void:
 ## result ist der Ausgang der letzten Mission oder leer.
 func open(result: String, running: bool) -> void:
 	world.build()
+	world.dress()
 	world.cheer = -1.0
 	_card.visible = true
 	_head.text = result

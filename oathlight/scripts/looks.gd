@@ -8,7 +8,9 @@ enum { PLAIN, BLOCKS, BOOK, SAGA, WILDS }
 const NAMES: Array[String] = ["Original", "Klötzchenwelt", "Bilderbuch", "Düstere Sage", "Alter Wald"]
 const OFFER: Array[int] = [PLAIN, WILDS] # in den Optionen waehlbar, die uebrigen sind noch nicht fertig
 const SHADERS: Array[String] = ["ground", "paint", "soldier", "tree", "grass", "water", "cloth", "fog", "flame", "halo", "aura", "glow", "lava",
-	"pixel_edge", "pixel_show", "mapveil", "outland", "title_button", "title_glow", "world_show"]
+	"pixel_edge", "pixel_show", "mapveil", "outland", "title_button", "title_glow", "world_show",
+	"title_leaf", "title_land", "title_blade", "title_built", "title_body", "title_wet", "title_dome",
+	"world_paint", "world_ground", "world_sea", "world_hero", "galaxy"]
 ## Licht je Paket: Sonnenhoehe und Richtung, Farbe und Staerke der Sonne, Farbe und Staerke des Umgebungslichts, Rand der Welt
 const LIGHT: Array[Dictionary] = [
 	{},

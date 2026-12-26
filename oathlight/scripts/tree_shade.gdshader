@@ -12,5 +12,6 @@ void vertex() {
 	// Etwas schmaler als die Krone, sonst wirft sie Flecken auf sich selbst
 	VERTEX.xz *= mix(1.0, 0.66, smoothstep(0.9, 1.3, VERTEX.y));
 	VERTEX.y -= 0.45 * smoothstep(1.2, 1.8, VERTEX.y) + 0.8 * smoothstep(3.2, 4.6, VERTEX.y);
+	VERTEX = mix(vec3(0.0, 1.75, 0.0), VERTEX, VERTEX.y < 0.9 ? 1.0 : mix(0.30, 1.0, smoothstep(0.30, 1.0, COLOR.a)));
 	VERTEX *= step(0.05, COLOR.a); // in Kamerafahrten ausgeblendet
 }

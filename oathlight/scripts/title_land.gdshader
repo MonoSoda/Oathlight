@@ -20,13 +20,27 @@ void fragment() {
 	float d = -VERTEX.z;
 	float near = 1.0 - smoothstep(14.0, 60.0, d);
 	vec3 c = COLOR.rgb;
+	float mid = 1.0 - smoothstep(70.0, 190.0, d);
+	float close = 1.0 - smoothstep(22.0, 70.0, d);
+#if LOOK == 4
+	// Alter Wald: braune Erde, darauf dunkle Grasflecken, wie im Spiel (look_ground.gdshaderinc)
+	vec2 r4 = (floor(p / 0.16) + 0.5) * 0.16;
+	float soft = puff(r4 * 0.30 + 11.0);
+	float big = puff(r4 * 0.085 + 310.0);
+	float some = puff(r4 * 0.9 + 70.0);
+	float tuft = some;
+	vec3 soil = mix(vec3(0.225, 0.165, 0.130), vec3(0.310, 0.230, 0.170), floor((soft * 0.6 + some * 0.4) * 7.0) / 7.0);
+	float cover = smoothstep(0.30, 0.50, big * 0.6 + some * 0.4 + 0.04);
+	vec3 low = mix(vec3(0.120, 0.170, 0.110), vec3(0.215, 0.255, 0.130), smoothstep(0.35, 0.65, soft));
+	c = mix(soil, low, floor(cover * 4.0 + some * 0.8) / 4.8);
+	vec2 blade = floor(p / vec2(0.16, 0.34));
+	c = mix(c, vec3(0.33, 0.35, 0.18), step(0.80, rnd(blade)) * step(0.3, cover) * close * 0.55);
+#else
 	// Wiese: grosse Wolken aus hellen und satten Gruentoenen, nie braun
 	float big = puff(p * 0.09) * 0.6 + puff(p * 0.31 + 5.0) * 0.4;
 	c *= 0.80 + 0.40 * big;
 	c = mix(c, c * vec3(1.22, 1.08, 0.74), smoothstep(0.50, 0.80, puff(p * 0.17 + 9.0)) * 0.7);
 	// Wiese wie im Spiel (ground.gdshader): Bueschel, einzelne Halme, Klee, Blueten, satte Mulden und sonnige Kuppen
-	float mid = 1.0 - smoothstep(70.0, 190.0, d);
-	float close = 1.0 - smoothstep(22.0, 70.0, d);
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.92) * vec3(0.72, 0.84, 0.84);
 	float tuft = puff(p * vec2(2.6, 1.9)) * 0.45 + puff(p * vec2(8.0, 4.6) + 11.0) * 0.55;
 	c *= mix(1.0, 0.74 + 0.48 * smoothstep(0.25, 0.75, tuft), 0.45 * mid + 0.55 * close);
@@ -49,6 +63,7 @@ void fragment() {
 		float petal = step(0.987, rnd(bud)) * step(0.52, puff(p * 0.24 + 200.0)) * close;
 		c = mix(c, rnd(bud + 3.0) < 0.5 ? vec3(0.98, 0.95, 0.86) : (rnd(bud + 8.0) < 0.5 ? vec3(1.0, 0.82, 0.32) : vec3(0.88, 0.66, 0.96)), petal * 0.85);
 	}
+#endif
 	// Verdorbenes Land wie auf der Weltkarte: dunkles Violett, Asche und gluehende Adern
 	float blight = 0.0;
 	if (foul > 0.0 && waste(p) < 205.0) {
@@ -72,6 +87,9 @@ void fragment() {
 		vec2 rim = min(in_lot, 1.0 - in_lot) * vec2(9.0, 6.5);
 		float hedge = smoothstep(0.65, 0.35, min(rim.x, rim.y) + (puff(p * 1.7) - 0.5) * 0.5);
 		crop = mix(crop, vec3(0.24, 0.40, 0.20) * (0.8 + 0.5 * puff(p * 3.0)), hedge);
+#if LOOK == 4
+		crop = mix(vec3(dot(crop, vec3(0.3, 0.59, 0.11))), crop, 0.62) * vec3(0.66, 0.60, 0.54);
+#endif
 		c = mix(c, crop, farm);
 	}
 	vec2 cell = floor(vec2(p.x / 0.11, p.y / 0.26));
@@ -98,6 +116,9 @@ void fragment() {
 		vec3 r = mix(stone, vec3(0.27, 0.20, 0.36), blight) * (0.74 + 0.30 * band) * mix(0.62, 1.06, smoothstep(0.02, 0.22, st.x)) * (0.84 + 0.30 * st.y) * (0.88 + 0.24 * puff(w * 2.4));
 		r = mix(r, c * 0.8, smoothstep(0.60, 0.80, puff(w * vec2(0.55, 0.22) + 6.0)) * 0.55 * (1.0 - smoothstep(20.0, 60.0, spot.y)));
 		r = mix(r, mix(cap, vec3(0.45, 0.38, 0.56), blight), smoothstep(snow, snow + 5.0, spot.y + (puff(p * 0.35) - 0.5) * 12.0));
+#if LOOK == 4
+		r = mix(vec3(dot(r, vec3(0.3, 0.59, 0.11))), r, 0.45) * vec3(0.60, 0.61, 0.58);
+#endif
 		c = mix(c, r, hard);
 	}
 	c = mix(c, mix(cap, vec3(0.45, 0.38, 0.56), blight) * (0.86 + 0.18 * puff(p * 0.3)), smoothstep(snow + 7.0, snow + 17.0, spot.y + (puff(p * 0.22) - 0.5) * 14.0) * smoothstep(0.9, 0.5, UV.y * 0.6)); // Schnee auf den Gipfeln
@@ -118,8 +139,14 @@ void fragment() {
 			s *= 1.0 - 0.24 * smoothstep(0.0, 0.10, k.x) * (1.0 - smoothstep(0.10, 0.22, k.x)) * step(0.62, k.y) * close;
 		}
 		s *= mix(0.82, 1.0, smoothstep(-0.1, -1.2, edge));
+#if LOOK == 4
+		s *= vec3(0.50, 0.44, 0.40);
+#endif
 		c = mix(c, s, on);
 	}
+#if LOOK == 0
+	c = calm(c);
+#endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	if (blight > 0.0) {
 		float vein = 1.0 - abs(puff(p * 0.085 + puff(p * 0.3) * 0.5) * 2.0 - 1.0);

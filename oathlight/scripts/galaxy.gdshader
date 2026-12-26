@@ -1,4 +1,5 @@
 shader_type sky;
+#include "res://scripts/look.gdshaderinc"
 uniform float turn = 0.0;
 uniform float aspect = 2.45;
 uniform float clock = 0.0;
@@ -27,5 +28,10 @@ void sky(){
 	vec2 o=vec2(h(vec2(k,3.0))*aspect,h(vec2(k,8.0))*0.4)+vec2(0.9,0.38)*f*0.5;
 	vec2 v2=q-o; float along=dot(v2,normalize(vec2(0.9,0.38))),off=abs(dot(v2,normalize(vec2(-0.38,0.9))));
 	if(f<1.6&&along<0.0&&along>-0.14) c+=vec3(1.0,0.95,0.85)*(1.0+along/0.14)*step(off,0.0028)*smoothstep(1.6,0.8,f);
+#if LOOK == 4
+	// Nachthimmel hinter Nebelschwaden statt bunter Galaxie
+	c=mix(vec3(dot(c,vec3(0.3,0.59,0.11))),c,0.30)*vec3(0.36,0.42,0.46);
+	c+=vec3(0.050,0.062,0.066)*smoothstep(0.35,0.75,fb(u*vec2(1.6,3.4)+vec2(clock*0.02,0.0)))*smoothstep(0.0,0.9,q.y);
+#endif
 	COLOR=c;
 }

@@ -57,6 +57,19 @@ void fragment() {
 	} else if (k == 6) {
 		c *= mix(vec3(0.74, 0.79, 0.98), vec3(1.03, 1.02, 1.0), smoothstep(-0.25, 0.45, n.y + (puff(own.xz * 0.9) - 0.5) * 0.3));
 	}
+#if LOOK == 4
+	{
+		// Verwitterter Stein, dunkle Schindeln, bemooster Fels
+		float v = dot(c, vec3(0.3, 0.59, 0.11));
+		float keep = k == 0 ? 0.62 : (k == 5 ? 0.50 : 0.30);
+		c = mix(vec3(v), c, keep) * (k == 5 ? vec3(0.62, 0.52, 0.46) : (k == 6 ? vec3(0.34, 0.36, 0.40) : vec3(0.60, 0.59, 0.55)));
+		if (k == 2 && up > -0.5) {
+			c = mix(c, vec3(0.170, 0.205, 0.105), smoothstep(0.50, 0.62, puff(own.xz * 0.7 + own.y * 0.5)) * smoothstep(0.1, 0.6, n.y) * 0.8 * (1.0 - smoothstep(0.62, 0.80, v)));
+		}
+	}
+#else
+	c = calm(c) * vec3(0.94, 0.94, 0.96);
+#endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	EMISSION = k == 6 ? ALBEDO * 0.35 : vec3(0.0);
 	ROUGHNESS = 1.0;
