@@ -219,7 +219,9 @@ func _next() -> void:
 		for a: Squad in _cast[i]:
 			if i < step and a.get_meta("stay") and not a.path.is_empty():
 				_arrive(a) # wer weitertippt, soll nicht auf ihn warten muessen
-			a.visible = i == step or (i < step and a.get_meta("stay"))
+			# Tritt dieselbe Figur spaeter neu auf, geht die alte, sonst stuenden zwei ineinander
+			var anew := range(i + 1, step + 1).any(func(k: int) -> bool: return _cast[k].any(func(b: Squad) -> bool: return b.kind == a.kind))
+			a.visible = i == step or (i < step and a.get_meta("stay") and not anew)
 	if s.has("text"):
 		_text.text = tr(s["text"])
 		var who: Array = WHO[s.get("who", "chronik")]

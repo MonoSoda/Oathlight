@@ -529,7 +529,7 @@ func _march(delta: float) -> void:
 			_coda.play()
 	_still = maxf(_still - delta, 0.0)
 	_war_vol = move_toward(_war_vol, 1.0 if on else 0.0, delta / (0.5 if on else (EBB if not list.is_empty() else FADE)))
-	var low := db_to_linear(-6.0 * _duck)
+	var low := db_to_linear((-13.0 if _spoken else -6.0) * _duck)
 	if _war.playing:
 		_war.volume_db = linear_to_db(maxf(_war_vol * _war_vol * low, 0.001))
 		if _war_vol <= 0.0:
@@ -565,7 +565,7 @@ func _mix(delta: float) -> void:
 		if not p.playing:
 			continue
 		var now := db_to_linear(p.volume_db)
-		var goal := db_to_linear(-6.0 * _duck) * (cos(_heat * PI / 2.0) if _song in WARS else 1.0) if i == _on and _song != "" else 0.0
+		var goal := db_to_linear((-13.0 if _spoken else -6.0) * _duck) * (cos(_heat * PI / 2.0) if _song in WARS else 1.0) if i == _on and _song != "" else 0.0
 		var quick := 0.08 if _song in ["sieg", "niederlage"] and i == _on else FADE
 		now = move_toward(now, goal, delta / quick)
 		p.volume_db = linear_to_db(maxf(now, 0.001))
