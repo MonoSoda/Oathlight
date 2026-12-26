@@ -31,6 +31,8 @@ var meter := TitleButton.new() # Bildrate in der Schlacht anzeigen
 var robot := TitleButton.new() # der Computer spielt, nur fuer Testfassungen
 var _blanks: Array[Control] = [Control.new(), Control.new()] # halten Zurueck und Sound in der letzten Reihe
 var sound_button := TitleButton.new("Sound", 20, "violet", "horn")
+var license_button := TitleButton.new("Lizenzen", 20, "blue", "book")
+var page: LicensePage = null
 var sounds := SoundMenu.new()
 var grade := HSlider.new() # wie fein die Pixel sind
 var quality := HSlider.new() # Grafikstufe
@@ -156,7 +158,7 @@ func _ready() -> void:
 		fine = int(value)
 		finer.emit(int(value))
 		_label())
-	for b: Control in [_quality_box, _grade_box, look, shade, models, speed, tongue, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button]:
+	for b: Control in [_quality_box, _grade_box, look, shade, models, speed, tongue, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button, license_button]:
 		b.custom_minimum_size.x = 340
 		options.add_child(b)
 	Hud.style(_note, 13)
@@ -175,6 +177,11 @@ func _ready() -> void:
 		options.visible = false
 		sounds.label()
 		sounds.visible = true)
+	license_button.pressed.connect(func() -> void:
+		if page == null:
+			page = LicensePage.new()
+			page.closed.connect(func() -> void: page = null)
+			get_tree().root.add_child(page))
 	exit_button.pressed.connect(func() -> void: get_tree().quit())
 	tongue.pressed.connect(func() -> void:
 		language.emit()
@@ -430,6 +437,9 @@ func _process(delta: float) -> void:
 
 ## Zurueck-Taste. Liefert false, wenn es nichts mehr zu schliessen gibt.
 func back() -> bool:
+	if page:
+		page.close()
+		return true
 	if sounds.visible:
 		_show(true)
 		return true

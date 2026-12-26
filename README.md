@@ -22,4 +22,8 @@ These pages are built with `entwurf/github/seiten.py`.
 
 </details>
 
-The font Jersey 15 is licensed under the SIL Open Font License (`oathlight/fonts/OFL.txt`). The music was composed for this game and played with the MuseScore_General SoundFont by S. Christian Collins (MIT License), which builds on FluidR3 by Frank Wen and the mono version by Michael Cowgill. The signing key is left out of this repository on purpose.
+## License
+
+Copyright (c) 2026 MonoSoda. All rights reserved, with these permissions: play it, show it, change it, and make and share **mods and changed versions** that credit Oathlight. Please **do not republish the game 1:1** or barely changed, and do not sell it. The full text, in English and German, is in [LICENSE.md](LICENSE.md).
+
+Third-party parts keep their own licenses: the [Godot Engine](https://godotengine.org/license) (MIT), the font Jersey 15 (SIL Open Font License, `oathlight/fonts/OFL.txt`) and the MuseScore_General SoundFont by S. Christian Collins (MIT, `oathlight/licenses/soundfont.txt`), which builds on FluidR3 by Frank Wen and the mono version by Michael Cowgill. The music was composed for this game and played with it. The signing key is left out of this repository on purpose.

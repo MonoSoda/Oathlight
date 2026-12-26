@@ -465,6 +465,7 @@ const EN := {
 	"Zum Starten klicken": "Click to start",
 	"Wellenmodus": "Wave mode",
 	"Optionen": "Options",
+	"Lizenzen": "Licenses",
 	"Beenden": "Quit",
 	"Zurück": "Back",
 	"Angreifen": "Attack",

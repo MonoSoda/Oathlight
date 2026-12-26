@@ -8,7 +8,9 @@
 
 ## Gesammelt für 0.36
 
-Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt. Noch nichts.
+Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
+
+- **Lizenzen:** Seite unter Optionen (`license_page.gd`) mit der eigenen Lizenz, Godot samt Bausteinen, Schrift und Instrumentenklängen. Eigene Regeln in `LICENSE.md`: Mods und geänderte Fassungen erlaubt, 1:1-Kopien nicht. Ändert sich dort etwas, auch `OWN` in `license_page.gd` und den Abschnitt in `README.md` anpassen. Fehlt noch in der APK und der Windows-Fassung der 0.35.
 
 ## Fertig in 0.35
 
