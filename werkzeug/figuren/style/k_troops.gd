@@ -1924,6 +1924,478 @@ func h_paw_leg(s: float, x: float, r: float, cloth: Color, fur: Color, paw: Colo
 ## Tarin, die Hauptfigur: Klingenmeister mit Pferdeschwanz, schwerer Schulter an der Schwerthand,
 ## halbem rotem Umhang und Eidfeuer am Schwert. Flammen haben UV.x = 9, damit der Shader sie flackern laesst.
 ## Sileth vom Haus Silberlaub, nur fuer das Portraet: silbernes Haar, waches Gesicht
+# ---------- Feinarbeit nur fuer die Hauptfiguren ----------
+
+## Punkt und Aussenrichtung auf einem Rock oder Rumpf. rings: [Hoehe, breit, tief] von unten nach oben
+func z_on(rings: Array, y: float, a: float, lift := 0.012) -> Array:
+	var i := 0
+	while i < rings.size() - 2 and y > rings[i + 1][0]:
+		i += 1
+	var t := clampf(inverse_lerp(rings[i][0], rings[i + 1][0], y), 0.0, 1.0)
+	var x: float = lerpf(rings[i][1], rings[i + 1][1], t) + lift
+	var z: float = lerpf(rings[i][2], rings[i + 1][2], t) + lift
+	return [V(sin(a) * x, y, cos(a) * z), V(sin(a) / x, 0, cos(a) / z).normalized()]
+
+
+## Kleiner Stein oder Niet: vierkantige Spitze
+func z_gem(at: Vector3, n: Vector3, r: float, col: Color, tall := 1.0, sides := 4) -> void:
+	var x := n.cross(Vector3.UP).normalized() if absf(n.y) < 0.9 else Vector3.RIGHT
+	var y := x.cross(n)
+	var ring := range(sides).map(func(i: int) -> Vector3: return at + (x * cos(i * TAU / sides) + y * sin(i * TAU / sides) * tall) * r)
+	for i in sides:
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[(i + 1) % sides]
+		m._flat([a, b, at + n * r * 0.6], ((a + b) * 0.5 - at).normalized() + n, col if i % 2 else col.lightened(0.18))
+
+
+## Reihe von Steinen rund um einen Saum
+func z_row(rings: Array, y: float, many: int, r: float, col: Color, lift := 0.02, a0 := 0.0, a1 := TAU, tall := 1.0) -> void:
+	for i in many:
+		var q := z_on(rings, y, lerpf(a0, a1, (i + 0.5) / many), lift)
+		z_gem(q[0], q[1], r, col, tall)
+
+
+## Schmales Zierband rundum, faltig wie der Stoff darunter
+func z_band(rings: Array, y: float, high: float, sides: int, col: Color, fold := 0.0, lift := 0.008) -> void:
+	var list := []
+	for e: float in [0.0, high]:
+		var q := z_on(rings, y + e, 0.0, lift)
+		var w := z_on(rings, y + e, PI / 2, lift)
+		list.append([y + e, w[0].x, q[0].z, col, 0, fold])
+	h_up(list, sides, {"side": 0.8})
+
+
+## Punkt auf einem Umhang aus h_cape, gleiche Werte wie dort. q = 0 oben, 1 am Saum
+func z_cape_at(c: Array, q: float, a: float, fold: float, lift: float) -> Vector3:
+	var steps := [[0.0, 0.0], [0.07, 0.42], [0.45, 0.72], [0.9, 0.97], [1.0, 1.0]]
+	var i := 0
+	while i < 3 and q > steps[i + 1][0]:
+		i += 1
+	var rr: Vector2 = (c[2] as Vector2).lerp(c[3], lerpf(steps[i][1], steps[i + 1][1], inverse_lerp(steps[i][0], steps[i + 1][0], q))) * (1.0 + c[8] * q * fold) + Vector2.ONE * lift
+	return V(sin(a) * rr.x, lerpf(c[0], c[1], q), cos(a) * rr.y + c[7] - 0.03 * q)
+
+
+## Gestickter Streifen auf dem Umhang. c: [oben, unten, Hals, Saum, Winkel von, bis, Bahnen, z, Faltentiefe]
+func z_cape_line(c: Array, q0: float, q1: float, col: Color) -> void:
+	part(CAPE)
+	for j: int in c[6]:
+		var p := []
+		for e: Array in [[q0, 0], [q0, 1], [q1, 1], [q1, 0]]:
+			p.append(z_cape_at(c, e[0], lerpf(c[4], c[5], float(j + e[1]) / c[6]), 1.0 if (j + e[1]) % 2 else -1.0, 0.007))
+		var mid := lerpf(c[4], c[5], (j + 0.5) / c[6])
+		m._flat(p, V(sin(mid), 0.2, cos(mid)).normalized(), col)
+	part(REST)
+
+
+## Wappen auf dem Ruecken. shape: Punkte in x (Meter) und y (Meter ueber der Mitte)
+func z_cape_sign(c: Array, q: float, shape: Array, col: Color, lift := 0.0) -> void:
+	part(CAPE)
+	var high: float = c[0] - c[1]
+	var p := shape.map(func(e: Vector2) -> Vector3:
+		var at := z_cape_at(c, q - e.y / high, PI, 1.0, 0.014 + lift)
+		return V(e.x, at.y, at.z))
+	m._flat(p, V(0, 0.2, -1).normalized(), col)
+	part(REST)
+
+
+## Kette, die zwischen zwei Punkten durchhaengt, mit Anhaenger
+func z_chain(a: Vector3, b: Vector3, sag: float, r: float, col: Color, out := Vector3.ZERO, links := 5) -> void:
+	var pts := []
+	for i in links + 1:
+		var t := float(i) / links
+		pts.append(a.lerp(b, t) + V(0, -sag * 4.0 * t * (1.0 - t), 0) + out * 4.0 * t * (1.0 - t))
+	m.tube(pts, pts.map(func(_p: Vector3) -> float: return r), col, 3, false)
+
+
+const FLAME: Array[Vector2] = [Vector2(0, -0.15), Vector2(0.09, -0.08), Vector2(0.11, 0.02), Vector2(0.055, 0.09), Vector2(0.05, 0.03), Vector2(0, 0.2), Vector2(-0.045, 0.08), Vector2(-0.07, 0.12), Vector2(-0.11, 0.0), Vector2(-0.09, -0.08)]
+
+
+## Vieleck mit Einbuchtungen als Faecher um den Mittelpunkt
+func z_cape_star(c: Array, q: float, shape: Array, size: float, col: Color, lift := 0.0) -> void:
+	for i in shape.size():
+		z_cape_sign(c, q, [Vector2.ZERO, shape[i] * size, shape[(i + 1) % shape.size()] * size], col, lift)
+
+
+## Tarin: Lederstreifen mit Goldspitzen, Goldgrate auf dem Panzer, Knieplatten, Flamme auf dem Umhang
+func _hero_finery(pose: String) -> void:
+	var red := Color("e2303c")
+	var skirt := [[0.54, 0.33, 0.29], [0.6, 0.318, 0.278], [0.95, 0.205, 0.172]]
+	var chest := [[1.11, 0.23, 0.195], [1.3, 0.278, 0.206], [1.37, 0.255, 0.188]]
+	part(REST)
+	if pose != "sitzt":
+		z_band(skirt, 0.635, 0.018, 10, GOLD, 0.05)
+		for i in 9: # Streifen ueber dem Rock
+			var a := (i - 4) * 0.36
+			var top := z_on(skirt, 0.95, a, 0.022)
+			var low := z_on(skirt, 0.75, a, 0.03)
+			var side := V(cos(a), 0, -sin(a))
+			var n: Vector3 = (top[1] + V(0, 0.3, 0)).normalized()
+			m._flat([top[0] - side * 0.03, top[0] + side * 0.03, low[0] + side * 0.036, low[0] - side * 0.036], n, Color("f3ead8") if i % 2 else Color("dccfb8"))
+			m._flat([low[0] - side * 0.036, low[0] + side * 0.036, low[0] - V(0, 0.05, 0) + top[1] * 0.012], n, GOLD)
+			z_gem(low[0] + V(0, 0.035, 0) + n * 0.004, n, 0.016, GOLD)
+		for s: float in [-1.0, 1.0]:
+			var z := 0.07 if s < 0 else -0.06
+			k.limb = Vector2(s * 0.75, hip)
+			m.dome(V(s * 0.12, 0.5, z + 0.085), V(0.075, 0.04, 0.085), Color("eef0f4"), 6, 1, Basis(Vector3.RIGHT, PI / 2))
+			z_gem(V(s * 0.12, 0.5, z + 0.122), Vector3.BACK, 0.03, GOLD, 1.4)
+			off()
+	for s: float in [-1.0, 1.0]: # Grate, die zur Flamme laufen, und Nieten am Kragen
+		var p := []
+		var ns := []
+		for e: Array in [[1.13, 0.62], [1.2, 0.5], [1.29, 0.62], [1.35, 0.85]]:
+			var q := z_on(chest, e[0], s * e[1], 0.03 if e[0] < 1.32 else 0.014)
+			p.append(q[0])
+			ns.append(q[1])
+		m.strip(p, ns, 0.02, GOLD)
+		z_row(chest, 1.385, 3, 0.014, WHITE, 0.012, s * 0.25, s * 1.1)
+	z_row([[0.94, 0.224, 0.192], [1.02, 0.222, 0.19]], 0.982, 10, 0.017, WHITE, 0.006, 0.45, TAU - 0.45)
+	pouch(V(-0.17, 0.93, 0.175), 0.085, LEATHER.lightened(0.12))
+	z_gem(V(-0.17, 0.935, 0.206), Vector3.BACK, 0.014, GOLD)
+	# Kettchen von der Brosche ueber die Brust
+	z_chain(V(0.17, 1.46, 0.195), V(-0.17, 1.42, 0.185), 0.045, 0.009, GOLD, V(0, 0, 0.035))
+	for i in 3: # Nieten auf den drei Schulterplatten
+		z_gem(V(-0.43 - 0.055 * i, 1.545 - 0.095 * i, 0.12), V(-0.45, 0.45, 0.75).normalized(), 0.02, GOLD)
+	# Umhang: zweite Goldkante und grosse Flamme. Gleiche Form wie der Umhang in _hero
+	part(CAPE)
+	var at := func(y: float, j: float, lift: float) -> Vector3:
+		var t := inverse_lerp(1.15, 0.64, y)
+		var a := lerpf(1.1, 3.85, j / 8.0)
+		var sign_ := 1.0 if int(j) % 2 else -1.0
+		var f := 1.0 + lerpf(0.03, 0.07, t) * sign_
+		return V(sin(a) * (lerpf(0.375, 0.46, t) * f + lift) + 0.03 * (1.55 - y), y, cos(a) * (lerpf(0.31, 0.41, t) * f + lift) - 0.05 * (1.55 - y))
+	for j in 8:
+		var mid := lerpf(1.1, 3.85, (j + 0.5) / 8.0)
+		m._flat([at.call(0.7, j, 0.008), at.call(0.7, j + 1, 0.008), at.call(0.675, j + 1, 0.008), at.call(0.675, j, 0.008)], V(sin(mid), 0.2, cos(mid)).normalized(), GOLD)
+	var n := V(sin(2.65), 0.15, cos(2.65)).normalized()
+	var x := V(cos(2.65), 0, -sin(2.65))
+	for pair: Array in [[1.0, 0.035, GOLD], [0.55, 0.045, Color("fff0a0")]]:
+		var pt := func(e: Vector2) -> Vector3:
+			var y: float = 0.97 + e.y * pair[0] * 1.15
+			var t := inverse_lerp(1.15, 0.64, y)
+			return V(sin(2.65) * (lerpf(0.375, 0.46, t) + pair[1]) + 0.03 * (1.55 - y), y, cos(2.65) * (lerpf(0.31, 0.41, t) + pair[1]) - 0.05 * (1.55 - y)) + x * e.x * float(pair[0]) * 1.1
+		for i in FLAME.size():
+			m._flat([pt.call(Vector2.ZERO), pt.call(FLAME[i]), pt.call(FLAME[(i + 1) % FLAME.size()])], n, pair[2])
+	part(REST)
+
+
+## Sileth: Ranke auf dem Kleid, Blattguertel, Kette mit Tropfen, Blaetter auf dem Umhang
+func _sileth_finery() -> void:
+	var lime := Color("b8f060")
+	var skirt := [[0.55, 0.285, 0.245], [0.615, 0.272, 0.232], [1.0, 0.158, 0.134]]
+	part(REST)
+	mark()
+	z_band(skirt, 0.65, 0.014, 10, GOLD, 0.05)
+	z_row(skirt, 0.583, 12, 0.016, lime, 0.022, 0.0, TAU, 1.5)
+	var p := []
+	var ns := []
+	for i in 6: # Ranke vom Guertel zum Saum
+		var q := z_on(skirt, 0.96 - i * 0.055, 0.09 * (1.0 if i % 2 else -1.0), 0.03)
+		p.append(q[0])
+		ns.append(q[1])
+		if i > 0:
+			h_leaf(q[0], q[0] + V(0.06 if i % 2 else -0.06, 0.035, 0.012), 0.022, V(0, 0.2, 1), lime, Color(0, 0, 0, 0), 0.45, 0.2)
+	m.strip(p, ns, 0.013, GOLD)
+	for i in 5: # Blaetter haengen vom Guertel
+		var a := (i - 2) * 0.55 + (0.12 if i == 2 else 0.0)
+		var q := z_on(skirt, 0.995, a, 0.02)
+		h_leaf(q[0], q[0] + V(0, -0.12, 0) + q[1] * 0.035, 0.032, q[1], GOLD if i % 2 else lime, Color(0, 0, 0, 0), 0.5, 0.3)
+	for s: float in [-1.0, 1.0]: # Schnuerung
+		m.strip([V(s * 0.012, 1.09, 0.156), V(s * 0.08, 1.24, 0.198)], [V(0, 0, 1), V(0, 0, 1)], 0.012, GOLD)
+	z_chain(V(-0.07, 1.51, 0.1), V(0.07, 1.51, 0.1), 0.05, 0.008, GOLD, V(0, 0, 0.05))
+	z_gem(V(0, 1.445, 0.165), Vector3.BACK, 0.028, glow(Color("a0ffd0")), 1.6)
+	var c := [1.5, 0.45, Vector2(0.13, 0.12), Vector2(0.4, 0.34), PI * 0.56, TAU - PI * 0.56, 6, 0.0, 0.08]
+	z_cape_line(c, 0.82, 0.845, GOLD)
+	for i in 3: # drei Blaetter als Wappen
+		var way := Vector2.from_angle(PI / 2 + (i - 1) * 0.85)
+		var out := way.orthogonal()
+		z_cape_sign(c, 0.62, [way * 0.03, way * 0.11 + out * 0.04, way * 0.21, way * 0.11 - out * 0.04], [lime, Color("fff3c0"), lime][i])
+
+
+## Odrun: Nieten an den Schultern, glimmende Runen auf der Schuerze, Schluessel und Haemmerchen am Guertel
+func _odrun_finery() -> void:
+	var ember := glow(Color("ffb038"))
+	var smock := [[0.35, 0.385, 0.315], [0.42, 0.372, 0.302], [0.69, 0.29, 0.24]]
+	var belt := [[0.685, 0.322, 0.272], [0.77, 0.318, 0.268]]
+	part(REST)
+	mark()
+	z_band(smock, 0.45, 0.014, 10, GOLD, 0.03)
+	z_row(belt, 0.728, 14, 0.02, EDGE, 0.008, 0.45, TAU - 0.45)
+	for s: float in [-1.0, 1.0]:
+		for i in 4: # Nieten am Rand der Schulterplatten
+			var a := -0.9 + i * 0.6
+			z_gem(V(s * (0.365 + 0.15 * cos(a) * 0.9), 1.165, 0.165 * sin(a) + 0.02), V(s * cos(a), 0.4, sin(a)).normalized(), 0.02, GOLD)
+	for i in 3: # Runen auf der Brust
+		var x := (i - 1) * 0.105
+		var at := V(x, 0.93, 0.352 - absf(x) * 0.28)
+		var n := V(x * 1.4, 0, 1).normalized()
+		for l: Array in [[V(0, -0.05, 0), V(0, 0.05, 0)], [V(0, 0.045, 0), V(0.035 if i != 1 else -0.035, 0.012, -0.002)], [V(0, 0.0, 0), V(0.035 if i == 2 else -0.035, -0.03, -0.002)]]:
+			m.strip([at + l[0], at + l[1]], [n, n], 0.013, ember)
+	# Ring mit Schluesseln links, kleiner Hammer rechts
+	for i in 3:
+		var a := V(0.27 + 0.03 * i, 0.68, 0.19 - 0.05 * i)
+		pole(a, a + V(0.012 * (i - 1), -0.13 - 0.02 * (i % 2), 0.03), 0.009, GOLD if i % 2 else EDGE)
+		k.box(a + V(0.012 * (i - 1) + 0.016, -0.12 - 0.02 * (i % 2), 0.03), V(0.034, 0.026, 0.01), GOLD if i % 2 else EDGE)
+	pole(V(-0.31, 0.74, 0.12), V(-0.335, 0.52, 0.15), 0.016, WOOD)
+	k.box(V(-0.312, 0.75, 0.12), V(0.05, 0.05, 0.12), EDGE)
+	# Goldniet im Hammerkopf und Kerben am Goldband der Schuerze
+	z_gem(V(0, 1.16, 0.205), V(0, 0.3, 1).normalized(), 0.032, ember, 1.3)
+	z_chain(V(-0.13, 1.19, 0.15), V(0.13, 1.19, 0.15), 0.03, 0.012, GOLD, V(0, 0, 0.05))
+
+
+## Rauna: Kette aus Zaehnen, Federn und Perlen am Guertel, gestickter Mond auf dem Umhang
+func _rauna_finery() -> void:
+	var light := Color("f4f7fb")
+	var wrap := Color("c8a050")
+	var ice := glow(Color("8ae8ff"))
+	var skirt := [[0.55, 0.335, 0.32], [0.62, 0.322, 0.305], [0.8, 0.255, 0.235], [0.94, 0.182, 0.157]]
+	part(REST)
+	mark()
+	z_band(skirt, 0.665, 0.02, 10, wrap, 0.04)
+	for i in 10: # Zickzack ueber dem Saum
+		var a := (i + 0.5) * TAU / 10
+		var q := z_on(skirt, 0.70, a, 0.022)
+		var side := V(cos(a), 0, -sin(a))
+		m._flat([q[0] - side * 0.045, q[0] + side * 0.045, z_on(skirt, 0.765, a, 0.02)[0]], (q[1] + V(0, 0.4, 0)).normalized(), light)
+	for i in 5: # Zaehne am Hals
+		var x := (i - 2) * 0.062
+		var at := V(x, 1.335 + absf(x) * 0.65, 0.262 - absf(x) * 0.35)
+		h_lock(at, at + V(0, -0.04, 0.012), at + V(0, -0.1 - (0.03 if i == 2 else 0.0), 0.012), 0.022, BONE, WHITE, Vector3.BACK, 0.8, 0.9)
+	z_chain(V(-0.15, 1.42, 0.16), V(0.15, 1.42, 0.16), 0.08, 0.01, LEATHER, V(0, 0, 0.09))
+	for s: float in [-1.0, 1.0]: # Riemen mit Perlen und Federn an der Huefte
+		var a := z_on(skirt, 0.92, s * 0.85, 0.03)
+		var at: Vector3 = a[0]
+		m.tube([at, at + V(s * 0.05, -0.13, 0.05)], [0.01, 0.01], LEATHER, 3, false)
+		z_gem(at + V(s * 0.03, -0.07, 0.045), a[1], 0.024, ice if s > 0 else wrap)
+		for i in 2:
+			h_lock(at + V(s * 0.05, -0.12, 0.05), at + V(s * (0.075 + 0.03 * i), -0.2, 0.065 - 0.03 * i), at + V(s * (0.085 + 0.05 * i), -0.32, 0.07 - 0.04 * i), 0.032, light if i else Color("4a5a78"), Color("56657f"), V(s * 0.5, 0, 1), 0.2, 0.7)
+	var c := [1.47, 0.36, Vector2(0.17, 0.15), Vector2(0.56, 0.48), PI * 0.55, TAU - PI * 0.55, 7, -0.02, 0.11]
+	z_cape_line(c, 0.8, 0.825, wrap)
+	for i in 6: # Mondsichel
+		var a0 := -2.3 + i * 0.62
+		var a1 := a0 + 0.62
+		var thin := func(a: float) -> float: return 0.12 - 0.06 * cos((a + 0.44) / 1.9 * PI / 2)
+		z_cape_sign(c, 0.33, [Vector2.from_angle(a0) * 0.12, Vector2.from_angle(a1) * 0.12, Vector2.from_angle(a1) * thin.call(a1), Vector2.from_angle(a0) * thin.call(a0)], light)
+
+
+## Pikk: Perlenschnuere, Amulett, bunte Baender am Stab
+func _pikk_finery() -> void:
+	var sky := Color("4ad0c0")
+	var pink := Color("ff6ab0")
+	var skirt := [[0.33, 0.34, 0.31], [0.64, 0.21, 0.19]]
+	part(REST)
+	for i in 12: # Stickerei am Saum
+		var q := z_on(skirt, 0.39, (i + 0.5) * TAU / 12, 0.02)
+		z_gem(q[0] + V(0, 0, -0.02), q[1], 0.026, [GOLD, sky, pink][i % 3], 1.3)
+	z_chain(V(-0.2, 0.67, 0.12), V(-0.02, 0.63, 0.21), 0.07, 0.014, sky, V(0, 0, 0.06))
+	z_chain(V(-0.2, 0.67, 0.12), V(-0.02, 0.63, 0.21), 0.12, 0.012, GOLD, V(0, 0, 0.09))
+	# Amulett: Eidflamme in Messing auf dem Bauch
+	m.disc(V(0, 0.86, 0.252), V(0, 0.1, 1), 0.052, 0.052, GOLD, 8)
+	z_gem(V(0, 0.862, 0.258), V(0, 0.1, 1).normalized(), 0.032, glow(Color("ff9a28")), 1.3)
+	arm_on() # Baender am Stab
+	for i in 3:
+		h_lock(V(-0.41, 1.5, 0.33), V(-0.36 + 0.02 * i, 1.32 - 0.05 * i, 0.38 - 0.03 * i), V(-0.38 + 0.05 * i, 1.12 - 0.07 * i, 0.4 - 0.05 * i), 0.026, [sky, GOLD, pink][i], [sky, GOLD, pink][i], V(0.3, 0, 1), 0.2, 0.8)
+	for y: float in [0.45, 0.6, 1.1]:
+		m.tube([V(-0.44, y, 0.306), V(-0.44, y + 0.03, 0.306)], [0.046, 0.046], GOLD, 6, false)
+	off()
+
+
+## Ysmeth: Silberranken auf dem Kleid, Huefketten mit Mondsteinen, Sichel und Sterne auf dem Umhang
+func _ysmeth_finery() -> void:
+	var silver := Color("c4cdea")
+	var shine := WHITE
+	var moon := glow(Color("bfe4ff"))
+	var rose := Color("ff5aa8")
+	var gown := [[0.41, 0.345, 0.295], [0.475, 0.33, 0.28], [1.0, 0.158, 0.134]]
+	part(REST)
+	mark()
+	z_band(gown, 0.53, 0.012, 10, shine, 0.085)
+	z_row(gown, 0.444, 10, 0.018, moon, 0.03, 0.0, TAU, 1.5)
+	for s: float in [-1.0, 1.0]: # Ranken seitlich der Mitte
+		var p := []
+		var ns := []
+		for i in 6:
+			var q := z_on(gown, 0.94 - i * 0.07, s * (0.28 + 0.13 * sin(i * 1.4)), 0.022 + i * 0.003)
+			p.append(q[0])
+			ns.append(q[1])
+		m.strip(p, ns, 0.014, silver)
+		z_gem(p[5], ns[5], 0.024, moon, 1.6)
+		# Huefketten
+		z_chain(V(0, 1.02, 0.165), V(s * 0.175, 1.03, 0.03), 0.07, 0.008, shine, V(s * 0.05, 0, 0.05))
+		z_chain(V(0, 1.02, 0.165), V(s * 0.175, 1.03, 0.03), 0.13, 0.008, silver, V(s * 0.06, 0, 0.065))
+		z_gem(V(s * 0.265, 1.565, 0.09), V(s * 0.3, 0.8, 0.5).normalized(), 0.032, rose)
+	z_chain(V(-0.085, 1.49, 0.07), V(0.085, 1.49, 0.07), 0.05, 0.009, shine, V(0, 0, 0.07))
+	z_gem(V(0, 1.425, 0.155), V(0, 0.3, 1).normalized(), 0.03, moon, 1.7)
+	var c := [1.485, 0.12, Vector2(0.2, 0.15), Vector2(0.62, 0.59), PI * 0.56, TAU - PI * 0.56, 8, 0.0, 0.12]
+	z_cape_line(c, 0.84, 0.858, silver)
+	for i in 7:
+		var a0 := -1.2 + i * 0.6
+		var a1 := a0 + 0.6
+		var thin := func(a: float) -> float: return 0.17 - 0.085 * sin((a + 1.2) / 4.2 * PI)
+		z_cape_sign(c, 0.5, [Vector2.from_angle(a0) * 0.17, Vector2.from_angle(a1) * 0.17, Vector2.from_angle(a1) * thin.call(a1), Vector2.from_angle(a0) * thin.call(a0)], silver)
+	for e: Array in [[Vector2(-0.03, 0.0), 0.05], [Vector2(-0.11, -0.26), 0.035], [Vector2(0.12, -0.3), 0.04]]:
+		for i in 4: # Sterne mit vier Spitzen
+			var way := Vector2.from_angle(i * PI / 2)
+			var out := way.orthogonal()
+			z_cape_sign(c, 0.5, [e[0], e[0] + (way + out) * e[1] * 0.22, e[0] + way * e[1], e[0] + (way - out) * e[1] * 0.22], moon)
+	part(HEAD) # Mondstein auf der Stirn
+	z_gem(V(0, 1.785, 0.19), V(0, 0.25, 1).normalized(), 0.02, moon, 1.6)
+
+
+## Merrowin: Zahlen in Seelenlicht am Saum, Schluesselbund, Schriftrolle, Siegel auf dem Umhang
+func _merrowin_finery() -> void:
+	var soul := glow(Color("18e8d0"))
+	var robe := [[0.1, 0.43, 0.37], [0.175, 0.415, 0.355], [0.98, 0.175, 0.15]]
+	part(REST)
+	mark()
+	z_band(robe, 0.29, 0.016, 12, GOLD, 0.055)
+	for i in 14: # Strichlisten rund um den Saum: vier Striche und ein Querstrich
+		var a := 0.62 + i * (TAU - 1.24) / 13.0
+		var q := z_on(robe, 0.235, a, 0.028)
+		var side := V(cos(a), 0, -sin(a))
+		for x: float in [-1.0, 0.0, 1.0]:
+			m.strip([q[0] + side * x * 0.018 - V(0, 0.026, 0), q[0] + side * x * 0.018 + V(0, 0.026, 0)], [q[1], q[1]], 0.007, soul)
+		m.strip([q[0] - side * 0.03 - V(0, 0.018, 0) + q[1] * 0.002, q[0] + side * 0.03 + V(0, 0.018, 0) + q[1] * 0.002], [q[1], q[1]], 0.007, soul)
+	# Schluesselbund an der Schaerpe, Schriftrolle auf der anderen Seite
+	for i in 3:
+		var a := V(-0.17 - 0.015 * i, 1.0, 0.13 - 0.035 * i)
+		pole(a, a + V(-0.02, -0.17 + 0.03 * i, 0.035), 0.009, GOLD)
+		k.box(a + V(-0.035, -0.155 + 0.03 * i, 0.035), V(0.036, 0.028, 0.01), GOLD)
+	m.tube([V(0.2, 1.02, 0.13), V(0.25, 0.8, 0.16)], [0.036, 0.036], Color("e8dcb8"), 6)
+	m.tube([V(0.222, 0.925, 0.144), V(0.23, 0.89, 0.149)], [0.041, 0.041], Color("a02a4a"), 6, false)
+	for s: float in [-1.0, 1.0]: # Quasten auf den Schultern
+		z_gem(V(s * 0.255, 1.465, 0.05), V(s * 0.6, 0.6, 0.5).normalized(), 0.036, GOLD)
+		for i in 3:
+			h_lock(V(s * 0.27, 1.445, 0.02 + 0.04 * i), V(s * 0.315, 1.39, 0.03 + 0.045 * i), V(s * 0.325, 1.29, 0.03 + 0.05 * i), 0.018, GOLD, GOLD.lightened(0.3), V(s, 0, 0.4), 0.5, 0.8)
+	z_gem(V(0, 1.475, 0.165), V(0, 0.2, 1).normalized(), 0.034, soul, 1.4)
+	var c := [1.52, 0.14, Vector2(0.15, 0.13), Vector2(0.57, 0.51), PI * 0.62, TAU - PI * 0.62, 7, -0.02, 0.1]
+	z_cape_line(c, 0.83, 0.85, GOLD)
+	for i in 8: # Siegel: offenes Auge, das zaehlt
+		var a0 := i * TAU / 8
+		var a1 := a0 + TAU / 8
+		var e := func(a: float, r: float) -> Vector2: return Vector2(cos(a) * r * 1.5, sin(a) * r * (0.62 + 0.3 * absf(sin(a))))
+		z_cape_sign(c, 0.55, [e.call(a0, 0.12), e.call(a1, 0.12), e.call(a1, 0.095), e.call(a0, 0.095)], GOLD, 0.02)
+	z_cape_sign(c, 0.55, range(6).map(func(i: int) -> Vector2: return Vector2.from_angle(i * TAU / 6) * 0.05), soul, 0.02)
+
+
+## Urshka: genietete Platten, Trophaeen am Guertel, Bemalung am Arm, Trommelzeichen auf dem Umhang
+func _urshka_finery() -> void:
+	var pelt := Color("f0e6d8")
+	var chest := [[1.13, 0.272, 0.236], [1.24, 0.31, 0.25], [1.36, 0.325, 0.25], [1.46, 0.27, 0.205]]
+	var belt := [[0.915, 0.265, 0.235], [0.955, 0.272, 0.242], [1.005, 0.255, 0.225]]
+	part(REST)
+	mark()
+	z_band(chest, 1.13, 0.022, 10, GOLD, 0.0, 0.012)
+	z_row(chest, 1.19, 12, 0.02, GOLD, 0.02, 0.2, TAU - 0.2)
+	z_row(belt, 0.958, 14, 0.019, Color("ffe9a8"), 0.01, 0.45, TAU - 0.45)
+	for s: float in [-1.0, 1.0]: # Grate auf der Brust
+		var p := []
+		var ns := []
+		for e: Array in [[1.16, 0.12], [1.27, 0.42], [1.38, 0.8]]:
+			var q := z_on(chest, e[0], s * e[1], 0.052)
+			p.append(q[0])
+			ns.append(q[1])
+		m.strip(p, ns, 0.026, GOLD)
+		for i in 3: # Hauer und Ringe an der Huefte
+			var q := z_on(belt, 0.92, s * (0.95 + i * 0.3), 0.012)
+			var at: Vector3 = q[0]
+			h_lock(at, at + V(0, -0.07, 0) + q[1] * 0.03, at + V(0, -0.17 - 0.03 * (i % 2), 0) + q[1] * 0.02, 0.032, BONE, WHITE, q[1], 0.7, 0.9)
+	part(LEFT) # drei Streifen Bemalung am freien Oberarm
+	for i in 3:
+		var at := V(0.455 + 0.035 * i, 1.33 - 0.05 * i, 0.162 - 0.008 * i)
+		m.strip([at + V(-0.075, -0.045, -0.035), at + V(0, 0, 0.004), at + V(0.07, 0.03, -0.05)], [V(-0.4, 0, 1).normalized(), V(0, 0, 1), V(0.5, 0, 1).normalized()], 0.018, pelt)
+	part(REST)
+	var c := [1.52, 0.2, Vector2(0.2, 0.16), Vector2(0.63, 0.5), PI * 0.66, TAU - PI * 0.66, 6, -0.05, 0.1]
+	z_cape_line(c, 0.8, 0.825, GOLD)
+	for i in 10: # Trommel mit zwei Kloeppeln
+		var a0 := i * TAU / 10
+		var a1 := a0 + TAU / 10
+		z_cape_sign(c, 0.55, [Vector2.from_angle(a0) * 0.17, Vector2.from_angle(a1) * 0.17, Vector2.from_angle(a1) * 0.13, Vector2.from_angle(a0) * 0.13], pelt, 0.02)
+	for s: float in [-1.0, 1.0]:
+		var way := Vector2(s * 0.7, 0.72)
+		var out := way.orthogonal() * 0.016
+		z_cape_sign(c, 0.55, [way * -0.23 - out, way * -0.23 + out, way * 0.23 + out, way * 0.23 - out], GOLD, 0.026 + 0.004 * s)
+
+
+## Qarrith: Stickerei auf dem Frack, Taschenuhr, Ringe an den Hoernern, Nelke am Revers
+func _qarrith_finery() -> void:
+	var suit := Color("6a1a5c")
+	var ember := glow(Color("ffd23c"))
+	part(REST)
+	mark()
+	# Uhrkette mit Taschenuhr
+	z_chain(V(0.005, 1.1, 0.2), V(0.125, 1.03, 0.165), 0.06, 0.008, GOLD, V(0, 0, 0.02))
+	m.disc(V(0.075, 1.0, 0.203), V(0.2, 0, 1).normalized(), 0.036, 0.036, GOLD, 8)
+	m.disc(V(0.076, 1.0, 0.208), V(0.2, 0, 1).normalized(), 0.025, 0.025, WHITE, 6)
+	# Nelke am Revers
+	for i in 5:
+		var a := i * TAU / 5
+		h_leaf(V(0.165, 1.385, 0.185), V(0.165 + sin(a) * 0.045, 1.385 + cos(a) * 0.045, 0.2), 0.026, V(0.3, 0.1, 1).normalized(), Color("ff3a50"), Color(0, 0, 0, 0), 0.7, 0.3)
+	z_gem(V(0.165, 1.385, 0.2), V(0.3, 0.1, 1).normalized(), 0.015, ember)
+	for x: float in [-1.0, 1.0]:
+		# Goldborte an Revers und Frackschoessen
+		m.strip([V(x * 0.212, 1.385, 0.17), V(x * 0.168, 1.31, 0.199), V(x * 0.1, 1.135, 0.204)], [V(x * 0.4, 0.1, 1).normalized(), V(x * 0.4, 0, 1).normalized(), V(x * 0.4, 0, 1).normalized()], 0.015, GOLD)
+		var n := V(x * 0.25, 0.1, -1).normalized()
+		m.strip([V(x * 0.03, 0.96, -0.185), V(x * 0.075, 0.44, -0.368), V(x * 0.255, 0.29, -0.342)], [n, n, n], 0.018, GOLD)
+		for i in 3: # Flammenzungen auf den Schoessen
+			var at := V(x * (0.12 + 0.025 * i), 0.76 - i * 0.13, -0.252 - i * 0.047)
+			m._flat([at + V(-0.026, 0, 0), at + V(0, -0.035, -0.008), at + V(0.026, 0, 0), at + V(0, 0.07, 0.018)], n, GOLD if i % 2 else ember)
+		z_gem(V(x * 0.27, 1.5, 0.03), V(x * 0.5, 0.8, 0.2).normalized(), 0.04, GOLD)
+		for i in 3: # Fransen der Schulterstuecke
+			h_lock(V(x * 0.3, 1.485, -0.03 + 0.04 * i), V(x * 0.345, 1.45, -0.03 + 0.045 * i), V(x * 0.36, 1.36, -0.03 + 0.05 * i), 0.018, GOLD, GOLD.lightened(0.3), V(x, 0, 0.3), 0.5, 0.8)
+		z_gem(V(x * 0.075, 1.62, 0.055), V(x * 0.4, 0, 1).normalized(), 0.012, GOLD)
+	for i in 3:
+		z_gem(V(0, 1.2 - i * 0.1, 0.203 - 0.006 * i), Vector3.BACK, 0.02, ember)
+	part(HEAD) # Goldringe an den Hoernern, Ohrring
+	var h := V(0, 1.8, 0.04)
+	var r := 0.185
+	for x: float in [-1.0, 1.0]:
+		for e: Array in [[V(0.75, 1.31, -0.085), V(0.26, 0.42, -0.27), 0.345], [V(1.26, 1.87, -0.73), V(0.24, 0.22, -0.3), 0.275]]:
+			var c: Vector3 = h + V(x * e[0].x, e[0].y, e[0].z) * r
+			var d := V(x * e[1].x, e[1].y, e[1].z).normalized()
+			h_form([[c - d * 0.013, e[2] * r, e[2] * r, GOLD], [c + d * 0.013, e[2] * r, e[2] * r, GOLD]], 6)
+		m.tube([h + V(x * 1.15, 0.05, -0.1) * r, h + V(x * 1.15, -0.2, -0.08) * r], [0.01, 0.018], GOLD, 4)
+
+
+## Vharoth: Eidrunen auf den Platten, Nieten, Ketten ueber der Brust, verblasste Flamme auf dem Umhang
+func _vharoth_finery(armed: bool) -> void:
+	var rim := Color("8d7fc0") if armed else Color("c4cce4")
+	var soul := glow(Color("c9a8ff")) if armed else GOLD
+	var old := GOLD.darkened(0.3) if armed else GOLD
+	var coat := [[0.47, 0.375, 0.335], [0.76, 0.325, 0.285], [0.99, 0.24, 0.21]]
+	var belt := [[0.985, 0.258, 0.222], [1.075, 0.255, 0.22]]
+	part(REST)
+	mark()
+	z_row(belt, 1.03, 12, 0.022, old, 0.008, 0.45, TAU - 0.45)
+	z_band(coat, 0.57, 0.018, 10, old, 0.07)
+	for s: float in [-1.0, 1.0]:
+		for i in 4: # Nieten am Rand der unteren Schulterplatte
+			var a := -1.0 + i * 0.66
+			z_gem(V(s * (0.42 + 0.17 * cos(a)), 1.455, 0.185 * sin(a)), V(s * cos(a), 0.35, sin(a)).normalized(), 0.023, rim)
+		# Rune auf jeder Schulter: Stab mit zwei Aesten
+		var at := V(s * 0.47, 1.605, 0.165)
+		var n := V(s * 0.35, 0.5, 0.8).normalized()
+		var up_ := V(-s * 0.1, 0.8, -0.45).normalized()
+		var side := up_.cross(n)
+		m.strip([at - up_ * 0.06, at + up_ * 0.06], [n, n], 0.016, soul)
+		for e: float in [-1.0, 1.0]:
+			m.strip([at + up_ * 0.01, at + up_ * 0.055 + side * e * 0.04], [n, n], 0.014, soul)
+		# Runen seitlich auf dem Harnisch
+		for i in 2:
+			var c := V(s * (0.225 + 0.02 * i), 1.24 + 0.1 * i, 0.215 - 0.005 * i)
+			var out := V(s * 0.75, 0, 1).normalized()
+			m.strip([c - V(0, 0.032, 0), c + V(0, 0.032, 0)], [out, out], 0.012, soul)
+			m.strip([c + V(0, 0.028, 0), c + V(s * 0.03, 0.0, -0.024)], [out, out], 0.012, soul)
+	z_chain(V(-0.27, 1.5, 0.2), V(0.27, 1.5, 0.2), 0.09, 0.014, rim, V(0, 0, 0.1), 6)
+	z_chain(V(-0.25, 1.05, 0.13), V(-0.05, 1.01, 0.25), 0.1, 0.012, rim.darkened(0.2), V(0, 0, 0.07))
+	# Schluessel des Turms am Guertel
+	pole(V(-0.2, 1.0, 0.2), V(-0.215, 0.8, 0.25), 0.013, old)
+	k.box(V(-0.235, 0.815, 0.25), V(0.05, 0.04, 0.014), old)
+	var c := [1.6, 0.1, Vector2(0.22, 0.18), Vector2(0.73, 0.59), PI * 0.58, TAU - PI * 0.58, 8, -0.03, 0.12]
+	z_cape_line(c, 0.8, 0.818, old)
+	z_cape_star(c, 0.5, FLAME, 1.6, old)
+	z_cape_star(c, 0.5, FLAME, 0.8, soul.lightened(0.2) if not armed else soul, 0.012)
+
+
 func _sileth() -> void:
 	var green := Color("1cbc48")
 	var deep := Color("0c7a3a")
@@ -1984,6 +2456,7 @@ func _sileth() -> void:
 		var q := V(sin(w), 0, cos(w))
 		var f := h + V(0, 0.075, 0) + q * 0.165
 		h_leaf(f, f + V(0, 0.33 - 0.06 * absf(i - 2), 0) + q * 0.02, 0.066, (q + V(0, 0.1, 0)).normalized(), green if i % 2 else lime, deep, 0.42, 0.35)
+	_sileth_finery()
 
 
 ## pose: leer = Schwert in der Hand, "buch" = liest vor, "sitzt" = auf einer Stufe, Laterne daneben
@@ -2059,6 +2532,7 @@ func _hero(wild := 1.0, pose := "") -> void:
 	if pose == "":
 		part(LEFT)
 		h_arm(1, V(0.28, 1.38, 0), V(0.43, 1.16, 0), V(0.33, 1.03, 0.22), 0.092, navy, WHITE, GOLD, LEATHER, V(1, 0.1, 0.2), 5)
+	_hero_finery(pose)
 	# Kopf: gleiche Groesse wie bei den Trupps, wildes Haar, rotes Stirnband
 	var h := V(0, 1.7, 0.03)
 	var r := 0.158
@@ -2805,6 +3279,8 @@ func _rauna(cloth := Color("127a86"), hooded := true) -> void:
 	mark(SMOOTH)
 	h_form([[V(0, 0.9, -0.14), 0.06, 0.06, fur], [V(0.05, 0.86, -0.36), 0.12, 0.12, fur], [V(0.1, 0.72, -0.52), 0.15, 0.14, [fur, light]], [V(0.16, 0.46, -0.62), 0.0, 0.0, light]], 6, {"side": 0.6})
 	mark()
+	if hooded:
+		_rauna_finery()
 
 
 ## Urshka Breitnarbe: Orkkriegerin mit Fellkragen, Narbe quer ueber dem Gesicht, langem Zopf und Gleve
@@ -2920,6 +3396,8 @@ func _urshka(glaive := true) -> void:
 		m.tube([h + V(0.35, -1.5, -2.72) * r, h + V(0.35, -1.95, -2.7) * r], [0.1, 0.096], GOLD, 6, false)
 	else:
 		hood(h, r, hair, [[h + V(0, -0.4, -0.4) * r, 1.1 * r, 1.0 * r, hair], [h + V(0, -2.0, -0.8) * r, 1.3 * r, 0.8 * r, Color("3c2c4c")]], 1.0)
+	if glaive:
+		_urshka_finery()
 
 
 ## Qarrith: schlanker, eleganter Daemon mit breitem Laecheln, Frack, gewundenen Hoernern und Gehstock
@@ -3012,6 +3490,7 @@ func _qarrith(suit := Color("6a1a5c"), skin := Color("ff5a8a"), vest := Color("f
 	h_form([[V(0, 0.92, -0.14), 0.045, 0.045, skin], [V(-0.06, 0.74, -0.33), 0.038, 0.038, skin], [V(-0.18, 0.56, -0.5), 0.032, 0.032, skin], [V(-0.34, 0.5, -0.56), 0.028, 0.028, skin], [V(-0.47, 0.58, -0.54), 0.024, 0.024, skin], [V(-0.52, 0.72, -0.5), 0.02, 0.02, skin]], 5)
 	mark()
 	h_leaf(V(-0.51, 0.7, -0.5), V(-0.64, 0.96, -0.46), 0.085, V(0.2, 0, 1), horn.lightened(0.08), horn, 0.25, 0.4)
+	_qarrith_finery()
 
 
 ## Der vergessene Waechter: Hoernerhelm und schwarzer Panzer, darunter noch der Mantel des Bundes.
@@ -3138,6 +3617,7 @@ func _vharoth(armed := true) -> void:
 			h_lock(h + V(x * 0.04, -0.36, 1.14) * r, h + V(x * 0.42, -0.5, 1.12) * r, h + V(x * 0.85, -0.95, 0.85) * r, 0.17 * r, WHITE, hair, V(x * 0.3, 0.3, 1), 0.7, 0.8)
 			h_lock(h + V(x * 0.95, 0.5, 0.4) * r, h + V(x * 1.08, -0.4, 0.45) * r, h + V(x * 1.0, -1.7, 0.4) * r, 0.24 * r, hair, grey, V(x, 0, 0.6), 0.45, 0.9)
 		mark()
+	_vharoth_finery(armed)
 
 
 func _glaive(g: Vector3, d: Vector3, plate: Color, rim: Color, soul: Color, hot: Color) -> void:
@@ -3376,6 +3856,7 @@ func _pikk() -> void:
 		var u := i / 3.0
 		var c := h + V(0, 0.92 - u * u * 0.7, -0.05 - u * 0.9) * r
 		lock(c, c + V(0, 0.27 - u * 0.12, -0.1 - u * 0.1), 0.085, plum, pink)
+	_pikk_finery()
 	fine = old
 
 
@@ -3527,6 +4008,7 @@ func _ysmeth() -> void:
 				var n: Vector3 = (V(0, 0, z) + pts[0][3] * e[1]).normalized()
 				var back := V(0, 0, pts[0][1].z - mid.z + 0.012) if z < 0.0 else Vector3.ZERO
 				m._flat([pts[0][e[0]] - back * (1.0 if e[0] == 1 else 0.0), pts[1][e[0]] - back * (1.0 if e[0] == 1 else 0.0), pts[1][e[0] + 1] - back * (1.0 if e[0] == 0 else 0.0), pts[0][e[0] + 1] - back * (1.0 if e[0] == 0 else 0.0)], n, moon if (i + int(e[0])) % 2 else silver)
+	_ysmeth_finery()
 
 
 ## Odrun Kettengrund: Schmiedin mit gluehendem Hammer, kupferne Zoepfe, Lederschuerze, gesprengte Kette am Handgelenk
@@ -3620,6 +4102,7 @@ func _odrun() -> void:
 		var n := V(x * 0.25, 0.3, 1).normalized()
 		h_form([[at, 0.068, 0.062, GOLD.darkened(0.2)], [at + n * 0.05, 0.066, 0.06, GOLD], [at + n * 0.055, 0.046, 0.042, glow(Color("ff9a28"))], [at + n * 0.035, 0.0, 0.0, ember]], 6, {"fwd": Vector3.UP})
 	k.box(h + V(0, 0.15, 0.212), V(0.03, 0.022, 0.02), GOLD.darkened(0.2))
+	_odrun_finery()
 
 
 ## Merrowin der Zaehler: hagerer Toter in edler Schreiberrobe, hoher Kragen, Zwicker mit Seelenlicht,
@@ -3727,6 +4210,7 @@ func _merrowin() -> void:
 	h_lock(h + V(0, 1.0, 0.55) * r, h + V(0, 0.84, 1.08) * r, h + V(0, 0.46, 1.16) * r, 0.24 * r, silver, silver.darkened(0.15), V(0, 0.3, 1), 0.3)
 	for x: float in [-1.0, 0.0, 1.0]:
 		h_lock(h + V(x * 0.4, 1.0, -0.4) * r, h + V(x * 0.62, 1.4, -0.75) * r, h + V(x * 0.62, 1.85 + 0.35 * (1.0 - absf(x)), -1.15) * r, 0.075, soul, hot, V(x, 0.4, 0.6), 0.7, 0.8)
+	_merrowin_finery()
 
 
 ## Rostrot, massig, Eisenschultern, lila Schurz, breite Axt. Haar, Schultern, Axtblatt und Gepaeck wechseln.
