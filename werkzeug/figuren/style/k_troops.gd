@@ -2195,46 +2195,47 @@ func _pikk_finery() -> void:
 	off()
 
 
-## Ysmeth: Silberranken auf dem Kleid, Huefketten mit Mondsteinen, Sichel und Sterne auf dem Umhang
+## Ysmeth: Ranken und Mondsteine am Kleid, Huefketten, Mond und Sterne auf dem Umhang
 func _ysmeth_finery() -> void:
 	var silver := Color("c4cdea")
 	var shine := WHITE
 	var moon := glow(Color("bfe4ff"))
-	var rose := Color("ff5aa8")
 	var gown := [[0.41, 0.345, 0.295], [0.475, 0.33, 0.28], [1.0, 0.158, 0.134]]
 	part(REST)
 	mark()
-	z_band(gown, 0.53, 0.012, 10, shine, 0.085)
-	z_row(gown, 0.444, 10, 0.018, moon, 0.03, 0.0, TAU, 1.5)
+	z_band(gown, 0.53, 0.012, 14, shine, 0.065)
+	z_row(gown, 0.444, 14, 0.016, moon, 0.025, 0.0, TAU, 1.5)
 	for s: float in [-1.0, 1.0]: # Ranken seitlich der Mitte
 		var p := []
 		var ns := []
 		for i in 6:
-			var q := z_on(gown, 0.94 - i * 0.07, s * (0.28 + 0.13 * sin(i * 1.4)), 0.022 + i * 0.003)
+			var q := z_on(gown, 0.94 - i * 0.07, s * (0.22 + 0.1 * sin(i * 1.4)), 0.022 + i * 0.003)
 			p.append(q[0])
 			ns.append(q[1])
-		m.strip(p, ns, 0.014, silver)
-		z_gem(p[5], ns[5], 0.024, moon, 1.6)
+			if i in [1, 2, 3, 4]:
+				h_leaf(q[0], q[0] + V(s * (0.03 if i % 2 else -0.03), -0.028, 0.012), 0.008, q[1], shine, Color(0, 0, 0, 0))
+		m.strip(p, ns, 0.01, silver)
+		z_gem(p[5], ns[5], 0.022, moon, 1.6)
 		# Huefketten
-		z_chain(V(0, 1.02, 0.165), V(s * 0.175, 1.03, 0.03), 0.07, 0.008, shine, V(s * 0.05, 0, 0.05))
-		z_chain(V(0, 1.02, 0.165), V(s * 0.175, 1.03, 0.03), 0.13, 0.008, silver, V(s * 0.06, 0, 0.065))
-		z_gem(V(s * 0.265, 1.565, 0.09), V(s * 0.3, 0.8, 0.5).normalized(), 0.032, rose)
-	z_chain(V(-0.085, 1.49, 0.07), V(0.085, 1.49, 0.07), 0.05, 0.009, shine, V(0, 0, 0.07))
-	z_gem(V(0, 1.425, 0.155), V(0, 0.3, 1).normalized(), 0.03, moon, 1.7)
+		z_chain(V(0, 1.02, 0.165), V(s * 0.18, 1.03, 0.03), 0.07, 0.006, shine, V(s * 0.05, 0, 0.055), 6)
+		z_chain(V(0, 1.02, 0.165), V(s * 0.18, 1.03, 0.03), 0.12, 0.006, silver, V(s * 0.06, 0, 0.07), 6)
+	# Halskette in zwei Boegen
+	z_chain(V(-0.07, 1.478, 0.05), V(0.07, 1.478, 0.05), 0.03, 0.005, shine, V(0, 0, 0.075), 8)
+	z_chain(V(-0.1, 1.455, 0.055), V(0.1, 1.455, 0.055), 0.045, 0.005, silver, V(0, 0, 0.095), 8)
+	z_gem(V(0, 1.392, 0.157), V(0, 0.3, 1).normalized(), 0.02, moon, 1.7)
 	var c := [1.485, 0.12, Vector2(0.2, 0.15), Vector2(0.62, 0.59), PI * 0.56, TAU - PI * 0.56, 8, 0.0, 0.12]
 	z_cape_line(c, 0.84, 0.858, silver)
-	for i in 7:
-		var a0 := -1.2 + i * 0.6
-		var a1 := a0 + 0.6
+	z_cape_line(c, 0.875, 0.882, silver)
+	for i in 10:
+		var a0 := -1.2 + i * 0.42
+		var a1 := a0 + 0.42
 		var thin := func(a: float) -> float: return 0.17 - 0.085 * sin((a + 1.2) / 4.2 * PI)
-		z_cape_sign(c, 0.5, [Vector2.from_angle(a0) * 0.17, Vector2.from_angle(a1) * 0.17, Vector2.from_angle(a1) * thin.call(a1), Vector2.from_angle(a0) * thin.call(a0)], silver)
-	for e: Array in [[Vector2(-0.03, 0.0), 0.05], [Vector2(-0.11, -0.26), 0.035], [Vector2(0.12, -0.3), 0.04]]:
+		z_cape_sign(c, 0.56, [Vector2.from_angle(a0) * 0.17, Vector2.from_angle(a1) * 0.17, Vector2.from_angle(a1) * thin.call(a1), Vector2.from_angle(a0) * thin.call(a0)], silver)
+	for e: Array in [[Vector2(-0.03, 0.0), 0.05], [Vector2(-0.13, -0.2), 0.035], [Vector2(0.14, -0.22), 0.04], [Vector2(-0.2, 0.06), 0.028]]:
 		for i in 4: # Sterne mit vier Spitzen
 			var way := Vector2.from_angle(i * PI / 2)
 			var out := way.orthogonal()
-			z_cape_sign(c, 0.5, [e[0], e[0] + (way + out) * e[1] * 0.22, e[0] + way * e[1], e[0] + (way - out) * e[1] * 0.22], moon)
-	part(HEAD) # Mondstein auf der Stirn
-	z_gem(V(0, 1.785, 0.19), V(0, 0.25, 1).normalized(), 0.02, moon, 1.6)
+			z_cape_sign(c, 0.56, [e[0], e[0] + (way + out) * e[1] * 0.22, e[0] + way * e[1], e[0] + (way - out) * e[1] * 0.22], moon)
 
 
 ## Merrowin: Zahlen in Seelenlicht am Saum, Schluesselbund, Schriftrolle, Siegel auf dem Umhang
@@ -4158,68 +4159,198 @@ func _darkelf() -> void:
 	m.disc(h + V(0, 0.075, 0.185), V(0, 0.2, 1), 0.026, 0.035, pink, 4)
 
 
-## Ysmeth Halblicht: Nachtblau und Silber, der halbe Mond hinter dem Kopf, langes weisses Haar
+## Glatte Haarbahn mit schraegem Schnitt: ueberall gleich breit, am Ende cut lang ausgezogen
+func _ysmeth_bahn(pts: Array, w: float, col: Color, tip: Color, out: Vector3, cut: Vector3, flat := 0.3, root := 0.6) -> void:
+	var n := pts.size() - 1
+	var rings := []
+	for i in n * 2 + 1:
+		var a := mini(i / 2, n - 1)
+		var p: Vector3 = (pts[a] as Vector3).cubic_interpolate(pts[a + 1], pts[maxi(a - 1, 0)], pts[mini(a + 2, n)], i / 2.0 - a)
+		var t := i / (n * 2.0)
+		var b := w * lerpf(root, 1.0, minf(t * 3.0, 1.0))
+		rings.append([p, b, b * flat, col.lerp(tip, t * t)])
+	rings.append([pts[n] + cut, w * 0.12, w * 0.1, tip])
+	h_form(rings, 6, {"fwd": out, "crease": -0.2, "side": 0.25})
+
+
+## Schmale Mondsichel mit Grat, offen nach oben (y)
+func _ysmeth_sichel(mid: Vector3, x: Vector3, y: Vector3, r: float, w: float, many: int, col: Color, dark: Color) -> void:
+	var n := x.cross(y).normalized()
+	var at := func(i: int) -> Array:
+		var a := lerpf(deg_to_rad(158), deg_to_rad(382), float(i) / many)
+		var p := x * cos(a) + y * sin(a)
+		var b := w * sin(float(i) / many * PI)
+		return [mid + p * r, mid + p * (r - b * 0.45) + n * b * 0.35, mid + p * (r - b), p]
+	for i in many:
+		var a: Array = at.call(i)
+		var b: Array = at.call(i + 1)
+		m._flat([a[0], b[0], b[1], a[1]], (n + a[3] * 0.6).normalized(), col)
+		m._flat([a[1], b[1], b[2], a[2]], (n - a[3] * 0.6).normalized(), dark)
+		m._flat([a[0], b[0], b[2], a[2]], -n, dark)
+
+
+## Schulterstueck: drei Lagen Silber, dunkle Einlage, darueber eine Sichelklinge
+func _ysmeth_schulter(s: float, silver: Color, shine: Color, deep: Color, moon: Color) -> void:
+	var tilt := -s * 0.45
+	var low := Basis(Vector3.BACK, tilt) * V(s * 0.012, -0.044, 0)
+	h_plate(V(s * 0.25, 1.476, 0) + low * 2.0, V(0.138, 0.105, 0.15), tilt, shine, silver, 8)
+	h_plate(V(s * 0.25, 1.476, 0) + low, V(0.134, 0.105, 0.145), tilt, deep, silver, 8)
+	h_plate(V(s * 0.25, 1.476, 0), V(0.128, 0.105, 0.138), tilt, silver, shine, 8)
+	# Zacken, die ueber die unteren Lagen fallen
+	var b := Basis(Vector3.BACK, tilt)
+	for i in 3:
+		var a := s * (0.3 + i * 0.55)
+		var o: Vector3 = b * V(sin(a), 0, cos(a))
+		var at: Vector3 = V(s * 0.25, 1.476, 0) + b * V(sin(a) * 0.132, 0.0, cos(a) * 0.142)
+		h_leaf(at, at + o * 0.024 - b.y * 0.075, 0.024, o + b.y * 0.2, silver, shine, 0.3, 0.3)
+		z_gem(at + o * 0.008, o, 0.011, moon, 1.3)
+	# nach oben geschwungene Klinge
+	var root := V(s * 0.285, 1.56, -0.01)
+	h_form([[root + V(-s * 0.03, -0.03, 0), 0.02, 0.05, shine], [root + V(s * 0.05, 0.03, 0), 0.017, 0.042, silver], [root + V(s * 0.115, 0.1, -0.01), 0.012, 0.028, silver], [root + V(s * 0.14, 0.19, -0.02), 0.0, 0.0, WHITE]], 4, {"fwd": Vector3.BACK})
+	z_gem(V(s * 0.265, 1.545, 0.088), V(s * 0.3, 0.7, 0.7).normalized(), 0.026, Color("ff5aa8"), 1.3)
+
+
+## Glattes Haar mit tiefem Seitenscheitel: kinnlang geschnittene Schlaefen, lange Bahnen vorn und hinten, Monddiadem
+func _ysmeth_haar(h: Vector3, r: float, silver: Color, shine: Color, moon: Color, rose: Color) -> void:
+	var hair := Color("b6b6da")
+	var dusk := Color("7e84be")
+	var glint := Color("d2d2ec")
+	var steel := Color("6f7ccc")
+	h_up([[h.y - 0.75 * r, 0.82 * r, 0.62 * r, dusk, h.z - 0.5 * r], [h.y - 0.1 * r, 1.03 * r, 0.86 * r, hair, h.z - 0.24 * r], [h.y + 0.5 * r, 1.08 * r, 1.0 * r, hair, h.z - 0.12 * r]], 12, {"a0": 1.35, "a1": TAU - 1.35, "crease": -0.2, "side": 0.4, "lining": dusk.darkened(0.35)})
+	h_up([[h.y + 0.5 * r, 1.08 * r, 1.0 * r, hair, h.z - 0.12 * r], [h.y + 0.84 * r, 0.93 * r, 0.95 * r, hair, h.z - 0.08 * r], [h.y + 1.1 * r, 0.56 * r, 0.62 * r, hair, h.z - 0.06 * r], [h.y + 1.2 * r, 0.0, 0.0, hair, h.z - 0.06 * r]], 14, {"crease": -0.2, "side": 0.3})
+	# Hinten: gerade Bahnen, die auf dem Umhang aufliegen
+	var c := [1.485, 0.12, Vector2(0.2, 0.15), Vector2(0.62, 0.59), PI * 0.56, TAU - PI * 0.56, 8, 0.0, 0.12]
+	for i in 9:
+		var a := PI + (i - 4) * 0.27
+		var q := V(sin(a), 0, cos(a))
+		var low := 0.4 - 0.026 * absf(i - 4)
+		var b := PI + (i - 4) * 0.13
+		_ysmeth_bahn([h + V(0, 0.45 * r, -0.012) + q * 0.97 * r, h + V(0, -0.5 * r, -0.03) + q * 1.02 * r, h + V(0, -1.15 * r, -0.05) + q * 1.25 * r, z_cape_at(c, 0.09, b, 1.0, 0.022), z_cape_at(c, low * 0.6, b, 1.0, 0.024), z_cape_at(c, low, b * 0.96 + PI * 0.04, 1.0, 0.02)], 0.05, hair if i % 2 else hair.lerp(dusk, 0.4), dusk.lerp(hair, 0.3), q, V(0, -0.03, 0) + q * 0.008, 0.26)
+	var at := func(x: float, y: float, z: float) -> Vector3: return h + V(x, y, z) * r
+	# grosse Welle vom Scheitel quer ueber die Stirn
+	h_wave([at.call(0.4, 1.02, 0.5), at.call(0.2, 0.95, 0.86), at.call(-0.3, 0.8, 0.98), at.call(-0.78, 0.5, 0.78), at.call(-1.02, 0.05, 0.42), at.call(-1.04, -0.45, 0.2)], 0.27 * r, glint, hair, V(-0.4, 0.5, 1), 0.32)
+	h_wave([at.call(0.4, 1.12, 0.25), at.call(0.0, 1.1, 0.62), at.call(-0.55, 0.92, 0.66), at.call(-1.05, 0.5, 0.3), at.call(-1.1, -0.1, 0.12)], 0.28 * r, hair, dusk, V(-0.6, 0.7, 0.6), 0.35)
+	h_wave([at.call(0.38, 1.02, 0.52), at.call(0.56, 0.86, 0.8), at.call(0.84, 0.5, 0.7), at.call(1.02, 0.05, 0.42), at.call(1.04, -0.45, 0.2)], 0.24 * r, glint, hair, V(0.6, 0.4, 1), 0.32)
+	h_wave([at.call(0.42, 1.12, 0.25), at.call(0.72, 0.92, 0.42), at.call(1.06, 0.48, 0.28), at.call(1.1, -0.1, 0.1)], 0.27 * r, hair, dusk, V(0.8, 0.6, 0.4), 0.35)
+	for s: float in [-1.0, 1.0]:
+		# Schlaefenbahn, auf Kinnhoehe schraeg geschnitten
+		_ysmeth_bahn([at.call(s * 0.94, 0.42, 0.52), at.call(s * 1.05, 0.0, 0.5), at.call(s * 1.07, -0.5, 0.5), at.call(s * 1.04, -0.92, 0.52)], 0.13 * r, glint, hair, V(s * 0.55, 0.1, 1), V(-s * 0.05, -0.3, 0.06) * r, 0.35)
+		# lange Bahnen vor der Schulter
+		_ysmeth_bahn([at.call(s * 1.0, 0.1, 0.18), at.call(s * 1.1, -0.8, 0.22), at.call(s * 1.06, -1.6, 0.72), at.call(s * 0.98, -2.5, 1.2), at.call(s * 0.92, -3.7, 1.22), at.call(s * 0.98, -4.7, 1.12)], 0.2 * r, hair, dusk, V(s * 0.35, 0.1, 1), V(-s * 0.1, -0.5, 0.0) * r, 0.3)
+		_ysmeth_bahn([at.call(s * 1.04, 0.1, 0.0), at.call(s * 1.16, -0.8, 0.08), at.call(s * 1.26, -1.5, 0.6), at.call(s * 1.24, -2.4, 1.08), at.call(s * 1.18, -3.3, 1.14), at.call(s * 1.22, -4.0, 1.04)], 0.15 * r, hair.lerp(dusk, 0.45), dusk, V(s * 0.6, 0.1, 1), V(-s * 0.1, -0.4, 0.0) * r, 0.35)
+	mark()
+	# Diadem: feiner Reif, der zur Stirn hin faellt, Kettchen, stehende Sichel mit Stein
+	var on := func(a: float, y: float, lift: float) -> Vector3:
+		var rr := sqrt(maxf(1.0 - pow(y * 0.74, 2.0), 0.0)) * 1.36 + lift
+		return h + V(sin(a) * rr, y, cos(a) * rr * 0.93 - 0.05) * r
+	var ring := range(15).map(func(i: int) -> Vector3:
+		var a := (i - 7) / 7.0
+		return on.call(a * 1.5, 0.63 + 0.04 * a * a, -0.05 * maxf(0.0, 1.0 - absf(a) * 3.0) - 0.05 * a * a + 0.13 * exp(-pow((a + 0.4) / 0.2, 2.0))))
+	m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.007), steel, 4, false)
+	for i: int in [3, 5, 9, 11]:
+		z_gem(ring[i] + ((ring[i] as Vector3) - h).normalized() * 0.004, ((ring[i] as Vector3) - h).normalized(), 0.011, moon, 1.3)
+	for s: float in [-1.0, 1.0]:
+		for i in 2: # Zacken, zur Mitte hin hoeher
+			var p: Vector3 = ring[7 + int(s) * (2 + 2 * i)]
+			var n := (p - h).normalized()
+			h_leaf(p, p + V(0, 0.062 - 0.018 * i, 0) - n * 0.008, 0.013, n, steel, steel, 0.35, 0.35)
+	var top: Vector3 = ring[7]
+	_ysmeth_sichel(top + V(0, 0.058, 0.006), Vector3.RIGHT, V(0, 1, -0.12).normalized(), 0.056, 0.028, 10, steel, steel.darkened(0.25))
+	z_gem(top + V(0, 0.062, 0.006), V(0, 0.1, 1).normalized(), 0.015, rose, 1.5)
+	z_gem(top + V(0, -0.028, 0.0), V(0, 0.1, 1).normalized(), 0.013, moon, 1.9)
+
+
+## Ysmeth Halblicht: Nachtblau und Silber, der halbe Mond hinter dem Kopf, langes glattes Silberhaar
 func _ysmeth() -> void:
 	var blue := Color("23308c")
 	var deep := Color("141a4e")
-	var silver := Color("e6ecff")
+	var silver := Color("d3daf4")
 	var moon := glow(Color("bfe4ff"))
-	var skin := Color("a58ad8")
-	var rose := Color("ff4ab8")
+	var skin := Color("b9a0e6")
+	var rose := Color("ff5ab8")
 	var shine := Color("7f8fd8")
+	var plum := Color("4c2a78")
 	hip = 0.86
 	for s: float in [-1.0, 1.0]:
 		h_leg(s, 0.1, 0.088, NIGHT, silver, shine, 0.07 if s < 0 else -0.05, 0.2, 0.75, silver.darkened(0.12), 5)
-	# Langes Kleid mit Silbersaum, enges Mieder mit silberner Naht
-	h_up([[0.41, 0.345, 0.295, silver, 0, 0.09], [0.475, 0.33, 0.28, [blue.darkened(0.15), blue], 0, 0.09], [1.0, 0.158, 0.134, blue]], 10, {"side": 0.8})
-	m.bumps = [[V(0.08, 1.29, 0.15), 0.09, V(0, 0, 0.035)], [V(-0.08, 1.29, 0.15), 0.09, V(0, 0, 0.035)]]
-	h_up([[1.0, 0.182, 0.157, silver], [1.07, 0.178, 0.153, deep], [1.28, 0.212, 0.158, deep], [1.4, 0.17, 0.125, silver], [1.425, 0.155, 0.118, skin], [1.5, 0.075, 0.08, skin], [1.6, 0.062, 0.065, skin]], 8, {"crease": 0.55})
+	# Langes Kleid mit Silbersaum, darueber ein vorn offener Ueberrock
+	h_up([[0.41, 0.345, 0.295, silver, 0, 0.07], [0.475, 0.33, 0.28, [blue.darkened(0.15), blue], 0, 0.07], [1.0, 0.158, 0.134, blue]], 14, {"side": 0.8})
+	h_up([[0.55, 0.372, 0.322, silver, 0, 0.05], [0.575, 0.366, 0.316, [deep, deep.lightened(0.06)], 0, 0.05], [0.8, 0.268, 0.23, deep, 0, 0.03], [1.01, 0.172, 0.146, deep]], 12, {"side": 0.8, "a0": 0.62, "a1": TAU - 0.62, "lining": blue.darkened(0.4)})
+	for s: float in [-1.0, 1.0]: # Silberkante des Ueberrocks
+		var p := []
+		var ns := []
+		for e: Array in [[0.55, 0.372, 0.322], [0.8, 0.268, 0.23], [1.01, 0.172, 0.146]]:
+			p.append(V(s * sin(0.62) * e[1], e[0], cos(0.62) * e[2] + 0.008))
+			ns.append(V(s * 0.45, 0.2, 1).normalized())
+		m.strip(p, ns, 0.024, silver)
+	# Enges Mieder, silberner Kragen, Halsband
+	m.bumps = [[V(0.075, 1.275, 0.15), 0.085, V(0, 0, 0.03)], [V(-0.075, 1.275, 0.15), 0.085, V(0, 0, 0.03)]]
+	h_up([[1.0, 0.178, 0.153, silver], [1.045, 0.168, 0.145, deep], [1.16, 0.182, 0.147, blue.darkened(0.25)], [1.3, 0.204, 0.15, blue.darkened(0.25)], [1.375, 0.188, 0.132, silver], [1.39, 0.18, 0.126, skin], [1.445, 0.12, 0.09, skin], [1.485, 0.066, 0.068, skin], [1.525, 0.056, 0.06, silver], [1.55, 0.056, 0.06, skin], [1.6, 0.054, 0.058, skin]], 12, {"crease": 0.3})
 	m.bumps = []
 	for s: float in [-1.0, 1.0]:
-		m.strip([V(s * 0.02, 1.08, 0.158), V(s * 0.09, 1.26, 0.2), V(s * 0.12, 1.39, 0.135)], [V(0, 0, 1), V(0, 0, 1), V(0, 0.3, 1)], 0.022, silver)
-	h_form([[V(0, 1.035, 0.15), 0.06, 0.06, silver.darkened(0.2)], [V(0, 1.035, 0.175), 0.045, 0.045, rose], [V(0, 1.035, 0.195), 0.0, 0.0, rose]], 4, {"fwd": Vector3.UP})
+		m.strip([V(s * 0.012, 1.06, 0.153), V(s * 0.05, 1.18, 0.166), V(s * 0.1, 1.29, 0.182), V(s * 0.12, 1.375, 0.122)], [V(0, 0, 1), V(s * 0.2, 0, 1), V(s * 0.3, 0, 1), V(s * 0.3, 0.3, 1)], 0.013, silver)
+		m.strip([V(s * 0.012, 1.08, 0.153), V(s * 0.022, 1.2, 0.161), V(s * 0.006, 1.3, 0.156)], [V(0, 0, 1), V(0, 0, 1), V(0, 0, 1)], 0.009, shine)
+	h_form([[V(0, 1.03, 0.145), 0.052, 0.052, silver.darkened(0.2)], [V(0, 1.03, 0.168), 0.04, 0.04, rose], [V(0, 1.03, 0.19), 0.0, 0.0, rose]], 6, {"fwd": Vector3.UP})
 	h_cape(1.485, 0.12, Vector2(0.2, 0.15), Vector2(0.62, 0.59), PI * 0.56, TAU - PI * 0.56, 8, deep, silver, NIGHT.darkened(0.2), 0.0, 0.12, 0.06)
+	# Aermel: am Ellbogen faellt ein Schleier herab
+	var veil := func(s: float, el: Vector3, hand: Vector3) -> void:
+		var a := el.lerp(hand, 0.08)
+		var b := el.lerp(hand, 0.62)
+		both([a + V(0, 0.03, 0), b, b + V(s * 0.01, -0.1, -0.01), a + V(s * 0.03, -0.3, -0.04)], V(s, 0, 0.35).normalized(), blue, deep)
+		m.strip([b + V(s * 0.006, 0, 0), b + V(s * 0.016, -0.1, -0.01), a + V(s * 0.036, -0.3, -0.04)], [V(s, 0, 0.35).normalized(), V(s, 0, 0.35).normalized(), V(s, 0, 0.35).normalized()], 0.016, silver)
 	arm_on()
 	var hand := V(-0.34, 1.16, 0.24)
-	var ad := V(0.1, 0.9, 0.42).normalized()
-	h_arm(-1, V(-0.23, 1.36, 0), V(-0.4, 1.16, -0.04), hand, 0.072, deep, silver, shine, skin, ad, 5)
-	h_arrow(V(-0.34, 1.16, 0.26), ad, 0.3, 0.5, silver, moon, shine, 1.4)
+	var ad := V(-0.4, 0.85, 0.34).normalized()
+	h_arm(-1, V(-0.23, 1.36, 0), V(-0.4, 1.16, -0.04), hand, 0.068, deep, silver, shine, skin, ad, 6)
+	veil.call(-1.0, V(-0.4, 1.16, -0.04), hand)
+	h_arrow(V(-0.34, 1.16, 0.26), ad, 0.32, 0.42, silver, moon, shine, 1.3)
 	off()
 	part(LEFT)
-	h_arm(1, V(0.23, 1.36, 0), V(0.4, 1.22, 0.06), V(0.5, 1.18, 0.32), 0.072, deep, silver, shine, skin, V(0.42, 0.86, 0.28), 5)
+	h_arm(1, V(0.23, 1.36, 0), V(0.4, 1.22, 0.06), V(0.5, 1.18, 0.32), 0.068, deep, silver, shine, skin, V(0.42, 0.86, 0.28), 6)
+	veil.call(1.0, V(0.4, 1.22, 0.06), V(0.5, 1.18, 0.32))
 	h_bow(V(0.51, 1.18, 0.35), V(0.42, 0.86, 0.28).normalized(), V(0.55, -0.45, 0.6).normalized(), 1.25, silver, moon, moon, 0.054)
 	part(REST)
 	for s: float in [-1.0, 1.0]:
-		h_plate(V(s * 0.265, 1.455, 0), V(0.155, 0.13, 0.16), -s * 0.45, silver, shine, 6)
+		_ysmeth_schulter(s, silver, shine, deep, moon)
 	part(HEAD)
 	var h := V(0, 1.7, 0.03)
-	var r := 0.152
+	var r := 0.15
 	mark(SMOOTH)
-	var face := h_face(h, r, skin, {"jaw": 0.86, "nose": 0.85, "wide": 0.85, "cheek": 0.0, "blush": Color("a070c8")})
-	h_eyes(face, rose, Color("1c1440"), deep, 0.42, {"w": 0.225, "h": 0.22, "y": 0.04, "by": 1.6, "white": Color("f4eeff")})
-	h_mouth(face, -0.55, 0.17, 0.03, Color("4a1a58"), Color("8a3a90"), 0.03)
+	var face := h_fair(h, r, skin, Color("c07ac8"), {"jaw": 0.88, "nose": 0.95, "wide": 0.9, "cheek": 0.03, "chin": 0.03, "long": 1.03, "red": 0.7})
+	# Lidschatten, dann die Augen mit dunklem Lid
+	var open: float = MIENS[mien][0]
 	for s: float in [-1.0, 1.0]:
-		h_ear(h + V(s * 0.12, -0.01, 0.03), h + V(s * 0.44, 0.15, -0.06), 0.045, skin, skin.darkened(0.3))
-	mark()
-	var hair := Color("fbf8ff")
-	var dusk := Color("b8c4f0")
-	h_mane(h, r, hair, dusk, 0.48, -5.2, 1.15, 7)
-	for q: Array in [[-0.25, 1.0, 0.75, -0.9, 0.55, 0.95, -1.12, -1.5, 0.85, 0.26], [0.05, 1.05, 0.8, 0.62, 0.6, 1.12, 1.0, -0.1, 0.95, 0.27], [0.85, 0.6, 0.5, 1.12, -0.5, 0.65, 1.2, -2.0, 0.7, 0.24]]:
-		h_lock(h + V(q[0], q[1], q[2]) * r, h + V(q[3], q[4], q[5]) * r, h + V(q[6], q[7], q[8]) * r, q[9] * r, hair, dusk, V(q[3], 0.3, 1), 0.4, 0.9)
+		h_line(face, [Vector2(s * 0.12, 0.05), Vector2(s * 0.24, 0.15 + 0.04 * open), Vector2(s * 0.42, 0.2 + 0.05 * open), Vector2(s * 0.62, 0.22 + 0.03 * open), Vector2(s * 0.8, 0.3)], [0.02, 0.09, 0.13, 0.13, 0.0], 0.018, skin.lerp(plum, 0.55))
+	var tint: Color = k.c[face.from]
+	k.c[face.from] = plum.lightened(0.08)
+	h_fair_eyes(face, rose, Color("ffc0ea"), Color("1c1238"), Color("33205c"), {"dx": 0.36, "y": 0.06, "w": 0.25, "h": 0.165, "tilt": 0.62, "lw": 0.8, "by": 2.25, "bw": 0.85, "lid": 0.5, "white": Color("f2ecff"), "pupil": Color("2a0c30")})
+	k.c[face.from] = tint
+	h_fair_mouth(face, -0.56, 0.18, Color("6e1f6a"))
+	for s: float in [-1.0, 1.0]:
+		var tip := h + V(s * 0.42, 0.16, -0.07)
+		h_ear(h + V(s * 0.12, -0.01, 0.01), tip, 0.036, skin, skin.lerp(plum, 0.45))
+		# Ohrschmuck: Ring am Rand, Kettchen, kleiner Mond mit Tropfen
+		var a := h + V(s * 0.155, -0.035, 0.022)
+		m.tube([a, a + V(s * 0.004, -0.04, 0.002)], [0.0035, 0.0035], silver, 3, false)
+		_ysmeth_sichel(a + V(s * 0.004, -0.06, 0.004), Vector3.RIGHT, Vector3.UP, 0.026, 0.014, 6, silver, shine)
+		z_gem(a + V(s * 0.004, -0.112, 0.004), Vector3.BACK, 0.011, moon, 2.0)
+		var mid := (h + V(s * 0.12, -0.01, 0.01)).lerp(tip, 0.55)
+		h_form([[mid - V(s * 0.006, 0, 0), 0.031, 0.013, silver], [mid + V(s * 0.006, 0.004, 0), 0.03, 0.012, silver]], 6)
+	_ysmeth_haar(h, r, silver, shine, moon, rose)
 	# Der halbe Mond: offen nach rechts oben, mit Grat
 	var mid := h + V(0, 0.16, -0.2)
-	for i in 9:
+	for i in 14:
 		var pts := []
 		for j: int in [i, i + 1]:
-			var a := deg_to_rad(100.0 + j * 25.0)
+			var a := deg_to_rad(100.0 + j * 225.0 / 14.0)
 			var p := V(cos(a), sin(a), 0)
-			var w := 0.13 * sin(j / 9.0 * PI)
+			var w := 0.13 * sin(j / 14.0 * PI)
 			pts.append([mid + p * 0.42, mid + p * (0.42 - w * 0.4) + V(0, 0, w * 0.25), mid + p * (0.42 - w), p])
 		for z: float in [1.0, -1.0]:
 			for e: Array in [[0, 0.5], [1, -0.5]]:
 				var n: Vector3 = (V(0, 0, z) + pts[0][3] * e[1]).normalized()
-				var back := V(0, 0, pts[0][1].z - mid.z + 0.012) if z < 0.0 else Vector3.ZERO
-				m._flat([pts[0][e[0]] - back * (1.0 if e[0] == 1 else 0.0), pts[1][e[0]] - back * (1.0 if e[0] == 1 else 0.0), pts[1][e[0] + 1] - back * (1.0 if e[0] == 0 else 0.0), pts[0][e[0] + 1] - back * (1.0 if e[0] == 0 else 0.0)], n, moon if (i + int(e[0])) % 2 else silver)
+				var flip := func(q: Vector3) -> Vector3: return V(q.x, q.y, 2.0 * mid.z - 0.012 - q.z) if z < 0.0 else q
+				m._flat([flip.call(pts[0][e[0]]), flip.call(pts[1][e[0]]), flip.call(pts[1][e[0] + 1]), flip.call(pts[0][e[0] + 1])], n, moon if e[0] == 0 else silver)
 	_ysmeth_finery()
 
 
