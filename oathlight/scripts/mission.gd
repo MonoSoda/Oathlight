@@ -399,7 +399,7 @@ func _besiege(delta: float) -> void:
 		if before > 0.0 and s.siege_t <= 0.0:
 			var near := battle.squads.filter(func(e: Squad) -> bool: return e.side == Squad.EVIL and not e.dead and not e.wave and e.post == null and e.foe == null and e.craft.is_empty() and not e.stats.has("machine") and not e.stats.has("shy") and e.pos.distance_to(s.pos) < 130.0)
 			near.sort_custom(func(a: Squad, b: Squad) -> bool: return a.pos.distance_to(s.pos) < b.pos.distance_to(s.pos))
-			for e: Squad in near.slice(0, 3):
+			for e: Squad in near.slice(0, 5):
 				e.charge_on(s.spot)
 
 

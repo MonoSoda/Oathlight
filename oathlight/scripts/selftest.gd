@@ -5004,6 +5004,9 @@ func _posts(m: Node) -> void:
 		for i in 3600:
 			m.advance(0.1)
 			warned = warned or not mi.pleas().is_empty()
+			for w: Squad in mi.wagons: # der unbewachte Wagenzug soll die Angreifer nicht aufhalten
+				if is_instance_valid(w) and not w.dead:
+					w.path.clear()
 			if r.dead or mi.over:
 				break
 		m.hud.bars.squads = b.squads # ohne Bild dazwischen kennen sie noch Gefallene

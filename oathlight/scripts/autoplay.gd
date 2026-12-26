@@ -245,6 +245,23 @@ func _span(m: Node, b: Battle, own: Array) -> void:
 		s.remove_meta("span")
 
 
+## Ein freier Turmplatz neben der Armee: Der naechste Pionier baut dort und zieht so lange nicht mit.
+func _raise_flag(m: Node, b: Battle) -> void:
+	var ms: Mission = m.mission
+	for s in b.squads:
+		s.remove_meta("flag")
+	for v: Village in ms.villages:
+		if v.side != Village.NONE or v.ruined() or (v == ms.fort() and ms.level["kind"] == "parley") or b.nearby(v.post, 22.0, Squad.EVIL) > 0 or b.nearby(v.post, 45.0, Squad.GOOD) == 0:
+			continue
+		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and not s.ally and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and not s.has_meta("span") and not s.has_meta("flag") and s.pos.distance_to(v.post) < 140.0 and m.terrain.linked(s.pos, v.post))
+		if hands.is_empty():
+			continue
+		hands.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(v.post) < y.pos.distance_to(v.post))
+		hands[0].set_meta("flag", true)
+		if hands[0].home.distance_to(v.post) > 8.0:
+			hands[0].order(v.post + (hands[0].pos - v.post).normalized() * 5.0)
+
+
 ## Mitte des groessten Haufens. Nachzuegler zaehlen nicht mit, sonst liegt sie irgendwo auf freiem Feld.
 func _core(list: Array, other: Vector2) -> Vector2:
 	var best := other
@@ -263,7 +280,7 @@ func _core(list: Array, other: Vector2) -> Vector2:
 
 
 func army(b: Battle) -> Array:
-	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "hare", "sileth", "odrun", "rauna"] and not s.has_meta("span"))
+	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "hare", "sileth", "odrun", "rauna"] and not s.has_meta("span") and not s.has_meta("flag"))
 
 
 ## Entscheidet alle zwei Sekunden fuer die Missionen mit Karte und Doerfern.
@@ -271,6 +288,8 @@ func command(m: Node, trial: int, never: bool) -> void:
 	var ms: Mission = m.mission
 	var b: Battle = m.battle
 	var kind: String = ms.level["kind"]
+	if trial < 0:
+		_raise_flag(m, b)
 	var army := army(b)
 	var c := ms.captain()
 	var own := ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.GOOD and v.title != "Wachturm")
@@ -293,7 +312,7 @@ func command(m: Node, trial: int, never: bool) -> void:
 				ms.recruit(v, "officer")
 			elif trial < 0 or trained + ms.in_training() < trial or (officer and kind != "capture"):
 				var want: String = _wish(ms)
-				if not army.any(func(s: Squad) -> bool: return s.kind == "engineer") and not v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "engineer"):
+				if not b.squads.any(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead) and not v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "engineer"):
 					want = "engineer"
 				if ms.refusal(v, want) != "" and ms.squads_of(Squad.GOOD) + ms.in_training() < ms.most():
 					# Geht das hier nicht, dann eben eine andere Truppe, sonst wartet er ewig
@@ -433,7 +452,14 @@ func command(m: Node, trial: int, never: bool) -> void:
 	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 60 < 2:
 		print("  feinde: ", b.squads.filter(func(q: Squad) -> bool: return q.side == Squad.EVIL and not q.dead).map(func(q: Squad) -> String: return "%s%d %s->%s%s %s" % [q.kind, q.men, Vector2i(q.pos), Vector2i(q.home), "W" if q.wave else "", q.truce]), " bereit ", ready, " ziel ", Vector2i(goal))
 		print("  fuehrer: ", ms.leaders().map(func(l: Squad) -> String: return "%s %s nach %s in %s" % [l.kind, Vector2i(l.pos), Vector2i(l.home), l.inside.title if l.inside else "-"]), " nah ", b.nearby(next.at, 26.0, Squad.EVIL), " Doerfer ", own.map(func(v: Village) -> String: return "%s %d %d" % [v.title, v.folk, v.queue.size()]), army.map(func(q: Squad) -> String: return "%s %s" % [q.kind, Vector2i(q.pos)]))
-	_march(m, army, goal)
+	var aim := goal
+	if ready and goal == next.post and mid.distance_to(goal) < 40.0:
+		# Wer sich im Dorf noch versteckt haelt, wird aufgesucht. Sonst traut sich niemand hinein
+		var last := b.squads.filter(func(q: Squad) -> bool: return q.side == Squad.EVIL and not q.dead and minf(q.pos.distance_to(next.at), q.pos.distance_to(next.post)) < 27.0 and m.terrain.linked(mid, q.pos))
+		last.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(mid) < y.pos.distance_to(mid))
+		if not last.is_empty() and not army.any(func(s: Squad) -> bool: return s.fighting):
+			aim = last[0].pos
+	_march(m, army, aim)
 	# Wer nimmt das Dorf ein? Im ersten und fuer das Gespraech der Hauptmann, sonst der Unterhauptmann
 	var taker := officer
 	if own.is_empty() or trial == 0 or (next == ms.fort() and kind == "parley") or (trial < 0 and officer == null and not fresh and ms.squads_of(Squad.GOOD) >= ms.most()):
