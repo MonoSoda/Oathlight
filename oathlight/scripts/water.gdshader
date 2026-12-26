@@ -4,7 +4,22 @@ render_mode diffuse_lambert, specular_disabled, shadows_disabled;
 #include "res://scripts/noise.gdshaderinc"
 global uniform float rich;
 uniform sampler2D bed : filter_linear, repeat_disable; // 0 = tief, 1 = Ufer
+uniform vec4 ford = vec4(9999.0, 9999.0, 1.0, 0.0); // Mitte der Furt und Richtung des Weges
 varying vec3 spot;
+
+// Furt: heller Kies dicht unter dem Wasser, die Stroemung kraeuselt sich darueber
+float ford_at(vec2 p) {
+	vec2 d = p - ford.xy;
+	float side = abs(dot(d, vec2(-ford.w, ford.z)));
+	return (1.0 - smoothstep(4.0, 5.6, side + (puff(p * 0.7) - 0.5) * 1.6)) * (1.0 - smoothstep(12.0, 17.0, abs(dot(d, ford.zw))));
+}
+
+vec3 ford_bed(vec2 p, vec3 light_, vec3 dark_) {
+	vec2 s = stones(p * 1.15);
+	vec3 c = mix(dark_, light_, 0.35 + 0.65 * puff(p * 0.9));
+	c = mix(c, mix(dark_, light_, 0.55 + 0.75 * s.y) , smoothstep(0.08, 0.2, s.x) * step(0.45, s.y));
+	return c * (0.80 + 0.20 * smoothstep(0.02, 0.12, s.x));
+}
 
 void vertex() {
 	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -65,6 +80,15 @@ void fragment() {
 		float foam = smoothstep(0.86, 0.94, edge) * (1.0 - smoothstep(1.0, 1.1, edge));
 		c = mix(c, vec3(0.88, 0.97, 0.96), foam * 0.75 * rich);
 		thick = mix(0.90, 0.66, smoothstep(0.3, 0.95, shore)) + foam * 0.2;
+	}
+	float shoal = ford_at(at);
+	if (shoal > 0.01) {
+		vec3 sand = mix(ford_bed(at, vec3(0.86, 0.78, 0.58), vec3(0.58, 0.55, 0.42)), vec3(0.40, 0.76, 0.76), 0.22);
+		float run = sin(dot(at - ford.xy, vec2(-ford.w, ford.z)) * 2.2 - TIME * 2.4 + 3.0 * puff(at * 0.6));
+		sand += smoothstep(0.86, 0.99, run) * step(0.5, puff(at * 1.7 + TIME * 0.2)) * 0.22;
+		sand = mix(sand, sand * vec3(0.55, 0.62, 1.0), night * 0.6);
+		c = mix(c, sand, shoal * 0.9);
+		thick = mix(thick, 0.94, shoal);
 	}
 	c = veil(c, lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));

@@ -11,6 +11,7 @@ var alarms: Array[Dictionary] = [] # Angriffsrichtungen im Wellenmodus
 var critters: Array[Critter] = []
 var doors: Array[Gate] = []
 var bridges: Array[Bridge] = []
+var fords: Array[Ford] = []
 var fires: Array[Brazier] = []
 var hunt: Hunt
 var tally: Tally
@@ -67,6 +68,9 @@ func _draw() -> void:
 	for v in villages:
 		draw_rect(Rect2(_spot(v.at) - Vector2(5, 5), Vector2(10, 10)), Color("20281a"))
 		draw_rect(Rect2(_spot(v.at) - Vector2(4, 4), Vector2(8, 8)), Village.COLORS[v.known])
+	for f in fords:
+		for i in 3:
+			draw_circle(_spot(f.at) + f.along * (i - 1) * 4.0, 1.6, Color("d8f0f0"))
 	for b in bridges:
 		var over := b.along * (4.5 if b.whole() else 3.5)
 		draw_line(_spot(b.at) - over, _spot(b.at) + over, Color("20281a"), 5.0)

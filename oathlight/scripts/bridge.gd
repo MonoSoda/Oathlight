@@ -1,18 +1,21 @@
 class_name Bridge
 extends Node3D
 ## Eingestuerzte Holzbruecke. Pioniere richten sie Bohle fuer Bohle wieder auf,
-## danach koennen beide Seiten hinueber.
+## danach koennen beide Seiten hinueber. Beide Seiten koennen sie auch wieder einreissen.
 
 const LONG := 11.5 # halbe Laenge
 const WIDE := 4.4 # halbe Breite
 const TIME := 22.0 # Bauzeit eines vollen Trupps
 const PLANKS := 22
+const FELL := 16.0 # so lange braucht ein voller Trupp zum Einreissen
 const NEAR := 9.0 # so nah am Brueckenkopf muessen Pioniere stehen
 const LEFT_OVER := [0, 1, 2, 20, 21] # Bohlen, die den Einsturz ueberstanden haben
 
 var at := Vector2.ZERO
 var along := Vector2.RIGHT # quer ueber den Fluss
 var left := TIME # Arbeit, die noch fehlt
+var harm := 0.0 # so weit ist sie eingerissen, 1 = sie faellt
+var stood := 0.0 # so lange steht sie schon
 var _t: Terrain
 var _ends := Vector2.ZERO # Hoehe der beiden Ufer
 var _node := MeshInstance3D.new()
@@ -74,6 +77,9 @@ func deck(p: Vector2) -> float:
 func set_left(v: float) -> void:
 	var was := whole()
 	left = v
+	if not whole():
+		harm = 0.0
+		stood = 0.0
 	if was != whole():
 		for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
 			for c in _shut:
@@ -82,9 +88,42 @@ func set_left(v: float) -> void:
 	_dress()
 
 
+## Reisst dieser Trupp gerade die Bruecke ein? Horde auf Befehl, eigene Pioniere als Auftrag.
+func _tears(s: Squad) -> bool:
+	if s.dead or s.fighting or s.combat_t > 0.0 or not s.path.is_empty() or s.pos.distance_to(bench(s.pos)) > NEAR:
+		return false
+	return s.has_meta("wreck") if s.side == Squad.EVIL else s.craft.get("what", "") == "raze" and not s.craft.get("walk", false)
+
+
+## Wer drueben steht oder gerade darauf geht, rettet sich ans naehere Ufer.
+func fall(b: Battle) -> void:
+	for s in b.squads:
+		if s.dead or deck(s.pos) == -INF:
+			continue
+		s.pos = bench(s.pos)
+		s.go(s.pos)
+		s.marching = false
+		for i in s._men.size():
+			s._men[i] = s._slot(i)
+		s.hurt(s.hp * 0.15)
+	set_left(TIME)
+	Sound.play("turm_faellt", at)
+
+
 ## Liefert true, sobald die letzte Bohle liegt.
 func step(delta: float, b: Battle) -> bool:
 	if whole():
+		stood += delta
+		var force := 0.0
+		for s in b.squads:
+			if _tears(s):
+				s.work = "baut"
+				s.face(at, delta)
+				force += s.men / float(s.stats["men"])
+		harm = clampf(harm + delta * (force / FELL if force > 0.0 else -0.02), 0.0, 1.0)
+		if harm >= 1.0:
+			fall(b)
+			b.crafts.told.emit(TranslationServer.translate("Die Brücke ist eingestürzt! Pioniere können sie wieder aufbauen."))
 		return false
 	var work := 0.0
 	for s in b.squads:

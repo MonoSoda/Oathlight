@@ -30,6 +30,7 @@ const SLOW := 1.0 / 30.0 # Goblins und, wenn es keine Pioniere mehr gibt, alle a
 const SMASH := 10.0 # so nah am Turm reisst man ihn ein oder baut
 const CALL := 34.0 # aus dieser Naehe kommen Pioniere von selbst zum Turmplatz
 const SALLY := 70.0 # Pause zwischen zwei Ausfaellen eines Hordendorfs
+const WRECK := 80.0 # so lange laesst die Horde eine neue Bruecke in Ruhe
 const SIEGE := 0.8 # Schaden an Gebaeuden im Vergleich zum Nahkampf
 
 var _frail := false
@@ -57,6 +58,7 @@ var won := false
 var clock := 0.0
 var _raid_t := 0.0
 var _raids := 0
+var _wreck_t := WRECK # Pause, bis die Horde wieder jemanden zur Bruecke schickt
 var _plan_t := 0.0
 var _convoy_t := 0.0
 var _storm_t := INF
@@ -134,6 +136,7 @@ func start() -> void:
 	clock = 0.0
 	_raid_t = level["raid"]["first"]
 	_raids = 0
+	_wreck_t = WRECK
 	for v in villages:
 		v.side = level["places"][v.title]["side"]
 		v.folk = level["places"][v.title]["folk"]
@@ -218,8 +221,9 @@ func _troops() -> Array:
 	var all: Array = level["troops"]
 	if moor:
 		all = all.map(func(g: Array) -> Array: return [mate, g[1]] if g[0] in Squad.PALS else g)
-	if level["kind"] != "lesson" and not all.any(func(g: Array) -> bool: return g[0] == "hare"):
-		all = all + [["hare", _seat(all)]] # ein Spaeher ist immer dabei
+	for kind: String in ["hare", "healer"] if level["kind"] != "lesson" else []:
+		if not all.any(func(g: Array) -> bool: return g[0] == kind):
+			all = all + [[kind, _seat(all)]] # ein Spaeher und ein Heiler sind immer dabei
 	if picks.is_empty():
 		return all
 	var own := func(g: Array) -> bool: return Squad.KINDS[g[0]]["side"] == Squad.GOOD and g[0] in Roster.NEED
@@ -921,6 +925,8 @@ func step(delta: float) -> void:
 		_plan_t = 1.5
 		_lead_waves()
 		_lead_allies()
+	if not over and not lesson:
+		_saboteurs(delta)
 	_raid_t -= delta
 	if _raid_t <= 0.0:
 		_raid_t = level["raid"]["every"]
@@ -1324,6 +1330,45 @@ func _convoy(delta: float) -> void:
 			w.go(road[next])
 	if arrived == wagons.size():
 		_end(true, tr("Sieg! Die Kristalle sind da, der Wachturm leuchtet wieder."))
+
+
+## Steht eure Bruecke eine Weile, schickt die Horde einen Trupp, der sie einreisst.
+## Stehen eigene Trupps davor, muss er sich erst durchkaempfen.
+func _saboteurs(delta: float) -> void:
+	for i in terrain.bridges.size():
+		var b := terrain.bridges[i]
+		var gang := battle.squads.filter(func(s: Squad) -> bool: return not s.dead and s.side == Squad.EVIL and s.has_meta("wreck") and s.get_meta("wreck") == i)
+		if not b.whole():
+			for s: Squad in gang:
+				s.remove_meta("wreck")
+				s.wave = true # danach zieht er weiter wie jeder Angreifer
+			continue
+		for s: Squad in gang:
+			var to := b.bench(s.pos)
+			if s.foe == null and s.combat_t <= 0.0 and s.path.is_empty() and s.pos.distance_to(to) > 3.0:
+				s.pace = 0.85
+				s.go(to)
+			if b.harm > 0.0 and s.work != "" and not s.has_meta("told"):
+				s.set_meta("told", true)
+				Sound.play("alarm")
+				news.emit(tr("Die Horde reißt eure Brücke ein!"))
+		if b.stood < WRECK or not gang.is_empty():
+			continue
+		_wreck_t -= delta
+		if _wreck_t > 0.0:
+			continue
+		var nests := villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL and not v.ruined() and v.folk >= 24.0)
+		if nests.is_empty() or squads_of(Squad.EVIL) >= level["raid"]["cap"]:
+			_wreck_t = 20.0
+			continue
+		nests.sort_custom(func(x: Village, y: Village) -> bool: return x.at.distance_to(b.at) < y.at.distance_to(b.at))
+		_wreck_t = WRECK * 1.6
+		nests[0].folk -= 24.0
+		var s: Squad = spawn.call("orc" if _raids > 3 else "goblin", _free_spot(nests[0]), 0.0)
+		s.set_meta("wreck", i)
+		s.pace = 0.85
+		s.go(b.bench(s.pos))
+		news.emit(tr("Ein Trupp der Horde ist unterwegs, um eure Brücke einzureißen. Bewacht sie!"))
 
 
 func _raise_wave() -> void:

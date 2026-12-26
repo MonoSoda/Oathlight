@@ -113,6 +113,7 @@ static func _collect(m: Node) -> Dictionary:
 		"gates": gates.map(func(g: Gate) -> Dictionary: return {"f": _fields(g, "Gate")}),
 		"sites": sites.map(func(s: Works.Site) -> Dictionary: return {"f": _fields(s, "Site")}),
 		"bridges": m.terrain.bridges.map(func(b: Bridge) -> float: return b.left),
+		"spans": m.terrain.bridges.map(func(b: Bridge) -> Array: return [b.harm, b.stood]),
 		"hunt": _fields(m.mission.hunt, "Hunt") if m.mission.hunt else {},
 		"tally": _fields(m.mission.tally, "Tally") if m.mission.tally else {},
 		"duel": _fields(m.mission.duel, "Duel") if m.mission.duel else {},
@@ -270,6 +271,9 @@ static func apply(m: Node, body: Dictionary) -> void:
 		castle.restored(battle)
 	for i in mini(body.get("bridges", []).size(), m.terrain.bridges.size()):
 		m.terrain.bridges[i].set_left(body["bridges"][i])
+		if body.has("spans"):
+			m.terrain.bridges[i].harm = body["spans"][i][0]
+			m.terrain.bridges[i].stood = body["spans"][i][1]
 	for v in mission.villages:
 		v._cloth.set_shader_parameter("tint", Village.COLORS[v.known])
 		v.flicker(mission.clock)

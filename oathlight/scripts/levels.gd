@@ -13,7 +13,7 @@ const LIST: Array[Dictionary] = [
 		"first": ["Eichenhof"], "title": "Das Tal am Grauen Fluss", "goal": "Erobere die Schartenburg im Nordosten",
 		"brief": "Goblins haben das Tal überrannt. Führe den Bund der freien Völker, nimm Dörfer ein, hebe Truppen aus und stürme die Schartenburg.",
 		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Deine Pioniere bauen davor euren Flaggenturm, dann zieht euer Hauptmann Tarin ein. Tippe es dann an, um Truppen auszubilden. Kleine Steintürme abseits der Straßen verraten Schleichwege.",
-		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045), "bridges": [-31],
+		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045), "bridges": [-69], # eine Furt im Sueden, eine Bruecke im Norden
 		"places": {
 			"Eichenhof": {"style": "tree", "at": Vector2(-64, 58), "side": N, "folk": 44.0, "beastfolk": true},
 			"Steinkuppe": {"style": "terrace", "at": Vector2(-58, -44), "side": N, "folk": 50.0, "dwarven": true},
@@ -29,14 +29,16 @@ const LIST: Array[Dictionary] = [
 		"streams": [[Vector2(62, 52), Vector2(48, 66), Vector2(30, 72), Vector2(17, 70)]],
 		# Schleichwege: nicht auf der Karte, nur kleine Steintuerme weisen den Weg
 		"trails": [
-			[Vector2(-30, -28), Vector2(-28, -80), Vector2(4, -98), Vector2(40, -106), Vector2(74, -112), Vector2(74, -66)],
-			[Vector2(-30, 36), Vector2(-26, 0), Vector2(4, -6), Vector2(24, 14), Vector2(44, 14), Vector2(66, 14), Vector2(72, 8)],
+			# Hinter der Bruecke: von hinten auf die Schartenburg
+			[Vector2(17, -63), Vector2(27, -86), Vector2(40, -106), Vector2(74, -112), Vector2(74, -66)],
+			[Vector2(-30, 36), Vector2(-26, 0), Vector2(-30, -28)],
+			[Vector2(26, 32), Vector2(25.5, 21), Vector2(26, 14), Vector2(44, 14), Vector2(66, 14), Vector2(72, 8)],
 		],
 		"roads": [
 			[Vector2(-98, 92), Vector2(-80, 74), Vector2(-64, 58), Vector2(-30, 36), Vector2(0, 32), Vector2(22, 31), Vector2(45, 40), Vector2(62, 52)],
 			[Vector2(62, 52), Vector2(71, 20), Vector2(73, -10), Vector2(74, -56)],
 			[Vector2(-64, 58), Vector2(-67, 20), Vector2(-58, -8), Vector2(-58, -36)],
-			[Vector2(-58, -6), Vector2(-30, -28), Vector2(-8, -60), Vector2(8, -70), Vector2(30, -69), Vector2(64, -66)],
+			[Vector2(-58, -6), Vector2(-30, -28), Vector2(-14, -62), Vector2(-3, -75), Vector2(17, -63), Vector2(34, -67), Vector2(64, -66)],
 		],
 		"groves": [Vector3(-34, 54, 10), Vector3(-38, 20, 10), Vector3(38, 62, 9), Vector3(28, -50, 11), Vector3(-26, -56, 12), Vector3(94, 6, 13), Vector3(54, -14, 9), Vector3(-88, 30, 11)],
 		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(20, -112, 18, 5.0), Vector4(112, -20, 14, 5.0)],
@@ -49,11 +51,11 @@ const LIST: Array[Dictionary] = [
 			["goblin", Vector2(-66, 12)], ["orc", Vector2(-59, -8)], ["goblin", Vector2(-58, -40)], ["darkelf", Vector2(-44, -42)], ["undead", Vector2(-72, -42)],
 			# Furt, Anhoehe und Bachweiler
 			["undead", Vector2(24, 31)], ["darkelf", Vector2(44, 14)], ["goblin", Vector2(54, 48)], ["orc", Vector2(62, 42)], ["darkelf", Vector2(66, 58)],
-			# Nordfurt und Wege zur Schartenburg
-			["goblin", Vector2(-10, -58)], ["orc", Vector2(28, -52)], ["undead", Vector2(72, 2)],
+			# Die Furt ist stark bewacht, an der Bruecke steht nur ein kleiner Posten
+			["goblin", Vector2(25, -66)], ["orc", Vector2(30, 38)], ["undead", Vector2(72, 2)],
 			["goblin", Vector2(74, -50)], ["undead", Vector2(58, -66)], ["orc", Vector2(84, -72)], ["darkelf", Vector2(76, -62)],
 			# Posten an den Schleichwegen
-			["goblin", Vector2(16, -100)], ["goblin", Vector2(-25, -1)],
+			["goblin", Vector2(36, -102)], ["goblin", Vector2(-25, -1)],
 		],
 		"raid": {"first": 130.0, "every": 85.0, "squads": 1, "cap": 17},
 	},
@@ -120,8 +122,10 @@ const LIST: Array[Dictionary] = [
 		],
 		"streams": [[Vector2(-16, 40), Vector2(-2, 52), Vector2(16, 48), Vector2(36, 46)]],
 		"trails": [
-			[Vector2(-22, -28), Vector2(4, -34), Vector2(22, -34), Vector2(34, -16), Vector2(56, -16), Vector2(80, -16)],
-			[Vector2(-16, 40), Vector2(6, 58), Vector2(36, 60), Vector2(46, 40), Vector2(70, 40), Vector2(93, 40), Vector2(98, 8), Vector2(85, -14)],
+			# Ueber die Bruecke in den Ruecken der Horde, die an der Strasse lauert
+			[Vector2(-10, -84), Vector2(4, -76), Vector2(14, -70)],
+			[Vector2(37, -62), Vector2(42, -40), Vector2(35, -26), Vector2(35, -16), Vector2(56, -16), Vector2(80, -16)],
+			[Vector2(50, 14), Vector2(50, 40), Vector2(70, 40), Vector2(93, 40), Vector2(98, 8), Vector2(85, -14)],
 		],
 		"roads": [
 			[Vector2(-112, 62), Vector2(-70, 40), Vector2(-16, 40), Vector2(10, 22), Vector2(36, 14), Vector2(62, 14), Vector2(84, -10), Vector2(90, -44), Vector2(98, -72)],
@@ -133,9 +137,9 @@ const LIST: Array[Dictionary] = [
 		"troops": [
 			["captain", Vector2(-86, 53)], ["guard", Vector2(-78, 44)], ["dwarf", Vector2(-94, 46)], ["guard", Vector2(-88, 64)], ["archer", Vector2(-80, 56)], ["engineer", Vector2(-96, 56)], ["rider", Vector2(-72, 52)], ["healer", Vector2(-86, 46)], ["herald", Vector2(-70, 60)],
 			["goblin", Vector2(-48, 58)], ["goblin", Vector2(10, 2)], ["darkelf", Vector2(14, 41)], ["goblin", Vector2(45, 32)],
-			["orc", Vector2(62, 14)], ["darkelf", Vector2(56, -16)], ["undead", Vector2(86, -18)], ["goblin", Vector2(72, -50)], ["orc", Vector2(92, -48)],
+			["orc", Vector2(46, 9)], ["undead", Vector2(54, 18)], ["darkelf", Vector2(56, -16)], ["undead", Vector2(86, -18)], ["goblin", Vector2(72, -50)], ["orc", Vector2(92, -48)],
 			# Posten an den Schleichwegen
-			["goblin", Vector2(6, -34)], ["undead", Vector2(70, 40)],
+			["goblin", Vector2(43, -52)], ["undead", Vector2(70, 40)],
 			# Weg nach Kraehenhorst
 			["goblin", Vector2(-25, -14)], ["orc", Vector2(-19, -44)], ["goblin", Vector2(-10, -63)], ["darkelf", Vector2(-8, -84)],
 		],
@@ -170,9 +174,9 @@ const LIST: Array[Dictionary] = [
 		"kind": "parley", "symbol": "guard", "seed": 28, "rain": true,
 		"sky": "Regen: Furten sind tief, dort kommt jeder nur langsam voran.",
 		"first": ["Schilfgrund"], "title": "Krummbach", "goal": "Bringe Tarin in das Goblindorf Krummbach",
-		"brief": "Die Spur der gelöschten Feuer führt über den Fluss zu einem Goblindorf. Die Horde bewacht beide Furten, im Dorf selbst ist es merkwürdig still.",
-		"hint": "Zwei Furten führen über den Fluss. Nimm zuerst Schilfgrund ein. In den Furten ist jeder Trupp langsam und ein leichtes Ziel.",
-		"start": Vector2(-100, 62), "river": Vector3(10, 14, 0.04), "bridges": [7],
+		"brief": "Die Spur der gelöschten Feuer führt über den Fluss zu einem Goblindorf. Die einzige Furt ist stark bewacht, und die alte Brücke liegt in Trümmern. Im Dorf selbst ist es merkwürdig still.",
+		"hint": "Nimm zuerst Schilfgrund ein. Durch den Fluss führt nur die Nordfurt, und dort wartet die Horde. Im Süden können Pioniere die alte Brücke wieder aufbauen, dahinter steht nur ein kleiner Posten.",
+		"start": Vector2(-100, 62), "river": Vector3(10, 14, 0.04), "bridges": [43], # eine Furt im Norden, eine Bruecke im Sueden
 		"places": {
 			"Schilfgrund": {"style": "lake", "at": Vector2(-46, -4), "side": N, "folk": 50.0},
 			"Krummbach": {"style": "mound", "at": Vector2(82, -8), "side": N, "folk": 44.0, "main": true, "horde": true},
@@ -184,11 +188,12 @@ const LIST: Array[Dictionary] = [
 		],
 		"streams": [[Vector2(-46, -4), Vector2(-32, -14), Vector2(-12, -18), Vector2(4, -14)]],
 		"trails": [
-			[Vector2(-46, -4), Vector2(-22, -8), Vector2(8, -10), Vector2(28, 8), Vector2(50, 8), Vector2(50, 32), Vector2(50, 38)],
-			[Vector2(10, -54), Vector2(16, -92), Vector2(34, -104), Vector2(56, -92)],
+			[Vector2(-46, -4), Vector2(-30, 14), Vector2(-14, 14)],
+			[Vector2(50, 38), Vector2(50, 8), Vector2(33, 8), Vector2(33, -20), Vector2(50, -40)],
+			[Vector2(10, -54), Vector2(27, -78), Vector2(34, -104), Vector2(56, -92)],
 		],
 		"roads": [
-			[Vector2(-112, 68), Vector2(-70, 52), Vector2(-20, 44), Vector2(40, 42), Vector2(70, 22), Vector2(82, -2)],
+			[Vector2(-112, 68), Vector2(-70, 52), Vector2(-20, 44), Vector2(12, 42), Vector2(36, 44), Vector2(50, 40), Vector2(70, 22), Vector2(82, -2)],
 			[Vector2(-70, 52), Vector2(-56, 24), Vector2(-46, -4), Vector2(-30, -40), Vector2(10, -54), Vector2(44, -50), Vector2(70, -30), Vector2(82, -8)],
 			[Vector2(44, -50), Vector2(52, -70), Vector2(56, -92)],
 		],
@@ -197,10 +202,10 @@ const LIST: Array[Dictionary] = [
 		"troops": [
 			["captain", Vector2(-100, 62)], ["guard", Vector2(-92, 56)], ["dwarf", Vector2(-96, 72)], ["archer", Vector2(-104, 72)], ["engineer", Vector2(-106, 64)], ["hare", Vector2(-94, 63)],
 			["goblin", Vector2(-52, 15)],
-			# Suedfurt: Wegposten, Wache am Ufer, Schuetzen auf der Anhoehe
-			["goblin", Vector2(-14, 44)], ["orc", Vector2(36, 42)], ["undead", Vector2(30, 48)], ["darkelf", Vector2(50, 8)], ["orc", Vector2(72, 20)],
+			# Alte Bruecke: nur ein kleiner Posten am anderen Ufer, Schuetzen auf der Anhoehe
+			["goblin", Vector2(-20, 14)], ["goblin", Vector2(42, 43)], ["orc", Vector2(10, -46)], ["undead", Vector2(12, -57)], ["darkelf", Vector2(50, 8)], ["orc", Vector2(72, 20)],
 			# Posten an den Schleichwegen
-			["goblin", Vector2(22, 2)], ["goblin", Vector2(30, -101)],
+			["goblin", Vector2(36, -8)], ["goblin", Vector2(30, -101)],
 			# Nordfurt und der Weg zum Zaehlposten
 			["goblin", Vector2(-28, -43)], ["orc", Vector2(28, -52)], ["undead", Vector2(34, -57)], ["goblin", Vector2(24, -58)], ["darkelf", Vector2(40, -46)], ["orc", Vector2(68, -32)], ["undead", Vector2(56, -80)],
 		],

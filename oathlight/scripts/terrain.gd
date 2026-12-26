@@ -55,6 +55,7 @@ var _loners: Array = [] # frei stehende Baeume: [MultiMesh, Nummer, Ort, Deckkra
 var _noise := FastNoiseLite.new()
 var castle: Castle # nur im Wellenmodus
 var bridges: Array[Bridge] = []
+var fords: Array[Ford] = []
 var _lands: Array = [] # Bodenstuecke: [MeshInstance3D, Netz im Original]
 var _tops := PackedFloat32Array() # Hoehe der Stufen in der Kloetzchenwelt, sonst leer
 var _sprigs: Array[Mesh] = [] # Bewuchs im Original, in der Reihenfolge von _build_greens
@@ -160,6 +161,11 @@ func build() -> void:
 		add_child(b)
 		b.setup(self, z)
 		bridges.append(b)
+	for at: Vector4 in _ford_spots():
+		var f := Ford.new()
+		add_child(f)
+		f.setup(self, at)
+		fords.append(f)
 	if level.has("lava"):
 		_build_volcano()
 		_shut_volcano()
@@ -455,6 +461,11 @@ func river_x(z: float) -> float:
 	return v.x + sin(z * v.z) * v.y
 
 
+## Liegt hier am Fluss keine Bruecke, auch keine kaputte?
+func spans(z: float) -> bool:
+	return level.get("bridges", []).all(func(b: float) -> bool: return absf(z - b) > 40.0)
+
+
 ## Abstand zu den kurzen Wegstuecken an beiden Koepfen einer Bruecke.
 func to_bridge(p: Vector2) -> float:
 	var best := INF
@@ -502,8 +513,8 @@ func _shape(x: float, z: float, to_road: float) -> float:
 		# Wasserdoerfer liegen knapp ueber dem Wasserspiegel
 		h = lerpf(0.2 if looks.get(place, "") == "lake" else 1.0, h, smoothstep(17.0, 25.0, p.distance_to(place)))
 	var near := absf(x - river_x(z))
-	# Wo ein Schleichweg den Fluss kreuzt, liegt eine schmale, versteckte Furt
-	var ford := minf(to_road, trail_dist(p) + 0.6) if near < 9.0 else to_road
+	# Durchs Wasser geht es nur, wo eine Strasse den Fluss ohne Bruecke kreuzt. Schleichwege haben keine Furt
+	var ford := to_road if near > 9.0 or spans(p.y) else INF
 	var bed := lerpf(-1.0, -2.8, smoothstep(4.0, 7.0, ford))
 	h = lerpf(bed, h, smoothstep(2.5, 9.0, near))
 	h = _wade(p, h, to_road)
@@ -1183,6 +1194,26 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 	return col.darkened(speck * 0.09)
 
 
+## Furten: Ort und Richtung der Strasse, die dort durch den Fluss fuehrt.
+func _ford_spots() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	if absf(level["river"].x) > HALF:
+		return out
+	for road: Array in level["roads"]:
+		for i in road.size() - 1:
+			var a: Vector2 = road[i]
+			var b: Vector2 = road[i + 1]
+			var was := a.x - river_x(a.y)
+			for k in range(1, 61):
+				var p := a.lerp(b, k / 60.0)
+				var now := p.x - river_x(p.y)
+				if was * now <= 0.0 and was != now and spans(p.y):
+					var way := (b - a).normalized()
+					out.append(Vector4(p.x, p.y, way.x, way.y))
+				was = now
+	return out
+
+
 func _build_water() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * (SIZE + 2.0 * Outland.FAR)
@@ -1194,6 +1225,8 @@ func _build_water() -> void:
 			var g := clampf(1.0 - (WATER - heights[z * (N + 1) + x]) / 2.0, 0.0, 1.0)
 			bed.set_pixel(x, z, Color(g, g, g))
 	mat.set_shader_parameter("bed", ImageTexture.create_from_image(bed))
+	var spots := _ford_spots()
+	mat.set_shader_parameter("ford", spots[0] if not spots.is_empty() else Vector4(9999, 9999, 1, 0))
 	plane.material = mat
 	var m := MeshInstance3D.new()
 	m.mesh = plane

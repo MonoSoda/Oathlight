@@ -171,7 +171,9 @@ func castle(m: Node) -> void:
 	var gates: Array = ms.level["gates"]
 	_skills(m)
 	var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead)
-	ms.recruit(v, "engineer" if hands.size() < 2 and ms.squads_of(Squad.GOOD) > 6 and v.queue.is_empty() else ["archer", "guard", "dwarf", "archer", "healer", "rider"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
+	ms.recruit(v, "engineer" if hands.size() < 2 and ms.squads_of(Squad.GOOD) > 6 and v.queue.is_empty() else ["archer", "guard", "dwarf", "archer", "guard", "rider"][(ms.squads_of(Squad.GOOD) + ms.in_training()) % 6])
+	if v.queue.is_empty() and ms.refusal(v, "healer") == "":
+		ms.recruit(v, "healer") # zaehlt nicht zur Truppengrenze
 	_crews(m, hands)
 	if b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and s.fighting and m.terrain.castle.near(s.pos).at.distance_to(s.pos) < 20.0).size() > 3:
 		ms.shine()
@@ -222,6 +224,27 @@ func _wish(ms: Mission) -> String:
 	return list[(trained + ms.in_training()) % list.size()]
 
 
+## Pioniere richten die Bruecke auf, sobald ein Dorf steht und am eigenen Ufer niemand lauert.
+func _span(m: Node, b: Battle, own: Array) -> void:
+	if own.is_empty():
+		return
+	for br: Bridge in m.terrain.bridges:
+		if br.whole():
+			continue
+		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty())
+		if hands.is_empty():
+			return
+		hands.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(br.at) < y.pos.distance_to(br.at))
+		var to := br.bench(own[0].at)
+		if b.nearby(to, 30.0, Squad.EVIL) == 0:
+			hands[0].set_meta("span", true) # die Armee laesst ihn in Ruhe
+			if hands[0].home.distance_to(to) > 4.0:
+				hands[0].order(m._free_place(to, to, [] as Array[Vector2]))
+			return
+	for s in b.squads:
+		s.remove_meta("span")
+
+
 ## Mitte des groessten Haufens. Nachzuegler zaehlen nicht mit, sonst liegt sie irgendwo auf freiem Feld.
 func _core(list: Array, other: Vector2) -> Vector2:
 	var best := other
@@ -240,7 +263,7 @@ func _core(list: Array, other: Vector2) -> Vector2:
 
 
 func army(b: Battle) -> Array:
-	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "hare", "sileth", "odrun", "rauna"])
+	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "hare", "sileth", "odrun", "rauna"] and not s.has_meta("span"))
 
 
 ## Entscheidet alle zwei Sekunden fuer die Missionen mit Karte und Doerfern.
@@ -280,7 +303,11 @@ func command(m: Node, trial: int, never: bool) -> void:
 							break
 				if ms.refusal(v, want) == "":
 					ms.recruit(v, want)
+				elif trial < 0 and ms.refusal(v, "healer") == "":
+					ms.recruit(v, "healer") # voll besetzt, Heiler gehen trotzdem
 	_skills(m)
+	if trial < 0:
+		_span(m, b, own)
 	if c == null:
 		return
 	if ms.phase == "defend" or (trial < 0 and kind in ["hold", "escort"]):

@@ -86,6 +86,8 @@ func _show_plan(s: Squad, busy: bool) -> void:
 
 
 func _refusal(s: Squad, what: String) -> String:
+	if what == "raze":
+		return main.battle.crafts.refusal(s, what)
 	var no: String = main.battle.crafts.refusal(s, what, spot)
 	return tr("Dort kommen die Pioniere nicht hin.") if no == "" and _far else no
 
@@ -126,6 +128,11 @@ func _build(what: String) -> void:
 	var s := crew()
 	if s == null:
 		return
+	if what == "raze":
+		if main.battle.crafts.start(s, what):
+			close()
+			_say(tr("Die Pioniere reißen die Brücke ein. Greift der Feind sie an, brechen sie ab."))
+		return
 	var far := s.pos.distance_to(spot) > 3.0
 	if main.battle.crafts.start(s, what, spot):
 		close()
@@ -156,7 +163,8 @@ func tick() -> void:
 		var busy := not s.craft.is_empty() or s.skill_t > 0.0
 		if spot == Vector2.INF:
 			spot = _suggest(s, menu.pick if menu.pick in Crafts.LIST else Crafts.LIST.keys()[0])
-		menu.offer(tr("Was sollen die %d Pioniere bauen?") % s.men, Crafts.LIST, func(kind: String) -> int: return Crafts.LIST[kind]["crew"],
+		var items: Dictionary = main.battle.crafts.offers(s)
+		menu.offer(tr("Was sollen die %d Pioniere bauen?") % s.men, items, func(kind: String) -> int: return items[kind]["crew"],
 				func(kind: String) -> String: return tr("Dieser Trupp baut schon.") if busy else _refusal(s, kind))
 		_show_plan(s, busy)
 

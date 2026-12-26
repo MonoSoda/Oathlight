@@ -57,6 +57,13 @@ void fragment() {
 	float glint = step(0.695, wave) * step(0.52, puff(q * 0.16 + 8.0 + TIME * 0.03));
 	c = mix(c, vec3(0.40, 0.50, 0.46), glint * 0.8);
 	c = shore > 0.93 ? mix(c, vec3(0.44, 0.46, 0.38), 0.6) : c;
+	float shoal = ford_at(q);
+	if (shoal > 0.35) {
+		vec3 sand = floor(ford_bed(q, vec3(0.56, 0.47, 0.32), vec3(0.32, 0.27, 0.19)) * 14.0 + 0.5) / 14.0;
+		float run = puff(vec2(dot(q - ford.xy, ford.zw) * 0.5, dot(q - ford.xy, vec2(-ford.w, ford.z)) * 2.6 - TIME * 1.6));
+		sand = mix(sand, vec3(0.62, 0.66, 0.56), step(0.70, run) * 0.7);
+		c = shoal > 0.55 ? mix(sand, c, 0.12) : mix(sand, c, 0.55);
+	}
 	c = mix(c, c * vec3(0.62, 0.70, 1.0), night * 0.6);
 	c = veil(c, lit(at));
 	ALPHA = 0.94;

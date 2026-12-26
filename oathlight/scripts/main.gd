@@ -1404,6 +1404,8 @@ func _process(delta: float) -> void:
 	hud.fit_skills()
 	hud.bars.critters = battle.critters
 	hud.bars.bridges = terrain.bridges
+	hud.bars.fords = terrain.fords
+	hud.map.fords = terrain.fords
 	hud.map.bridges = terrain.bridges
 	if terrain.castle:
 		hud.bars.gates = terrain.castle.gates

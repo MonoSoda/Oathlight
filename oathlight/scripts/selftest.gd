@@ -1222,7 +1222,7 @@ func _told(m: Node) -> void:
 		cfg.load(Lang.FILE)
 		var plain := cfg.encode_to_text()
 		cfg.set_value("spiel", "alles_offen", true)
-		cfg.set_value("spiel", "truppen", ["guard", "archer", "wolf", "dwarf", "rider", "healer"])
+		cfg.set_value("spiel", "truppen", ["guard", "archer", "wolf", "dwarf", "rider", "cat"])
 		cfg.save(Lang.FILE)
 		Roster.on = true
 		m.start()
@@ -1709,6 +1709,9 @@ func _map(m: Node) -> void:
 							through += int(home != Vector3.ZERO and Vector2(home.x, home.y).distance_to(at.lerp(q, k / 30.0)) < home.z - 1.0 and home != t.yard(b))
 						at = q
 		_check("Anfuehrer gehen um fremde Doerfer herum", through == 0 and lost == 0, "%d quer, %d ohne Weg" % [through, lost])
+	_river(m, t)
+	for br in t.bridges:
+		br.set_left(0.0) # eine Strasse fuehrt ueber die Bruecke
 	for road: Array in t.level["roads"] + t.level.get("trails", []):
 		var bad := PackedVector2Array()
 		for i in road.size() - 1:
@@ -1717,6 +1720,8 @@ func _map(m: Node) -> void:
 				if not t.walkable(p):
 					bad.append(p / GROW)
 		_check("Weg ohne Hindernis", bad.is_empty(), str(bad))
+	for br in t.bridges:
+		br.set_left(Bridge.TIME)
 	# Alles Begehbare haengt zusammen
 	var seen := {t.cell_of(t.outside(from)): true}
 	var open: Array[Vector2i] = [t.cell_of(t.outside(from))]
@@ -2287,9 +2292,12 @@ func _fresh(m: Node) -> void:
 		c.order(v.at)
 		_sim(m, 8.0)
 	_check("Hauptmann ist im Dorf", v.leader != null)
+	for s: Squad in m.battle.squads:
+		if s.kind == "healer" and s != h and not s.dead:
+			s.hurt(9999.0) # der Heiler, der immer dabei ist
+	_sim(m, 0.2)
 	_check("Zweiter Heiler erlaubt", ms.recruit(v, "healer"), ms.refusal(v, "healer"))
-	_check("Dritter Heiler erlaubt", ms.recruit(v, "healer"), ms.refusal(v, "healer"))
-	_check("Vierter Heiler nicht", not ms.recruit(v, "healer"), ms.refusal(v, "healer"))
+	_check("Dritter Heiler nicht", not ms.recruit(v, "healer"), ms.refusal(v, "healer"))
 	v.queue.clear()
 	_check("Zwei Erwecker, kein dritter", ms.recruit(v, "reviver") and ms.recruit(v, "reviver") and not ms.recruit(v, "reviver"))
 	# Dorf allein ausgewaehlt
@@ -2497,6 +2505,7 @@ func _roster(m: Node) -> void:
 		for j in i:
 			near = minf(near, spots[i].pos.distance_to(spots[j].pos))
 	_check("Ein Spaeher ist immer dabei", spots.filter(func(s: Squad) -> bool: return s.kind == "hare" and s.men == 1).size() == 1)
+	_check("Ein Heiler ist immer dabei", spots.filter(func(s: Squad) -> bool: return s.kind == "healer" and s.men == 1).size() == 1)
 	_check("Alle haben Platz", near > 5.0, "%.1f m" % near)
 	var home: Village = ms.villages[0]
 	home.side = Squad.GOOD
@@ -2506,10 +2515,10 @@ func _roster(m: Node) -> void:
 	m.camp = home
 	await _wait(0.3)
 	var shown: Array = m.hud.camp_buttons.keys().filter(func(k: String) -> bool: return m.hud.camp_buttons[k].visible)
-	_check("Das Dorf zeigt nur Gewaehltes", shown == ["guard", "spear", "hunter", "engineer", "hare", "officer"], str(shown))
+	_check("Das Dorf zeigt nur Gewaehltes", shown == ["guard", "spear", "hunter", "healer", "engineer", "hare", "officer"], str(shown))
 	await _shot("wahl_dorf")
 	m.camp = null
-	_check("Mehr Plaetze als Arten: Trupps doppelt", Roster.muster(["guard", "healer"] as Array[String], 4) == ["guard", "guard", "guard", "healer"])
+	_check("Mehr Plaetze als Arten: Trupps doppelt", Roster.muster(["guard", "reviver"] as Array[String], 4) == ["guard", "guard", "guard", "reviver"])
 	Roster.on = false
 	m.start()
 	_check("Ohne Auswahl wie frueher", ms.picks.is_empty() and own.call() == ["guard", "archer"], str(own.call()))
@@ -3374,6 +3383,82 @@ static func _length(from: Vector2, way: PackedVector2Array) -> float:
 	return sum
 
 
+## Jeder Fluss hat genau eine Furt, weit weg von der Bruecke. Sonst kommt niemand durchs Wasser.
+func _river(m: Node, t: Terrain) -> void:
+	if t.bridges.is_empty():
+		return
+	var gaps := 0
+	var spots := []
+	var open := false
+	for z in range(-190, 191):
+		var now := t.walkable(Vector2(t.river_x(z), z))
+		if now and not open and (spots.is_empty() or z - spots[-1] > 12):
+			gaps += 1
+		if now:
+			spots.append(z)
+		open = now
+	_check("Genau eine Furt", gaps == 1 and t.fords.size() == 1, "%s bis %s, %d Furten" % [spots.front(), spots.back(), t.fords.size()])
+	_check("Furt und Bruecke liegen weit auseinander", t.fords[0].at.distance_to(t.bridges[0].at) > 100.0, "%.0f m" % t.fords[0].at.distance_to(t.bridges[0].at))
+	# Ohne die Furt gibt es keinen Weg zum anderen Ufer
+	var shut: Array[Vector2i] = []
+	var mid := t.cell_of(t.fords[0].at)
+	for z in range(-14, 15):
+		for x in range(-14, 15):
+			var c := mid + Vector2i(x, z)
+			if not t.outer.is_point_solid(c) and t.height(t.cell_pos(c).x, t.cell_pos(c).y) < Terrain.WATER:
+				shut.append(c)
+				t.outer.set_point_solid(c, true)
+	var br: Bridge = t.bridges[0]
+	var z2 := br.bench(br.at + br.along)
+	var way := t.find_path(br.bench(br.at - br.along), z2, false)
+	_check("Daneben fuehrt nichts durchs Wasser", way.is_empty() or way[-1].distance_to(z2) > 15.0)
+	for c in shut:
+		t.outer.set_point_solid(c, false)
+	var post := func(p: Vector2) -> int: return m.battle.nearby(p, 38.0, Squad.EVIL)
+	_check("Die Furt ist staerker bewacht als die Bruecke", post.call(t.fords[0].at) > post.call(br.at), "%d gegen %d" % [post.call(t.fords[0].at), post.call(br.at)])
+
+
+## Beide Seiten reissen die Bruecke ein: Pioniere auf Befehl, die Horde von selbst, solange niemand sie bewacht.
+func _raze(m: Node, br: Bridge) -> void:
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	br.set_left(0.0)
+	var a := br.bench(br.at - br.along)
+	var crew: Squad = ms.spawn.call("engineer", a - br.along * 9.0, 0.0)
+	_check("Auswahl bietet das Einreissen an", b.crafts.offers(crew).has("raze") and b.crafts.start(crew, "raze"))
+	_sim(m, 9.0)
+	_check("Pioniere reissen ein", br.harm > 0.05 and br.whole(), "%.2f" % br.harm)
+	await _look(m, br.at, 40.0, "bruecke_%d_abriss" % Levels.current)
+	var rider: Squad = ms.spawn.call("guard", br.at, 0.0)
+	_sim(m, 16.0)
+	_check("Die Bruecke faellt, wer drauf steht, kommt ans Ufer", not br.whole() and m.terrain.walkable(rider.pos) and not rider.dead, "%s %s" % [br.left, rider.pos - br.at])
+	_check("Der Auftrag ist erledigt", crew.craft.is_empty() and not b.crafts.offers(crew).has("raze"))
+	crew.hurt(99999.0)
+	rider.hurt(99999.0)
+	_sim(m, 0.3)
+	br.set_left(0.0)
+	br.stood = Mission.WRECK
+	ms._wreck_t = 0.1
+	var all := b.squads.duplicate()
+	var nests := ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL)
+	if nests.is_empty():
+		return
+	nests[0].folk = 40.0
+	ms._saboteurs(0.2)
+	var gang := b.squads.filter(func(s: Squad) -> bool: return s.has_meta("wreck"))
+	_check("Die Horde schickt einen Trupp zur Bruecke", gang.size() == 1 and not gang[0].path.is_empty())
+	if gang.is_empty():
+		return
+	b.squads.assign([gang[0], ms.captain()]) # ohne Tarin waere die Mission verloren
+	for i in 60:
+		if br.whole():
+			_sim(m, 2.0)
+	_check("Unbewacht reisst er sie ein und zieht weiter", not br.whole() and not gang[0].has_meta("wreck"), "%s Schaden %.2f" % [gang[0].pos - br.at, br.harm])
+	b.squads.assign(all)
+	gang[0].hurt(99999.0)
+	_sim(m, 0.2)
+
+
 ## Eingestuerzte Bruecke: versperrt, Antippen schickt Pioniere, danach fuehrt der Weg hinueber.
 func _bridges(m: Node) -> void:
 	var t: Terrain = m.terrain
@@ -3408,6 +3493,7 @@ func _bridges(m: Node) -> void:
 	_check("Trupp geht hinueber", guard.pos.distance_to(z) < 5.0, str(guard.pos - z))
 	guard.hurt(99999.0)
 	crew.hurt(99999.0)
+	await _raze(m, br)
 
 
 ## Freies Bauen beider Seiten: Leute abziehen, neue Trupps, Abbruch, Fallen und die Wahl der Horde.
@@ -4510,9 +4596,9 @@ func _limits(m: Node, v: Village) -> void:
 	v.queue.clear()
 	var before := ms.squads_of(Squad.GOOD)
 	var extra: Array[Squad] = []
-	for k: String in ["healer", "healer", "healer", "reviver", "reviver", "hare", "hare"]:
+	for k: String in ["healer", "healer", "reviver", "reviver", "hare", "hare"]:
 		extra.append(ms.spawn.call(k, v.at + Vector2(-30, 30), 0.0))
-	_check("Drei Heiler, zwei Erwecker und zwei Spaeher, sie zaehlen nicht mit", ms.squads_of(Squad.GOOD) == before and ms.refusal(v, "hare") != "" and ms.refusal(v, "healer") != "" and ms.refusal(v, "reviver") != "")
+	_check("Zwei Heiler, zwei Erwecker und zwei Spaeher, sie zaehlen nicht mit", ms.squads_of(Squad.GOOD) == before and ms.refusal(v, "hare") != "" and ms.refusal(v, "healer") != "" and ms.refusal(v, "reviver") != "")
 	for s: Squad in b.squads.duplicate():
 		if s not in had and s.side == Squad.GOOD:
 			s.hurt(99999.0)

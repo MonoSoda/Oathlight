@@ -2,16 +2,16 @@ class_name Roster
 extends RefCounted
 ## Welche Truppen mitkommen. Vor jedem Kapitel waehlt man aus, was von Anfang an dabei ist
 ## und in den Doerfern ausgebildet werden kann. Jedes gewonnene Kapitel bringt einen Platz und ein Volk dazu.
-## Tarin, Unterhauptleute, Pioniere und Spaeher sind immer dabei und zaehlen nicht mit.
+## Tarin, Unterhauptleute, Pioniere, Heiler und Spaeher sind immer dabei und zaehlen nicht mit.
 
-const FIXED: Array[String] = ["captain", "officer", "engineer", "hare"]
+const FIXED: Array[String] = ["captain", "officer", "engineer", "healer", "hare"]
 const START := 3 # Plaetze im ersten Kapitel
 # Truppe -> so viele Kapitel muessen gewonnen sein. Die Reihenfolge ist auch die der Aufstellung.
 const NEED := {
-	"guard": 0, "spear": 0, "dwarf": 2, "wolf": 3, "cat": 3, "rider": 0, "hunter": 0, "archer": 1, "healer": 0, "reviver": 1,
+	"guard": 0, "spear": 0, "dwarf": 2, "wolf": 3, "cat": 3, "rider": 0, "hunter": 0, "archer": 1, "reviver": 1,
 }
 const STAGES := 3
-const USUAL: Array[String] = ["guard", "hunter", "spear", "archer", "dwarf", "wolf", "healer", "rider", "cat", "reviver"] # Vorschlag
+const USUAL: Array[String] = ["guard", "hunter", "spear", "archer", "dwarf", "wolf", "rider", "cat", "reviver"] # Vorschlag
 const LINE: Array[String] = ["guard", "spear", "dwarf", "hunter", "archer", "wolf", "cat"] # davon gibt es auch mehrere
 const TEXT := {
 	"guard": "Stehen vorn und halten viel aus. Ihr Schildwall schützt auch vor Pfeilen.",
@@ -22,7 +22,6 @@ const TEXT := {
 	"rider": "Die schnellste Truppe, höchstens zwei Trupps. Der Sturmangriff trifft doppelt so hart. In den Wald können sie nicht.",
 	"hunter": "Schnelle Schützen mit kurzer Reichweite. Ihre Brandpfeile setzen Feinde in Flammen.",
 	"archer": "Schießen am weitesten, im Knien noch weiter. Im Nahkampf sind sie schwach.",
-	"healer": "Heilt verwundete Trupps in der Nähe. Höchstens drei, zählt nicht zur Truppengrenze.",
 	"reviver": "Holt Gefallene zurück in ihren Trupp. Höchstens zwei, zählt nicht zur Truppengrenze.",
 }
 

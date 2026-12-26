@@ -9,6 +9,7 @@ var villages: Array[Village] = []
 var critters: Array[Critter] = []
 var gates: Array[Gate] = []
 var bridges: Array[Bridge] = []
+var fords: Array[Ford] = []
 var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
 var fires: Array[Brazier] = []
@@ -58,6 +59,10 @@ func _draw() -> void:
 		_draw_gate(g, font)
 	for b in bridges:
 		_draw_bridge(b, font)
+	for f in fords:
+		var w := Vector3(f.at.x, 4.2, f.at.y)
+		if not cam.is_position_behind(w):
+			_text(font, cam.unproject_position(w), tr("Furt"), 13, Color("bfe6ea"))
 	for s in sites:
 		if not s.open:
 			continue
@@ -515,9 +520,14 @@ func _draw_site(s: Works.Site, font: Font) -> void:
 
 func _draw_bridge(b: Bridge, font: Font) -> void:
 	var w := b.position + Vector3(0, 4.2, 0)
-	if b.whole() or cam.is_position_behind(w):
+	if (b.whole() and b.harm <= 0.0) or cam.is_position_behind(w):
 		return
 	var p := cam.unproject_position(w)
+	if b.whole():
+		_text(font, p, tr("Brücke wird eingerissen"), 13, Color("ff9a4a"))
+		draw_rect(Rect2(p.x - 37, p.y + 5, 74, 8), Color("20281acc"))
+		draw_rect(Rect2(p.x - 36, p.y + 6, 72.0 * (1.0 - b.harm), 6), Color("ff9a4a"))
+		return
 	_text(font, p, tr("Eingestürzte Brücke") if b.share() <= 0.0 else tr("Brücke · %d %%") % int(b.share() * 100.0), 13, Color("ffe08a"))
 	if b.share() > 0.0:
 		draw_rect(Rect2(p.x - 37, p.y + 5, 74, 8), Color("20281acc"))

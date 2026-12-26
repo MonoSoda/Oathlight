@@ -12,6 +12,9 @@ const LIST := {
 	"catapult": {"name": "Katapult", "icon": "catapult", "crew": 6, "time": 16.0, "run": "_muster", "text": "6 Pioniere bemannen ein Katapult. Es fährt als eigener Trupp und wirft einzelne Felsen oder viele kleine Steine."},
 	"ram": {"name": "Rammbock", "icon": "ram", "crew": 5, "time": 13.0, "run": "_muster", "text": "5 Pioniere schieben einen Rammbock. Er zertrümmert Dörfer der Horde und ihr Kriegsgerät, gegen Fußtruppen ist er schwach."},
 }
+## Nur zu haben, solange eine heile Bruecke in der Naehe steht
+const RAZE := {"raze": {"name": "Brücke einreißen", "short": "Einreißen", "icon": "raze", "crew": 0, "time": 999.0, "run": "", "text": "Die Pioniere reißen die Brücke ein. Dann kommt auch die Horde nicht mehr herüber. Aufbauen könnt ihr sie später wieder."}}
+const HAND := 90.0 # so weit gehen Pioniere dafuer
 const HORDE := {"ram": "hordram", "catapult": "hurler"} # Bauten der Schanzgoblins
 const LEAST := 4 # bleiben weniger uebrig, gehen alle zum neuen Trupp
 const REACH := 46.0 # Wurfweite der Katapulte
@@ -59,9 +62,25 @@ func refusal(s: Squad, what: String, at := Vector2.INF) -> String:
 			return tr("Mehr als drei Schützentürme könnt ihr nicht halten.")
 	if s.combat_t > 0.0:
 		return tr("Unter Angriff können Pioniere nicht bauen.")
+	if what == "raze":
+		return "" if span(s) else tr("Hier steht keine Brücke.")
 	if s.men < LIST[what]["crew"]:
 		return tr("Dafür sind es zu wenige Pioniere.")
 	return battle.spot(what, at) if at != Vector2.INF else ""
+
+
+## Naechste heile Bruecke, die diese Pioniere einreissen koennen, oder null.
+func span(s: Squad) -> Bridge:
+	var best: Bridge = null
+	for b in battle.terrain.bridges:
+		if b.whole() and b.at.distance_to(s.pos) < HAND and (best == null or b.at.distance_to(s.pos) < best.at.distance_to(s.pos)):
+			best = b
+	return best
+
+
+## Was dieser Trupp gerade bauen kann
+func offers(s: Squad) -> Dictionary:
+	return LIST.merged(RAZE) if span(s) else LIST
 
 
 ## Beginnt den Bau dort, wo der Trupp steht, oder schickt ihn erst zum gewaehlten Ort.
@@ -69,6 +88,12 @@ func refusal(s: Squad, what: String, at := Vector2.INF) -> String:
 func start(s: Squad, what: String, at := Vector2.INF) -> bool:
 	if refusal(s, what, at) != "":
 		return false
+	if what == "raze":
+		var to := span(s).bench(s.pos)
+		if s.pos.distance_to(to) > 3.0 and not s.order(to):
+			return false
+		s.craft = {"what": "raze", "left": 999.0, "time": 999.0, "at": to, "walk": true}
+		return true
 	if at == Vector2.INF:
 		if what == "tower":
 			return battle.use_skill(s)
@@ -108,6 +133,12 @@ func step(delta: float) -> void:
 				told.emit(tr("Der Bau ist abgebrochen, die Pioniere werden angegriffen!"))
 			continue
 		if not s.path.is_empty():
+			continue
+		if c["what"] == "raze":
+			# Die Arbeit selbst zaehlt die Bruecke, hier endet nur der Auftrag
+			c["walk"] = false
+			if span(s) == null or span(s).bench(s.pos).distance_to(s.pos) > Bridge.NEAR:
+				s.craft = {}
 			continue
 		if c.get("walk", false):
 			var no := tr("Dort kommen die Pioniere nicht hin.") if s.pos.distance_to(c["at"]) > 3.0 else refusal(s, c["what"], c["at"])
@@ -157,6 +188,8 @@ func _show_yards() -> void:
 			_plans[s].queue_free()
 			_plans.erase(s)
 	for s in battle.squads:
+		if s.craft.get("what", "") == "raze":
+			continue
 		if not s.dead and s.craft.get("walk", false) and s not in _plans:
 			_plans[s] = Blueprint.new()
 			add_child(_plans[s])
@@ -181,6 +214,8 @@ func _show_yards() -> void:
 ## Fortschritt des Baus oder -1, wenn der Trupp nichts baut.
 func _share(s: Squad) -> float:
 	if s.craft.get("walk", false):
+		return -1.0
+	if s.craft.get("what", "") == "raze":
 		return -1.0
 	if not s.craft.is_empty():
 		return 1.0 - float(s.craft["left"]) / float(s.craft["time"])
