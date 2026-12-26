@@ -110,7 +110,7 @@ func _ready() -> void:
 		# Wer zum ersten Mal hier ist, wird einmal gefragt
 		if not Lang.read("uebung_gefragt", false) and not Lang.won(Story.PATH[0]):
 			Lang._store("uebung_gefragt", true)
-			hud.offer.open("falk", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa fünf Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
+			hud.offer.open("falk", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa sieben Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
 		else:
 			_campaign())
 	hud.title.lesson.connect(func() -> void: _play(Story.LESSON))

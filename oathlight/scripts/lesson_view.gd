@@ -72,11 +72,12 @@ func tick(delta: float, edge: Vector2, slim: bool) -> void:
 
 
 func _draw_dots() -> void:
+	var gap := minf(13.0, (_dots.size.x - 14.0) / (Lesson.STEPS.size() - 1))
 	for i in Lesson.STEPS.size():
-		var p := Vector2(6 + i * 13, _dots.size.y / 2.0)
+		var p := Vector2(6 + i * gap, _dots.size.y / 2.0)
 		var now := i == lesson.step
 		var tone := Color("9df08a") if i < lesson.step or (now and lesson.good > 0.0) else (GOLD if now else Color(1, 1, 1, 0.25))
-		var r := 5.0 if now else 3.5
+		var r := 5.0 if now else minf(3.5, gap * 0.36)
 		_dots.draw_rect(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), tone)
 
 

@@ -320,7 +320,7 @@ const LIST: Array[Dictionary] = [
 	{
 		# Uebung aus dem Hauptmenue. Den Ablauf und die Gegner steuert Lesson
 		"kind": "lesson", "symbol": "guard", "seed": 23, "title": "Die Übung", "goal": "Lerne, den Bund zu führen",
-		"brief": "Falk zeigt dir in fünf Minuten, wie du Truppen führst, Dörfer einnimmst und aus dem Wald zuschlägst.",
+		"brief": "Falk zeigt dir in sieben Minuten, wie du Truppen führst, Dörfer einnimmst, baust, heilst und aus dem Wald zuschlägst.",
 		"hint": "", "start": Vector2(0, 60), "river": Vector3(999, 0, 0),
 		"places": {"Haselfeld": {"at": Vector2(2, -34), "side": N, "folk": 60.0, "main": true}},
 		"plateaus": [],
