@@ -82,6 +82,12 @@ static func opening(level: int, terrain: Terrain, mission: Mission) -> Array:
 	var out: Array = []
 	for s: Dictionary in _tale(level):
 		var shot := s.duplicate(true)
+		if s.has("crew"): # Die Kamera zeigt den Helden mit seinen Trupps, wo immer sie gerade stehen
+			var band := mission.relief.crew(s["crew"])
+			var mid := Vector2.ZERO
+			for m in band:
+				mid += m.pos / band.size()
+			s = s.merged({"from": [mid / grow] + s["from"].slice(1), "to": [mid / grow] + s["to"].slice(1)}, true)
 		for key: String in ["from", "to"]:
 			var k: Array = s[key]
 			var at: Vector2 = k[0] if s.get("follow", false) else where.call(k[0])
@@ -410,9 +416,10 @@ static func _tale(level: int) -> Array:
 			return [
 				{"from": [Vector2(0, -20), 110.0, 0.45], "to": [Vector2(0, -50), 74.0, 0.1], "text": "Hinter dem letzten Pass hört die Karte auf. Hier hat Vharoth aus Eis und altem Stein die Feste gebaut, in der alle Eide enden sollen."},
 				{"from": ["start", 34.0, -0.25], "to": ["start", 27.0, 0.0], "who": "tarin", "mood": "entschlossen", "text": "Das Tor ist aus Eis. Nur Eidfeuer schmelzen es, und wir brauchen drei zugleich. Also teilen wir uns auf."},
-				{"from": [Vector2(-60, 28), 32.0, 0.3], "to": [Vector2(-60, 28), 24.0, 0.05], "who": "sileth", "mood": "entschlossen", "text": "Meine Bögen gehen zum Westfeuer. Wenn wir es nicht allein schaffen, hört ihr mich rufen."},
-				{"from": [Vector2(60, 28), 32.0, -0.3], "to": [Vector2(60, 28), 24.0, -0.05], "who": "rauna", "mood": "fragend", "text": "Dann nehme ich mit dem Rudel das im Osten. Lasst mich nicht zu lange warten, ja?"},
-				{"from": [Vector2(0, -20), 44.0, 0.3], "to": [Vector2(0, -26), 30.0, 0.05], "mark": "Torfeuer", "mark_at": Vector2(0, -26), "foe": true, "who": "odrun", "mood": "lachend", "text": "Und ich bekomme das direkt vor seiner Tür. Wie immer. Aber feuern kann ich, das wisst ihr."},
+				{"crew": 0, "from": [Vector2(-60, 28), 36.0, 0.3], "to": [Vector2(-60, 28), 27.0, 0.05], "who": "sileth", "mood": "entschlossen", "text": "Meine Bögen gehen zum Westfeuer. Wenn wir es nicht allein schaffen, hört ihr mich rufen."},
+				{"crew": 2, "from": [Vector2(60, 28), 36.0, -0.3], "to": [Vector2(60, 28), 27.0, -0.05], "who": "rauna", "mood": "fragend", "text": "Dann nehme ich mit dem Rudel das im Osten. Lasst mich nicht zu lange warten, ja?"},
+				{"crew": 1, "from": [Vector2(0, 8), 36.0, 0.3], "to": [Vector2(0, 8), 27.0, 0.05], "who": "odrun", "mood": "lachend", "text": "Und ich bekomme das direkt vor seiner Tür. Wie immer. Aber feuern kann ich, das wisst ihr."},
+				{"from": [Vector2(0, -20), 44.0, 0.3], "to": [Vector2(0, -26), 30.0, 0.05], "mark": "Torfeuer", "mark_at": Vector2(0, -26), "foe": true},
 				{"from": ["Letzte Rast", 58.0, 0.3], "to": ["Letzte Rast", 46.0, 0.1], "mark": "Letzte Rast", "text": "In Letzte Rast, genau in der Mitte, sammelt Tarin die eigenen Trupps. Von hier seid ihr bei jedem Feuer schnell zur Stelle."},
 				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mood": "entschlossen", "text": "Bleibt bei einer Böe an den Feuern. Und wenn einer ruft, dann kommen wir. Diesmal kommt jemand."},
 			]

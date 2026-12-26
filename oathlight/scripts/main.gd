@@ -1270,6 +1270,7 @@ func _process(delta: float) -> void:
 	terrain.see_from(cam.dist)
 	Squad.see_from(cam.dist, get_tree())
 	pixels.busy = running and "--test" not in OS.get_cmdline_user_args()
+	pixels.still = paused and not pixels.asleep
 	_crown_t -= delta
 	if _crown_t <= 0.0:
 		_crown_t = 0.08

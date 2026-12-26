@@ -123,6 +123,8 @@ func _build() -> void:
 	t._fell(court(), WALL + 5.0)
 	for b in fires:
 		t._fell(b.at, 13.0)
+	for p: Vector2 in mission.level["camps"]:
+		t._fell(p + Vector2(0, 5), 17.0) # hier zeigt der Vorspann die Verbuendeten
 	var snow := Color("e8eefb")
 	var count := 26
 	for i in count:

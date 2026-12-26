@@ -916,8 +916,8 @@ func _figure(kind: String) -> Mesh:
 			base = KGame.build(kind.trim_suffix("-"), _body, level > 1 and not kind.ends_with("-"))
 			if level > 1 and not kind.ends_with("-"):
 				base = Trim.dress(base, kind, _body)
-		# Der Hauptmann ist schon fein genug gebaut. Runden wuerde sein Gesicht aus kleinen Dreiecken zerreissen
-		_shapes[kind] = _round(base, 3 if level > 2 else 2) if level > 1 and (kind != "hero" or KGame.classic) and not kind.ends_with("-") else base
+		# Die neuen Figuren sind schon fein genug gebaut. Runden wuerde ihre kleinen Dreiecke auseinanderreissen
+		_shapes[kind] = _round(base, 3 if level > 2 else 2) if level > 1 and KGame.classic and not kind.ends_with("-") else base
 	return _shapes[kind]
 
 

@@ -606,6 +606,11 @@ func _keep(m: Node) -> void:
 				s.hurt(9999.0)
 		_sim(m, 0.2)
 	_check("Vertrauen wird gezaehlt", Relief.trust() == (4 if good else 1))
+	var film := Story.opening(10, t, ms)
+	for i in Relief.LORDS.size():
+		var hero := q.lord(Relief.LORDS[i])
+		var shown := film.filter(func(shot: Dictionary) -> bool: return shot.get("who", "") == Relief.LORDS[i])
+		_check("Vorspann zeigt %s mit Trupps" % Relief.LORDS[i], shown.size() == 1 and q.crew(i).all(func(c: Squad) -> bool: return c.pos.distance_to(Vector2(shown[0]["to"].x, shown[0]["to"].y)) < 16.0) and not t.in_forest(hero.pos + Vector2(0, 8)))
 	_check("Jeder Held hat eigene Trupps", q.crew(0).size() == 4 and q.crew(1).size() == (4 if good else 5) and q.crew(2).size() == 4)
 	_check("Fuenf eigene Trupps und Pioniere", ms.squads_of(Squad.GOOD) == (6 if good else 7), str(ms.squads_of(Squad.GOOD)))
 	_check("Vorsprung durch Urshkas Buendnis", b.squads.filter(func(s: Squad) -> bool: return s.kind == "orc" and s.ally).size() == (0 if good else 2))
@@ -2643,6 +2648,12 @@ func _touching(m: Node) -> void:
 	var way := s.path.duplicate()
 	await _tap(Vector2(60, 400)) # neben den Knoepfen
 	_check("In der Pause keine Befehle", m.paused and s.path == way and s.pos == p0 and m.chosen == [s])
+	var pilot_button: Button = m.hud.pause_menu.robot_button
+	var was := Autoplay.on
+	await _tap(pilot_button.get_global_rect().get_center())
+	_check("Pause: Automodus laesst sich direkt schalten", Autoplay.on != was and pilot_button.text == m.hud.title.robot.text and m.paused, pilot_button.text)
+	await _tap(pilot_button.get_global_rect().get_center())
+	_check("Pause: Automodus wieder wie vorher", Autoplay.on == was)
 	_check("Pausenmenue fuellt den Bildschirm", m.hud.pause_menu.visible and m.hud.pause_menu.get_global_rect().size.is_equal_approx(m.hud.pause_menu.get_viewport_rect().size))
 	await _wait(0.2)
 	await _shot("pause")
@@ -2855,6 +2866,8 @@ func _touching(m: Node) -> void:
 		m.paused = true
 		await _wait(0.1)
 		_check("Pausenmenue passt", m.hud.pause_menu.quit_button.get_global_rect().end.y <= m.get_viewport().get_visible_rect().size.y - 8.0 and m.hud.pause_menu.go_button.get_global_rect().position.y >= 8.0)
+		var pilot_rect: Rect2 = m.hud.pause_menu.robot_button.get_global_rect()
+		_check("Pause: Automodus im Bild und nicht ueber anderen Knoepfen", m.get_viewport().get_visible_rect().encloses(pilot_rect) and not pilot_rect.intersects(m.hud.pause_menu.options_button.get_global_rect()) and not pilot_rect.intersects(m.hud.pause_menu.quit_button.get_global_rect()), "%s %s" % [pilot_rect, m.hud.pause_menu.options_button.get_global_rect()])
 		await _shot("%dx%d_pause" % [size.x, size.y])
 		m.paused = false
 		await _wait(0.1)

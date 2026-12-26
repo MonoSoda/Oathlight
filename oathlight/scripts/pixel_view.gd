@@ -22,6 +22,7 @@ var points := 2.0 # Millionen Bildpunkte, mehr rechnet die Grafikstufe nicht
 var msaa := Viewport.MSAA_DISABLED: set = _set_msaa
 var pace := Pace.new()
 var far := -1 # 1 = Kamera weit weg, dann reichen weniger Schatten in Ecken
+var still := false # Pause: Hinter dem Menue steht alles, 30 Bilder reichen
 var busy := false # die Schlacht laeuft, nur dann zaehlt die Bildrate
 var _small := SubViewport.new() # verkleinertes Leuchten
 var _soft := ColorRect.new()
@@ -130,7 +131,7 @@ func _process(delta: float) -> void:
 		var native := full.x * full.y / (_plain() * _plain() if on else 1.0)
 		pace.feed(delta, minf(1.0, native / (points * 1000000.0)))
 	if OS.has_feature("mobile"): # Menues brauchen keine 120 Bilder, das schont den Akku
-		var most := pace.cap if busy and not asleep else 60
+		var most := pace.cap if busy and not asleep else (30 if still else 60)
 		if Engine.max_fps != most:
 			Engine.max_fps = most
 	var away := int(cam.dist > (84.0 if far == 1 else 90.0))

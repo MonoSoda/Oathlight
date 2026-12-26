@@ -12,6 +12,11 @@ Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
 - **Lizenzen:** Seite unter Optionen (`license_page.gd`) mit der eigenen Lizenz, Godot samt Bausteinen, Schrift und Instrumentenklängen. Eigene Regeln in `LICENSE.md`: Mods und geänderte Fassungen erlaubt, 1:1-Kopien nicht. Ändert sich dort etwas, auch `OWN` in `license_page.gd` und den Abschnitt in `README.md` anpassen. Fehlt noch in der APK und der Windows-Fassung der 0.35.
 
+- **Automodus in der Pause:** eigener violetter Knopf unten rechts (`PauseMenu.robot_button`), schaltet dasselbe wie der Knopf in den Optionen.
+- **Vorspann von Kapitel 9:** Sileth, Rauna und Odrun stehen mit ihren Trupps im Bild (`crew` in `Story.opening`), ihre Lager sind frei von Bäumen (`camps` in `terrain.gd`).
+- **Dichte Figuren:** Innenseiten von Kragen, Ärmeln, Helmen und Umhängen werden gezeichnet. Das Titelbild rundet nur noch die klassischen Figuren, bei den neuen riss es Löcher.
+- **Ultra sparsamer:** feinste Kronen, dichtes Gras und Eckenschatten nur, wo man sie sieht. In der Pause 30 statt 60 Bilder. Verbrauch auf dem Handy noch nicht gemessen.
+
 ## Fertig in 0.35
 
 - **Kein Schieben im Gefecht:** Mehrere eigene Trupps gehen gemeinsam auf einen Gegner und verteilen sich um ihn (`Battle._separate`, `_encircle`). Dadurch gewinnt die Überzahl schneller, Schwierigkeit nachstellen.

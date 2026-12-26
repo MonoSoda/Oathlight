@@ -1351,6 +1351,7 @@ func _plan_forest() -> void:
 			var bare := _road[z * (N + 1) + x] < 5.5 or to_bridge(p) < 8.0 or p.distance_to(start) < 14.0 or _in_field(p) or _peaks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.z + 1.0) or on_plateau(p, 4.0) or (on_plateau(p, RAMP) and trail_dist(p) < 6.0) or x < 1 or z < 1 or x > N - 2 or z > N - 2
 			# Ysmeths Lager liegen auf kleinen Lichtungen mitten im Wald
 			bare = bare or level.get("dens", []).any(func(v: Vector2) -> bool: return p.distance_to(v) < 10.0 or p.distance_to(v + Vector2(0, 9)) < 9.0) or level.get("bowls", {}).values().any(func(v: Vector2) -> bool: return p.distance_to(v) < 7.0)
+			bare = bare or level.get("camps", []).any(func(v: Vector2) -> bool: return p.distance_to(v) < 14.0 or p.distance_to(v + Vector2(0, 15)) < 13.0) # Lager der Verbuendeten, auch vom Vorspann aus zu sehen
 			bare = bare or level.get("glades", []).any(func(g: Vector3) -> bool: return p.distance_to(Vector2(g.x, g.y)) < g.z) or lava_dist(p) < 8.0
 			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)):
 				never[i] = 1
@@ -1537,9 +1538,10 @@ func show_trees(level_of: int) -> void:
 func show_grass(share: float) -> void:
 	_grass = share
 	for mm in greens:
-		mm.visible_instance_count = int(mm.instance_count * share * _sparse())
+		mm.visible_instance_count = int(mm.instance_count * lerpf(share, minf(share, 0.6), minf(_thin / 14.0, 1.0)) * _sparse())
 
 
+## Den dichten Bewuchs von Ultra sieht man nur aus der Naehe, darum gleicht er sich weiter weg an Hoch an. Das schont den Akku.
 ## Weit weg sieht man einzelne Blaetter und Halme nicht: dann reichen leichtere Kronen und weniger Bewuchs.
 ## Die Halme werden beim Rauszoomen in kleinen Schritten weniger, so faellt es nicht auf.
 func see_from(dist: float) -> void:
@@ -1552,7 +1554,7 @@ func see_from(dist: float) -> void:
 	if _leafage < 1:
 		return
 	var want := 1
-	if _leafage == 2 and dist <= (54.0 if _shown == 1 else 60.0):
+	if _leafage == 2 and dist <= (34.0 if _shown == 1 else 39.0):
 		want = 2
 	if want != _shown:
 		_shown = want
