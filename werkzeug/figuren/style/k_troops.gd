@@ -1969,6 +1969,7 @@ func _hero_head(h: Vector3, r: float, hair: Color, dark: Color, red: Color, wine
 			rings.append([at, wide, wide * flat, col.lerp(end, t * t)])
 		var out := (a + b * 1.5 + c) * V(1, 0.6, 1)
 		h_form(rings, 4, {"fwd": out if absf(out.normalized().dot((c - a).normalized())) < 0.93 else Vector3.UP})
+	var under := k.v.size()
 	# Mittelscheitel, lang, im Nacken mit rotem Band gebunden
 	h_up([[h.y - 0.7 * r, 0.72 * r, 0.7 * r, dark, h.z - 0.045], [h.y - 0.1 * r, 1.0 * r, 0.98 * r, dark, h.z - 0.022], [h.y + 0.74 * r, 1.0 * r, 1.0 * r, hair.darkened(0.12), h.z - 0.01]], 10, {"a0": 1.2, "a1": TAU - 1.2})
 	h_up([[h.y + 0.7 * r, 0.98 * r, 0.99 * r, hair.darkened(0.1), h.z - 0.006], [h.y + 0.86 * r, 0.9 * r, 0.93 * r, hair, h.z - 0.006], [h.y + 1.08 * r, 0.56 * r, 0.62 * r, hair, h.z - 0.008], [h.y + 1.17 * r, 0.0, 0.0, hair, h.z - 0.008]], 10)
@@ -1986,12 +1987,48 @@ func _hero_head(h: Vector3, r: float, hair: Color, dark: Color, red: Color, wine
 		lock.call(V(e * 0.6, 0.1, -0.8), V(e * 1.05, -0.5, -0.9), V(e * (0.85 + 0.1 * e), -1.15, -0.55), 0.24, dark)
 	lock.call(V(0.0, 1.13, -0.1), V(0.0, 1.75, -1.35), V(0.0, -0.4, -1.3), 0.46, dark)
 	lock.call(V(-0.04, 1.08, 0.68), V(-0.1, 1.05, 1.38), V(-0.24, 0.36, 1.14), 0.15)
+	_wreath(h, r, under)
 	# Band und Zopf
 	h_form([[h + V(0, -0.045, -0.185), 0.07, 0.055, hair.darkened(0.1)], [h + V(0, -0.085, -0.215), 0.05, 0.047, red], [h + V(0, -0.12, -0.23), 0.052, 0.05, wine]], 7, {"caps": true})
 	for q: Array in [[0.0, 0.066, -0.6, 0.0], [-0.03, 0.045, -0.5, -0.05], [0.035, 0.042, -0.44, 0.06]]:
 		h_form([[h + V(q[0] * 0.4, -0.11, -0.228), q[1] * 0.6, q[1] * 0.55, hair.darkened(0.1)], [h + V(q[0], -0.2, -0.285), q[1], q[1] * 0.8, hair], [h + V(q[0] + q[3] * 0.4, -0.33, -0.3), q[1] * 0.92, q[1] * 0.7, tip], [h + V(q[0] + q[3] * 0.8, q[2] + 0.1, -0.29), q[1] * 0.5, q[1] * 0.4, hair], [h + V(q[0] + q[3], q[2], -0.26), 0.0, 0.0, dark]], 5)
 	for e: float in [-1.0, 1.0]:
 		h_lock(h + V(e * 0.03, -0.1, -0.24), h + V(e * 0.1, -0.13, -0.3), h + V(e * 0.12, -0.3 - 0.04 * e, -0.31), 0.03, red, wine, Vector3.FORWARD)
+
+
+## Goldener Kranz, liegt auf den Haaren auf (Punkte ab under): Blaetter laufen von hinten nach vorn zur Eidflamme
+func _wreath(h: Vector3, r: float, under: int) -> void:
+	var hull := k.v.slice(under)
+	var on := func(a: float, y: float, lift: float) -> Vector3:
+		var dir := V(sin(a), 0, cos(a))
+		var far := 0.9 * r
+		for p: Vector3 in hull:
+			var q := p - h
+			if absf(q.y - y * r) < 0.2 * r and V(q.x, 0, q.z).normalized().dot(dir) > 0.94:
+				far = maxf(far, V(q.x, 0, q.z).dot(dir))
+		return h + dir * (far + lift * r) + V(0, y * r, 0)
+	var rise := func(a: float) -> float: return 0.72 + 0.16 * cos(a)
+	var deep := GOLD.darkened(0.22)
+	var pale := GOLD.lightened(0.3)
+	for e: float in [-1.0, 1.0]:
+		var stem := []
+		for n in 9:
+			var a := lerpf(2.75, 0.2, n / 8.0) * e
+			stem.append(on.call(a, rise.call(a), 0.02))
+		m.tube(stem, stem.map(func(_p: Vector3) -> float: return 0.05 * r), deep, 4, false)
+		for n in 8:
+			var a := lerpf(2.6, 0.42, n / 7.0) * e
+			var big := lerpf(0.75, 1.0, n / 7.0)
+			for up: float in [1.0, -1.0]:
+				var b := a - e * (0.3 if up > 0 else 0.34) * big
+				var at: Vector3 = on.call(a, rise.call(a), 0.04)
+				var y: float = rise.call(b) + (0.36 if up > 0 else -0.12) * big
+				var tip: Vector3 = on.call(b, y, 0.1 if up > 0 else 0.06)
+				h_leaf(at, tip, 0.13 * r * big, V(sin(a), 0.25 * up, cos(a)), pale if up > 0 else GOLD, deep, 0.45, 0.2)
+	var c: Vector3 = on.call(0.0, 0.86, 0.1)
+	h_form([[c + V(0, -0.2, 0) * r, 0.0, 0.0, GOLD], [c + V(0, 0.02, 0) * r, 0.2 * r, 0.07 * r, GOLD], [c + V(0, 0.22, 0) * r, 0.15 * r, 0.06 * r, pale], [c + V(0.03, 0.54, 0) * r, 0.0, 0.0, pale]], 6)
+	m._flat([c + V(0, -0.13, 0.1) * r, c + V(0.12, 0.05, 0.1) * r, c + V(0.09, 0.18, 0.1) * r, c + V(0.02, 0.4, 0.08) * r, c + V(-0.09, 0.18, 0.1) * r, c + V(-0.12, 0.05, 0.1) * r], V(0, 0, 1), Color("f0501c"))
+	m._flat([c + V(0, -0.07, 0.115) * r, c + V(0.055, 0.05, 0.115) * r, c + V(0.01, 0.22, 0.11) * r, c + V(-0.055, 0.05, 0.115) * r], V(0, 0, 1), glow(Color("ffd060")))
 
 
 var _seat := 0
