@@ -6,10 +6,12 @@ signal closed
 
 const KINDS := {"musik": ["Musik", "Music"], "effekte": ["Effekte", "Effects"], "stimmen": ["Stimmen", "Voices"]}
 const TUNES := {"a": ["Orchester", "Orchestra"], "b": ["8 Bit", "8 bit"]}
-const NAMES := {"ton": ["Textton", "Text tone"], "acht": ["8 Bit", "8 bit"], "probe": ["16 Bit", "16 bit"], "aus": ["aus", "off"]}
+const TONGUES := {"text": ["wie der Text", "same as text"], "en": ["Englisch", "English"], "de": ["Deutsch", "German"]}
+const NAMES := {"ton": ["Textton", "Text tone"], "acht": ["8 Bit", "8 bit"], "wort": ["gesprochen", "spoken"], "aus": ["aus", "off"]}
 
 var tune := TitleButton.new()
 var voice := TitleButton.new()
+var tongue := TitleButton.new()
 var back := TitleButton.new("Zurück", 20, "grey", "door")
 var _bars := {}
 var _notes := {}
@@ -26,13 +28,18 @@ func setup(title: Title) -> void:
 		title._make_slider(box, _notes[kind], _bars[kind], 11, Sound.loud(kind))
 		_bars[kind].value_changed.connect(_louder.bind(kind))
 		_add(box)
-	for b: Plank in [tune, voice, back]:
+	for b: Plank in [tune, voice, tongue, back]:
 		_add(b)
 	tune.pressed.connect(func() -> void:
 		Sound.set_tune("a" if Sound.tune() == "b" else "b")
 		label())
 	voice.pressed.connect(func() -> void:
 		Sound.set_style(Sound.STYLES[(Sound.STYLES.find(Sound.style()) + 1) % Sound.STYLES.size()])
+		_say()
+		label())
+	tongue.pressed.connect(func() -> void:
+		var all := Sound.TONGUES
+		Sound.set_tongue(all[(all.find(Lang.read("stimmsprache", "text")) + 1) % all.size()])
 		_say()
 		label())
 	back.pressed.connect(func() -> void: closed.emit())
@@ -66,3 +73,5 @@ func label() -> void:
 		_notes[kind].text = "%s: %d" % [KINDS[kind][en], Sound.loud(kind)]
 	tune.text = ["Musikstil: %s", "Music style: %s"][en] % TUNES[Sound.tune()][en]
 	voice.text = ["Stimmen: %s", "Voices: %s"][en] % NAMES[Sound.style()][en]
+	tongue.text = ["Gesprochen wird: %s", "Spoken language: %s"][en] % TONGUES[Lang.read("stimmsprache", "text")][en]
+	tongue.visible = Sound.style() == "wort"

@@ -25,12 +25,14 @@ const HUSH := 2.5 # erst danach setzt die friedliche Musik wieder ein
 const FADE := 1.4 # Sekunden zwischen zwei Stuecken
 const POOL := 16
 const SAME := 3 # so viele gleiche Effekte zugleich
-# Stimmen nach Art alter Abenteuerspiele: ein kurzer Ausruf am Anfang der Zeile, danach laeuft
+# "wort" sind ganze gesprochene Saetze, deutsch oder englisch: audio/sprache/<Sprache>_<Zeile>.ogg, gebaut von
+# entwurf/ton/sprache. Der Text laeuft genau mit, spoken.gd kennt die Zeitpunkte. Fehlt eine Aufnahme, spricht der Textton.
+# Die uebrigen nach Art alter Abenteuerspiele: ein kurzer Ausruf am Anfang der Zeile, danach laeuft
 # der Text mit einem leisen Ton ein. Die Fassungen unterscheiden sich nur in den Ausrufen,
 # audio/stimmen/<wer>_<Fassung>_<Gefuehl>.ogg. "ton" hat keine Ausrufe, nur einen gleichbleibenden
 # Ton je Figur (<wer>_text.wav). "aus" schaltet alles ab.
-const STYLES := ["ton", "acht", "probe", "aus"]
-const STYLE := "ton" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
+const STYLES := ["wort", "ton", "acht", "aus"]
+const STYLE := "wort" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
 # Gefuehl -> Laenge des Ausrufs in Sekunden
 const MOODS := {"entschlossen": 0.36, "fragend": 0.42, "ueberrascht": 0.42, "lachend": 0.68, "seufzend": 0.68, "schrei": 0.62}
 const LEAD := 0.2 # Sekunden, bevor der Text einlaeuft
@@ -90,8 +92,10 @@ var _plan: Array = []
 var _times := PackedFloat32Array() # Zeitpunkt jedes Zeichens
 var _speaker := ""
 var _said := 0
+var _spoken := false # gerade laeuft eine Aufnahme, kein Textton
 var _mouth := 0
 var _caller: AudioStreamPlayer # Rufe der Trupps
+var _called := -9999 # wann zuletzt einer sprach
 var _t := 0.0
 var _long := 0.0
 # Schlachtfeld
@@ -111,25 +115,36 @@ static func voice(who: String, text: String, mood := "", secs := 0.0) -> void:
 	if me == null:
 		return
 	hush()
-	if text == "" or (speed() == 0.0 and secs <= 0.0): # sofort: der Text steht gleich ganz da
+	if text == "" or (speed() == 0.0 and secs <= 0.0 and style() != "wort"): # sofort: der Text steht gleich ganz da
 		return
 	if who not in WHO:
 		who = "soldat"
 	mood = _mood(who, text, mood)
-	me._times = _clock(who, text, mood, secs)
-	me._plan = plan(who, text, mood, secs)
-	me._long = me._times[-1]
 	me._speaker = who
 	me._said = 0
 	me._t = 0.0
+	if style() == "wort" and me._speak(text):
+		return
+	me._times = _clock(who, text, mood, secs)
+	me._plan = plan(who, text, mood, secs)
+	me._long = me._times[-1]
 
 
 static func hush() -> void:
 	if is_instance_valid(_it):
 		_it._plan = []
 		_it._long = 0.0
+		_it._spoken = false
 		for m in _it._mouths:
 			m.stop()
+
+
+## Zeigt den Text sofort ganz. Eine Aufnahme spricht dabei zu Ende, der Textton hoert auf.
+static func reveal() -> void:
+	if is_instance_valid(_it) and _it._spoken and shown() < 1.0:
+		_it._times.fill(0.0)
+	else:
+		hush()
 
 
 static func speaking() -> bool:
@@ -166,11 +181,21 @@ static func troop(what: String, list: Array) -> void:
 			s = o
 			break
 	me._effect("ruf_" + AS.get(s.kind, s.kind), Vector2.INF, 0.7)
-	if s.kind not in CALLS or style() in ["ton", "aus"] or (me._caller.playing and me._caller.get_playback_position() < 0.3):
+	if s.kind not in CALLS or style() in ["ton", "aus"] or speaking() or (me._caller.playing and (style() == "wort" or me._caller.get_playback_position() < 0.3)):
 		return
 	var call: Array = CALLS[s.kind]
-	me._caller.stream = _cry(call[0], ORDERS[what])
-	me._caller.pitch_scale = call[1] * randf_range(0.97, 1.03)
+	if style() == "wort": # ganze Rufe, nicht bei jedem Tipp, sonst nervt es
+		if what != "angriff" and Time.get_ticks_msec() - me._called < 4000:
+			return
+		me._called = Time.get_ticks_msec()
+		var own := ResourceLoader.exists(DIR + "sprache/%s_%s_%s_1.ogg" % [tongue(), s.kind, what]) # Helden haben eigene Rufe
+		var who: String = s.kind if own else ("tier" if call[0] == "pikk" else call[0])
+		me._caller.stream = _stream("sprache/%s_%s_%s_%d.ogg" % [tongue(), who, what, randi_range(1, 2)])
+	else:
+		me._caller.stream = _cry(call[0], ORDERS[what])
+	if me._caller.stream == null:
+		return
+	me._caller.pitch_scale = (1.0 if style() == "wort" and s.kind in ["rauna", "odrun", "sileth"] else call[1]) * randf_range(0.97, 1.03)
 	me._caller.play()
 
 
@@ -252,6 +277,18 @@ static func speed() -> float:
 static func set_speed(step: int) -> void:
 	_speed_now = posmod(step, SPEEDS.size())
 	Lang._store("texttempo", _speed_now)
+
+
+const TONGUES := ["text", "en", "de"] # Sprache der Aufnahmen: wie der Text, immer Englisch, immer Deutsch
+
+
+static func tongue() -> String:
+	var want: String = Lang.read("stimmsprache", "text")
+	return want if want in ["en", "de"] else ("en" if Lang.english() else "de")
+
+
+static func set_tongue(name: String) -> void:
+	Lang._store("stimmsprache", name)
 
 
 static var _style_now := ""
@@ -682,7 +719,7 @@ func _talk(delta: float) -> void:
 		_said += 1
 	if due.is_empty():
 		return
-	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else (_stream("stimmen/%s_text.wav" % LIKE.get(_speaker, _speaker)) if style() == "ton" else _ton(_speaker, due[1]))
+	var sound: AudioStream = _cry(_speaker, due[1]) if due[1] is String else (_stream("stimmen/%s_text.wav" % LIKE.get(_speaker, _speaker)) if style() in ["wort", "ton"] else _ton(_speaker, due[1]))
 	if sound == null:
 		return
 	_mouth = (_mouth + 1) % _mouths.size()
@@ -690,6 +727,33 @@ func _talk(delta: float) -> void:
 	m.stream = sound
 	m.volume_db = linear_to_db(due[2])
 	m.play()
+
+
+## Spielt die Aufnahme zu diesem Text. false, wenn es keine gibt.
+func _speak(text: String) -> bool:
+	var line: String = Spoken.OF.get(text.md5_text().left(8), "")
+	var file := tongue() + "_" + line
+	var sound := _stream("sprache/%s.ogg" % file) if line != "" else null
+	if sound == null or not Spoken.MARKS.has(file):
+		return false
+	var marks: Array = Spoken.MARKS[file] # Anteil des Textes und Zeitpunkt im Wechsel
+	var quick := speed()
+	var k := 0
+	_plan = []
+	_times = PackedFloat32Array()
+	for i in text.length() + 1:
+		var part := float(i) / text.length()
+		while k + 3 < marks.size() - 2 and part > marks[k + 2]:
+			k += 2
+		var at := remap(part, marks[k], marks[k + 2], marks[k + 1], marks[k + 3]) if marks[k + 2] > marks[k] else float(marks[k + 3])
+		_times.append(at / quick if quick > 0.0 else 0.0)
+	_long = sound.get_length()
+	_spoken = true
+	_mouth = (_mouth + 1) % _mouths.size()
+	_mouths[_mouth].stream = sound
+	_mouths[_mouth].volume_db = 0.0
+	_mouths[_mouth].play()
+	return true
 
 
 static func _cry(who: String, mood: String) -> AudioStream:
@@ -715,7 +779,7 @@ func _ton(who: String, field: int) -> AudioStream:
 
 ## Gefuehl der Zeile, leer heisst ohne Ausruf.
 static func _mood(who: String, text: String, mood: String) -> String:
-	if who == "chronik" or style() in ["ton", "aus"]:
+	if who == "chronik" or style() in ["wort", "ton", "aus"]:
 		return ""
 	if mood in MOODS:
 		return mood
@@ -746,7 +810,7 @@ static func plan(who: String, text: String, mood: String, secs := 0.0) -> Array:
 		return []
 	var times := _clock(who, text, mood, secs)
 	var out: Array = []
-	if style() == "ton":
+	if style() in ["wort", "ton"]:
 		var letters := 0
 		for k in text.length():
 			if text[k] in " .,;:!?…\n–—-„“”\"»«’'":

@@ -86,7 +86,7 @@ func _show(i: int) -> void:
 	_art = load("res://art/prolog/szene_%d.png" % (i + 1))
 	_text.text = tr(SCENES[i]["text"])
 	Sound.voice("chronik", _text.text)
-	_hold = SCENES[i]["secs"]
+	_hold = maxf(SCENES[i]["secs"], Sound.left() + 0.5)
 	_place()
 
 

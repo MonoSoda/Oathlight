@@ -53,7 +53,7 @@ func _process(_delta: float) -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		Sound.hush()
+		Sound.reveal()
 
 
 ## face: Name im Ordner faces, options: Antwortkennung -> Beschriftung

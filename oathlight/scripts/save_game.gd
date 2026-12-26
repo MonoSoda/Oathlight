@@ -10,7 +10,7 @@ const AUTO := "auto" # wird beim Verlassen der App geschrieben
 # Was sich aus dem Aufbau ergibt oder nur der Darstellung dient
 const SKIP := {
 	"Squad": ["_buf", "_disc_buf", "selected", "kind", "_settled", "_crouch"],
-	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants", "_towers", "_look"],
+	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants", "_towers", "_look", "_huts", "_hut_kits"],
 	"Outpost": ["at", "_t"],
 	"Critter": ["kind", "_wings"],
 	"Mission": ["level", "villages", "hunt", "tally", "duel", "thunder", "moor", "relief"],
