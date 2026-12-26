@@ -16,7 +16,7 @@
 - Alter Wald: eigene gemalte Symbole. Ultra mit feineren Bildpunkten, Licht durchs Laub, Lichtbahnen und Spiegelungen.
 - Pixel-Regler wirkt jetzt auch im Alten Wald. Stufe 3 ist das Bild der 0.36, 4 bis 6 sind feiner.
 - Option „Text“: normal, schnell, sehr schnell, sofort. Der Textton läuft im selben Tempo mit.
-- Stimmen, offen: Gemurmel aus Rechnung wurde abgelehnt („random Töne“). Neuer Ansatz `entwurf/ton/sprecher.py` mit freien Sprachstimmen (Thorsten-Voice und Kerstin, beide CC0). Hörproben A (echte Sätze) und B (Fantasiesprache) liegen beim Nutzer, erst nach der Wahl einbauen. Bei Einbau in die Lizenzseite aufnehmen.
+- Stimmen, offen: Gemurmel („random Töne“) und die erste gesprochene Fassung („blechern, zu hoch, Walkie-Talkie“) wurden abgelehnt. Neuer Ansatz `entwurf/ton/sprecher.py` mit Supertonic 3 (Programm MIT, Modell OpenRAIL-M), tiefer und kaum bearbeitet. Gewünscht: Deutsch und Englisch, Englisch zuerst; Stimmung wie die kurzen Rufe in Praetorians, nichts nachbauen. Hörproben liegen beim Nutzer, erst nach dem Ja einbauen und in die Lizenzseite aufnehmen.
 
 ## Fertig in 0.36
 
