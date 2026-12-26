@@ -23,6 +23,13 @@
 - **Hauptfiguren bewegen sich eigen:** Atmen, Blicke, Gewicht verlagern, wehender Umhang, dazu Gesten (reden, zornig, lachen, trauern, staunen, denken, rufen, verbeugen, zuhören). `star_of` in `stance.gdshaderinc`, `Squad.act`, Regie in `Intro._direct`. Gilt in beiden Aussehen, bei „Klassischen Figuren“ nicht. Nach Änderungen an einer Hauptfigur neu backen, die Teile stehen in UV2.
 - **Mehr Einzelheiten an den Hauptfiguren:** Stickerei an den Säumen, Wappen auf den Umhängen, Nieten, Ketten, Gürtelzeug, Runen, je Figur eigen (`_…_finery` in `k_troops.gd`). Etwa 10 bis 25 % mehr Dreiecke, nur bei Einzelfiguren.
 - **Mienen im Gesprächsbild:** fünf je Figur (froh, zorn, trauer, staunt, denkt), je Zeile als „mien“ in `story.gd`, sonst aus „mood“. Im Alten Wald grob gemalt (`face_worn.gdshader`).
+- **Hauptfiguren neu gebaut:** Gesichter, Haare und Kleidung aller Hauptfiguren, dazu ihre Symbole und Gesprächsbilder in beiden Aussehen.
+- **Prolog als 3D-Film** (`prologue_film.gd`): acht Szenen mit Kamerafahrten und den echten Figuren, Breitbild, Musik wie bisher auf die Schnitte.
+- **Vharoths Vorgeschichte:** Unter seinem Turm lag das Tal Hellgrund mit seiner Familie. Der Rat verriegelte den Pass, er hielt sein Feuer und musste zusehen. Ihm folgen alle, die der Bund im Stich ließ. Der Prolog deutet es an, Kapitel 8 und 9 enthüllen es.
+- **Eidtürme neu** (`oath_tower.gd`): Klauen, Strebepfeiler, goldene Reifen, leuchtende Rauten. Überall derselbe Turm: Prolog, Titelbild, Weltkarte, Kapitel 9.
+- **Vharoths Burg** (`dark_keep.gd`): in zwölf Teilen an seinen alten Turm angebaut, der Turm bleibt die Mitte. Im Prolog wächst sie Teil für Teil, nach dem letzten Sieg sinkt sie wieder.
+- **Szene nach jedem Sieg** (`kindling.gd`): Tarin entzündet den Turm des Kapitels, danach geht es auf die Karte.
+- **Kartenrand:** Felswall mit Baumsaum, leicht runde Ecken, verschlossene Tore an Straßenenden (`Terrain.beyond`, `wall`). Dahinter ist gesperrt.
 - Im Nachtfilm stand ein einzelnes Glühwürmchen als Quadrat im Bild, in Filmen sind sie jetzt aus.
 
 ## Fertig in 0.36
@@ -259,7 +266,7 @@
 
 ## Fertig in 0.23
 
-- Prolog (`prologue.gd`, Bilder aus `entwurf/prolog/film.py`): acht bewegte Pixelbilder mit eigenem Musikstück, das genau auf die Schnitte passt. Läuft beim ersten Start der Kampagne, danach über den Knopf „Prolog“ auf der Karte.
+- (Bis 0.36, seit 0.37 ein 3D-Film) Prolog (`prologue.gd`, Bilder aus `entwurf/prolog/film.py`): acht bewegte Pixelbilder mit eigenem Musikstück, das genau auf die Schnitte passt. Läuft beim ersten Start der Kampagne, danach über den Knopf „Prolog“ auf der Karte.
 - Neuer Hauptmann mit Flammenschwert, Eidfeuer (Trupps in seiner Nähe schlagen härter zu) und der Fähigkeit Eidflamme. Truppen etwas größer.
 - Wichtige Figuren stehen mit Namen da, die Rolle in Klammern: Tarin (Hauptmann), Fennik Langspur (Späher), Dagna (Grubenmeisterin), Pikk (Häuptling von Krummbach).
 - Titelbild „Aufbruch im Morgenlicht“, gleiche Knöpfe mit Symbolen in allen Menüs, die Missionen heißen Kapitel.

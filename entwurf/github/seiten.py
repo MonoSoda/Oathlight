@@ -105,7 +105,7 @@ readme = (
  + slab('pictures', '<h2>From the game</h2>' + two(
    (pic('docs/bilder/dorf.jpg'), 'Take villages and train troops', ''), (pic('docs/bilder/burg.jpg'), 'Hold Oathwatch castle in wave mode', ''),
    (pic('docs/bilder/pfahldorf.jpg'), 'Brookfold, held by the horde', ''), (pic('docs/bilder/schnee.jpg'), 'Winter on Hoarfrost Hill', ''),
-   (raw('p7.png'), 'The prologue in moving pixel art', 'object-position:top'), (raw('map.png'), 'The campaign map, a world you can turn', '')))
+   (raw('p7.png'), 'The prologue, a film in 3D', 'object-position:top'), (raw('map.png'), 'The campaign map, a world you can turn', '')))
  + slab('features', '<h2>What is in it</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Campaign:', 'a prologue and all nine chapters, with weather, day and night, narrated camera flights and choices that shape the ending'),
    ('Generals of the horde:', 'hunt Ysmeth through a dark forest, outwit Merrowin, duel Urshka and listen closely to Qarrith, who always says one word too many'),
@@ -151,7 +151,12 @@ diary = (
  + slab('08_tarin', '<h2>Tarin</h2><p>For a long time the captain was just a figure with a crown. Now he has a face, a name and a burning sword: <b>Tarin Wehrfeld</b>. Squads near him hit harder, and his Oathflame sets the enemies around him on fire. Leaving him in camp is safe. Taking him along is worth it.</p>' + f'<img class=pic src="{raw("heer.png")}" style="background:radial-gradient(#5a3a8c,#1d1236 75%)">')
  + slab('09_formations', '<h2>Not everyone was in the army</h2><p>Shieldbearers, elves and dwarves learned to march and stand in neat rows. A wolf pack did not. So every people has its own formation: wolves follow their leader, cats hunt in a half circle, goblins run as a mob, orcs push forward as a wedge, and the undead shuffle along as they please.</p>' + f'<img class=pic src="{pic("docs/bilder/kampf.jpg")}">')
  + cut('09b_troops', '<div class=btn style="background:#7a3fa0">Meet the troops: open the skill sheets</div>')
- + slab('09a_new37', '<h2>New in 0.37: faces, feelings and a repainted forest</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+ + slab('09a_new37', '<h2>New in 0.37: a film, new faces and a repainted forest</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('A prologue like a film:', 'eight scenes in 3D tell of the oath, the keeper nobody relieved and the night all fires went out'),
+   ('Vharoth has a past:', 'why does he raise a horde? Follow the hints and the last chapters will tell you'),
+   ('Oath towers with presence:', 'claws of stone, golden rings and glowing runes. His castle has grown around one of them'),
+   ('See the fire return:', 'after every victory Tarin lights the tower of that land in a short scene'),
+   ('Maps with a real edge:', 'cliffs and trees close off the land, the corners are gently rounded and roads end at a barred gate'),
    ('Heroes worth a close look:', 'Tarin, his companions and all the generals are rebuilt with finer faces, hair, jewellery and armour'),
    ('They act now:', 'main characters breathe, shift their weight, turn to you and gesture when they speak'),
    ('Moods in the speech bubble:', 'happy, angry, sad, surprised or lost in thought. The portrait fits what is being said'),
@@ -159,7 +164,7 @@ diary = (
    ('Old Forest, repainted:', 'painted trees and plants, new ground, new houses, its own icons and finer pixels. Plants fade when your troops walk behind them'),
    ('Rivers that matter:', 'chapters one to three have a single guarded ford. Far away lies a broken bridge to the weak flank. Both sides can tear bridges down'),
    ('Healers for everyone:', 'they are specialists like the scouts now, at your side everywhere, two at most, and take no troop slot'),
-   ('A cleverer watch mode:', 'it runs faster if you like, builds bridges and towers and hunts down hidden enemies')]) + '</div>' + f'<img class=pic src="{raw("helden37.png")}" style="background:radial-gradient(#5a3a8c,#1d1236 75%)">' + f'<img class=pic src="{raw("mienen37.jpg")}"><p class="mid dim">One face, many moods</p>' + two((raw('szene37.png'), 'Urshka makes her challenge', ''), (raw('wald37.png'), 'The Old Forest, repainted', '')))
+   ('A cleverer watch mode:', 'it runs faster if you like, builds bridges and towers and hunts down hidden enemies')]) + '</div>' + f'<img class=pic src="{raw("p4.png")}"><p class="mid dim">A tower turns into a fortress</p>' + two((raw('feuer37.png'), 'The fire returns', ''), (raw('rand37.png'), 'Cliffs at the edge of the map', '')) + f'<img class=pic src="{raw("helden37.png")}" style="background:radial-gradient(#5a3a8c,#1d1236 75%)">' + f'<img class=pic src="{raw("mienen37.jpg")}"><p class="mid dim">One face, many moods</p>' + two((raw('szene37.png'), 'Urshka makes her challenge', ''), (raw('wald37.png'), 'The Old Forest, repainted', '')))
  + slab('09a_new36', '<h2>New in 0.36: a second look for the whole game</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Old Forest:', 'a darker, earthier style with chunky pixels, slimmer figures, leafy crowns and copper-framed buttons. Switch it in the options whenever you like'),
    ('Everywhere at once:', 'the title screen, the campaign map and all chapters change with it'),
