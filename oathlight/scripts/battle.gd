@@ -446,6 +446,11 @@ func _shares_wood(a: Squad, b: Squad) -> bool:
 
 
 ## Wie weit a den Trupp b sehen kann.
+## Fuchs und Kauz sehen fast so weit wie ein Spaeher, nachts wie er weniger.
+func eyes(c: Critter) -> float:
+	return Critter.KINDS[c.kind]["sight"] * (DARK if gloom(c.pos) else 1.0)
+
+
 func _sight(a: Squad, b: Squad) -> float:
 	if b.hidden and not _shares_wood(a, b):
 		return SPOT_HIDDEN
@@ -541,7 +546,7 @@ func _look() -> void:
 					b.hidden = false # im selben Wald entdeckt
 	for b in squads:
 		if b.side == Squad.EVIL and (not b.seen or b.faint):
-			var spotted: bool = critters.any(func(c: Critter) -> bool: return c.sees(b)) or in_light(b.pos) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
+			var spotted: bool = critters.any(func(c: Critter) -> bool: return c.sees(b, eyes(c))) or in_light(b.pos) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
 			b.seen = b.seen or spotted
 			b.faint = b.faint and not spotted
 	if flare:

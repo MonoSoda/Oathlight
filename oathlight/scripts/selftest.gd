@@ -4051,6 +4051,9 @@ func _scouts(m: Node, hare: Squad) -> void:
 				await _look(m, fox.pos, 26.0, "fuchs")
 		if fox.state == Critter.HOME:
 			break
+	for kind: String in ["fox", "owl"]:
+		var far: float = b.eyes(b.critter(hare, kind))
+		_check("Sicht knapp unter dem Spaeher: " + kind, far < Battle.FAR_EYES["hare"] and far >= Battle.FAR_EYES["hare"] * 0.9 or b.dark, str(far))
 	_check("Fuchs findet Versteckte", found and not before)
 	_check("Fuchs wird verscheucht und muss ruhen", fox.scared and not fox.ready_to_go() and fox.wait_left() > 10.0, "%.0f s" % fox.wait_left())
 	foe.pos = Vector2(110, 110) * GROW

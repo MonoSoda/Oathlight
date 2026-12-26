@@ -7,10 +7,11 @@ extends Node3D
 enum { HOME, OUT, WAIT, BACK }
 
 const KINDS := {
-	"fox": {"name": "Fuchs", "range": 80.0, "rest": 30.0, "speed": 9.0, "sight": 14.0},
-	"owl": {"name": "Kauz", "range": 130.0, "rest": 45.0, "speed": 13.0, "sight": 26.0},
+	"fox": {"name": "Fuchs", "range": 80.0, "rest": 30.0, "speed": 9.0, "sight": 38.0},
+	"owl": {"name": "Kauz", "range": 130.0, "rest": 45.0, "speed": 13.0, "sight": 38.0},
 }
 const READY := 0.4 # ab diesem Anteil Ausdauer zieht das Tier wieder los
+const NOSE := 14.0 # so weit wittert der Fuchs Versteckte
 const SCARE := 6.0 # so nah darf der Fuchs an Feinde heran
 const LAPS := 3 # Kreise des Kauzes
 const CIRCLE := 9.0
@@ -74,12 +75,13 @@ func send(to: Vector2) -> bool:
 
 
 ## Der Fuchs wittert auch Versteckte. Der Kauz sieht weit, aber nicht durch Baumkronen und Nebel.
-func sees(b: Squad) -> bool:
+## far: Sichtweite an dieser Stelle, siehe Battle.eyes
+func sees(b: Squad, far: float = KINDS[kind]["sight"]) -> bool:
 	if state == HOME:
 		return false
-	if kind == "owl" and (b.hidden or b.misty):
-		return false
-	return pos.distance_to(b.pos) < KINDS[kind]["sight"]
+	if b.hidden or b.misty:
+		return kind == "fox" and pos.distance_to(b.pos) < NOSE
+	return pos.distance_to(b.pos) < far
 
 
 func step(delta: float, battle: Battle) -> void:

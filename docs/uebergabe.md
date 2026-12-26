@@ -1,6 +1,6 @@
 # Übergabe
 
-Stand: Version **0.38** (Code 42). Neu sind der gemalte Prolog um Somnar, den Gott der Albträume, mit neuem Schluss der Musik, die Waffen der Hüter (Tarins Schwert, Vharoths violett brennende Glefe), das neue Ende in Kapitel 9 (Vharoth stellt sich Somnar und stirbt, Tarin schließt das Siegel), zwei Endbilder je nach Entscheidungen, angeglichene Texte in allen Kapiteln und neues Verhalten von Fuchs und Kauz. Der Feldzug ist mit neun Kapiteln vollständig. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Prolog, Kapitel 9 und Akku. Offen ist die Frage, ob Somnar nach jedem Sieg am Horizont zu sehen sein und mit jedem Feuer kleiner werden soll.
+Stand: Version **0.38** (Code 43). Neu sind der gemalte Prolog um Somnar, den Gott der Albträume, mit neuem Schluss der Musik, die Waffen der Hüter (Tarins Schwert, Vharoths violett brennende Glefe), das neue Ende in Kapitel 9 (Vharoth stellt sich Somnar und stirbt, Tarin schließt das Siegel), zwei Endbilder je nach Entscheidungen, angeglichene Texte in allen Kapiteln und neues Verhalten von Fuchs und Kauz. Der Feldzug ist mit neun Kapiteln vollständig. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Prolog, Kapitel 9 und Akku. Offen ist die Frage, ob Somnar nach jedem Sieg am Horizont zu sehen sein und mit jedem Feuer kleiner werden soll.
 
 ## So arbeiten wir
 
