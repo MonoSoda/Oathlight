@@ -9,6 +9,8 @@ void fragment() {
 	c = clamp(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.3), 0.0, 1.0) * mix(0.82, 1.08, smoothstep(0.0, 0.3, tip));
 #elif LOOK == 2
 	c = mix(c, vec3(0.62, 0.80, 0.56), 0.35 * (1.0 - bloom)) * mix(vec3(0.66, 0.74, 0.92), vec3(1.10, 1.06, 0.96), smoothstep(0.0, 0.4, tip));
+#elif LOOK == 4
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.60 + 0.35 * bloom) * vec3(0.92, 0.88, 0.70) * (tip > 0.32 ? 1.12 : (tip > 0.14 ? 0.82 : 0.55));
 #else
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.30 + 0.25 * bloom) * vec3(0.80, 0.78, 0.68) * mix(0.55, 1.05, smoothstep(0.0, 0.5, tip));
 	wet = 0.0;

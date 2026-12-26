@@ -1590,8 +1590,8 @@ func show_trees(level_of: int) -> void:
 
 ## Baum im gewaehlten Aussehen
 func _crown(level_of: int, kind: int) -> Mesh:
-	if Looks.now == Looks.PLAIN:
-		return _tree_meshes[level_of][kind]
+	if Looks.now in [Looks.PLAIN, Looks.WILDS]:
+		return _tree_meshes[level_of if Looks.now == Looks.PLAIN else mini(level_of, 1)][kind]
 	if Looks.now == Looks.BLOCKS:
 		return _tree_meshes[0][kind] # formt sich selbst um, siehe Looks.enroll
 	var key := Vector3i(Looks.now, mini(level_of, 1), kind)

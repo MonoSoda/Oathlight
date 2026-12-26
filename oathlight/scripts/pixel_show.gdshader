@@ -36,7 +36,7 @@ void fragment() {
 	}
 	vec3 halo = texture(small, UV).rgb;
 	c += halo * mix(0.05, 0.30, night) * (fancy > 0.5 ? 0.0 : 1.0);
-#if LOOK != 1 && LOOK != 2
+#if LOOK != 1 && LOOK != 2 && LOOK != 4
 	if (fancy > 0.5) {
 		// Weiches Leuchten um helle Stellen
 		c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - halo * mix(0.26, 0.55, night));
@@ -72,6 +72,22 @@ void fragment() {
 	vec2 mid = abs(UV - 0.5) * 2.0;
 	float out_part = max(mid.x + 0.012 * sin(UV.y * 41.0 + 2.0 * sin(UV.y * 13.0)), mid.y + 0.020 * sin(UV.x * 37.0 + 2.0 * sin(UV.x * 17.0)));
 	c = mix(c, vec3(0.97, 0.95, 0.915), smoothstep(0.955, 0.995, out_part) * 0.85);
+	COLOR = vec4(c, 1.0);
+#elif LOOK == 4
+	// Schatten kuehl, Lichter warm, dann wenige Farbstufen mit feinem Punktmuster dazwischen
+	float v = dot(c, vec3(0.3, 0.59, 0.11));
+	c = mix(c, c * mix(vec3(0.78, 0.98, 1.18), vec3(1.05, 1.0, 0.90), smoothstep(0.08, 0.45, v)), 0.8);
+	// Erdige Toene. Nur kraeftige Farben wie Wappen, Feuer und Blueten bleiben satt
+	float rich_part = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, mix(0.70, 0.98, smoothstep(0.30, 0.55, rich_part)));
+	c += halo * vec3(0.34, 0.20, 0.08);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.25);
+	vec2 mid = UV - 0.5;
+	c *= 1.14 - dot(mid, mid) * 0.62;
+	ivec2 grid = ivec2(floor(p)) % 2;
+	float spread = (float((grid.x ^ grid.y) * 2 + grid.y) + 0.5) / 4.0 - 0.5;
+	float top = max(max(c.r, c.g), c.b);
+	c *= floor(sqrt(max(top, 0.0)) * 15.0 + spread * 0.75 + 0.5) / 15.0 / max(sqrt(top), 0.001);
 	COLOR = vec4(c, 1.0);
 #elif LOOK == 3
 	// Bleierne Farben, nur Feuer, Gold und Rot behalten ihre Kraft

@@ -3,7 +3,7 @@ render_mode unshaded, blend_add, shadows_disabled, depth_draw_never, cull_disabl
 #include "res://scripts/sight.gdshaderinc"
 
 // Lichtschein am Boden, nur nachts
-#if LOOK == 3
+#if LOOK >= 3
 #define DUSK max(night, 0.62) // hier leuchten Feuer auch am Tag
 #define WARMTH mix(0.80, 0.50, night)
 #else

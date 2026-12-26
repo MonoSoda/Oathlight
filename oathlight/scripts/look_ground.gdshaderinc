@@ -205,6 +205,66 @@ void fragment() {
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.6 * (1.0 - rock)));
 	ROUGHNESS = 1.0;
 }
+#elif LOOK == 4
+// Alter Wald: Waldboden aus wenigen erdigen Toenen, grobe Bueschel, ausgetretene Pfade. Mit Absicht billig zu rechnen
+void fragment() {
+	vec2 q = (floor(at / 0.17) + 0.5) * 0.17;
+	vec2 warp = vec2(puff(q * 0.6), puff(q * 0.6 + 41.0)) - 0.5;
+	float tuft = puff(q * vec2(1.9, 1.2) + 11.0);
+	float big = puff(q * 0.10 + 310.0);
+	float seed = rnd(floor(at / 0.17));
+	vec3 g = texture(ground_map, (q + warp * 3.0) / size + 0.5).rgb;
+	float green = snow ? 0.0 : step(0.05, g.g - g.r);
+	float v = big * 0.55 + tuft * 0.45 + (seed - 0.5) * 0.07;
+	vec3 grass = v < 0.42 ? vec3(0.19, 0.26, 0.20) : (v < 0.51 ? vec3(0.25, 0.32, 0.22) : (v < 0.60 ? vec3(0.32, 0.37, 0.24) : vec3(0.41, 0.41, 0.27)));
+	// Einzelne Halme: zwei Punkte hoch, daneben ihr Schatten
+	float blade = rnd(floor(at / vec2(0.17, 0.42)));
+	grass *= blade > 0.93 ? 1.22 : (blade < 0.07 ? 0.80 : 1.0);
+	g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 0.45) * (0.72 + 0.22 * floor(tuft * 4.0) / 3.0);
+	g = mix(g, grass, green);
+	vec2 crop = texture(crops, (q + warp * 0.8) / size + 0.5).rg;
+	if (crop.r > 0.5) {
+		float furrow = sin(q.y * 5.6);
+		vec3 bed = furrow > 0.2 ? (crop.g > 0.5 ? vec3(0.36, 0.27, 0.19) : vec3(0.55, 0.43, 0.22)) : vec3(0.21, 0.16, 0.13);
+		g = snow ? mix(bed, vec3(0.62, 0.68, 0.74), 0.5) : bed * (0.9 + 0.2 * step(0.5, seed));
+	}
+	// Pfad: helle Mitte, dunkler Saum, einzelne Steine
+	float dry = step(-0.2, tall);
+	float rough = path_at(q).x + warp.x * 2.2 + (seed - 0.5) * 0.9;
+	if (dry > 0.5 && rough < 4.0) {
+		vec2 s = floor((q + warp * 0.3) / vec2(0.85, 0.62) + vec2(0.5 * mod(floor(q.y / 0.62), 2.0), 0.0));
+		float who = rnd(s);
+		vec3 way = rough < 1.6 ? vec3(0.47, 0.40, 0.31) : (rough < 3.2 ? vec3(0.39, 0.33, 0.26) : vec3(0.31, 0.26, 0.19));
+		way = paved ? vec3(0.44, 0.43, 0.40) * (0.75 + 0.45 * who) : (who > 0.86 && rough < 3.4 ? vec3(0.55, 0.53, 0.47) : way);
+		g = (snow ? mix(way, vec3(0.62, 0.68, 0.74), 0.35) : way) * (0.93 + 0.14 * step(0.6, seed));
+	}
+	float cliff = up + (tuft - 0.5) * 0.14;
+	if (cliff < 0.76) {
+		// Fels in Baendern, Moos auf den Absaetzen
+		float band = fract(tall * 0.85 + warp.x * 0.7);
+		float col = rnd(vec2(floor((at.x - at.y) * 0.75 + floor(tall * 0.85 + warp.x * 0.7) * 0.37), floor(tall * 0.85 + warp.x * 0.7)));
+		g = (band > 0.80 ? vec3(0.50, 0.50, 0.46) : (band < 0.14 ? vec3(0.15, 0.17, 0.18) : vec3(0.31, 0.33, 0.33))) * (0.82 + 0.32 * col);
+		g = !snow && band > 0.62 && tuft > 0.52 ? vec3(0.27, 0.34, 0.19) : g;
+		g = snow && band > 0.62 ? vec3(0.66, 0.72, 0.78) : g;
+	}
+	float shore = tall + warp.x * 0.4;
+	if (shore < -0.04) {
+		g = shore > -0.24 ? vec3(0.42, 0.36, 0.25) : (shore > -0.5 ? vec3(0.28, 0.26, 0.21) : vec3(0.15, 0.20, 0.20));
+		g *= rnd(floor(at / 0.34) + 3.0) > 0.87 ? 1.45 : 1.0;
+	}
+	if (salt > 0.5) {
+		g = (tuft > 0.5 ? vec3(0.76, 0.71, 0.66) : vec3(0.64, 0.60, 0.58)) * (rough < 3.6 ? 0.74 : 1.0) * (seed > 0.9 ? 1.12 : 1.0);
+	}
+	// Unter den Baeumen: dunkles Laub mit rostroten Blaettern
+	float trees = texture(wood, q / size + 0.5).r + (tuft - 0.5) * 0.4;
+	if (trees > 0.45) {
+		g = snow ? vec3(0.36, 0.43, 0.50) : (tuft > 0.55 ? vec3(0.17, 0.21, 0.15) : vec3(0.12, 0.16, 0.14));
+		g = !snow && seed > 0.92 ? vec3(0.45, 0.25, 0.12) : g;
+	}
+	vec3 c = veil(cinder(g), lit(at));
+	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
+	ROUGHNESS = 1.0;
+}
 #else
 // Duestere Sage: totes Gras, Schlamm und Pfuetzen, nasses Pflaster, blanke Felsplatten
 void fragment() {

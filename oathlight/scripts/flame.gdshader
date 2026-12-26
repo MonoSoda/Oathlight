@@ -112,7 +112,7 @@ void fragment() {
 		c = (hot > 0.72 ? vec3(1.0, 0.95, 0.72) : (hot > 0.50 ? vec3(1.0, 0.72, 0.26) : vec3(0.92, 0.36, 0.22))) * smoothstep(0.10, 0.45, a);
 		a = smoothstep(0.02, 0.30, a) * 0.95;
 	}
-#elif LOOK == 3
+#elif LOOK >= 3
 	c *= mix(vec3(1.25, 1.02, 0.80), vec3(1.9, 1.15, 0.7), step(0.12, what.g) * step(what.g, 0.37)); // kraeftiger Schein
 #endif
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));

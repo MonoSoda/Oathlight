@@ -47,6 +47,18 @@ void fragment() {
 	c = veil(c, lit(at));
 	ALPHA = 0.94;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+#elif LOOK == 4
+	// Dunkler Waldsee: drei Tiefen, kurze helle Striche, die wandern, ein heller Saum
+	vec2 q = (floor(at / 0.17) + 0.5) * 0.17;
+	float wave = puff(q * vec2(0.45, 1.7) + vec2(TIME * 0.10, -TIME * 0.05));
+	float shore = texture(bed, q / 403.2 + 0.5).r + (wave - 0.5) * 0.10;
+	vec3 c = shore < 0.35 ? vec3(0.07, 0.15, 0.18) : (shore < 0.70 ? vec3(0.10, 0.22, 0.24) : vec3(0.17, 0.31, 0.29));
+	c = wave > 0.665 ? vec3(0.42, 0.55, 0.52) : (wave > 0.60 ? c * 1.35 : c);
+	c = shore > 0.92 ? vec3(0.58, 0.64, 0.55) : c;
+	c = mix(c, c * vec3(0.62, 0.70, 1.0), night * 0.6);
+	c = veil(c, lit(at));
+	ALPHA = 0.94;
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 #else
 	// Schwarzes Wasser: zieht in langen Schlieren, spiegelt bleiernen Himmel, Dunst liegt darauf
 	float shore = texture(bed, at / 403.2 + 0.5).r;

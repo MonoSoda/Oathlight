@@ -10,6 +10,8 @@ void fragment() {
 	c = vec3(0.141, 0.275, 0.361); // dieselben Farben wie "edge" in looks.gd
 #elif LOOK == 2
 	c = vec3(0.725, 0.706, 0.714);
+#elif LOOK == 4
+	c = vec3(0.055, 0.090, 0.090);
 #elif LOOK == 3
 	c = vec3(0.071, 0.090, 0.110);
 #endif

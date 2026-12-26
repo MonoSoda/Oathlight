@@ -557,6 +557,7 @@ const EN := {
 	"Klötzchenwelt": "Block World",
 	"Bilderbuch": "Picture Book",
 	"Düstere Sage": "Grim Saga",
+	"Alter Wald": "Old Forest",
 	"Pixel": "pixel",
 	"Pixel fein: %d": "Pixel detail: %d",
 	"glatt": "smooth",

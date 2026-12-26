@@ -47,6 +47,14 @@ vec3 veil(vec3 c, float light) {
 	float g = dot(c, vec3(0.3, 0.59, 0.11));
 	return mix(vec3(0.58, 0.57, 0.62) * (0.52 + 0.62 * g), c, light);
 }
+#elif LOOK == 4
+vec3 vivid(vec3 c) {
+	return clamp(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.85), 0.0, 1.0);
+}
+
+vec3 veil(vec3 c, float light) {
+	return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.30, 0.40, 0.46) + vec3(0.010, 0.018, 0.024), c, light);
+}
 #elif LOOK == 3
 vec3 vivid(vec3 c) {
 	return clamp(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.70), 0.0, 1.0);

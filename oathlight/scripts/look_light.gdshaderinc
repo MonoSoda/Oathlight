@@ -8,6 +8,13 @@ void light() {
 	vec3 wash = mix(vec3(0.09, 0.06, 0.20), vec3(0.36, 0.32, 0.46), smoothstep(0.62, 0.86, grain));
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * mix(wash, vec3(0.70), lit_part);
 }
+#elif LOOK == 4
+// Alter Wald: drei harte Lichtstufen, wie mit der Hand gesetzt
+void light() {
+	float d = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
+	d = 0.08 + 0.42 * step(0.16, d) + 0.42 * step(0.52, d);
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * d;
+}
 #elif LOOK == 3
 // Duestere Sage: tiefes, kaltes Licht, nasse Flaechen glaenzen gegen die Sonne
 varying float wet;

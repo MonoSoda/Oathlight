@@ -13,7 +13,11 @@ void fragment() {
 		// Steht ein Trupp dahinter, wird die Krone durchscheinend, wie in tree.gdshader
 		ivec2 d = ivec2(FRAGCOORD.xy) % 4;
 		int m = (d.x ^ d.y) * 4 + d.y;
+#if LOOK == 4
+		if (d.x % 2 + d.y % 2 > 0) { // grobe Bildpunkte: lockere Punkte statt Streifen
+#else
 		if ((float((m % 4) * 4 + m / 4) + 0.5) / 16.0 > COLOR.a) {
+#endif
 			discard;
 		}
 	}
@@ -50,6 +54,17 @@ void fragment() {
 		c = mix(c, vec3(1.0, 0.98, 0.90), smoothstep(0.70, 0.76, dab) * 0.45);
 		c = mix(c, vec3(0.16, 0.22, 0.42), smoothstep(1.7, 0.6, tall) * 0.35);
 	}
+	c = veil(cinder(clamp(c, 0.0, 1.0)), lit(at));
+#elif LOOK == 4
+	// Drei Laubtoene in groben Bueschen, Stamm dunkel und bemoost
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.58) * vec3(0.90, 0.90, 0.76);
+	if (bark > 0.5) {
+		c *= puff(p * vec2(5.0, 1.2)) > 0.52 ? 0.86 : 0.58;
+	} else {
+		float clump = puff(floor(p / 0.17) * 0.36) + 0.10 * n.y + (rnd(floor(p / vec2(0.34, 0.17))) - 0.5) * 0.16 * near;
+		c *= clump > 0.60 ? 1.24 : (clump > 0.49 ? 0.95 : (clump > 0.41 ? 0.72 : 0.50));
+	}
+	c *= tall < 1.4 ? 0.62 : (tall < 2.6 ? 0.82 : 1.0);
 	c = veil(cinder(clamp(c, 0.0, 1.0)), lit(at));
 #else
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.42);

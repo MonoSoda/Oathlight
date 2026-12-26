@@ -61,7 +61,7 @@ void fragment() {
 		c = mix(vec3(0.17, 0.13, 0.28), vec3(1.03, 1.0, 0.955), clamp(c * 1.10, 0.0, 1.0));
 		c = mix(c, vec3(0.15, 0.11, 0.26), smoothstep(0.14, 0.36, length(vec2(a, b))) * (UV.y > 0.62 ? 0.40 : 0.70));
 	}
-#elif LOOK == 3
+#elif LOOK >= 3
 	{
 		float grey = dot(c, vec3(0.3, 0.59, 0.11));
 		float warm = smoothstep(0.16, 0.45, c.r - c.b) * smoothstep(0.55, 0.95, c.r);

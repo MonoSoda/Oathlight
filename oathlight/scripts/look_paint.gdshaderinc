@@ -68,6 +68,42 @@ void fragment() {
 		c *= mix(vec3(0.76, 0.82, 0.98), vec3(1.14, 1.12, 0.92), smoothstep(0.50, 0.56, dab)) * (1.0 - 0.22 * smoothstep(0.05, 0.01, abs(dab - 0.53)));
 	}
 	c = veil(vivid(c), lit(at));
+#elif LOOK == 4
+	// Bruchstein mit Moos, dunkles Holz, Reet: wenige Toene, klare Fugen
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.72);
+	float mark = 1.0;
+	float moss = puff(p * 0.8 + n.xz * 5.0);
+	if (gray) {
+		vec2 block = mason > 0.5 ? vec2(1.7, 0.8) : vec2(0.9, 0.5);
+		float row = floor(p.y / block.y);
+		float col = p.x / block.x + rnd(vec2(row, 1.0));
+		vec2 f = vec2(fract(col), fract(p.y / block.y));
+		mark = (0.74 + 0.30 * floor(rnd(vec2(floor(col), row)) * 3.0) / 2.0) * (f.x < 0.10 || f.y < 0.16 ? 0.52 : (f.y > 0.80 ? 1.16 : 1.0));
+		c = mix(c * vec3(0.86, 0.85, 0.78), vec3(0.27, 0.34, 0.18), step(0.60, moss) * 0.8 * float(frost < 0.5));
+	} else if (timber) {
+		vec2 b = abs(n.y) > 0.6 ? p.yx : p;
+		float plank = floor(b.x / 0.34);
+		mark = (0.70 + 0.24 * rnd(vec2(plank, 3.0))) * (fract(b.x / 0.34) < 0.14 ? 0.55 : 1.0) * (puff(vec2(b.x * 9.0, b.y * 1.1)) > 0.58 ? 0.84 : 1.0);
+		c *= vec3(0.86, 0.76, 0.68);
+	} else if (leaf) {
+		mark = puff(p * 2.3) > 0.5 ? 0.86 : 0.58;
+	} else if (n.y > 0.25 && n.y < 0.95) {
+		float row = floor(p.y / 0.42);
+		float who = rnd(vec2(floor(p.x / 0.5 + 0.5 * mod(row, 2.0)), row));
+		mark = (0.66 + 0.28 * who) * (fract(p.y / 0.42) < 0.24 ? 0.58 : 1.0);
+		c = mix(c * vec3(0.86, 0.78, 0.74), vec3(0.28, 0.33, 0.17), step(0.62, moss) * 0.75 * float(frost < 0.5));
+	} else {
+		mark = 0.84 + 0.12 * step(0.5, moss);
+	}
+	c *= mix(0.80, mark, near) * (own.y < 0.45 ? 0.72 : 1.0);
+	if (drift && heap > 0.44) {
+		c = vec3(0.68, 0.74, 0.80);
+	}
+	if (COLOR.r > 0.84 && COLOR.g > 0.66 && COLOR.b < 0.56 && own.y > 2.0) {
+		c = vec3(1.0, 0.72, 0.30);
+		EMISSION = c * 0.9 * lit(at);
+	}
+	c = veil(c, lit(at));
 #else
 	// Nasser Stein, dunkles Holz, moosige und schadhafte Daecher
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.60);
