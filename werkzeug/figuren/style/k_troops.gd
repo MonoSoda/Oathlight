@@ -5,7 +5,7 @@ extends RefCounted
 
 const SIZE := {guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
 	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15, ysmeth = 1.3, sileth = 1.09, odrun = 1.06, merrowin = 1.34,
-	urshka = 1.34, rauna = 1.12, rauna_beast = 1.5, qarrith = 1.3, vharoth = 1.5, vharoth_frei = 1.4}
+	urshka = 1.34, rauna = 1.12, rauna_beast = 1.5, qarrith = 1.3, vharoth = 1.5, vharoth_frei = 1.4, pikk = 1.0, hero_buch = 1.2, hero_sitzt = 1.2, glefe = 1.5}
 ## Leitfarben, auch fuer die Knoepfe
 const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
 	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
@@ -1869,7 +1869,8 @@ func _sileth() -> void:
 		h_leaf(f, f + V(0, 0.33 - 0.06 * absf(i - 2), 0) + q * 0.02, 0.066, (q + V(0, 0.1, 0)).normalized(), green if i % 2 else lime, deep, 0.42, 0.35)
 
 
-func _hero(wild := 1.0) -> void:
+## pose: leer = Schwert in der Hand, "buch" = liest vor, "sitzt" = auf einer Stufe, Laterne daneben
+func _hero(wild := 1.0, pose := "") -> void:
 	var red := Color("e2303c")
 	var wine := Color("96182c")
 	var navy := Color("2b4796")
@@ -1878,10 +1879,16 @@ func _hero(wild := 1.0) -> void:
 	var steel := Color("eef0f4")
 	hip = 0.86
 	sho = 1.42
-	for s: float in [-1.0, 1.0]:
-		h_leg(s, 0.12, 0.105, navy, WHITE, GOLD, 0.07 if s < 0 else -0.06, 0.21, 0.75)
+	if pose == "sitzt":
+		_hero_lap(red, navy)
+	else:
+		for s: float in [-1.0, 1.0]:
+			h_leg(s, 0.12, 0.105, navy, WHITE, GOLD, 0.07 if s < 0 else -0.06, 0.21, 0.75)
 	# Rock in Falten mit Goldsaum, Guertel, Brustpanzer mit zwei Woelbungen ueber blauem Wams
-	h_up([[0.54, 0.33, 0.29, GOLD, 0, 0.05], [0.6, 0.318, 0.278, red, 0, 0.05], [0.95, 0.205, 0.172, red]], 10, {"side": 0.8, "tone": func(_i: int, j: int, _p: Vector3, c: Color) -> Color: return c if j % 2 else c.darkened(0.14)})
+	if pose == "sitzt":
+		h_up([[0.84, 0.3, 0.27, red.darkened(0.1)], [0.95, 0.205, 0.172, red]], 10)
+	else:
+		h_up([[0.54, 0.33, 0.29, GOLD, 0, 0.05], [0.6, 0.318, 0.278, red, 0, 0.05], [0.95, 0.205, 0.172, red]], 10, {"side": 0.8, "tone": func(_i: int, j: int, _p: Vector3, c: Color) -> Color: return c if j % 2 else c.darkened(0.14)})
 	h_up([[0.945, 0.224, 0.192, GOLD], [1.02, 0.222, 0.19, GOLD.darkened(0.12)], [1.02, 0.2, 0.168, navy], [1.1, 0.21, 0.175, navy]], 10)
 	m.bumps = [[V(0.1, 1.27, 0.2), 0.12, V(0, 0, 0.035)], [V(-0.1, 1.27, 0.2), 0.12, V(0, 0, 0.035)], [V(0, 1.14, 0.2), 0.07, V(0, 0, 0.02)], [V(0, 1.2, -0.2), 0.08, V(0, 0, 0.025)]]
 	h_up([[1.085, 0.225, 0.19, GOLD], [1.11, 0.23, 0.195, WHITE], [1.3, 0.278, 0.206, WHITE], [1.37, 0.255, 0.188, GOLD], [1.405, 0.236, 0.172, GOLD], [1.41, 0.2, 0.15, navy], [1.48, 0.12, 0.12, navy]], 10, {"crease": 0.8})
@@ -1905,27 +1912,31 @@ func _hero(wild := 1.0) -> void:
 		grid.push_front(row)
 	h_mesh(grid, [GOLD, [red.darkened(0.08), red], red, red], false, 0.5, 0.8, Callable(), wine)
 	m.dome(V(0.17, 1.46, 0.155), V(0.045, 0.035, 0.045), GOLD, 6, 1, Basis(Vector3.RIGHT, 1.1))
-	# Schwertarm mit dreifacher Schulterplatte
-	arm_on()
-	var g := V(-0.4, 1.1, 0.31)
-	var d := V(-0.3, 0.9, 0.3).normalized()
-	var side := d.cross(V(0, 0, 1)).normalized()
-	h_arm(-1, V(-0.29, 1.38, 0), V(-0.43, 1.14, 0), V(-0.4, 1.1, 0.29), 0.095, navy, WHITE, GOLD, LEATHER, d, 5)
-	var long := 1.18
-	h_sword(g, d, side, long, 0.085, Color("fff6d8"), Color("ffe08a"), GOLD, LEATHER, 0.16)
-	k.limb = Vector2(9, sho)
-	var out := side.cross(d)
-	var cols := [Color("ff7a14"), Color("ffb020"), Color("f0441c")]
-	for i in 13:
-		var t := 0.22 + i * long * 0.074
-		var a := i * 2.4
-		var q := (side * sin(a) + out * cos(a) * 0.6) * 0.06
-		var w := (0.075 - 0.0022 * i) * lerpf(1.0, wild, 0.5)
-		m.loft([[g + d * t + q * 0.5, w, w * 0.6, glow(cols[(i + 1) % 3])], [g + d * (t + 0.14 * wild) + q * 1.7 * wild, w * 0.62, w * 0.4, glow(cols[i % 3])], [g + d * (t + 0.3 * wild) + q * 1.3 * wild + V(0, 0.05, 0), 0, 0, glow(Color("ffd84a"))]], 3, false, out, 0, TAU, 0, false)
-	off()
+	if pose == "":
+		# Schwertarm mit dreifacher Schulterplatte
+		arm_on()
+		var g := V(-0.4, 1.1, 0.31)
+		var d := V(-0.3, 0.9, 0.3).normalized()
+		var side := d.cross(V(0, 0, 1)).normalized()
+		h_arm(-1, V(-0.29, 1.38, 0), V(-0.43, 1.14, 0), V(-0.4, 1.1, 0.29), 0.095, navy, WHITE, GOLD, LEATHER, d, 5)
+		var long := 1.18
+		h_sword(g, d, side, long, 0.085, Color("fff6d8"), Color("ffe08a"), GOLD, LEATHER, 0.16)
+		k.limb = Vector2(9, sho)
+		var out := side.cross(d)
+		var cols := [Color("ff7a14"), Color("ffb020"), Color("f0441c")]
+		for i in 13:
+			var t := 0.22 + i * long * 0.074
+			var a := i * 2.4
+			var q := (side * sin(a) + out * cos(a) * 0.6) * 0.06
+			var w := (0.075 - 0.0022 * i) * lerpf(1.0, wild, 0.5)
+			m.loft([[g + d * t + q * 0.5, w, w * 0.6, glow(cols[(i + 1) % 3])], [g + d * (t + 0.14 * wild) + q * 1.7 * wild, w * 0.62, w * 0.4, glow(cols[i % 3])], [g + d * (t + 0.3 * wild) + q * 1.3 * wild + V(0, 0.05, 0), 0, 0, glow(Color("ffd84a"))]], 3, false, out, 0, TAU, 0, false)
+		off()
+	else:
+		_hero_reads(navy, pose == "buch")
 	for i in 3:
 		h_plate(V(-0.325 - 0.05 * i, 1.5 - 0.09 * i, 0), V(0.19 - 0.006 * i, 0.13, 0.195), 0.45 + 0.06 * i, steel, GOLD, 6)
-	h_arm(1, V(0.28, 1.38, 0), V(0.43, 1.16, 0), V(0.33, 1.03, 0.22), 0.092, navy, WHITE, GOLD, LEATHER, V(1, 0.1, 0.2), 5)
+	if pose == "":
+		h_arm(1, V(0.28, 1.38, 0), V(0.43, 1.16, 0), V(0.33, 1.03, 0.22), 0.092, navy, WHITE, GOLD, LEATHER, V(1, 0.1, 0.2), 5)
 	# Kopf: gleiche Groesse wie bei den Trupps, wildes Haar, rotes Stirnband
 	var h := V(0, 1.7, 0.03)
 	var r := 0.158
@@ -1950,6 +1961,63 @@ func _hero(wild := 1.0) -> void:
 	h_lock(h + V(-0.02, -0.05, -0.37), h + V(-0.1, -0.24, -0.45), h + V(-0.13, -0.46, -0.4), 0.045, hair, dark, Vector3.FORWARD)
 	for s: float in [-1.0, 1.0]:
 		h_lock(h + V(s * 0.03, 0.12, -0.2), h + V(s * 0.13, 0.1, -0.29), h + V(s * 0.2, -0.05 - 0.05 * s, -0.36), 0.04, red, wine, Vector3.FORWARD)
+	if pose == "sitzt":
+		for i in k.v.size():
+			if i >= _seat: # alles ueber der Huefte sinkt auf die Stufe
+				k.v[i] += V(0, -0.42, 0)
+
+
+var _seat := 0
+
+
+## Stufe, gebeugte Beine und Laterne, der Rest folgt eine halbe Koerperlaenge tiefer
+func _hero_lap(red: Color, navy: Color) -> void:
+	var stone := Color("6f6a94")
+	var snow := Color("e8f0ff")
+	h_up([[0.0, 0.74, 0.46, stone.darkened(0.2), -0.32], [0.36, 0.72, 0.44, stone, -0.32]], 4, {"turn": PI / 4})
+	h_up([[0.355, 0.73, 0.45, snow.darkened(0.12), -0.32], [0.4, 0.68, 0.4, snow, -0.32], [0.402, 0.0, 0.0, snow, -0.32]], 4, {"turn": PI / 4})
+	for s: float in [-1.0, 1.0]:
+		var knee := V(s * 0.17, 0.57, 0.4)
+		var sole := V(s * 0.16, 0.0, 0.42 + 0.06 * s)
+		h_form([[V(s * 0.11, 0.5, -0.02), 0.125, 0.115, red.darkened(0.08)], [knee.lerp(V(s * 0.11, 0.5, 0), 0.35), 0.12, 0.112, red], [knee.lerp(V(s * 0.11, 0.5, 0), 0.3), 0.125, 0.118, GOLD], [knee.lerp(V(s * 0.11, 0.5, 0), 0.22), 0.1, 0.1, navy], [knee + V(0, 0, 0.05), 0.09, 0.09, navy], [knee + V(0, -0.02, 0.09), 0.0, 0.0, navy]], 6, {"fwd": Vector3.UP})
+		h_form([[sole + V(0, 0.05, 0), 0.085, 0.09, WHITE.darkened(0.06)], [sole + V(0, 0.34, 0.0), 0.098, 0.1, WHITE], [sole + V(0, 0.4, 0.0), 0.112, 0.112, GOLD], [knee + V(0, 0.02, 0.0), 0.088, 0.09, navy]], 6)
+		h_form([[sole + V(0, 0.055, -0.1), 0.07, 0.055, WHITE.darkened(0.1)], [sole + V(0, 0.06, 0.06), 0.085, 0.06, WHITE.darkened(0.05)], [sole + V(0, 0.04, 0.2), 0.06, 0.035, WHITE.darkened(0.08)]], 6, {"fwd": Vector3.UP, "caps": true})
+	# Laterne neben ihm auf der Stufe, frisch gefuellt
+	var l := V(0.52, 0.57, -0.02)
+	h_form([[l + V(0, -0.17, 0), 0.1, 0.1, GOLD], [l + V(0, -0.12, 0), 0.096, 0.096, GOLD.darkened(0.15)], [l + V(0, -0.115, 0), 0.074, 0.074, glow(Color("ffd060"))], [l + V(0, 0.06, 0), 0.074, 0.074, glow(Color("ffe890"))], [l + V(0, 0.065, 0), 0.11, 0.11, GOLD], [l + V(0, 0.15, 0), 0.03, 0.03, GOLD]], 6, {"up": true, "caps": true})
+	m.tube([l + V(-0.05, 0.14, 0), l + V(-0.05, 0.24, 0), l + V(0.05, 0.24, 0), l + V(0.05, 0.14, 0)], [0.012, 0.012, 0.012, 0.012], GOLD.darkened(0.2), 3, false)
+	_seat = k.v.size()
+
+
+## Beide Haende am offenen Buch. Das Schwert steckt ohne Flamme auf dem Ruecken.
+func _hero_reads(navy: Color, high: bool) -> void:
+	var c := V(0, 1.13, 0.42) if high else V(0, 1.06, 0.42)
+	for s: float in [-1.0, 1.0]:
+		h_arm(s, V(s * 0.285, 1.38, 0), V(s * 0.42, 1.12, 0.1), c + V(s * 0.17, -0.05, 0.0), 0.093, navy, WHITE, GOLD, LEATHER, V(1, 0.1 * s, 0.2), 5)
+	var lean := V(0, 0.72, 0.69) # die Seiten zeigen schraeg nach oben zu ihm
+	var up := V(0, 0.69, 0.72)
+	for s: float in [-1.0, 1.0]:
+		var o := V(s * 0.215, 0, 0)
+		var n := V(0, 0.62, -0.7)
+		var top := c + up * 0.13
+		var low := c - up * 0.13
+		both([low + V(0, 0, 0.03), low + o * 1.06 + V(0, 0.035, 0.03), top + o * 1.06 + V(0, 0.035, 0.03), top + V(0, 0, 0.03)], -n, Color("7a2a30"), Color("7a2a30"))
+		both([low + V(0, 0.012, 0), low + o * 0.5 + V(0, 0.045, 0), top + o * 0.5 + V(0, 0.045, 0), top + V(0, 0.012, 0)], n, Color("fff3d4"), Color("d9c69a"))
+		both([low + o * 0.5 + V(0, 0.045, 0), low + o + V(0, 0.035, 0), top + o + V(0, 0.035, 0), top + o * 0.5 + V(0, 0.045, 0)], n, Color("f4e4bc"), Color("d9c69a"))
+	var a := V(0.2, 0.66, -0.31)
+	var d := (V(-0.27, 1.56, -0.27) - a).normalized()
+	h_form([[a - d * 0.03, 0.0, 0.0, GOLD], [a + d * 0.06, 0.05, 0.026, GOLD], [a + d * 0.08, 0.05, 0.026, LEATHER], [a + d * 0.88, 0.062, 0.03, LEATHER.lightened(0.08)], [a + d * 0.94, 0.066, 0.034, GOLD]], 6)
+	h_form([[a + d * 0.97, 0.03, 0.03, LEATHER], [a + d * 1.14, 0.03, 0.03, LEATHER], [a + d * 1.15, 0.05, 0.05, GOLD], [a + d * 1.21, 0.0, 0.0, GOLD]], 6)
+	var side := d.cross(Vector3.BACK).normalized()
+	m.tube([a + d * 0.955 - side * 0.15, a + d * 0.955 + side * 0.15], [0.024, 0.024], GOLD, 4)
+
+
+func _hero_buch() -> void:
+	_hero(1.0, "buch")
+
+
+func _hero_sitzt() -> void:
+	_hero(1.0, "sitzt")
 
 
 ## Waehrend der Eidflamme schlaegt das Feuer hoch
@@ -2791,16 +2859,7 @@ func _vharoth(armed := true) -> void:
 		var d := V(-0.2, 0.97, 0.06).normalized()
 		arm_on()
 		h_arm(-1, V(-0.36, 1.48, 0), V(-0.68, 1.22, -0.04), g, 0.115, plate, plate, rim, NIGHT, d)
-		m.tube([g - d * 1.1, g + d * 0.85], [0.03, 0.034], Color("3c3050"), 5, false)
-		h_form([[g - d * 1.2, 0.0, 0.0, rim], [g - d * 1.06, 0.045, 0.045, plate], [g - d * 1.0, 0.036, 0.036, plate]], 5)
-		for q: float in [-0.5, 0.35, 0.75]:
-			h_form([[g + d * q, 0.046, 0.046, GOLD.darkened(0.2)], [g + d * (q + 0.03), 0.058, 0.058, GOLD.darkened(0.1)], [g + d * (q + 0.06), 0.046, 0.046, GOLD]], 5)
-		var a := g + d * 0.82
-		cleaver(a, d, V(1, 0, 0), [Vector2(-0.04, 0.0), Vector2(0.05, 0.0), Vector2(0.18, 0.16), Vector2(0.19, 0.4), Vector2(0.13, 0.72), Vector2(-0.06, 1.0), Vector2(-0.13, 0.62), Vector2(-0.12, 0.2)], 5, STEEL.darkened(0.08), hot)
-		for z: float in [-1.0, 1.0]: # Seelenlicht in der Blutrinne
-			m._flat([a + d * 0.12 + V(0.02, 0, 0.042 * z), a + d * 0.4 + V(0.05, 0, 0.046 * z), a + d * 0.8 + V(-0.03, 0, 0.034 * z), a + d * 0.4 + V(-0.04, 0, 0.046 * z)], V(0, 0, z), soul)
-		h_lock(a + d * 0.04, a + d * 0.12 + V(-0.17, 0, 0), a + d * 0.3 + V(-0.3, 0, 0), 0.055, plate, soul, Vector3.BACK, 0.5, 1.2)
-		h_lock(a + d * 0.02, a + d * 0.04 + V(0.13, 0, 0), a + d * 0.16 + V(0.23, 0, 0), 0.045, plate, rim, Vector3.BACK, 0.5, 1.2)
+		_glaive(g, d, plate, rim, soul, hot)
 		off()
 		# Linke: Klauenhandschuh, aus dem kaltes Licht steigt
 		var w := V(0.6, 1.2, 0.36)
@@ -2859,6 +2918,27 @@ func _vharoth(armed := true) -> void:
 			h_lock(h + V(x * 0.04, -0.36, 1.14) * r, h + V(x * 0.42, -0.5, 1.12) * r, h + V(x * 0.85, -0.95, 0.85) * r, 0.17 * r, WHITE, hair, V(x * 0.3, 0.3, 1), 0.7, 0.8)
 			h_lock(h + V(x * 0.95, 0.5, 0.4) * r, h + V(x * 1.08, -0.4, 0.45) * r, h + V(x * 1.0, -1.7, 0.4) * r, 0.24 * r, hair, grey, V(x, 0, 0.6), 0.45, 0.9)
 		mark()
+
+
+func _glaive(g: Vector3, d: Vector3, plate: Color, rim: Color, soul: Color, hot: Color) -> void:
+	m.tube([g - d * 1.1, g + d * 0.85], [0.03, 0.034], Color("3c3050"), 5, false)
+	h_form([[g - d * 1.2, 0.0, 0.0, rim], [g - d * 1.06, 0.045, 0.045, plate], [g - d * 1.0, 0.036, 0.036, plate]], 5)
+	for q: float in [-0.5, 0.35, 0.75]:
+		h_form([[g + d * q, 0.046, 0.046, GOLD.darkened(0.2)], [g + d * (q + 0.03), 0.058, 0.058, GOLD.darkened(0.1)], [g + d * (q + 0.06), 0.046, 0.046, GOLD]], 5)
+	var a := g + d * 0.82
+	cleaver(a, d, V(1, 0, 0), [Vector2(-0.04, 0.0), Vector2(0.05, 0.0), Vector2(0.18, 0.16), Vector2(0.19, 0.4), Vector2(0.13, 0.72), Vector2(-0.06, 1.0), Vector2(-0.13, 0.62), Vector2(-0.12, 0.2)], 5, STEEL.darkened(0.08), hot)
+	for z: float in [-1.0, 1.0]: # Seelenlicht in der Blutrinne
+		m._flat([a + d * 0.12 + V(0.02, 0, 0.042 * z), a + d * 0.4 + V(0.05, 0, 0.046 * z), a + d * 0.8 + V(-0.03, 0, 0.034 * z), a + d * 0.4 + V(-0.04, 0, 0.046 * z)], V(0, 0, z), soul)
+	h_lock(a + d * 0.04, a + d * 0.12 + V(-0.17, 0, 0), a + d * 0.3 + V(-0.3, 0, 0), 0.055, plate, soul, Vector3.BACK, 0.5, 1.2)
+	h_lock(a + d * 0.02, a + d * 0.04 + V(0.13, 0, 0), a + d * 0.16 + V(0.23, 0, 0), 0.045, plate, rim, Vector3.BACK, 0.5, 1.2)
+
+
+## Die abgelegte Glefe, steckt aufrecht im Schnee. Das Seelenlicht ist erloschen
+func _glefe() -> void:
+	_glaive(V(0, 1.05, 0), V(-0.07, 0.99, -0.05).normalized(), Color("4a4668"), Color("8d86ac"), Color("5a5674"), STEEL.darkened(0.2))
+	for i in k.v.size():
+		k.v[i].y = maxf(k.v[i].y, 0.0)
+	h_up([[0.0, 0.3, 0.27, Color("cfdcf4")], [0.09, 0.18, 0.16, Color("e8f0ff")], [0.14, 0.0, 0.0, Color("f4f8ff")]], 7)
 
 
 func _vharoth_frei() -> void:
@@ -2974,6 +3054,102 @@ func _goblin() -> void:
 	mark(METAL, 0, 3)
 	m.loft([[h + V(0, 0.42, 0.0) * r, 1.02 * r, 1.02 * r, Color("b050f0")], [h + V(0, 0.6, 0.0) * r, 0.98 * r, 0.98 * r, Color("b4b0d0")], [h + V(0, 0.95, -0.02) * r, 0.6 * r, 0.6 * r, Color("b4b0d0")], [h + V(0, 1.1, -0.03) * r, 0.15 * r, 0.15 * r, Color("cfcbe6")], [h + V(0, 1.75, -0.05) * r, 0, 0, EDGE]], 8, true, Vector3.BACK, 0, TAU, 0, false)
 	mark()
+
+
+## Pikk, Haeuptling von Krummbach: Flickenmantel, Knochenkette, Hornstab mit Gloeckchen, Trommel an der Seite
+func _pikk() -> void:
+	var old := fine
+	fine = true
+	var green := Color("b8f82c")
+	var deep := Color("78bc18")
+	var plum := Color("9640d4")
+	var pink := Color("e070ff")
+	var red := Color("c8403a")
+	hip = 0.6
+	sho = 1.0
+	for s: float in [-1.0, 1.0]:
+		limb_leg(s, 0.16, 0.088, green, green, deep, 0.07 if s < 0 else -0.05, 0.27, 0.75, false)
+	up([[0.33, 0.34, 0.31, Color("5a2a86"), -0.02, 0.05], [0.64, 0.21, 0.19, plum, -0.02, 0.03]], 12)
+	m.bumps = [[V(0, 0.8, 0.18), 0.14, V(0, 0, 0.06)]]
+	up([[0.64, 0.2, 0.18, plum, -0.02], [0.8, 0.215, 0.19, plum, 0.0], [0.95, 0.225, 0.175, plum, 0.05], [1.06, 0.15, 0.14, plum.lightened(0.15), 0.1]], 10)
+	m.bumps = []
+	up([[1.02, 0.12, 0.12, green, 0.09], [1.14, 0.095, 0.095, deep, 0.14]], 6)
+	# Schaerpe mit Goldschnalle
+	up([[0.62, 0.226, 0.206, red.darkened(0.15), -0.02], [0.73, 0.224, 0.204, red, -0.02]], 10)
+	m.disc(V(0, 0.675, 0.196), Vector3.BACK, 0.07, 0.07, GOLD, 8)
+	m.disc(V(0, 0.675, 0.204), Vector3.BACK, 0.035, 0.035, GOLD.lightened(0.4), 6)
+	both([V(0.08, 0.64, 0.2), V(0.17, 0.64, 0.17), V(0.18, 0.36, 0.25), V(0.09, 0.32, 0.27)], V(0.2, 0, 1), red, red.darkened(0.3))
+	# Mantel aus Flicken, jeder aus einem anderen Haus des Dorfes
+	h_cape(1.13, 0.2, Vector2(0.2, 0.16), Vector2(0.45, 0.42), PI * 0.5, TAU - PI * 0.5, 9, Color("8a5a30"), Color("e8b84a"), Color("4a2c1c"), 0.03, 0.07, 0.05)
+	var patches := [Color("2f8f86"), Color("d8a030"), Color("b8443c"), Color("5a68c8"), Color("7aa83a")]
+	for i in 5:
+		var a := PI + (i - 2) * 0.42
+		var y := [0.82, 0.56, 0.86, 0.5, 0.78][i] as float
+		var f := lerpf(0.2, 0.45, clampf((1.13 - y) / 0.93, 0, 1)) + 0.085
+		var c := V(sin(a) * f, y, cos(a) * f * 0.92 + 0.02)
+		var n := V(sin(a), 0.25, cos(a)).normalized()
+		var x := V(cos(a), 0, -sin(a)) * 0.075
+		var t := V(0, 0.08, 0) - n * 0.02
+		m._flat([c - x - t, c + x - t, c + x * 0.9 + t, c - x * 1.05 + t], n, patches[i])
+	# Pelzkragen und Knochenkette
+	up([[1.02, 0.27, 0.23, Color("c8b088"), 0.05, 0.14], [1.1, 0.26, 0.22, Color("efe2c4"), 0.06, 0.12], [1.17, 0.14, 0.14, Color("d8c49c"), 0.1]], 12)
+	for i in 5:
+		var a := (i - 2) * 0.36
+		var c := V(sin(a) * 0.235, 1.0 - cos(a) * 0.09, 0.09 + cos(a) * 0.19)
+		m.loft([[c, 0.026, 0.02, BONE], [c + V(0, -0.1 - (0.05 if i == 2 else 0.0), 0.02), 0, 0, BONE.darkened(0.12)]], 4, false, Vector3.BACK, 0, TAU, 0, false)
+	# Hornstab mit Gloeckchen und Federn
+	arm_on()
+	var hand := V(-0.44, 0.86, 0.3)
+	limb_arm(-1, V(-0.23, 0.97, 0.05), V(-0.44, 0.8, 0.02), hand, 0.078, green, green, green, V(0, 1, 0), 1.05, false)
+	m.tube([V(-0.44, 0.82, 0.09), V(-0.44, 0.845, 0.2)], [0.086, 0.074], GOLD.darkened(0.1), 6, false)
+	var x := hand.x
+	m.tube([V(x + 0.02, 0.02, 0.3), V(x - 0.02, 0.6, 0.31), V(x + 0.02, 1.2, 0.3), V(x, 1.78, 0.3)], [0.03, 0.036, 0.03, 0.036], WOOD, 6)
+	m.tube([V(x, 1.42, 0.3), V(x, 1.55, 0.3)], [0.05, 0.05], red, 6)
+	for s: float in [-1.0, 1.0]: # Ziegenhoerner
+		m.loft([[V(x + s * 0.01, 1.74, 0.3), 0.05, 0.05, BONE.darkened(0.1)], [V(x + s * 0.15, 1.86, 0.29), 0.045, 0.045, BONE], [V(x + s * 0.23, 2.02, 0.24), 0.032, 0.032, BONE], [V(x + s * 0.17, 2.16, 0.18), 0, 0, Color("8a7a60")]], 5, false, Vector3.BACK, 0, TAU, 0, false)
+	m.ball(V(x, 1.8, 0.3), V(0.06, 0.06, 0.06), GOLD, 6, 3)
+	m.tube([V(x + 0.15, 1.84, 0.3), V(x + 0.155, 1.72, 0.31)], [0.008, 0.008], LEATHER, 3, false)
+	m.loft([[V(x + 0.155, 1.74, 0.31), 0.018, 0.018, GOLD], [V(x + 0.155, 1.69, 0.31), 0.045, 0.045, GOLD], [V(x + 0.155, 1.63, 0.31), 0.06, 0.06, GOLD.darkened(0.15)]], 6)
+	for i in 3:
+		lock(V(x - 0.03, 1.46, 0.32 - i * 0.03), V(x - 0.15 - 0.03 * i, 1.24 - 0.07 * i, 0.34 - i * 0.05), 0.045, [pink, Color("4ad0c0"), WHITE][i], plum)
+	off()
+	# Linke Hand auf der Trommel
+	limb_arm(1, V(0.23, 0.97, 0.05), V(0.44, 0.84, 0.0), V(0.42, 0.8, 0.24), 0.078, green, green, green, V(1, 0, 0.2), 1.05, false)
+	m.tube([V(0.437, 0.835, 0.08), V(0.428, 0.82, 0.17)], [0.086, 0.074], GOLD.darkened(0.1), 6, false)
+	up([[0.44, 0.1, 0.1, Color("7a3a24"), 0.27], [0.58, 0.145, 0.145, Color("a8502c"), 0.27], [0.69, 0.13, 0.13, Color("8a4426"), 0.27], [0.7, 0.142, 0.142, GOLD, 0.27], [0.735, 0.142, 0.142, GOLD, 0.27], [0.74, 0.125, 0.125, BONE, 0.27], [0.742, 0, 0, BONE, 0.27]], 8)
+	for i in range(k.v.size() - 1, -1, -1): # die Trommel haengt links an der Schaerpe
+		if k.v[i].y > 0.76 or absf(k.v[i].x) > 0.15 or absf(k.v[i].z - 0.27) > 0.15:
+			break
+		k.v[i] += V(0.4, 0, 0.0)
+	var h := V(0, 1.29, 0.2)
+	var r := 0.255
+	imp_face(h, r, green, deep, glow(Color("ffd000")), 2.0, 0.95)
+	for s: float in [-1.0, 1.0]: # buschige graue Brauen
+		m.loft([[h + V(s * 0.12, 0.3, 1.05) * r, 0.03, 0.022, Color("d8d4e4")], [h + V(s * 0.42, 0.44, 0.98) * r, 0.045, 0.03, Color("efeaf6")], [h + V(s * 0.85, 0.62, 0.72) * r, 0, 0, Color("b8b0cc")]], 4, false, Vector3.UP, 0, TAU, 0, false)
+	# Ziegenbart
+	for q: Array in [[-0.16, -0.24, 0.07], [0.16, -0.24, 0.07], [0.0, -0.34, 0.09]]:
+		lock(h + V(q[0], -0.86, 0.62) * r, h + V(q[0] * 1.5, -0.86, 0.8) * r + V(0, q[1], 0.02), q[2], Color("efeaf6"), Color("b8b0cc"))
+	for s: float in [-1.0, 1.0]:
+		var a := h + V(s * 0.8, 0.05, -0.05) * r
+		var b := h + V(s * 0.42, 0.08, -0.07)
+		var c := h + V(s * 0.68, 0.2, -0.13)
+		m.loft([[a, 0.05, 0.06, green], [a.lerp(b, 0.75), 0.15, 0.035, green], [b.lerp(c, 0.55), 0.09, 0.025, green], [c, 0, 0, deep]], 6, false, Vector3.BACK, 0, TAU, 0, false)
+		m._flat([a.lerp(b, 0.15) + V(0, 0.02, 0.055), a.lerp(b, 0.72) + V(s * 0.02, -0.09, 0.04), b.lerp(c, 0.6) + V(0, 0, 0.035), a.lerp(b, 0.72) + V(-s * 0.02, 0.09, 0.04)], V(s * 0.2, 0.2, 1), Color("e0709a"))
+		for i in 2:
+			m.tube([a.lerp(b, 0.75 + 0.25 * i) + V(0, -0.11 + 0.03 * i, 0.03), a.lerp(b, 0.75 + 0.25 * i) + V(0, -0.17 + 0.03 * i, 0.03)], [0.03, 0.036], GOLD, 6)
+	# Stirnband mit Federkrone, dahinter der Kamm
+	up([[h.y + 0.5 * r, 0.93 * r, 0.93 * r, red, h.z], [h.y + 0.7 * r, 0.82 * r, 0.84 * r, red.lightened(0.1), h.z]], 10)
+	m.ball(h + V(0, 0.62, 0.9) * r, V(0.045, 0.045, 0.03), Color("4ad0c0"), 6, 3)
+	for i in 5:
+		var a := (i - 2) * 0.42
+		var c := h + V(sin(a) * 0.8, 0.66, cos(a) * 0.6 + 0.05) * r
+		var tall := 0.34 - absf(i - 2) * 0.05
+		leaf(c, V(sin(a) * 0.55, 1, -0.12).normalized(), tall, 0.085, [Color("4ad0c0"), WHITE, pink, WHITE, Color("4ad0c0")][i])
+	for i in 4:
+		var u := i / 3.0
+		var c := h + V(0, 0.92 - u * u * 0.7, -0.05 - u * 0.9) * r
+		lock(c, c + V(0, 0.27 - u * 0.12, -0.1 - u * 0.1), 0.085, plum, pink)
+	fine = old
 
 
 ## Tiefviolett, weisses Haar, Hornschultern, dunkler Bogen. Krone, Haar, Gesichtstuch und Schulterdorne wechseln.

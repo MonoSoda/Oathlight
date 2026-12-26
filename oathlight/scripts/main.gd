@@ -168,6 +168,11 @@ func _ready() -> void:
 			hud.story.open("ysmeth", "Ysmeth Halblicht (Generalin)", "„Hörst du das, Hauptmann? Zweihundert Jahre Elfenstolz, und am Ende weint sie um mich. Na los. In Ketten bin ich euch nützlich. Und frei ... wer weiß das schon.“", {"gefangen": "Gefangen nehmen: „Du sagst uns, wo die Horde lagert.“", "frei": "Laufen lassen: „Geh. Und such dir ein besseres Feuer.“"})
 			Sound.voice("ysmeth", hud.story._text.text, "fragend")
 		else:
+			hud.visible = false
+			intro.play({}, Story.scene("krummbach", mission))
+			await intro.finished
+			if mission.phase != "parley":
+				return
 			hud.story.open("pikk", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 			Sound.voice("pikk", hud.story._text.text, "fragend"))
 	hud.story.picked.connect(mission.decide)
@@ -206,6 +211,7 @@ func _ready() -> void:
 	intro.cam = cam
 	intro.terrain = terrain
 	intro.sight = sight
+	intro.daylight = daylight
 	add_child(intro)
 	add_child(prologue)
 	intro.says.connect(func(who: String, text: String, mood: String) -> void: Sound.voice(who, text, mood))
@@ -240,7 +246,8 @@ func _ready() -> void:
 			Lang.mark_won(Levels.current)
 		_result = text
 		_result_t = 3.0
-		Sound.music("sieg" if win else "niederlage"))
+		if not (intro.visible and intro.scored): # die Schlussszene bringt ihr eigenes Stueck mit
+			Sound.music("sieg" if win else "niederlage"))
 	hud.title.richer.connect(func(level: int) -> void: Gfx.apply(level, terrain, pixels))
 	hud.title.faster.connect(func() -> void:
 		Gfx.apply(int(hud.title.quality.value), terrain, pixels)

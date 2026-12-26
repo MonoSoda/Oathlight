@@ -766,7 +766,8 @@ func _keep(m: Node) -> void:
 	_drop(c, q.boss.pos + Vector2(0, 7))
 	m.manual = false
 	_sim(m, 0.1)
-	await _through(m, "abloesung", 10, "feste")
+	await _through(m, "abloesung", 16 if good else 15, "feste")
+	_check("Schlussmusik statt Siegesmusik", Sound._it._song == "ende", Sound._it._song)
 	_check("Kapitel und Feldzug gewonnen", ms.over and ms.won and q.stage == Relief.DONE and Story.choice("ende") == ("wache" if good else "allein"))
 	m.start()
 	_check("Neustart setzt alles zurueck", q.burning() == 0 and q.stage == Relief.FIRES and q.melt == 0.0 and q.turn == 0 and not ms.over and q.crew(0).size() == 4 and q._gate.visible)
@@ -4030,7 +4031,7 @@ func _war_song() -> void:
 	# Jedes neue Stueck gibt es auch in 8 Bit, gleich lang
 	Sound._tune_now = "b"
 	var odd := []
-	for f: String in Sound.CALM + Sound.WARS["mission"] + Sound.WARS["burg"] + [Sound.FINAL, "burg", "sieg", "niederlage", "ausklang", "karte_0", "karte_1", "karte_2", "karte_3", "karte_4"]:
+	for f: String in Sound.CALM + Sound.WARS["mission"] + Sound.WARS["burg"] + [Sound.FINAL, "burg", "sieg", "niederlage", "ende", "ausklang", "karte_0", "karte_1", "karte_2", "karte_3", "karte_4"]:
 		var new := Sound._piece(f)
 		if new == null or new == Sound._stream(f + ".ogg") or absf(new.get_length() - Sound._stream(f + ".ogg").get_length()) > 0.2:
 			odd.append(f)

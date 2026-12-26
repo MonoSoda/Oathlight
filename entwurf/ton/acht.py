@@ -110,7 +110,7 @@ if __name__ == "__main__":
     for paar in sys.argv[3:]:
         kurz, ziel = paar.split("=")
         lang = lambda k: np.load(f"{ein}/{k}.npy", mmap_mode="r").shape[1]
-        laut = -17.5 if kurz[:2] in ("sa", "vh") or kurz == "burgk" else -19 if kurz in ("titel", "prolog", "sieg") else -22.5
+        laut = -17.5 if kurz[:2] in ("sa", "vh") or kurz == "burgk" else -19 if kurz in ("titel", "prolog", "sieg", "ende") else -22.5
         if kurz == "titel":
             a, b = (pegel(klingen(f()[0], lang(k)), laut) for f, k in ((st.ta, "ta"), (st.tb, "tb")))
             an = int(3.4 * SR); bn = int(1.6 * SR); y = np.zeros((2, a.shape[1] + b.shape[1] - an)); y[:, :a.shape[1]] += a; y[:, a.shape[1] - an:] += b

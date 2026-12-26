@@ -157,6 +157,7 @@ func start() -> void:
 			at = _beside(at)
 		var s: Squad = spawn.call(g[0], at, 0.0 if Squad.KINDS[g[0]]["side"] == Squad.EVIL else PI * 0.75)
 		s.home = at
+	_seat_elder()
 	bote = null
 	for s in battle.squads:
 		if s.kind == "herald":
@@ -808,7 +809,32 @@ func set_rally(v: Village, p: Vector2) -> void:
 		v.rally = way[-1]
 
 
+## Pikk wartet vor der groessten Huette von Krummbach. Er gehoert keinem Heer an und kaempft nicht.
+var elder: Squad
+
+
+func _seat_elder() -> void:
+	if elder:
+		elder.queue_free()
+		elder = null
+	if level["kind"] != "parley":
+		return
+	var v := fort()
+	elder = Squad.new()
+	add_child(elder)
+	var at := v.at + Vector2(-5.5, 8.5)
+	elder.setup(terrain, "haeuptling", at, (terrain.start - at).angle_to(Vector2.DOWN) * 0.4)
+	elder.visible = false
+
+
+## Zu sehen ist er erst, wenn jemand nah genug ist.
+func _show_elder() -> void:
+	if elder:
+		elder.visible = battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and s.pos.distance_squared_to(elder.pos) < 1600.0)
+
+
 func step(delta: float) -> void:
+	_show_elder()
 	if over or phase == "parley":
 		return
 	clock += delta

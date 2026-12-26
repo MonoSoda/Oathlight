@@ -4,7 +4,7 @@ extends Node3D
 const SHOT := {
 	tarin = ["hero", 0.36, 2.14, 1.05, 0.02, "ff9a4a"], falk = ["rider", -0.45, 2.42, 1.0, 0.0, "ffd890", -0.12],
 	soldat = ["guard_fein", -0.35, 1.68, 1.05, 0.0, "9ac8ff"], fennik = ["hare_fein", -0.4, 1.69, 1.3, 0.0, "ffe08a"],
-	dagna = ["dwarf_fein", -0.5, 1.28, 1.15, 0.0, "ff9a4a", -0.1], pikk = ["goblin_fein", 0.42, 1.28, 1.15, 0.0, "d8ff7a"],
+	dagna = ["dwarf_fein", -0.5, 1.28, 1.15, 0.0, "ff9a4a", -0.1], pikk = ["pikk", 0.42, 1.36, 1.3, 0.0, "d8ff7a"],
 	sileth = ["sileth", 0.36, 1.93, 0.98, 0.0, "bfffa0"], odrun = ["odrun", 0.34, 1.55, 1.1, 0.0, "ff9a40"],
 	rauna = ["rauna", 0.36, 1.93, 1.0, 0.03, "a8e8ff"], rauna_beast = ["rauna_beast", 0.6, 2.2, 1.9, 0.2, "a8d8ff"],
 	ysmeth = ["ysmeth", 0.36, 2.3, 1.35, 0.0, "c8a8ff"], merrowin = ["merrowin", 0.36, 2.32, 1.35, 0.0, "4af0dc"],

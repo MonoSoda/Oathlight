@@ -162,6 +162,24 @@ def niederlage():
     return s, "Niederlage", 0
 
 
+def ende():
+    """Die Abloesung: Klavier allein, das Cello antwortet, dann geht die Sonne auf und alle spielen. Moll wird Dur, zuletzt wieder das Klavier"""
+    s = Stueck(72, 91); m = "0-2-4-3-"
+    A = "D4 1 A4 1.5 r .5 G4 1 | E4 .5 F4 1.5 r 2 | F4 1 A4 1.5 r .5 G4 1 | E4 2.5 r 1.5 | D4 1 A4 1.5 r .5 C5 1 | Bb4 .5 A4 1.5 r 2 | G4 1 F4 .5 E4 1 r .5 C#4 1 | D4 2.5 r 1.5"
+    B = "F4 1 C5 1.5 r .5 Bb4 1 | A4 .5 G4 1.5 r 2 | G4 1 D5 1.5 r .5 C5 1 | A4 2.5 r 1.5 | Bb4 1 F5 1 r .5 D5 .5 C5 1 | A4 1 F4 1.5 r 1.5 | G4 .5 A4 .5 Bb4 1 A4 1 G4 .5 r .5 | A4 2.5 r 1.5"
+    H = "D4 1 A4 1.5 r .5 G4 1 | E4 .5 F#4 1.5 r 1 A4 1 | B4 1 A4 1 r .5 F#4 .5 D4 1 | E4 2.5 r 1.5 | D4 1 A4 1.5 r .5 D5 1 | C#5 .5 B4 1.5 r .5 A4 .5 G4 1 | F#4 1 G4 .5 A4 1 r .5 E4 1 | D4 2.5 r 1.5"
+    a = takte("Dm | F | Dm:2 Bb:2 | A | Dm | Gm | Gm:2 A:2 | Dm", 4); b = takte("F | C | Gm | F | Bb | F | Gm | A", 4); h = takte("D | D | G:2 D:2 | A | D | G | D:2 A:2 | D", 4)
+    t = 0; s.melodie("klavier", t, A, 66, 0, 1.1); grund(s, "klavier", t, a, 38, 46, .6)
+    t = 32; s.melodie("cello", t, A, 80, 0); figur(s, "harfe", t, a, m, .5, 45, 52, 1.5); s.melodie("klavier", t + 5, "r 1 D5 .5 C5 .5 | r 8 | r 5 D5 .5 E5 .5 | r 8 | r 3 A5 .5 F5 .5", 50)
+    t = 64; s.melodie("geige", t, B, 78, 0); s.melodie("cello", t, "F3 1.5 r 2.5 | E3 1.5 r 2.5 | D3 1.5 r 2.5 | C3 1.5 r 2.5 | D3 1.5 r 2.5 | C3 1.5 r 2.5 | Bb2 1.5 r 2.5 | A2 1.5 C#3 1.5 r 1", 68); figur(s, "harfe", t, b, m, .5, 45, 56, 1.5); grund(s, "zupfen", t, b, 38, 62, .4)
+    wirbel(s, "pauken", 94, 96, 45, 24, 74); trommel(s, "gran", 96, 4, 8, 1, "o...", 38, 78)
+    t = 96; s.melodie("hoerner", t, H, 84); s.melodie("geigen", t, H, 82, 1); stoss(s, "bratschen", t, h, (0, 1, 2, 3), 55, 72, 58, .55); grund(s, "baesse", t, h, 28, 74, .8); figur(s, "harfe", t, h, "0-2-4-2-", .5, 50, 62, 1.4)
+    t = 128; s.melodie("trompeten", t, H, 74); s.melodie("geigen", t, H, 86, 1); s.melodie("floete", t, H, 62, 1); s.melodie("hoerner", t, "F#4 1.5 r 2.5 | A4 1.5 r 2.5 | G4 1.5 r .5 F#4 1.5 r .5 | E4 1.5 r 2.5 | F#4 1.5 r 2.5 | G4 1.5 r 2.5 | A4 1.5 r .5 G4 1.5 r .5 | F#4 2.5 r 1.5", 76)
+    stoss(s, "bratschen", t, h, (0, 1, 2, 3), 55, 72, 62, .55); grund(s, "baesse", t, h, 28, 80, .8); grund(s, "celli", t, h, 40, 70, .7); figur(s, "harfe", t, h, "0-2-4-2-", .5, 50, 64, 1.4); trommel(s, "gran", t, 4, 8, 1, "o.o.", 38, 80)
+    t = 160; s.melodie("klavier", t, H, 62, 0, 1.1); grund(s, "klavier", t, h, 38, 46, .6); s.melodie("oboe", t + 16, "r 2 F#4 1.5 r .5 | r 1 D5 1.5 r 1.5 | r 8", 48)
+    return s, "Die Ablösung", 192
+
+
 def aus():
     """Ausklang der Schlacht: letzter Schlag, das Horn atmet aus, die Harfe fuehrt in die friedliche Musik"""
     s = Stueck(76, 70); s.ton("gran", 0, 3, 38, 104); s.ton("pauken", 0, 2, 38, 84); s.ton("schlag", 0, 4, 57, 62)
@@ -170,7 +188,7 @@ def aus():
     return s, "Ausklang der Schlacht", 0
 
 
-STUECKE = dict(vharoth=vharoth, fa=fa, fb=fb, fc=fc, prolog=prolog, burg=burg, burgk=burgk, sieg=sieg, niederlage=niederlage, aus=aus, **{f"k{i}": (lambda i=i: karte(i)) for i in range(5)})
+STUECKE = dict(vharoth=vharoth, fa=fa, fb=fb, fc=fc, prolog=prolog, burg=burg, burgk=burgk, sieg=sieg, niederlage=niederlage, ende=ende, aus=aus, **{f"k{i}": (lambda i=i: karte(i)) for i in range(5)})
 RUHIG = {"celli": -2, "zupfen": 3, "taiko": -5, "gran": -4, "baesse": -4, "hoerner": -1, "geige": -1, "schlag": 1}
 WILD = {"streicher": -5, "blech": -3, "celli": 3, "bratschen": 4, "geigen2": 3, "schlag": 2}
 
@@ -195,7 +213,7 @@ if __name__ == "__main__":
             s, name = sa(int(kurz[2])); s.gain = WILD; x = s.mischen(-15.5)
         else:
             s, name, ende = STUECKE[kurz](); s.gain = WILD if kurz in ("burgk", "sieg", "vharoth") else RUHIG
-            x = s.mischen(-15.5 if kurz in ("burgk", "vharoth") else -17 if kurz in ("sieg", "prolog") else -21)
+            x = s.mischen(-15.5 if kurz in ("burgk", "vharoth") else -17 if kurz in ("sieg", "prolog", "ende") else -21)
             if ende: x = rund(x, ende, s.spb)
         np.save(f"{sys.argv[1]}/{kurz}.npy", x.astype("f4")); mp3(x, f"{sys.argv[1]}/{kurz}.mp3", name)
         n = SR * 8; print(kurz, name, round(x.shape[1] / SR, 1), "s", round(float(abs(x).max()), 2), [int(20 * np.log10(np.sqrt((x[:, i:i + n] ** 2).mean()) + 1e-9)) for i in range(0, x.shape[1] - n // 2, n)], flush=True)

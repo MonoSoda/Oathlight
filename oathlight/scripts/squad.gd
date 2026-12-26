@@ -21,6 +21,11 @@ const KINDS := {
 	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
 	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 16, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.8, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
+	# Nur zum Zeigen: Dorfaeltester und die Figuren der Schlussszene, sie kaempfen nie
+	"haeuptling": {"name": "Pikk (Häuptling von Krummbach)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 100.0, "atk": 0.0, "speed": 4.0, "range": 0.0, "shot": 0.0, "mesh": "pikk"},
+	"vorleser": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 100.0, "atk": 0.0, "speed": 4.0, "range": 0.0, "shot": 0.0, "mesh": "hero_buch"},
+	"wache": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 100.0, "atk": 0.0, "speed": 4.0, "range": 0.0, "shot": 0.0, "mesh": "hero_sitzt"},
+	"glefe": {"name": "Vharoth", "side": EVIL, "men": 1, "cols": 1, "size": 1.25, "hp": 100.0, "atk": 0.0, "speed": 0.0, "range": 0.0, "shot": 0.0},
 	"captain": {"name": "Tarin (Hauptmann)", "side": GOOD, "men": 1, "cols": 1, "size": 1.15, "hp": 340.0, "atk": 11.0, "speed": 5.0, "range": 0.0, "shot": 0.0, "mesh": "hero"},
 	"officer": {"name": "Unterhauptmann", "side": GOOD, "men": 1, "cols": 1, "hp": 110.0, "atk": 5.0, "size": 0.78, "speed": 5.2, "range": 0.0, "shot": 0.0, "mesh": "captain"},
 	"herald": {"name": "Falk (Bote)", "side": GOOD, "men": 1, "cols": 1, "size": 1.1, "hp": 130.0, "atk": 3.0, "speed": 9.0, "range": 0.0, "shot": 0.0, "mesh": "rider", "shy": true},

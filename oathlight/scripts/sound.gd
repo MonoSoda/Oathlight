@@ -9,7 +9,7 @@ const BUSES := {"musik": "Musik", "effekte": "Effekte", "stimmen": "Stimmen"} # 
 const USUAL := 8 # Lautstaerke 0 bis 10, solange nichts gewaehlt wurde
 const TRACKS := { # Bei Titel und Prolog laufen Orchester und 8 Bit gleichzeitig, so geht der Wechsel ohne Sprung
 	"titel": ["titel_a", "titel_b"], "prolog": ["prolog_a", "prolog_b"], "karte": ["karte_%d"], "mission": [], "burg": ["burg"],
-	"sieg": ["sieg"], "niederlage": ["niederlage"],
+	"sieg": ["sieg"], "niederlage": ["niederlage"], "ende": ["ende"],
 }
 ## Schlachtmusik: Jedes Gefecht beginnt mit einer anderen Fassung von vorn. Ist es vorbei, klingt sie aus,
 ## ein kurzes Stueck ("ausklang") fuehrt zurueck in die friedliche Musik.
