@@ -13,6 +13,7 @@ const LIST: Array[Dictionary] = [
 ]
 
 
+const PLANTS := preload("res://art/wald/pflanzen.png") # gemalte Pflanzen fuer den Alten Wald
 static var _grain: ImageTexture
 static var now := USUAL # eingestellte Stufe
 
@@ -28,6 +29,7 @@ static func prepare() -> void:
 			dots[i] = luck.randi() % 256
 		_grain = ImageTexture.create_from_image(Image.create_from_data(256, 256, false, Image.FORMAT_R8, dots))
 	RenderingServer.global_shader_parameter_set("grain_map", _grain)
+	RenderingServer.global_shader_parameter_set("plants", PLANTS)
 
 
 ## Gewuenschte hoechste Bildrate, 60 oder 120

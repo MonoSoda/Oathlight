@@ -233,7 +233,7 @@ void fragment() {
 	vec3 map = texture(ground_map, (q + (soft - 0.5) * 2.5) / size + 0.5).rgb;
 	float green = snow ? 0.0 : smoothstep(0.02, 0.09, map.g - map.r);
 	// Erde: zwei nahe Brauntoene, kaum Muster
-	vec3 soil = mix(vec3(0.225, 0.165, 0.130), vec3(0.310, 0.230, 0.170), floor((soft * 0.6 + mid * 0.4) * 7.0) / 7.0);
+	vec3 soil = mix(vec3(0.195, 0.168, 0.142), vec3(0.262, 0.226, 0.186), floor((soft * 0.6 + mid * 0.4) * 7.0) / 7.0);
 	if (snow) {
 		soil = mix(vec3(0.285, 0.330, 0.400), vec3(0.420, 0.470, 0.535), floor((soft * 0.5 + mid * 0.5) * 7.0) / 7.0);
 	}
@@ -241,32 +241,32 @@ void fragment() {
 	float rough = path.x + (soft - 0.5) * 2.4;
 	float dry = step(-0.2, tall);
 	float way = dry * (1.0 - smoothstep(2.4, 4.6, rough));
-	float cover = green * (1.0 - way) * smoothstep(0.36, 0.56, big * 0.6 + mid * 0.4 + 0.04);
-	vec3 low = mix(vec3(0.120, 0.170, 0.110), vec3(0.185, 0.235, 0.125), smoothstep(0.35, 0.65, soft));
+	float cover = green * (1.0 - way) * smoothstep(0.33, 0.47, big * 0.62 + mid * 0.18 + soft * 0.20 + 0.03);
+	vec3 low = mix(vec3(0.090, 0.200, 0.130), vec3(0.160, 0.290, 0.150), floor(smoothstep(0.30, 0.70, soft * 0.5 + mid * 0.5) * 5.0) / 5.0);
 	vec3 g = mix(soil, low, floor(cover * 4.0 + mid * 0.8) / 4.8);
 	// Bueschel in zwei Groessen, am Fleckenrand lockerer
 	if (green > 0.4 && dry > 0.5) {
 		vec3 a = tuft_at(q, 0.96, 0.0);
 		vec3 b = tuft_at(q + vec2(0.48, 0.36), 0.72, 17.0);
-		vec3 tip = mix(vec3(0.33, 0.40, 0.20), vec3(0.45, 0.46, 0.25), smoothstep(0.40, 0.66, big));
+		vec3 tip = mix(vec3(0.36, 0.42, 0.18), vec3(0.52, 0.52, 0.25), smoothstep(0.40, 0.66, big));
 		tip = mix(tip, low * 1.25, smoothstep(0.10, 0.17, fwidth(at.x) + fwidth(at.y) * 0.5)); // von weit oben eine ruhige Flaeche
-		if (b.x > 0.5 && b.z < cover * 0.45) {
+		if (b.x > 0.5 && b.z < cover * 0.07) {
 			g = mix(low * 0.95, tip * 0.72, b.y);
 		}
-		if (a.x > 0.5 && a.z < cover * 0.55) {
+		if (a.x > 0.5 && a.z < cover * 0.09) {
 			g = mix(low, tip, a.y);
 		}
 	}
 	// Pfade: ausgetretene, etwas hellere Erde mit flachen Steinplatten
 	if (way > 0.02) {
-		vec3 worn = snow ? vec3(0.40, 0.37, 0.36) : vec3(0.375, 0.290, 0.215);
+		vec3 worn = snow ? vec3(0.40, 0.37, 0.36) : vec3(0.290, 0.248, 0.202);
 		worn *= 0.92 + 0.16 * floor(mid * 4.0) / 3.0;
 		if (paved || big > 0.46) {
 			// Unregelmaessige Platten, in Erde versunken: nur manche schauen heraus
 			vec2 s = stones(q * 0.95);
 			float who = s.y;
 			float slab = step(paved ? 0.10 : 0.70, who) * step(0.11, s.x) * step(rough, paved ? 3.4 : 2.2);
-			vec3 rock = mix(vec3(0.33, 0.285, 0.235), vec3(0.43, 0.385, 0.315), fract(who * 9.0)) * (s.x > 0.30 ? 1.06 : 0.92);
+			vec3 rock = mix(vec3(0.285, 0.275, 0.240), vec3(0.385, 0.365, 0.310), fract(who * 9.0)) * (s.x > 0.30 ? 1.06 : 0.92);
 			worn = mix(worn * (paved ? 0.72 : 1.0), rock, slab);
 		}
 		g = mix(g, worn, way);

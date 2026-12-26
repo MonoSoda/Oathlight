@@ -248,7 +248,7 @@ func _seat(taken: Array) -> Vector2:
 
 ## Kann diese Truppe hier ausgebildet werden?
 func offers(kind: String) -> bool:
-	if lesson and kind == "hare":
+	if lesson and kind in ["hare", "healer"]:
 		return false # kommt erst in den Kapiteln vor
 	return kind not in ["spear", "hunter"] if picks.is_empty() else kind in picks or kind in Roster.FIXED
 

@@ -1,5 +1,10 @@
 shader_type spatial;
+#include "res://scripts/look.gdshaderinc"
+#if LOOK == 4
+render_mode diffuse_lambert, specular_disabled, cull_disabled, shadows_disabled;
+#else
 render_mode diffuse_lambert, specular_disabled, cull_disabled;
+#endif
 #include "res://scripts/sight.gdshaderinc"
 #include "res://scripts/noise.gdshaderinc"
 #include "res://scripts/gust.gdshaderinc"
@@ -11,6 +16,9 @@ varying float bark;
 varying float loose;
 varying vec2 cut;
 
+#if LOOK == 4
+#include "res://scripts/look_plant.gdshaderinc"
+#else
 void vertex() {
 	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -87,4 +95,5 @@ void fragment() {
 	EMISSION = shine;
 	ROUGHNESS = 1.0;
 }
+#endif
 #endif

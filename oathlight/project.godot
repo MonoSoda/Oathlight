@@ -59,6 +59,10 @@ grain_map={
 "type": "sampler2D",
 "value": ""
 }
+plants={
+"type": "sampler2D",
+"value": ""
+}
 sight_a={
 "type": "sampler2D",
 "value": ""

@@ -2,6 +2,10 @@
 #define LIGHT_AT (own.xy + own.zz)
 #include "res://scripts/look_light.gdshaderinc"
 
+#if LOOK == 4
+global uniform sampler2D plants : filter_nearest_mipmap, repeat_disable; // gemalte Blaetter, siehe look_sprite.gdshaderinc
+#endif
+
 void fragment() {
 	vec3 c = COLOR.rgb;
 	vec3 n = normalize(stance);
@@ -74,12 +78,22 @@ void fragment() {
 	float mark = 1.0;
 	float moss = puff(p * 0.8 + n.xz * 5.0);
 	if (gray) {
-		vec2 block = mason > 0.5 ? vec2(1.7, 0.8) : vec2(0.9, 0.5);
+		// Quader in Lagen: jeder Stein anders breit, oben und links eine helle Kante, unten eine dunkle Fuge, dazu Risse
+		vec2 block = mason > 0.5 ? vec2(1.7, 0.8) : vec2(0.95, 0.52);
 		float row = floor(p.y / block.y);
 		float col = p.x / block.x + rnd(vec2(row, 1.0));
-		vec2 f = vec2(fract(col), fract(p.y / block.y));
-		mark = (0.74 + 0.30 * floor(rnd(vec2(floor(col), row)) * 3.0) / 2.0) * (f.x < 0.10 || f.y < 0.16 ? 0.52 : (f.y > 0.80 ? 1.16 : 1.0));
-		c = mix(c * vec3(0.86, 0.85, 0.78), vec3(0.27, 0.34, 0.18), step(0.60, moss) * 0.8 * (1.0 - max(frost, max(ash, salt))));
+		float who = rnd(vec2(floor(col * 0.5), row + 7.0));
+		float split = 0.35 + 0.30 * who; // zwei Nachbarn teilen sich den Platz ungleich
+		float part = fract(col * 0.5);
+		vec2 f = vec2(part < split ? part / split : (part - split) / (1.0 - split), fract(p.y / block.y));
+		float luck = rnd(vec2(floor(col * 0.5) * 2.0 + step(split, part), row));
+		float grit = puff(p * 5.0 + luck * 9.0);
+		mark = 0.80 + 0.26 * floor(luck * 4.0) / 3.0 + (grit > 0.62 ? 0.08 : (grit < 0.36 ? -0.10 : 0.0));
+		mark *= f.y < 0.13 || f.x < 0.06 ? 0.40 : (f.y > 0.84 ? 1.24 : (f.x < 0.14 ? 1.10 : (f.y < 0.26 || f.x > 0.92 ? 0.78 : 1.0)));
+		mark *= luck > 0.66 && abs(f.x - 0.35 - 0.3 * f.y - 0.18 * puff(vec2(f.y * 6.0, luck * 20.0))) < 0.035 ? 0.55 : 1.0;
+		c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.5) * vec3(1.16, 1.10, 0.95);
+		c *= mix(0.62, 1.0, smoothstep(0.0, 2.2, own.y)); // zum Boden hin dunkler
+		c = mix(c, vec3(0.20, 0.30, 0.15), step(0.72, moss) * 0.7 * (1.0 - max(frost, max(ash, salt))));
 	} else if (timber) {
 		vec2 b = abs(n.y) > 0.6 ? p.yx : p;
 		float plank = floor(b.x / 0.34);
@@ -97,8 +111,12 @@ void fragment() {
 			}
 		}
 		float who = rnd(floor(a));
-		float v = (cut.x > 50.0 ? 0.50 : 0.22) + 0.34 * n.y + (who - 0.5) * 0.28 + (moss - 0.5) * 0.8 + 0.36 * (fract(a.y) - 0.5) + (rnd(floor(a * 5.0)) - 0.5) * 0.20 - 0.22 * (1.0 - smoothstep(0.02, 0.12, inside));
-		c = mix(vec3(0.060, 0.085, 0.050), vec3(0.340, 0.390, 0.190), floor(clamp(v, 0.0, 1.0) * 5.0) / 5.0);
+		// Blaetter aus dem gemalten Baum: ein Ausschnitt der Krone je Bueschel
+		vec2 crop = vec2(0.36, 0.17) + fract(cut.x > 50.0 ? a : p / 1.5) * vec2(0.28, 0.24);
+		vec4 dab = texture(plants, vec2((3.0 + floor(who * 2.99) + crop.x) / 12.0, (1.0 + crop.y) / 3.0));
+		float leafy = dab.a > 0.5 && dab.g < 0.5 ? dab.r / dab.a : 0.12;
+		float v = 0.62 * leafy + 0.30 * n.y + (moss - 0.5) * 0.45 + (cut.x > 50.0 ? 0.18 : 0.02) - 0.10 * (1.0 - smoothstep(0.02, 0.12, inside));
+		c = mix(mix(vec3(0.040, 0.082, 0.062), vec3(0.155, 0.255, 0.115), clamp(v * 2.0, 0.0, 1.0)), vec3(0.560, 0.545, 0.270), clamp(v * 2.0 - 1.0, 0.0, 1.0));
 	} else if (n.y > 0.25 && n.y < 0.95) {
 		float row = floor(p.y / 0.42);
 		float who = rnd(vec2(floor(p.x / 0.5 + 0.5 * mod(row, 2.0)), row));

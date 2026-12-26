@@ -1074,7 +1074,7 @@ func _build_loners() -> void:
 ## Die Kamera schaut immer nach Norden, eine Krone verdeckt also den Boden noerdlich vom Stamm.
 func thin_crowns(spots: Array[Vector2]) -> void:
 	for l: Array in _loners:
-		var mid: Vector2 = l[2] - Vector2(0, 3.6)
+		var mid: Vector2 = l[2] - Vector2(0, 4.6 if Looks.now == Looks.WILDS else 3.6)
 		var want := 1.0
 		for p in spots:
 			if absf(p.x - mid.x) < 7.0 and absf(p.y - mid.y) < 6.0:
@@ -1647,9 +1647,10 @@ func show_trees(level_of: int) -> void:
 		_clutter = Clutter.new()
 		add_child(_clutter)
 		_clutter.setup(self)
+		_clutter.wear()
 	if _clutter:
 		_share = [0.0, 0.55, 1.0][level_of]
-		_clutter.show_part(0.0 if Looks.now in [Looks.BLOCKS, Looks.WILDS] else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
+		_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
 	_leaves(level_of)
 	_leafage = level_of
 	_shown = level_of
@@ -1708,11 +1709,15 @@ func wear() -> void:
 			l[0].mesh = l[1]
 	for s: Array in _shades:
 		s[0].mesh = _crown(0, s[1])
+	if _clutter:
+		_clutter.wear()
 	show_trees(_leafage)
 	var small: Array[Mesh] = _sprigs.duplicate()
 	if blocky:
 		for i in 4:
 			small[i] = Blocks.sprig(i, _sprigs[i].surface_get_material(0))
+	elif Looks.now == Looks.WILDS:
+		small[0] = Crowns.painted(tree_material, 6)
 	for i in greens.size():
 		greens[i].mesh = small[_green_kinds[i]]
 
@@ -1739,7 +1744,7 @@ func see_from(dist: float) -> void:
 		_thin = step
 		show_grass(_grass)
 		if _clutter:
-			_clutter.show_part(0.0 if Looks.now in [Looks.BLOCKS, Looks.WILDS] else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
+			_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
 	if _leafage < 1:
 		return
 	var want := 1

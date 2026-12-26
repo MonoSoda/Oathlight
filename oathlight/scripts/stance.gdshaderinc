@@ -61,3 +61,32 @@ vec3 world_stance(vec3 v, float joint, vec4 custom, float t) {
 	v.x += max(v.y, 0.0) * 0.045 * sin(t * 0.9) * (1.0 - custom.y);
 	return v;
 }
+
+#if LOOK == 4
+// Alter Wald: Figuren wie gemalte Bilder. Acht Blickrichtungen, flach zur Kamera gedrueckt und gegen die Verkuerzung gestreckt.
+// Je naeher die Kamera, desto mehr Tiefe bekommt die Figur wieder.
+vec3 flat_of(vec3 v, mat4 model, mat4 camera) {
+	float size = length(model[0].xyz);
+	vec3 root = model[3].xyz;
+	float far = smoothstep(16.0, 46.0, distance(camera[3].xyz, root));
+	vec3 ahead = model[2].xyz / size;
+	float yaw = atan(ahead.x, ahead.z);
+	float part = 0.7853982;
+	float turn = (floor(yaw / part + 0.5) * part - yaw) * far;
+	v.xz = vec2(v.x * cos(turn) + v.z * sin(turn), v.z * cos(turn) - v.x * sin(turn));
+	vec3 w = mat3(model) * v;
+	vec2 to = normalize(camera[2].xz + vec2(0.0, 0.0001));
+	float deep = dot(w.xz, to);
+	w.xz -= to * deep * mix(0.25, 0.78, far);
+	w.y *= mix(1.04, 1.26, far);
+	vec3 a = model[0].xyz / dot(model[0].xyz, model[0].xyz);
+	vec3 b = model[1].xyz / dot(model[1].xyz, model[1].xyz);
+	vec3 c = model[2].xyz / dot(model[2].xyz, model[2].xyz);
+	return vec3(dot(a, w), dot(b, w), dot(c, w));
+}
+
+// Bewegung in Einzelbildern, zwoelf je Sekunde
+float beat_of(float t) {
+	return floor(t * 12.0) / 12.0;
+}
+#endif

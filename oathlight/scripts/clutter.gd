@@ -13,7 +13,12 @@ const SHADY := [BUSH, ROCK, LOG, STUMP, SLAB]
 ## Je Landschaft (zuerst die Wiese) welche Gruppen wie oft: Felsgarten, Buschwerk, Blumenfeld, Hohes Gras, Heide, Totholz, Truemmer, Dornen
 const MIX: Array = [[1, 3, 5, 5, 1, 1, 0, 0], [1, 4, 1, 3, 1, 4, 0, 0], [7, 2, 1, 2, 4, 0, 0, 0], [1, 4, 3, 6, 0, 1, 0, 0], [3, 1, 2, 5, 1, 0, 4, 0], [1, 2, 8, 3, 2, 0, 0, 0], [4, 0, 0, 2, 2, 2, 1, 5]]
 
+## Alter Wald: gemalte Bilder statt Netze (Sorte in crowns.gd, Anteil). Was hier fehlt, bleibt dort weg.
+const PAINTED := {BUSH: [3, 1.0], REED: [4, 0.22], FERN: [5, 0.16], TALL: [4, 0.035], THORN: [3, 0.3], ROCK: [-1, 1.0], LOG: [-1, 1.0], STUMP: [-1, 1.0], SLAB: [-1, 1.0], TOADS: [-1, 0.7], PEBBLES: [-1, 0.5]}
+
 var _all: Array[MultiMesh] = []
+var _kinds := PackedInt32Array()
+var _meshes: Array[Mesh] = []
 var _firm: Array[bool] = [] # dazu: Stein, Holz oder Busch
 var _t: Terrain
 var _rng := RandomNumberGenerator.new()
@@ -178,6 +183,7 @@ func _build() -> void:
 	blade.shader = load("res://scripts/grass.gdshader")
 	var solid := MeshKit.paint_material()
 	var meshes: Array[Mesh] = [_grass(blade), _tall(blade), _fern(blade), Foliage.bush(_t.tree_material), _pebbles(solid), _rock(solid), _log(solid), _stump(solid), _toads(solid), _daisies(blade), _heather(blade), _reed(blade), _slab(solid), _thorn(blade)]
+	_meshes = meshes
 	for key: Vector3i in _chunks:
 		var list: Array = _chunks[key]
 		# Gemischt, damit auf "Hoch" ueberall gleichmaessig weniger steht
@@ -195,6 +201,7 @@ func _build() -> void:
 			mm.set_instance_transform(i, list[i][0])
 			mm.set_instance_color(i, list[i][1])
 		_all.append(mm)
+		_kinds.append(key.z)
 		_firm.append(key.z in SOLID or key.z == BUSH)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
@@ -207,8 +214,23 @@ func _build() -> void:
 ## thin: Anteil der Halme von weit oben. firm: dasselbe fuer Steine, Holz und Buesche, erst ganz weit draussen.
 func show_part(share: float, thin := 1.0, firm := 1.0) -> void:
 	visible = share > 0.0
+	var wild := Looks.now == Looks.WILDS
 	for i in _all.size():
-		_all[i].visible_instance_count = int(_all[i].instance_count * share * (firm if _firm[i] else thin))
+		var part := share * (firm if _firm[i] else thin)
+		if wild:
+			part = PAINTED[_kinds[i]][1] * share * firm if _kinds[i] in PAINTED else 0.0
+		_all[i].visible_instance_count = int(_all[i].instance_count * part)
+
+
+## Netze im gewaehlten Aussehen
+func wear() -> void:
+	var meshes := _meshes.duplicate()
+	if Looks.now == Looks.WILDS:
+		for kind: int in PAINTED:
+			if PAINTED[kind][0] >= 0:
+				meshes[kind] = Crowns.painted(_t.tree_material, PAINTED[kind][0])
+	for i in _all.size():
+		_all[i].mesh = meshes[_kinds[i]]
 
 
 static func _grass(mat: Material) -> Mesh:

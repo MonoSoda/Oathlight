@@ -20,7 +20,12 @@ void vertex() {
 	int mark = mark_of(COLOR.a);
 	flesh = is_flesh(mark) ? 1.0 : 0.0;
 	COLOR.rgb = own_tone(COLOR.rgb, mark, INSTANCE_CUSTOM.x);
+#if LOOK == 4
+	VERTEX = UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, beat_of(clock));
+	VERTEX = flat_of(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX);
+#else
 	VERTEX = UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, clock);
+#endif
 }
 
 #if LOOK > 0

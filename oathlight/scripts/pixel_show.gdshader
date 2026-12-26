@@ -90,7 +90,7 @@ void fragment() {
 		c += halo * halo * vec3(0.55, 0.30, 0.12);
 	}
 	vec2 mid = (UV - vec2(0.5, 0.48)) * vec2(1.0, 0.92);
-	c *= mix(0.46, 1.10, smoothstep(0.46, 0.06, dot(mid, mid)));
+	c *= mix(0.62, 1.12, smoothstep(0.50, 0.06, dot(mid, mid)));
 	float top = max(max(c.r, c.g), c.b);
 	c *= floor(sqrt(max(top, 0.0)) * 30.0 + 0.5) / 30.0 / max(sqrt(top), 0.001);
 	COLOR = vec4(c, 1.0);
