@@ -1,6 +1,6 @@
 # Als Nächstes
 
-1. **0.35 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
+1. **0.35.1 auf dem Handy spielen**, längere Testphase, vor allem Kapitel 7, 8 und 9. Danach Schwierigkeit und Flüssigkeit nachstellen.
 2. **Eigene Musik je Kapitel**, entschieden: jedes Kapitel mit eigenem Stück (ruhig und Kampf, gleiche Melodie, gleicher Takt), dazu überall das kurze Motiv des Eids. Charakter: 1 warm mit Zupfsaiten, 2 frech mit Holz, 3 gläsern, 4 karg mit Spieluhr, 5 Harfe und Flöte, 6 Amboss und tiefer Chor, 7 weit mit Rahmentrommeln, 8 leise und schief, 9 das Motiv groß und traurig. Nur Vharoth bekommt ein eigenes Kampfstück, die Generäle eine gesteigerte Fassung ihrer Kapitelmusik. Rückmeldung zur ersten Hörprobe: Kampfmusik aus großen Trommeln und Trompeten, dazu hohe Streicher und einzelne Klaviertöne, etwas schneller als der Titel, wird immer epischer. **Keine liegenden Dauertöne**, auch nicht in den friedlichen Stücken und im Titel. Zweite Hörprobe `epos.py` war „viel zu fröhlich“, gewünscht ist Schlachtmusik: kein Dur, keine steigenden Fanfaren, keine hüpfenden Rhythmen. Dritte Hörprobe: `entwurf/ton/schlacht.py` (Kampf), `kapitel.py` (friedlich), `titel_orchester.py` (Titel: gleiche Melodie, wenig Trommeln und Bass, Klaviersolo in der Mitte; `titel_klar.py` war zu basslastig). Nach dem Ja die übrigen Kapitel und die 8-Bit-Fassungen. Im Spiel muss die Kampfmusik dann bei jedem Gefecht von vorn beginnen und danach auf Takt 4 zurückspringen, bisher läuft sie stumm mit.
 3. **Weitere Fernkämpfer**, zum Beispiel Steinschleuderer. Das schnelle Schießen, das die Bogenschützen bis 0.14 hatten, passt zu ihnen.
 
@@ -8,9 +8,15 @@
 
 ## Gesammelt für 0.36
 
-Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
+Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt. Noch nichts Neues.
 
-- **Lizenzen:** Seite unter Optionen (`license_page.gd`) mit der eigenen Lizenz, Godot samt Bausteinen, Schrift und Instrumentenklängen. Eigene Regeln in `LICENSE.md`: Mods und geänderte Fassungen erlaubt, 1:1-Kopien nicht. Ändert sich dort etwas, auch `OWN` in `license_page.gd` und den Abschnitt in `README.md` anpassen. Fehlt noch in der APK und der Windows-Fassung der 0.35.
+## Fertig in 0.35.1
+
+- **Pikk als eigene Figur:** Häuptling mit Hornstab, Flickenmantel und Trommel (`_pikk` in `k_troops.gd`, Art `haeuptling` in `squad.gd`). Er wartet in Krummbach und empfängt Tarin (`Mission.elder`, Szene `krummbach`). `pikk` bleibt der Trupp „Pikks Goblins“. Klassische Figuren zeigen dafür einen alten Goblin.
+- **Schlussszenen von Kapitel 9:** Tarin liest aus dem Buch (`vorleser`), Vharoth legt Glefe und Helm ab und geht in den Morgen. Gutes Ende: alle am Feuer, Odrun neben Pikk oder Urshka, danach alle drei Feuer. Allein: Tarin sitzt mit Laterne auf einer Stufe (`wache`). Beide mit eigenem Stück (`ende.ogg`) und Abspann (`Story._credits`).
+- **Filmszenen können mehr:** `hour` Tageszeit, `song` Musik, `lamp` Laternenschein, `show` aufgedeckte Orte, `credits` Abspann (`intro.gd`).
+
+- **Lizenzen:** Seite unter Optionen (`license_page.gd`) mit der eigenen Lizenz, Godot samt Bausteinen, Schrift und Instrumentenklängen. Eigene Regeln in `LICENSE.md`: Mods und geänderte Fassungen erlaubt, 1:1-Kopien nicht. Ändert sich dort etwas, auch `OWN` in `license_page.gd` und den Abschnitt in `README.md` anpassen.
 
 - **Automodus in der Pause:** eigener violetter Knopf unten rechts (`PauseMenu.robot_button`), schaltet dasselbe wie der Knopf in den Optionen.
 - **Vorspann von Kapitel 9:** Sileth, Rauna und Odrun stehen mit ihren Trupps im Bild (`crew` in `Story.opening`), ihre Lager sind frei von Bäumen (`camps` in `terrain.gd`).

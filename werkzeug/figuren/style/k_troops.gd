@@ -1941,10 +1941,10 @@ func _hero(wild := 1.0, pose := "") -> void:
 	var h := V(0, 1.7, 0.03)
 	var r := 0.158
 	mark(SMOOTH)
-	# Markantes Gesicht: breiter Kiefer, kraeftiges Kinn, schmale Augen unter schweren, geraden Brauen
-	var face := h_face(h, r, SKIN, {"jaw": 1.08, "chin": 0.15, "nose": 1.15, "wide": 1.2, "brow": 0.05, "cheek": -0.1, "blush": SKIN.darkened(0.1), "stubble": SKIN.lerp(dark, 0.34)})
-	h_eyes(face, Color("5a3bc8"), Color("241a3a"), dark, 0.42, {"y": 0.07, "w": 0.2, "h": 0.145, "by": 1.95, "bw": 1.45, "lw": 0.62, "bl": 0.07})
-	h_mouth(face, -0.6, 0.23, 0.0, Color("7a3a2c"), SKIN.darkened(0.12), 0.015)
+	# Jugendlicher Held: schmales Kinn, grosse, wache Augen unter klaren Brauen, glatte Haut
+	var face := h_face(h, r, SKIN, {"jaw": 0.93, "chin": 0.04, "nose": 0.92, "wide": 1.0, "cheek": 0.02, "blush": SKIN.lerp(Color("e0704a"), 0.16)})
+	h_eyes(face, Color("5a3bc8"), Color("241a3a"), dark, 0.2, {"y": 0.05, "w": 0.215, "h": 0.2, "by": 1.85, "bw": 1.25, "lw": 0.7, "bl": 0.06})
+	h_mouth(face, -0.57, 0.175, 0.012, Color("8a4434"), SKIN.darkened(0.08), 0.012)
 	mark()
 	h_up([[h.y - 0.75 * r, 1.0 * r, 0.75 * r, dark, h.z - 0.045], [h.y - 0.1 * r, 1.12 * r, 0.98 * r, hair.darkened(0.12), h.z - 0.03], [h.y + 0.5 * r, 1.12 * r, 1.0 * r, hair, h.z - 0.02]], 7, {"a0": 1.25, "a1": TAU - 1.25})
 	h_up([[h.y + 0.62 * r, 1.08 * r, 1.08 * r, hair, h.z], [h.y + 1.0 * r, 0.82 * r, 0.86 * r, hair, h.z], [h.y + 1.24 * r, 0.0, 0.0, hair, h.z]], 9)
