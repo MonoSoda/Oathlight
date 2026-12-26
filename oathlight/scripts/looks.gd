@@ -70,6 +70,11 @@ static func _chalk(s: Array) -> void:
 	if now != WILDS:
 		node.material_override = null
 		return
+	if s[3] == 0.0: # Fahnen und helle Fenster: nur gedeckter
+		var faded := (node as MeshInstance3D).mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+		faded.albedo_color = s[1]
+		node.material_override = faded
+		return
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/mark_low.gdshader" if s[4] else "res://scripts/mark.gdshader")
 	mat.set_shader_parameter("band", s[2])

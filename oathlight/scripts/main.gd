@@ -380,6 +380,7 @@ func _make_marker() -> void:
 	_flag.mesh = pole.build(plain)
 	_flag.visible = false
 	add_child(_flag)
+	Looks.sign(_flag, Color("b8a088"), Vector2.ZERO, 0.0)
 
 
 func _spawn(kind: String, at: Vector2, facing: float) -> Squad:

@@ -542,6 +542,7 @@ func _light_seat(glow: MeshKit) -> void:
 	_seat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_seat.visible = false
 	add_child(_seat)
+	Looks.sign(_seat, Color("8f7a6a"), Vector2.ZERO, 0.0)
 
 
 ## Fellzelt der Horde mit herausragenden Stangen und Knochen.
