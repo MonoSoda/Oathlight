@@ -6,6 +6,7 @@ extends CanvasLayer
 const FIRES := 9
 const TIPS := [
 	"Aus dem Wald heraus trifft der erste Schlag besonders hart. Lauert dem Feind dort auf.",
+	"Im selben Wald seht ihr einander. Von draußen bleibt verborgen, wer darin wartet, bis ein Trupp hineingeht.",
 	"Jedes eroberte Dorf gibt dir Platz für drei weitere Trupps.",
 	"Erst wenn die Leiste rot ist, fallen Leute. Zieh den Trupp vorher zurück.",
 	"Von einer Anhöhe sehen und schießen deine Truppen weiter.",

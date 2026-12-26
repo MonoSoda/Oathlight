@@ -1477,6 +1477,51 @@ func _ledge(m: Node) -> void:
 	m.start()
 
 
+## Jeder Wald ist fuer sich: Drinnen sieht man einander, von draussen und aus dem naechsten Wald nicht.
+func _one_wood(m: Node, s: Squad, wood: Vector2) -> void:
+	var t: Terrain = m.terrain
+	var b: Battle = m.battle
+	var id := t.wood_at(wood)
+	var deep := Vector2.INF
+	var edge := Vector2.INF
+	var next := Vector2.INF
+	for k in 4000:
+		var p := wood + Vector2.from_angle(k * 2.4) * (k * 0.02)
+		if not t.walkable(p):
+			continue
+		var far := p.distance_to(wood)
+		if deep == Vector2.INF and t.wood_at(p) == id and far > 11.0:
+			deep = p
+		elif deep != Vector2.INF and edge == Vector2.INF and t.wood_at(p) == 0 and p.distance_to(deep) > 10.0 and p.distance_to(deep) < 24.0 and absf(t.height(p.x, p.y) - t.height(deep.x, deep.y)) < 1.0:
+			edge = p
+		if next == Vector2.INF and t.wood_at(p) > 0 and t.wood_at(p) != id:
+			next = p
+	_check("Zwei Waelder haben zwei Nummern", id > 0 and deep != Vector2.INF and edge != Vector2.INF and next != Vector2.INF, "%s %s %s" % [deep, edge, next])
+	var all := b.squads.duplicate()
+	var foe: Squad = all.filter(func(q: Squad) -> bool: return q.side == Squad.EVIL and q.kind == "goblin")[0]
+	var pal: Squad = all.filter(func(q: Squad) -> bool: return q.side == Squad.GOOD and q.kind == "archer")[0]
+	var was := [s.pos, foe.pos, pal.pos]
+	b.squads.assign([s, foe, pal])
+	var state := func(a: Vector2, c: Vector2) -> Array:
+		s.pos = a
+		pal.pos = c
+		foe.pos = deep
+		for q: Squad in [s, foe, pal]:
+			q.combat_t = 0.0
+			q.spotted_t = 0.0
+		b._look()
+		return [foe.visible, s.seen, pal.seen]
+	var far_off := wood + (wood - deep).normalized() * 200.0
+	_check("Im selben Wald sieht man einander", state.call(wood, far_off) == [true, true, false])
+	_check("Von draussen bleibt der Feind verborgen", not state.call(edge, far_off)[0])
+	_check("Geht ein Trupp hinein, sehen ihn auch die draussen", state.call(wood, edge)[0])
+	_check("Aus einem anderen Wald sieht man nicht hinein", not state.call(next, far_off)[0] or next.distance_to(deep) < Battle.SPOT_HIDDEN)
+	b.squads.assign(all)
+	s.pos = was[0]
+	foe.pos = was[1]
+	pal.pos = was[2]
+
+
 func _rules(m: Node) -> void:
 	m.manual = true
 	var t: Terrain = m.terrain
@@ -1503,6 +1548,7 @@ func _rules(m: Node) -> void:
 	s.combat_t = 3.0
 	_sim(m, 0.4)
 	_check("Im Kampf nicht versteckt", not s.hidden)
+	_one_wood(m, s, wood)
 	await _look(m, s.pos, 34.0, "entdeckt")
 	m.start()
 	var c := ms.captain()

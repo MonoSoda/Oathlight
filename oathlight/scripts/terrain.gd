@@ -45,6 +45,7 @@ var _grass := 1.0
 var _thin := 0 # wie weit die Halme gerade gelichtet sind, 0 bis 32
 var greens: Array[MultiMesh] = [] # Gras und Blumen, Gfx zeigt je nach Stufe mehr oder weniger davon
 var _forest := PackedByteArray()
+var _woods := PackedInt32Array() # Nummer des zusammenhaengenden Waldes je Feld, 0 = kein Wald
 var map_image: Image # Vogelperspektive fuer die Uebersichtskarte
 var glows: Array[Vector4] = [] # Orte, die nachts leuchten: x, z, Radius, Farbton
 var _cliff := PackedByteArray() # 1 = Steilhang, 2 = Rand der Hochflaeche, 4 = Steilhang in der Naehe
@@ -786,6 +787,12 @@ func in_forest(p: Vector2) -> bool:
 	return _forest[c.y * N + c.x] == 1
 
 
+## Nummer des Waldes an diesem Ort, 0 = kein Wald. Jeder Wald ist fuer sich, eine Luecke trennt zwei.
+func wood_at(p: Vector2) -> int:
+	var c := cell_of(p)
+	return _woods[c.y * N + c.x]
+
+
 func on_road(p: Vector2) -> bool:
 	var c := cell_of(p)
 	return _worn[c.y * (N + 1) + c.x] < 3.4
@@ -1432,6 +1439,27 @@ func _plan_forest() -> void:
 		_forest[i] &= may[i]
 	_drop_patches(1, GROVE, never)
 	_drop_patches(0, GLADE, never)
+	_count_woods()
+
+
+func _count_woods() -> void:
+	_woods.resize(N * N)
+	_woods.fill(0)
+	var count := 0
+	for first in N * N:
+		if _forest[first] != 1 or _woods[first] > 0:
+			continue
+		count += 1
+		_woods[first] = count
+		var patch := PackedInt32Array([first])
+		var k := 0
+		while k < patch.size():
+			var i := patch[k]
+			k += 1
+			for j: int in [i - 1 if i % N > 0 else -1, i + 1 if i % N < N - 1 else -1, i - N, i + N]:
+				if j >= 0 and j < N * N and _forest[j] == 1 and _woods[j] == 0:
+					_woods[j] = count
+					patch.append(j)
 
 
 ## Weitet alle Felder mit dem Wert what um reach Felder aus.

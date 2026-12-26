@@ -1329,7 +1329,7 @@ func _process(delta: float) -> void:
 	pixels.asleep = prologue.visible or hud.choice.visible or hud.title.visible
 	var running := not intro.visible and not prologue.visible and not hud.forge.visible and not hud.choice.visible and not hud.title.visible and not hud.story.visible and not hud.boons.visible and not hud.saves.visible and not paused
 	if not manual:
-		pilot.tick(self, delta, running)
+		pilot.tick(self, delta * Autoplay.pace(), running)
 	_listen(running)
 	if intro.visible:
 		sight.step(delta, battle, mission)
@@ -1351,7 +1351,12 @@ func _process(delta: float) -> void:
 			terrain.thin_crowns(spots)
 	daylight.follow(cam.target, running)
 	if not manual and running:
-		advance(delta)
+		# Schneller Automodus: mehrere Schritte je Bild, keiner laenger als bei 30 Bildern
+		var span := delta * Autoplay.pace()
+		var cuts := maxi(1, ceili(minf(span, 0.2) / 0.034)) if Autoplay.pace() > 1 else 1
+		for i in cuts:
+			if not mission.over or cuts == 1:
+				advance(span / cuts)
 		# Nach dem Ende kurz das Schlachtfeld zeigen, dann die Auswahl
 		if _result_t > 0.0:
 			_result_t -= delta

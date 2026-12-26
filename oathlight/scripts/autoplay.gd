@@ -10,6 +10,7 @@ const ANSWERS := ["verschont", "frei", "offen", "buendnis", "weiter"] # was er i
 
 static var on := false: set = _set_on
 static var _off := false # gerade abgeschaltet
+static var fast := 1 # Tempo, 1, 2 oder 4. Gilt nur, solange der Computer spielt
 
 var trained := 0
 var hunting := false
@@ -31,6 +32,17 @@ var view_t := 0.0
 static func _set_on(value: bool) -> void:
 	_off = on and not value
 	on = value
+	if not on:
+		fast = 1
+
+
+## So oft laeuft die Zeit gerade ab
+static func pace() -> int:
+	return fast if on else 1
+
+
+static func faster() -> void:
+	fast = {1: 2, 2: 4}.get(fast, 1)
 
 
 func fresh() -> void:

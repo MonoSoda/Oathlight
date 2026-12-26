@@ -43,6 +43,7 @@ var pause_menu := PauseMenu.new()
 var save_button: Plank
 var horn: Medal
 var pause_button: Medal
+var pace_button: Medal # Tempo im Automodus
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
 const SIGNS := {"guard": "wall", "spear": "wall", "hunter": "volley", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "sileth": "spark", "odrun": "flame", "wolf": "claw", "rauna": "claw", "cat": "paw"}
 var unfolded := true
@@ -146,6 +147,15 @@ func _ready() -> void:
 		g.pressed.connect(func() -> void: group.emit(i, Time.get_ticks_msec() - _pressed_at > 700 and Engine.get_process_frames() - _pressed_frame > 7))
 		trio.add_child(g)
 		groups.append(g)
+	pace_button = Medal.new("1×")
+	pace_button.tiny = true
+	pace_button.custom_minimum_size = Vector2(66, 44)
+	pace_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pace_button.visible = false
+	pace_button.pressed.connect(func() -> void:
+		Autoplay.faster()
+		pace_button.symbol = "%d×" % Autoplay.fast)
+	corner.add_child(pace_button)
 	style(goal, 17)
 	info.add_child(goal)
 	tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -439,6 +449,9 @@ func _fit() -> void:
 
 
 func tick(delta: float, squads: int, men: int) -> void:
+	pace_button.visible = Autoplay.on
+	if Autoplay.on and pace_button.symbol != "%d×" % Autoplay.fast:
+		pace_button.symbol = "%d×" % Autoplay.fast
 	_worst = maxf(_worst, delta)
 	_clock += delta
 	if _clock < 0.5:

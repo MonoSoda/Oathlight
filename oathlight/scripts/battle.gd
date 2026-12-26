@@ -439,9 +439,15 @@ func downhill(s: Squad) -> float:
 	return 1.3 + (0.15 * boon("reach") if s.side == Squad.GOOD else 0.0)
 
 
+## Wer im selben Wald steht, sieht einander wie auf freiem Feld. Schattenpfote und Ysmeths Dunkel verbergen auch dort.
+func _shares_wood(a: Squad, b: Squad) -> bool:
+	var wood := terrain.wood_at(b.pos)
+	return wood > 0 and terrain.wood_at(a.pos) == wood and not (b.kind == "cat" and b.skill_t > 0.0) and b.kind != "ysmeth"
+
+
 ## Wie weit a den Trupp b sehen kann.
 func _sight(a: Squad, b: Squad) -> float:
-	if b.hidden:
+	if b.hidden and not _shares_wood(a, b):
 		return SPOT_HIDDEN
 	if b.combat_t <= 0.0 and not reaches(a, b):
 		return SPOT_HIDDEN
@@ -520,7 +526,6 @@ func _look() -> void:
 		var shadow := s.kind == "cat" and s.skill_t > 0.0
 		s.hidden = ((wood and not s.mounted()) or shadow or (s.kind == "ysmeth" and gloom(s.pos))) and s.combat_t <= 0.0 and not in_light(s.pos)
 		s.behind = eye != Vector3.INF and s.visible and terrain.blocks_view(eye, Vector3(s.pos.x, ground(s) + 1.2, s.pos.y))
-		s.set_cover(wood or shadow)
 		s.seen = s.spotted_t > 0.0 # Schuesse verraten den Schuetzen
 		s.misty = terrain.in_fog(s.pos)
 		s.faint = false
@@ -532,6 +537,8 @@ func _look() -> void:
 			if (b.within and b.side == Squad.EVIL) or far < _sight(a, b):
 				b.faint = a.vigil and far > GLIMPSE # der Posten kaempft, der Spieler sieht nur seinen Lichtkreis
 				b.seen = true
+				if b.hidden and _shares_wood(a, b):
+					b.hidden = false # im selben Wald entdeckt
 	for b in squads:
 		if b.side == Squad.EVIL and (not b.seen or b.faint):
 			var spotted: bool = critters.any(func(c: Critter) -> bool: return c.sees(b)) or in_light(b.pos) or (not b.hidden and not b.misty and (posts.any(func(p: Vector2) -> bool: return p.distance_to(b.pos) < Sight.POST) or outposts.any(func(o: Outpost) -> bool: return o.at.distance_to(b.pos) < Sight.POST)))
@@ -544,6 +551,7 @@ func _look() -> void:
 				b.faint = false
 	for s in squads:
 		s.visible = s.side == Squad.GOOD or (s.seen and not s.faint)
+		s.set_cover(terrain.in_forest(s.pos) or (s.kind == "cat" and s.skill_t > 0.0))
 
 
 func _think(s: Squad, delta: float) -> void:

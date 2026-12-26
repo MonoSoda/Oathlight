@@ -749,6 +749,7 @@ const EN := {
 	"Niederlage. Zu viele Kristallwagen sind verloren.": "Defeat. Too many crystal wagons were lost.",
 	"Wähle zuerst einen Trupp aus.": "Select a squad first.",
 	"%s: Tippe auf den Boden zum Marschieren oder auf Feinde zum Angreifen.": "%s: Tap the ground to march or an enemy to attack.",
+	"Im selben Wald seht ihr einander. Von draußen bleibt verborgen, wer darin wartet, bis ein Trupp hineingeht.": "Inside the same forest you see each other. From outside, whoever waits in there stays hidden until a squad goes in.",
 	"Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.": "In the woods the squad is slower but hidden. Red means the enemy cannot see it.",
 	"Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran.": "The squad cannot reach that spot. It will get as close as possible.",
 	"Das Dorf gehört dir nicht.": "This village is not yours.",
