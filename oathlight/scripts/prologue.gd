@@ -15,13 +15,28 @@ const SCENES := [
 	{"secs": 7.5, "text": "Wer im Turm wacht, wird abgelöst. Von diesem Versprechen lebte jede Flamme."},
 	{"secs": 7.0, "text": "Am Rand der Welt hielt einer die Wache, treuer als alle anderen. Im Tal unter ihm lebte seine Familie."},
 	{"secs": 7.0, "text": "Dann kam ein Heer über das Eis. Er rief um Hilfe und blieb am Feuer, wie er es geschworen hatte."},
-	{"secs": 7.5, "text": "Niemand kam. Das Tal blieb dunkel. Und eines Nachts löschte er sein Feuer, und alle neun erloschen."},
+	{"secs": 7.5, "text": "Niemand kam. Eines Nachts löschte er sein Feuer selbst. Um den Turm wuchs eine Festung, und alle neun erloschen."},
 	{"secs": 7.5, "text": "Er ging zu allen, die der Bund im Stich gelassen hatte. Sie nennen ihn Vharoth, und sie folgen ihm."},
 	{"secs": 7.0, "text": "Nachbarn wurden zu Feinden. Dorf um Dorf ging in Flammen auf."},
 	{"secs": 15.5, "text": "Doch Hauptmann Tarin stellte sich ihnen entgegen. Er hob die Fackel auf, und mit ihr den alten Eid."},
 ]
+## Nach einem Sieg springt das Feuer dieses Kapitels an, siehe Kindling
+const FIRES := [
+	{"secs": 12.5, "text": "Das erste Feuer brennt wieder. Am Grauen Fluss sehen die Menschen zum ersten Mal seit Langem nach oben."},
+	{"secs": 12.5, "text": "Das zweite Feuer brennt. Über Krummbach reißt der Regen auf, und in den Hütten wird es hell."},
+	{"secs": 12.5, "text": "Das dritte Feuer brennt. Die Kristalle tragen sein Licht bis hinauf in die Berge."},
+	{"secs": 12.5, "text": "Das vierte Feuer brennt. Selbst im ersten Frost bleibt die Wacht nicht länger dunkel."},
+	{"secs": 12.5, "text": "Das fünfte Feuer brennt. Sein Schein fällt durch die Kronen, und der alte Wald atmet auf."},
+	{"secs": 12.5, "text": "Das sechste Feuer brennt. Tief im Aschenhorn antworten ihm die Essen der Zwerge."},
+	{"secs": 12.5, "text": "Das siebte Feuer brennt. Über das weiße Salz sieht man es zwei Tagesreisen weit."},
+	{"secs": 12.5, "text": "Das achte Feuer brennt. Nun fehlt nur noch eines. Seines."},
+	{"secs": 12.5, "text": "Das neunte Feuer brennt. Die Mauern sinken, und übrig bleibt, was hier immer stand: ein Turm mit einem Licht."},
+]
+const SWELL := 53.0 # ab hier traegt die Musik des Prologs die Szene
 
 var step := 0
+var scenes: Array = SCENES
+var tower := -1 # Feuer, das gerade entzuendet wird, sonst -1: der ganze Prolog
 var skip := TitleButton.new("Überspringen", 16, "grey")
 var _t := 0.0
 var _hold := 0.0
@@ -72,6 +87,19 @@ static func due() -> bool:
 
 func play() -> void:
 	Lang._store("prolog", true)
+	tower = -1
+	scenes = SCENES
+	_begin()
+
+
+## Kurze Szene nach dem Sieg: Feuer i brennt wieder
+func kindle(i: int) -> void:
+	tower = i
+	scenes = [FIRES[i]]
+	_begin()
+
+
+func _begin() -> void:
 	visible = true
 	_clock = 0.0
 	_shoot()
@@ -82,7 +110,11 @@ func play() -> void:
 func _shoot() -> void:
 	if film:
 		film.queue_free()
-	film = PrologueFilm.new()
+	if tower < 0:
+		film = PrologueFilm.new()
+	else:
+		film = Kindling.new()
+		(film as Kindling).chapter = tower
 	add_child(film)
 	film.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_show_mat.set_shader_parameter("view", film.get_texture())
@@ -102,15 +134,15 @@ func finish() -> void:
 
 
 func _show(i: int) -> void:
-	if i >= SCENES.size():
+	if i >= scenes.size():
 		finish()
 		return
 	step = i
 	_t = 0.0
 	_drawn = 0
-	_text.text = tr(SCENES[i]["text"])
+	_text.text = tr(scenes[i]["text"])
 	Sound.voice("chronik", _text.text)
-	_hold = maxf(SCENES[i]["secs"], Sound.left() + 0.5)
+	_hold = maxf(scenes[i]["secs"], Sound.left() + 0.5)
 	_place()
 
 
@@ -122,9 +154,9 @@ func _tapped(e: InputEvent) -> void:
 
 
 func _tune() -> void:
-	var at := 0.0
+	var at := 0.0 if tower < 0 else SWELL
 	for i in step:
-		at += SCENES[i]["secs"]
+		at += scenes[i]["secs"]
 	Sound.seek("prolog", at + _t)
 
 
@@ -189,11 +221,11 @@ func _place() -> void:
 	if film and s.x > 1.0:
 		_fit(room)
 	# Weich ein und aus, nach der letzten Szene ganz langsam
-	var last := step == SCENES.size() - 1
+	var last := step == scenes.size() - 1
 	var light := minf(_t / FADE, (_hold - _t) / (1.6 if last else FADE * 0.6))
 	_screen.modulate = Color(1, 1, 1, clampf(light, 0.0, 1.0) if film and film.ready_for(step) and _drawn > 2 else 0.0)
 	var grow := minf(room.x * 0.62 / _name.custom_minimum_size.x, room.y * 0.34 / _name.custom_minimum_size.y)
-	_name.visible = last and _t > NAME_AT
+	_name.visible = last and tower < 0 and _t > NAME_AT
 	_name.size = _name.custom_minimum_size
 	_name.scale = Vector2.ONE * grow
 	_name.position = Vector2((s.x - _name.size.x * grow) / 2.0, TOP + room.y * 0.10).round()

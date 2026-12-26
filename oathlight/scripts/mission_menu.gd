@@ -4,10 +4,12 @@ extends Control
 
 signal chosen(index: int)
 signal home
+signal kindled(i: int) # ein Turm brennt zum ersten Mal: erst die Szene, dann die Karte
 signal tale # Vorgeschichte noch einmal ansehen
 
 const SLOP := 14.0
 
+var wait := false # davor laeuft noch die Szene am Turm
 var close_button := TitleButton.new("Weiterspielen", 17, "green", "play")
 var home_button := TitleButton.new("Hauptmenü", 17, "grey", "door")
 var tale_button := TitleButton.new("Prolog", 17, "violet", "book")
@@ -137,6 +139,7 @@ func open(result: String, running: bool) -> void:
 	if done > seen:
 		Lang._store("feuer_gesehen", done)
 		celebrate(done - 1)
+		kindled.emit(done - 1)
 	else:
 		_tour = -1.0
 		world.hero(mini(done, Story.BEACONS - 1))
@@ -258,7 +261,7 @@ func _end_tour() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or wait:
 		return
 	var win := get_window().size
 	var grain := maxi(1, roundi(mini(win.x, win.y) / (380.0 * PixelView.FINE[fine]))) if pixel else 1

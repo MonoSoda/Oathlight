@@ -25,6 +25,7 @@ const BLOWS := 14.0
 const FROST := 0.013 # Anteil des Lebens je Sekunde
 const THAW := 0.45 # darunter schadet die Kaelte nicht mehr
 const WARM := 26.0 # so weit waermt ein Dorf
+const TOWER := 2.15 # Groesse des alten Feuerturms in der Feste
 const TOUCH := 8.0 # so nah muss Tarin zuletzt an Vharoth heran
 const TRUST := 3 # so viele Voelker braucht das gute Ende
 
@@ -159,15 +160,17 @@ func _build() -> void:
 	var hub := court() + Vector2(0, -WALL - 7.0)
 	var g := _ground(hub, -0.6)
 	k.cone(g + Vector3(0, 1.4, 0), 12.5, 11.0, 3.4, 10, stone.darkened(0.2))
-	k.cone(g + Vector3(0, 13.0, 0), 9.4, 7.4, 20.0, 10, stone)
-	k.cone(g + Vector3(0, 9.0, 0), 9.4, 9.1, 0.9, 10, stone.lightened(0.16))
-	k.cone(g + Vector3(0, 24.0, 0), 7.6, 9.4, 2.2, 10, stone.darkened(0.1))
-	k.cone(g + Vector3(0, 25.4, 0), 9.4, 9.4, 0.7, 10, snow)
-	for i in 10:
-		var a := i * TAU / 10.0
-		k.cone(g + Vector3(cos(a) * 8.3, 28.0, sin(a) * 8.3), 1.1, 0.0, 5.4 + 1.6 * (i % 2), 5, Color("2c2742"))
-	for x: float in [-3.4, 3.4]:
-		k.box(g + Vector3(x, 17.0, 8.0), Vector3(1.3, 3.4, 0.6), Color("b98cff"))
+	k.cone(g + Vector3(0, 5.6, 0), 9.4, 8.4, 7.4, 10, stone)
+	k.cone(g + Vector3(0, 9.5, 0), 9.2, 9.0, 0.7, 10, snow)
+	# In der Mitte sein alter Feuerturm, heller und aus besserem Stein. Die Feste ist um ihn herum gewachsen.
+	OathTower.build(k, k, g + Vector3(0, 2.0, 0), TOWER, Color("a9a4bc"), Color("c99a48"), Color("b98cff"), 0.0)
+	for i in 9:
+		var a := PI / 2.0 + (i + 1) * TAU / 10.0 # nach vorn bleibt der Blick auf den Turm frei
+		var tall: float = [9.0, 13.5, 11.0, 17.0, 20.0, 18.0, 11.5, 14.0, 9.5][i]
+		var foot := g + Vector3(cos(a) * 8.2, 4.0, sin(a) * 8.2)
+		k.cone(foot + Vector3(0, tall * 0.35, 0), 2.1, 1.5, tall * 0.7, 6, stone.darkened(0.08 * (i % 2)))
+		k.cone(foot + Vector3(0, tall * 0.70, 0), 1.6, 2.0, 0.8, 6, stone.lightened(0.10))
+		k.cone(foot + Vector3(0, tall * 0.70 + 2.6, 0), 1.9, 0.0, 4.6, 6, Color("2c2742"))
 	k.box(g + Vector3(0, 5.2, 9.6), Vector3(5.0, 8.0, 1.2), Color("181224"))
 	for i in 12:
 		var a := i * TAU / 12.0
@@ -199,7 +202,7 @@ func _build() -> void:
 	add_child(_gate)
 	# Das kalte Feuer ueber der Feste
 	_flame = Flame.fire(Vector3.ZERO, 8.0, 12.0, "cold")
-	_flame.position = g + Vector3(0, 25.4, 0)
+	_flame.position = g + Vector3(0, 2.0 + OathTower.FIRE * TOWER, 0)
 	add_child(_flame)
 
 

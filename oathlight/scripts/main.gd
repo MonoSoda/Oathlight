@@ -134,7 +134,12 @@ func _ready() -> void:
 		else:
 			_campaign())
 	hud.choice.tale.connect(prologue.play)
+	hud.choice.kindled.connect(func(i: int) -> void:
+		if "--test" not in OS.get_cmdline_user_args():
+			hud.choice.wait = true
+			prologue.kindle(i))
 	prologue.finished.connect(func() -> void:
+		hud.choice.wait = false
 		if not hud.choice.visible:
 			_open_menu())
 	hud.title.waves.connect(func() -> void: hud.forge.open())

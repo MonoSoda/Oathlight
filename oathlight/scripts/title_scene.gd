@@ -1254,14 +1254,18 @@ static func _wall(kit: MeshKit, a: Vector3, b: Vector3, high: float, thick: floa
 		_slab(kit, p + side * thick * 0.42, Vector3(long / n * 0.58, high * 0.14, thick * 0.3), yaw, stone.lightened(0.10 if i % 2 else 0.0))
 
 
-## Dunkle Feste des Feindes. Waechst mit dem Feldzug, nach dem Sieg ist sie befreit und hell.
+## Dunkle Feste des Feindes. In der Mitte steht noch immer Vharoths alter Feuerturm, um ihn ist sie gewachsen.
+## Waechst mit dem Feldzug, nach dem Sieg ist sie befreit und hell.
 func _doom(at: Vector3, big: float, g: int) -> void:
 	var free := g == 5
 	var kit := MeshKit.new()
 	var bright := MeshKit.new()
 	var dusk := Color("3a2a58") if not free else Color("d8d0d8")
 	var top := Color("241640") if not free else ROOF
-	for t: Array in [[0, 40, 6.5], [-12, 27, 4.6], [13, 30, 4.4], [-22, 17, 3.8], [22, 19, 3.8], [6, 22, 4.0], [-6, 34, 3.2]]:
+	var heart := at + Vector3(0, 2.0 * big, 6.0 * big)
+	OathTower.build(kit, bright, heart, 2.75 * big, dusk.lightened(0.10), GOLD if free else Color("8a5ac0"), Color("e27bff") if not free else Color("ffd98a"))
+	_fire(heart + Vector3(0, OathTower.FIRE * 2.75 * big, 0), 9.0 * big, "oath" if free else "horde", 6.0, 0.35, 0)
+	for t: Array in [[0, 33, 6.5], [-12, 27, 4.6], [13, 30, 4.4], [-22, 17, 3.8], [22, 19, 3.8], [6, 22, 4.0], [-6, 34, 3.2]]:
 		var p := at + Vector3(t[0] * big, -6.0, -absf(t[0]) * 0.1)
 		var tall: float = (t[1] + 6.0) * big
 		var r: float = t[2] * big
@@ -1298,11 +1302,12 @@ func _doom(at: Vector3, big: float, g: int) -> void:
 ## Feuerturm der Kette, brennt sobald er zurueckerobert ist
 func _beacon(at: Vector3, s: float, burns: bool, halo := 9.0) -> void:
 	var kit := MeshKit.new()
-	_tower(kit, null, at - Vector3(0, 2, 0) * s, 1.5 * s, 9.0 * s, Color(0, 0, 0, 0), 8, STONE, false)
-	kit.cone(at + Vector3(0, 7.9, 0) * s, 0.5 * s, 1.1 * s, 0.7 * s, 8, Color("4b4f5e"))
+	var lit := MeshKit.new()
+	OathTower.build(kit, lit, at, s, STONE)
 	_add(kit, _built)
 	if burns:
-		_fire(at + Vector3(0, 8.1, 0) * s, 2.6 * s, "oath", halo, 0.40, 0)
+		_add(lit, _bright).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fire(at + Vector3(0, OathTower.FIRE, 0) * s, 2.9 * s, "oath", halo, 0.40, 0)
 
 
 ## Die seit "from" dazugekommenen Punkte bewegen sich im Wind.

@@ -498,7 +498,11 @@ func show_state(lit: Array[bool], ready: Array[bool]) -> void:
 			for k in 10:
 				var o := Vector2.from_angle(k * TAU / 10.0) * 4.7
 				_shell(kit, b + Vector3(o.x, 1.2, o.y), [[0.0, 0.42, dark], [1.7, 0.02, Color("8a5ac0")]], 5, 0.1, 0.0, rng)
-			for t: Array in [[0, 9.5, 1.8, 0], [-3.1, 6.4, 1.2, 0.6], [3.1, 6.9, 1.2, 0.6], [0, 5.2, 1.1, 3.2]]:
+			_oath(kit, bright, b, 0.92, dark.lightened(0.10), Color("8a5ac0"), Color("f07bff"))
+			var cold := Flame.fire(Vector3.ZERO, 2.6, 4.2, "horde")
+			cold.position = b + Vector3(0, OathTower.FIRE * 0.92, 0)
+			_state.add_child(cold)
+			for t: Array in [[-3.1, 6.4, 1.2, 0.6], [3.1, 6.9, 1.2, 0.6], [0, 5.2, 1.1, 3.2]]:
 				var o := b + Vector3(t[0], 0, t[3])
 				_piece(kit, o + Vector3(0, t[1] / 2.0, 0), t[2], t[2] * 0.72, t[1], 8, dark, 1.0, b.y)
 				_piece(kit, o + Vector3(0, t[1], 0), t[2] * 0.72, t[2] * 1.05, 0.7, 8, dark.lightened(0.1), 1.0, b.y)
@@ -507,12 +511,7 @@ func show_state(lit: Array[bool], ready: Array[bool]) -> void:
 		else:
 			var stone := Color("f2e4c4") if ready[i] else Color("9794b0")
 			_piece(kit, b + Vector3(0, 0.3, 0), 2.4, 2.15, 0.8, 12, stone.darkened(0.22), 1.0, b.y)
-			_piece(kit, b + Vector3(0, 2.7, 0), 1.4, 1.02, 4.4, 10, stone, 1.0, b.y)
-			_piece(kit, b + Vector3(0, 3.3, 0), 1.24, 1.2, 0.35, 10, Color("d9a63c") if ready[i] else stone.darkened(0.3), 0.0, b.y)
-			_piece(kit, b + Vector3(0, 5.1, 0), 1.02, 1.6, 0.7, 10, stone.darkened(0.10), 1.0, b.y)
-			for k in 8:
-				var o := Vector2.from_angle(k * TAU / 8.0) * 1.42
-				kit.box(b + Vector3(o.x, 5.7, o.y), Vector3(0.42, 0.6, 0.42), stone)
+			_oath(kit, bright if lit[i] else null, b, 0.55, stone, Color("d9a63c") if ready[i] else stone.darkened(0.3), Color("ffd45c"))
 			if ready[i]:
 				# Wimpel des Lichts rundum, damit er von jeder Seite zu sehen ist
 				for k in 4:
@@ -521,12 +520,21 @@ func show_state(lit: Array[bool], ready: Array[bool]) -> void:
 					kit.box(b + side * Vector3(0, 4.1, 1.22), Vector3(0.28, 0.42, 0.1), Color("ffd45c"))
 			flame = Flame.fire(Vector3.ZERO, 2.9, 4.6, "oath")
 			flame.material_override = _burns
-			flame.position = b + Vector3(0, 5.5, 0)
+			flame.position = b + Vector3(0, OathTower.FIRE * 0.55, 0)
 			flame.visible = lit[i]
 			_state.add_child(flame)
 		_fires.append(flame)
 	_state.add_child(_node(kit, _wall))
 	_state.add_child(_node(bright, _glow))
+
+
+## Feuerturm mit dem Muster dieser Karte
+func _oath(kit: MeshKit, glow: MeshKit, at: Vector3, s: float, stone: Color, gold: Color, shine: Color) -> void:
+	var from := kit._v.size()
+	OathTower.build(kit, glow, at, s, stone, gold, shine, 0.0)
+	for v in range(from, kit._v.size()):
+		var c := kit._c[v]
+		kit._uv[v] = Vector2(1.0 if absf(c.r - gold.r) + absf(c.b - gold.b) > 0.05 else 0.0, kit._v[v].y - at.y)
 
 
 ## Flamme eines Turms: 0 aus, 1 volle Groesse

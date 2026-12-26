@@ -382,7 +382,7 @@ const LIST: Array[Dictionary] = [
 	},	{
 		"sky": "Moor bei Nacht: Nebelbänke ziehen umher, kleine Schwaden kriechen ihnen voraus. Wer darin steckt, ist unsichtbar und sieht selbst kaum etwas. Das gilt für beide Seiten.", "kind": "moor", "symbol": "flame", "seed": 131, "night": true,
 		"first": [], "title": "Der vergessene Turm", "goal": "Zündet die drei Wachlaternen an und stellt Qarrith",
-		"brief": "Mitten im Moor steht der Turm, in dem Vharoth einst Wache hielt. Niemand im Bund spricht darüber. In seinem Wachbuch muss stehen, was damals geschah. Qarrith hütet es, freundlich, höflich und immer einen Satz zu ehrlich.",
+		"brief": "Mitten im Moor steht der Turm, in dem Vharoth einst zu Hause war. Niemand im Bund spricht darüber. In seinem Wachbuch muss stehen, was damals geschah. Qarrith hütet es, freundlich, höflich und immer einen Satz zu ehrlich.",
 		"hint": "Schicke Trupps oder Tarin zu den drei Wachlaternen, die Reihenfolge ist egal. Im Nebel kommst du ungesehen heran. Brennen alle drei, ist der Weg zum Turm frei.",
 		"start": Vector2(0, 110), "river": Vector3(999, 0, 0), "tower": Vector2(0, -12), "masks": [Vector2(-22, -3), Vector2(-9, 9), Vector2(9, 9), Vector2(22, -3)],
 		"bowls": {"Westlaterne": Vector2(-88, 0), "Ostlaterne": Vector2(90, 8), "Nordlaterne": Vector2(4, -98)},

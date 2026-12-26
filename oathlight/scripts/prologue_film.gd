@@ -12,6 +12,7 @@ const TOWER := Vector2(5.5, -8.0)
 const TELLER := Vector2(-3.4, -4.6) # Stein mit den Strichen
 const HERE := Vector2(-0.6, -2.4) # hier steht der Waechter
 const VALLEY := Vector2(-3.0, -50.0) # Hellgrund, das Tal unter seinem Turm
+const CUT := 0.76 # in Szene 5 springt der Film hier zurueck zur Feuerkette
 const TINY := [0.35, 0.6, 1.0, 1.0] # so gross sind die Haufen je Grafikstufe
 
 var done := -1 # letzter fertig gebauter Ort
@@ -29,6 +30,9 @@ var _lights: Array = [[], [], []] # Feuer je Ort: {bits, k, lamp, power}
 var _cast := {}
 var _hearth := {}
 var _doused: Array = []
+var _walls: Array[Node3D] = [] # Feste um den Turm
+var _cold := {}
+var _burst: CPUParticles3D
 var _snow: Array[CPUParticles3D] = [] # leicht, Sturm
 
 
@@ -179,11 +183,7 @@ func _make_hill(run: int) -> bool:
 	_hearth = _torch(Vector3(0, 0.35, 0), 1.8, 6.0, 5.0, 20)
 	for b: Vector3 in CHAIN:
 		var at := Vector3(b.x, _h(b.x, b.y), b.y)
-		var tower := MeshKit.new()
-		_tower(tower, null, at - Vector3(0, 2, 0) * b.z, 1.5 * b.z, 9.0 * b.z, Color(0, 0, 0, 0), 8, STONE, false)
-		tower.cone(at + Vector3(0, 7.9, 0) * b.z, 0.5 * b.z, 1.1 * b.z, 0.7 * b.z, 8, Color("4b4f5e"))
-		_add(tower, _built)
-		_torch(at + Vector3(0, 8.1, 0) * b.z, 2.4 * b.z, 6.0, 0.0, 0)
+		_oath_tower(at, b.z)
 	if not await _pause(run):
 		return false
 	# Der Kreis der Voelker
@@ -237,18 +237,15 @@ func _make_edge(run: int) -> bool:
 	var kit := MeshKit.new()
 	var lit := MeshKit.new()
 	var at := Vector3(TOWER.x, _h(TOWER.x, TOWER.y), TOWER.y)
-	_tower(kit, null, at - Vector3(0, 2, 0), 2.7, 17.0, Color(0, 0, 0, 0), 10, Color("8c92ac"), false)
-	kit.cone(at + Vector3(0, 15.3, 0), 0.9, 1.9, 1.2, 8, Color("4b4f5e"))
-	_slab(kit, at + Vector3(-1.7, -0.2, 2.2), Vector3(1.6, 2.7, 0.5), -0.65, Color("4a3426"))
+	_oath_tower(at, 1.45, Color("8c92ac"))
+	_slab(kit, at + Vector3(0.0, -0.3, 4.35), Vector3(2.4, 3.9, 0.9), 0.0, Color("8c92ac").lightened(0.08))
+	_slab(kit, at + Vector3(0.0, -0.3, 4.72), Vector3(1.6, 3.2, 0.3), 0.0, Color("4a3426"))
 	for i in 26: # verschneite Brocken
 		var p := Vector2(_rng.randf_range(-13.0, 15.0), _rng.randf_range(-13.0, 9.0))
 		var big := _rng.randf_range(0.3, 0.9)
 		if p.distance_to(HERE) > 3.4 and p.distance_to(TELLER) > 2.4:
 			kit.cone(Vector3(p.x, _h(p.x, p.y) + 0.25 * big, p.y), big, big * 0.62, big * 0.9, 5 + i % 3, Color("7c84a0"))
 			kit.cone(Vector3(p.x, _h(p.x, p.y) + 0.78 * big, p.y), big * 0.72, big * 0.36, big * 0.26, 5 + i % 3, Color("eef3ff"))
-	for i in 10: # Schnee auf den Zinnen
-		var a := (i + 0.5) * TAU / 10.0
-		_slab(kit, at + Vector3(sin(a) * 2.95, 16.95, cos(a) * 2.95), Vector3(1.1, 0.24, 0.8), a, Color("eef3ff"))
 	# Der Stein mit den Wintern: Striche in Fuenferbuendeln
 	var stone := Vector3(TELLER.x, _h(TELLER.x, TELLER.y) - 0.2, TELLER.y)
 	var turn := 0.42
@@ -272,10 +269,10 @@ func _make_edge(run: int) -> bool:
 		kit.cone(Vector3(p.x, _h(p.x, p.y) + 0.1, p.y), 0.25, 0.17, 0.36, 5, Color("6c7288"))
 	_add(kit, _built)
 	_add(lit, _built)
-	_torch(at + Vector3(0, 15.7, 0), 4.2, 9.0, 0.0, 0)
 	_torch(Vector3(1.55, _h(1.55, -0.9) + 0.1, -0.9), 1.35, 7.0, 3.6, 10)
 	_people("wacht", "vharoth_frei", [[HERE.x, HERE.y, 20.0, 1.0]])
 	_people("dunkel", "vharoth", [[HERE.x, HERE.y, 20.0, 1.0]])
+	_keep_parts(at)
 	# Hellgrund: Fenster mit Licht, spaeter Feuer, zuletzt nichts mehr
 	var town := MeshKit.new()
 	for i in 13:
@@ -411,6 +408,8 @@ func _torch(at: Vector3, big: float, halo: float, glow: float, sparks: int, kind
 
 func _burn(one: Dictionary, k: float) -> void:
 	one["k"] = k
+	if one.has("runes"):
+		(one["runes"] as Node3D).visible = k > 0.25
 	for n: Node3D in one["bits"]:
 		n.visible = k > 0.02
 		if n is CPUParticles3D:
@@ -419,6 +418,83 @@ func _burn(one: Dictionary, k: float) -> void:
 			n.scale = Vector3.ONE * maxf(k, 0.02) * (1.0 + 0.04 * sin(_clock * 11.0 + n.position.x))
 	if one["lamp"]:
 		(one["lamp"] as OmniLight3D).light_energy = one["power"] * k * (1.0 + 0.10 * sin(_clock * 9.0) + 0.06 * sin(_clock * 23.0))
+
+
+## Feuerturm mit Schlitzen, die nur leuchten, solange er brennt
+func _oath_tower(at: Vector3, s: float, stone := STONE) -> Dictionary:
+	var kit := MeshKit.new()
+	var lit := MeshKit.new()
+	OathTower.build(kit, lit, at, s, stone)
+	_add(kit, _built)
+	var one := _torch(at + Vector3(0, OathTower.FIRE * s, 0), 2.7 * s, 6.5, 0.0, 0)
+	one["runes"] = _add(lit, _bright)
+	(one["runes"] as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return one
+
+
+## Teile der Feste, die um seinen Turm aus dem Boden brechen: x, z zum Turm, Hoehe, Dicke
+const WALLS := [[-7.5, 4.5, 9.0, 1.5], [7.5, 4.5, 9.5, 1.6], [-9.5, -2.0, 15.0, 2.1], [9.5, -1.5, 16.0, 2.2], [-6.0, -6.5, 22.0, 2.6], [6.5, -6.5, 25.0, 2.8], [0.0, -9.5, 28.0, 3.0], [-14.0, -6.0, 12.0, 2.0], [14.5, -6.5, 13.0, 2.1], [-3.6, 5.6, 5.0, 0.9], [3.6, 5.6, 5.4, 0.9]]
+
+func _keep_parts(at: Vector3) -> void:
+	var skin := _shader("title_built")
+	skin.set_shader_parameter("scale", 2.0)
+	for i in WALLS.size():
+		var w: Array = WALLS[i]
+		var kit := MeshKit.new()
+		var lit := MeshKit.new()
+		var tall: float = w[2]
+		var r: float = w[3]
+		var dusk := Color("3d3058").lightened(0.04 * (i % 3))
+		kit.cone(Vector3(0, tall / 2.0 - 5.0, 0), r * 1.1, r * 0.66, tall + 10.0, 7, dusk)
+		kit.cone(Vector3(0, tall, 0), r * 0.70, r * 1.0, r * 0.6, 7, dusk.lightened(0.10))
+		kit.cone(Vector3(0, tall + r * 1.7, 0), r * 0.85, 0.0, r * 3.2, 7, Color("241640"))
+		for j in 5: # Dornen
+			var thorn := CylinderMesh.new()
+			thorn.bottom_radius = r * 0.17
+			thorn.top_radius = 0.0
+			thorn.height = r * 1.7
+			thorn.radial_segments = 4
+			thorn.rings = 0
+			var a := j * 2.4 + i
+			var out := Vector3(sin(a), 0, cos(a))
+			kit.add(thorn, OathTower.at_basis(Vector3.UP.cross(out).normalized(), (out + Vector3(0, 0.8, 0)).normalized(), out * r * 1.15 + Vector3(0, tall * (0.35 + 0.12 * j), 0)), Color("241640"))
+		for j in 3:
+			_slab(lit, Vector3(0, tall * (0.35 + 0.22 * j), r * (0.98 - 0.10 * j)), Vector3(r * 0.24, r * 0.8, r * 0.1), 0.0, Color("d870ff"))
+		if i in [2, 3, 7, 8]: # Mauer nach vorn
+			var side := -1.0 if w[0] < 0.0 else 1.0
+			_wall(kit, Vector3(0, -6.0, 0), Vector3(-side * 2.0 if i in [2, 3] else -side * 4.5, -6.0, 6.5 if i in [2, 3] else 4.0), 11.0, 1.2, dusk)
+		var node := Node3D.new()
+		var old := _root
+		old.add_child(node)
+		_root = node
+		_add(kit, skin)
+		_add(lit, _bright).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root = old
+		var p := at + Vector3(w[0], 0, w[1])
+		p.y = _h(p.x, p.z) - 0.4
+		node.position = p
+		node.set_meta("home", p.y)
+		_walls.append(node)
+	_cold = _torch(at + Vector3(0, OathTower.FIRE * 1.45, 0), 4.6, 8.0, 0.0, 0, "horde")
+	_lights[EDGE].pop_back()
+	_burst = _dust(at + Vector3(0, 1, 1), Vector3(14, 1, 9), [30, 60, 110, 160][level], 1.6, Color("6a5a88"), 0.42)
+	_burst.direction = Vector3.UP
+	_burst.spread = 40.0
+	_burst.initial_velocity_min = 3.0
+	_burst.initial_velocity_max = 8.0
+	_burst.gravity = Vector3(0, -9, 0)
+
+
+## Wie weit die Feste schon gewachsen ist, 0 bis 1
+func _raise(k: float) -> void:
+	for i in _walls.size():
+		var t := clampf(k * 2.1 - i * 0.10, 0.0, 1.0)
+		var up := 1.0 - pow(1.0 - t, 3.0) + 0.07 * sin(t * PI) # schiesst etwas ueber
+		_walls[i].visible = t > 0.0
+		_walls[i].position.y = _walls[i].get_meta("home") - (1.0 - up) * (WALLS[i][2] + 11.0)
+	_burn(_cold, _ease(0.62, 0.85, k))
+	_burst.visible = k > 0.0
+	_burst.emitting = k > 0.02 and k < 0.7
 
 
 static func _rows(mid: Vector2, yaw: float, wide_n: int, deep_n: int, gap: float) -> Array:
@@ -525,7 +601,7 @@ func _light(mood: String) -> void:
 	if mood == _mood:
 		return
 	_mood = mood
-	var m: Dictionary = MOODS[mood]
+	var m: Dictionary = MOODS[mood] if mood in MOODS else Kindling.LIGHTS[mood]
 	for n in _sky_root.get_children():
 		n.free()
 	var building := _root
@@ -579,7 +655,7 @@ func roll(step_no: int, t: float, part: float, delta: float) -> void:
 	_sky.set_shader_parameter("clock", _clock)
 	var building := _where
 	var land: int = PLACE[step_no]
-	if step_no == 4 and part > 0.52:
+	if step_no == 4 and part > CUT:
 		land = HILL
 	_where = land
 	for i in _lands.size():
@@ -643,6 +719,7 @@ func _relief(t: float, part: float) -> void:
 
 ## Lichter am Turm und unten im Tal, jeweils 0 bis 1
 func _edge_lights(his: float, windows: float, burning: float, army: float) -> void:
+	_raise(0.0)
 	for i in _lights[EDGE].size():
 		var k := his
 		if i >= 24:
@@ -706,30 +783,39 @@ func _darkness(t: float, part: float, land: int) -> void:
 	if land == EDGE:
 		_light("verlassen")
 		_snow[1].visible = false
-		var out := _ease(0.40, 0.33, part)
+		var out := _ease(0.31, 0.25, part)
 		fire = 0.25 * out
 		_edge_lights(out, 0.0, 0.0, 0.0)
 		for i in 6:
 			_see("eis_%d" % i, false)
-		var turned := part > 0.42 # als es dunkel ist, steht dort ein anderer
+		var turned := part > 0.32 # als es dunkel ist, steht dort ein anderer
 		_see("wacht", not turned)
 		_see("dunkel", turned)
-		if part < 0.20: # das Tal ohne Lichter
+		if part < 0.14: # das Tal ohne Lichter
 			_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, 1.0, 150.0)
-			_ride_to(Vector3(1.6, 3.6, 3.4), Vector3(1.3, 3.8, 2.6), Vector3(-1.6, 0.2, -16), Vector3(-1.8, -0.4, -17), 44.0, 43.0, part / 0.20)
+			_ride_to(Vector3(1.6, 3.6, 3.4), Vector3(1.3, 3.8, 2.6), Vector3(-1.6, 0.2, -16), Vector3(-1.8, -0.4, -17), 44.0, 43.0, part / 0.14)
 			return
-		_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, _ease(0.36, 0.24, part), 0.0)
-		_pose("dunkel")
-		_ride_to(Vector3(0.7, 2.5, 2.8), Vector3(0.5, 2.6, 1.2), Vector3(-0.6, 2.5, -2.4), Vector3(-0.6, 2.9, -2.4), 40.0, 36.0, (part - 0.20) / 0.32)
+		_pose("wacht", Vector2.ZERO, 0.0, 0.0, Squad.GRIEF, _ease(0.28, 0.18, part), 0.0)
+		_pose("dunkel", Vector2.ZERO, 0.0, 0.0, Squad.RAGE, _ease(0.44, 0.50, part))
+		if part < 0.42:
+			_ride_to(Vector3(0.7, 2.5, 2.8), Vector3(0.5, 2.6, 1.2), Vector3(-0.6, 2.5, -2.4), Vector3(-0.6, 2.9, -2.4), 40.0, 36.0, (part - 0.14) / 0.28)
+			return
+		# Rund um seinen Turm bricht die Feste aus dem Boden
+		var k := (part - 0.42) / (CUT - 0.42)
+		_raise(k)
+		wind = 1.0
+		_ride_to(Vector3(-2.2, 2.0, 10.0), Vector3(-5.0, 7.0, 25.0), Vector3(2.0, 6.5, -6.0), Vector3(4.6, 11.5, -9.0), 52.0, 56.0, k)
+		if k < 0.8: # der Boden bebt
+			eye.position += Vector3(sin(t * 47.0), cos(t * 53.0), 0.0) * 0.07 * (1.0 - k)
 		return
 	_light("finster")
 	_hill_folk(false, false)
 	for i in CHAIN.size(): # von hinten nach vorn erlischt die Kette
-		var at := 0.57 + (CHAIN.size() - 1 - i) * 0.035
-		_burn(_lights[HILL][i + 1], _ease(at + 0.035, at, part))
-	_burn(_hearth, _ease(0.95, 0.88, part))
-	fire = 0.2 * _ease(0.95, 0.88, part)
-	_ride_to(Vector3(-1.0, 13.0, 19.0), Vector3(0.0, 5.5, 13.5), Vector3(3, -1.0, -70), Vector3(0, 1.4, -10), 50.0, 46.0, (part - 0.52) / 0.48)
+		var at := CUT + 0.02 + (CHAIN.size() - 1 - i) * 0.018
+		_burn(_lights[HILL][i + 1], _ease(at + 0.03, at, part))
+	_burn(_hearth, _ease(0.955, 0.92, part))
+	fire = 0.2 * _ease(0.955, 0.92, part)
+	_ride_to(Vector3(-1.0, 13.0, 19.0), Vector3(0.0, 5.5, 13.5), Vector3(3, -1.0, -70), Vector3(0, 1.4, -10), 50.0, 46.0, (part - CUT) / (1.0 - CUT))
 
 
 func _horde(t: float, part: float) -> void:
