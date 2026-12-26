@@ -4350,16 +4350,16 @@ func _odrun() -> void:
 		var mid: Vector3 = pts[pts.size() / 2]
 		h_wave(pts.map(func(q: Vector3) -> Vector3: return h + q * r), w * r, col, end, V(mid.x, mid.y * 0.4, mid.z), flat)
 	for s: float in [-1.0, 1.0]:
-		wave.call([V(s * 0.02, 1.14, 0.62), V(s * 0.3, 0.94, 0.95), V(s * 0.74, 0.62, 0.86), V(s * 1.04, 0.12, 0.56), V(s * 1.1, -0.72, 0.4)], 0.27, hair, deep)
-		wave.call([V(s * 0.03, 1.2, 0.3), V(s * 0.55, 1.05, 0.5), V(s * 0.98, 0.6, 0.38), V(s * 1.16, 0.0, 0.24), V(s * 1.08, -0.8, 0.34)], 0.29, hair.lightened(0.12), deep)
-		wave.call([V(s * 0.03, 1.22, 0.0), V(s * 0.66, 1.02, -0.1), V(s * 1.08, 0.45, -0.14), V(s * 1.16, -0.15, 0.0), V(s * 1.06, -0.82, 0.28)], 0.31, hair.lerp(deep, 0.35), deep)
+		wave.call([V(s * 0.02, 1.14, 0.62), V(s * 0.3, 0.94, 0.95), V(s * 0.74, 0.62, 0.86), V(s * 1.04, 0.12, 0.56), V(s * 1.06, -0.62, 0.36)], 0.27, hair, deep)
+		wave.call([V(s * 0.03, 1.2, 0.3), V(s * 0.55, 1.05, 0.5), V(s * 0.98, 0.6, 0.38), V(s * 1.16, 0.0, 0.24), V(s * 1.07, -0.62, 0.34)], 0.29, hair.lightened(0.12), deep)
+		wave.call([V(s * 0.03, 1.22, 0.0), V(s * 0.66, 1.02, -0.1), V(s * 1.08, 0.45, -0.14), V(s * 1.16, -0.15, 0.0), V(s * 1.05, -0.62, 0.32)], 0.31, hair.lerp(deep, 0.35), deep)
 		wave.call([V(s * 0.1, 1.14, -0.45), V(s * 0.5, 0.82, -0.82), V(s * 0.72, 0.2, -0.92), V(s * 0.9, -0.4, -0.55), V(s * 1.0, -0.75, 0.0)], 0.3, hair, deep)
 		wave.call([V(s * 0.08, 1.05, 0.8), V(s * 0.26, 0.82, 1.04), V(s * 0.6, 0.5, 1.02), V(s * 0.8, 0.22, 0.88), V(s * 0.98, 0.06, 0.92)], 0.11, hair.lightened(0.2), hair)
 		wave.call([V(s * 1.02, 0.0, 0.5), V(s * 1.0, -0.5, 0.62), V(s * 0.9, -0.95, 0.74), V(s * 1.02, -1.25, 0.95)], 0.08, hair.lightened(0.2), hair, 0.6)
 		# dicker Zopf mit Goldringen vor der Schulter
 		var base := h + V(s * 1.06, -0.45, 0.34) * r
 		var end := h_plait([base, base + V(s * 0.035, -0.13, 0.055), base + V(s * 0.055, -0.27, 0.095), base + V(s * 0.07, -0.42, 0.11), base + V(s * 0.085, -0.56, 0.09)], 0.086, 0.06, 11, hair, deep, V(s * 0.3, 0.1, 1).normalized())
-		h_form([[base + V(0, 0.03, 0), 0.052, 0.05, GOLD.darkened(0.15)], [base + V(0, 0.015, 0.005), 0.062, 0.06, GOLD], [base + V(0, -0.024, 0.01), 0.062, 0.06, GOLD]], 8, {"caps": true})
+		h_form([[base + V(0, 0.02, 0), 0.052, 0.05, GOLD.darkened(0.15)], [base + V(0, 0.008, 0.005), 0.064, 0.062, GOLD], [base + V(0, -0.034, 0.012), 0.064, 0.062, GOLD]], 8, {"caps": true})
 		h_form([[end + V(0, 0.045, 0), 0.05, 0.05, GOLD.darkened(0.15)], [end + V(0, 0.035, 0), 0.058, 0.058, GOLD], [end - V(0, 0.015, 0), 0.058, 0.058, GOLD], [end - V(0, 0.025, 0), 0.048, 0.048, GOLD.darkened(0.15)]], 8, {"caps": true})
 		z_gem(end + V(s * 0.012, 0.01, 0.058), V(s * 0.2, 0, 1).normalized(), 0.02, ember)
 		for i in 3:
@@ -4373,13 +4373,15 @@ func _odrun() -> void:
 		var n := V(x * 0.25, 0.25, 1).normalized()
 		var u := n.cross(Vector3.UP).normalized()
 		mark(SMOOTH)
-		h_form([[at, 0.066, 0.06, GOLD.darkened(0.3)], [at + n * 0.012, 0.07, 0.064, GOLD.darkened(0.1)], [at + n * 0.045, 0.068, 0.062, GOLD], [at + n * 0.056, 0.058, 0.053, GOLD.lightened(0.2)], [at + n * 0.054, 0.046, 0.042, LEATHER.darkened(0.45)], [at + n * 0.044, 0.044, 0.04, glow(Color("e8480c"))], [at + n * 0.054, 0.0, 0.0, glow(Color("ff8a20"))]], 10, {"fwd": Vector3.UP})
+		h_form([[at, 0.066, 0.06, GOLD.darkened(0.3)], [at + n * 0.012, 0.07, 0.064, GOLD.darkened(0.1)], [at + n * 0.045, 0.068, 0.062, GOLD], [at + n * 0.056, 0.058, 0.053, GOLD.lightened(0.2)], [at + n * 0.054, 0.046, 0.042, LEATHER.darkened(0.45)], [at + n * 0.044, 0.044, 0.04, Color("a83208")], [at + n * 0.054, 0.0, 0.0, Color("e0701c")]], 10, {"fwd": Vector3.UP})
 		mark()
 		for i in 5:
 			var o := u * sin(i * TAU / 5 + 0.3) + u.cross(n) * cos(i * TAU / 5 + 0.3)
 			z_gem(at + n * 0.054 + o * 0.056, n, 0.009, WHITE)
+		m.disc(at + n * 0.0565, n, 0.043, 0.04, LEATHER.darkened(0.4), 10)
+		m.disc(at + n * 0.058, n, 0.037, 0.034, Color("d8480e"), 10)
 		for q: Array in [[Vector2(-0.35, 0.4), 0.012], [Vector2(0.3, -0.35), 0.006]]:
-			m.disc(at + n * 0.057 + (u * q[0].x - u.cross(n) * q[0].y) * 0.036, n, q[1], q[1] * 1.3, Color("fff4c8"), 6)
+			m.disc(at + n * 0.0595 + (u * q[0].x - u.cross(n) * q[0].y) * 0.036, n, q[1], q[1] * 1.3, Color("fff4c8"), 6)
 	k.box(h + V(0, 0.152, 0.222), V(0.034, 0.024, 0.02), GOLD.darkened(0.2))
 	_odrun_finery()
 

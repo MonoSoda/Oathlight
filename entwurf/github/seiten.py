@@ -115,9 +115,10 @@ readme = (
    ('Twelve kinds of troops:', 'from shieldbearers and elf archers to wolf berserkers, cat stalkers and hare scouts, and no two soldiers in a squad look quite alike'),
    ('Their own formations:', 'armies stand in rows, wolves run as a pack, goblins come as a mob'),
    ('Living landscapes:', 'enchanted forest, mountains, wetland, golden woods, meadows and wasteland, with gusts of wind'),
-   ('Pioneers', 'build archer towers, rams and catapults right where you want them, and raise fallen bridges, plank by plank'),
+   ('Pioneers', 'build archer towers, rams and catapults right where you want them, and raise fallen bridges, plank by plank. Or tear them down again'),
    ('An orchestra of its own:', 'calm on the march, heavy in battle, with 8-bit tunes as an option'),
-   ('Two looks:', 'the bright original or the dark Old Forest, for the whole game, title screen and map included'),
+   ('Two looks:', 'the bright original or the painted, dark Old Forest, for the whole game, title screen and map included'),
+   ('Characters with character:', 'heroes and generals gesture, change their expression and each have a voice of their own'),
    ('Graphics your way:', 'four levels from Low to Ultra, a slider for pixel size and new or classic figures, previewed live on the title screen'),
    ('Three save slots,', 'plus autosave when you leave')]) + '</div>')
  + slab('play', '<h2>How it plays</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
@@ -140,7 +141,7 @@ readme = (
  + cut('end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Light the fires.</p>', 'height:380px'))
 
 diary = (
- hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 26, 2026 &nbsp;·&nbsp; Version 0.36', 760)
+ hero('01_start', raw('title_clean.png'), '<h1>How Oathlight came to be</h1>', 'Dev diary No. 1 &nbsp;·&nbsp; December 26, 2026 &nbsp;·&nbsp; Version 0.37', 760)
  + slab('02_playtest', '<h2>A small playtest</h2><p>It all began with one question: can an old-school tactics game feel good on a phone? Small armies, real terrain, ambushes in the woods, and all of it steered with a thumb.</p><p>The first playtest was tiny: a ford, a forest and a handful of squads. It ran smoothly, but the forest was only scenery. So it became a <b>hiding place</b>. Attack from it and you catch the enemy off guard. That is still one of the most important rules today.</p>' + f'<img class=pic src="{pic("docs/bilder/wald.jpg")}">')
  + slab('03_world', '<h2>A world of its own</h2><p>Then came the story. Humans, elves, dwarves and beastfolk swore each other an oath, and as long as it holds, nine fires burn above the land. One night they all go out. That gave the game its name: <b>Oathlight</b>, the light of the oath.</p>' + two((raw('p0.png'), 'Nine fires above the land', 'object-position:top'), (raw('p5.png'), 'Vharoth and the horde', 'object-position:top')))
  + slab('04_look', '<h2>Pixels, but in 3D</h2><p>After many drafts the choice fell on bold 3D figures in a pixel grid. You decide how fine the pixels are. High and Ultra add leafy trees, flowers, rocks and undergrowth, and Ultra lets the light play across it all.</p>' + f'<img class=pic src="{raw("ultra.png")}" style="height:470px;object-fit:cover">')
@@ -150,6 +151,15 @@ diary = (
  + slab('08_tarin', '<h2>Tarin</h2><p>For a long time the captain was just a figure with a crown. Now he has a face, a name and a burning sword: <b>Tarin Wehrfeld</b>. Squads near him hit harder, and his Oathflame sets the enemies around him on fire. Leaving him in camp is safe. Taking him along is worth it.</p>' + f'<img class=pic src="{raw("heer.png")}" style="background:radial-gradient(#5a3a8c,#1d1236 75%)">')
  + slab('09_formations', '<h2>Not everyone was in the army</h2><p>Shieldbearers, elves and dwarves learned to march and stand in neat rows. A wolf pack did not. So every people has its own formation: wolves follow their leader, cats hunt in a half circle, goblins run as a mob, orcs push forward as a wedge, and the undead shuffle along as they please.</p>' + f'<img class=pic src="{pic("docs/bilder/kampf.jpg")}">')
  + cut('09b_troops', '<div class=btn style="background:#7a3fa0">Meet the troops: open the skill sheets</div>')
+ + slab('09a_new37', '<h2>New in 0.37: faces, feelings and a repainted forest</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
+   ('Heroes worth a close look:', 'Tarin, his companions and all the generals are rebuilt with finer faces, hair, jewellery and armour'),
+   ('They act now:', 'main characters breathe, shift their weight, turn to you and gesture when they speak'),
+   ('Moods in the speech bubble:', 'happy, angry, sad, surprised or lost in thought. The portrait fits what is being said'),
+   ('A voice for everyone:', 'a short real sound sets the mood, then a soft text blip runs along. You choose the text speed'),
+   ('Old Forest, repainted:', 'painted trees and plants, new ground, new houses, its own icons and finer pixels. Plants fade when your troops walk behind them'),
+   ('Rivers that matter:', 'chapters one to three have a single guarded ford. Far away lies a broken bridge to the weak flank. Both sides can tear bridges down'),
+   ('Healers for everyone:', 'they are specialists like the scouts now, at your side everywhere, two at most, and take no troop slot'),
+   ('A cleverer watch mode:', 'it runs faster if you like, builds bridges and towers and hunts down hidden enemies')]) + '</div>' + f'<img class=pic src="{raw("helden37.png")}" style="background:radial-gradient(#5a3a8c,#1d1236 75%)">' + f'<img class=pic src="{raw("mienen37.jpg")}"><p class="mid dim">One face, many moods</p>' + two((raw('szene37.png'), 'Urshka makes her challenge', ''), (raw('wald37.png'), 'The Old Forest, repainted', '')))
  + slab('09a_new36', '<h2>New in 0.36: a second look for the whole game</h2><div class=list>' + ''.join(f'<div><b>{a}</b> {b}</div>' for a, b in [
    ('Old Forest:', 'a darker, earthier style with chunky pixels, slimmer figures, leafy crowns and copper-framed buttons. Switch it in the options whenever you like'),
    ('Everywhere at once:', 'the title screen, the campaign map and all chapters change with it'),
@@ -227,7 +237,7 @@ UNITS = [ # Truppe, Name, Volk, ab wann, wozu, Faehigkeit, was sie tut
  ('spear', 'Spearmen', 'Humans', 'From the start', 'They hit ogres and other big single foes twice as hard.', 'Spear wall', 'They stand firm, hit much harder and take less damage.'),
  ('hunter', 'Hunters', 'Humans', 'From the start', 'Quick archers with a shorter range.', 'Fire arrows', 'For 8 seconds their arrows set enemies on fire.'),
  ('rider', 'Riders', 'Humans', 'From the start', 'The fastest troop. Two squads at most, and they cannot enter forests.', 'Charge', 'They surge forward. The first impact hits twice as hard.'),
- ('healer', 'Healers', 'Humans', 'From the start', 'They mend wounded squads nearby. Two at most.', 'Circle of light', 'The healer stands still and slowly heals everyone nearby, even in battle.'),
+ ('healer', 'Healers', 'Humans', 'Always with you', 'They mend wounded squads nearby. Two at most, and they take no troop slot.', 'Circle of light', 'The healer stands still and slowly heals everyone nearby, even in battle.'),
  ('engineer', 'Pioneers', 'Humans', 'Always with you', 'They build flag towers, catapults and rams, and raise fallen bridges.', 'Archer tower', 'They build a tower for archers in 12 seconds, unless the enemy attacks them.'),
  ('archer', 'Archers', 'Elves', 'After chapter 1', 'They shoot the farthest, but are weak up close.', 'Kneel', 'They hold their place and shoot a third farther.'),
  ('reviver', 'Reviver', 'Elves', 'After chapter 1', 'The only one who brings the fallen back to their squad. One at most, and never in the middle of a fight.', '', ''),
@@ -245,7 +255,7 @@ def bars(k):
 def unit(k, name, folk, when, text, skill, does):
     fig = raw('t_%s.png' % {'captain': 'hero'}.get(k, k)); men = int(KINDS[k]['men'])
     return slab('t_' + k, f'<div class=unit><div class=fig><img src="{fig}"></div><div><span class=tag style="background:{PEOPLE[folk]}">{folk}</span><h2>{name}</h2><p class=dim style="margin:-6px 0 8px">{when} · {"works alone" if men == 1 else "%d in a squad" % men}</p>{bars(k)}</div></div><p style="margin-top:16px">{text}</p>' + (f'<div class=skill><b>{skill}:</b> {does}</div>' if skill else ''))
-troops = (cut('t_start', '<div style="padding-top:44px"><h1>Meet the troops</h1><p class=mid style="font-size:30px;margin-top:10px">Who marches with you, and who stands in your way</p><p class=mid style="margin-top:14px">The numbers are for a whole squad, straight from version 0.35.1.</p></div>')
+troops = (cut('t_start', '<div style="padding-top:44px"><h1>Meet the troops</h1><p class=mid style="font-size:30px;margin-top:10px">Who marches with you, and who stands in your way</p><p class=mid style="margin-top:14px">The numbers are for a whole squad, straight from version 0.37.</p></div>')
  + ''.join(unit(*u) for u in UNITS)
  + slab('t_foes', '<h2>The horde</h2><div class=foes>' + ''.join(f'<div><div class=fig><img src="{raw("t_%s.png" % k)}"></div><p><b>{n}</b><br>{t}</p></div>' for k, n, t in FOES) + '</div>')
  + cut('t_end', '<p class=mid style="margin-top:20px;font-size:30px;text-shadow:3px 3px 0 #0a0614">Pick your squads and light the fires.</p>', 'height:380px'))
