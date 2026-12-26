@@ -6,15 +6,13 @@
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
-## Fertig, noch in keiner Version (nach 0.35.1)
+## Gesammelt für 0.36
+
+Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt.
 
 - **Hasen-Späher sind Spezialtruppe:** eine einzelne Figur mit Fuchs und Kauz, in jedem Kapitel und im Wellenmodus von Anfang an dabei, höchstens zwei, zählt nicht zur Truppengrenze und belegt keinen Platz der Truppenwahl (`Roster.FIXED`, `Mission.APART`). Eine Figur hält so viel aus und schlägt so hart wie früher beide. Ältere Spielstände werden beim Laden angepasst.
 - **Kapitel 2:** Der Späher steht im Film nicht mehr in einem Trupp. Der Platz wurde vorher an gewählte Truppen vergeben.
 - **Laden:** Karte und Leisten griffen kurz auf entfernte Spähtiere zu.
-
-## Gesammelt für 0.36
-
-Eine neue Version gibt es erst auf Wunsch, bis dahin wird hier gesammelt. Noch nichts Neues.
 
 ## Fertig in 0.35.1
 
