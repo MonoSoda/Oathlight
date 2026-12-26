@@ -9,7 +9,10 @@
 ## Gesammelt für 0.38
 
 - Fuchs und Kauz: Der Fuchs bleibt am Ziel sitzen, bis man ihn zurückruft (Knopf nochmals tippen). Der Kauz kreist dreimal und kommt heim. Ihre Ausdauer sinkt mit der Entfernung zum Späher, und auf dem Rückweg holen sie ihn auch im Laufen ein.
-- Prolog neu gemalt (in Arbeit): Tarins Schlussszene und zwei Endbilder stehen, siehe `entwurf/prolog/bilder.py`.
+- **Prolog neu gemalt** (`painting.gd`, Bilder aus `entwurf/prolog/bilder.py`): acht Szenen mit Tiefe statt des 3D-Films, gleiche Musik und Schnitte. Neue Geschichte um Somnar, den Gott der Albträume, siehe `ideen.md`.
+- **Zwei Endbilder** nach dem letzten Feuer: Tarin mit allen, die nach den Entscheidungen zu ihm halten, oder allein auf Wache.
+- **Somnar in den Kapiteln:** gemalte Zwischenbilder in Kapitel 8 (Auge) und Kapitel 9 (Ausbruch, Bann). Texte in Kapitel 2, 3, 5, 7, 8 und 9 angeglichen, die sich mit Turmszenen und Prolog widersprachen.
+- **Raunas Schwanz** sticht nicht mehr durch den Umhang.
 
 ## Fertig in 0.37
 

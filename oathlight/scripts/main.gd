@@ -178,7 +178,7 @@ func _ready() -> void:
 			await intro.finished
 			if mission.phase != "parley":
 				return
-			hud.story.open("urshka_trauer", "Urshka Breitnarbe (Generalin)", "„Du kämpfst sauber, Hauptmann. Dann rede ich auch sauber. Vharoth will mein Volk in seinem Feuer verbrennen, damit es heller brennt. Ich habe ihm geglaubt, er gibt uns Land. Sag du mir: Was soll ich jetzt tun?“", {"buendnis": "Bündnis: „Kämpft mit uns. Gleich hier.“", "heimkehr": "Heimkehr: „Bring dein Volk in Sicherheit. Wir halten sie auf.“"})
+			hud.story.open("urshka_trauer", "Urshka Breitnarbe (Generalin)", "„Du kämpfst sauber, Hauptmann. Dann rede ich auch sauber. Unter dem Land schläft Somnar, und Vharoth will ihn wecken. Mein Volk soll sein erstes Futter sein. Uns hat er Land versprochen. Sag du mir: Was soll ich jetzt tun?“", {"buendnis": "Bündnis: „Kämpft mit uns. Gleich hier.“", "heimkehr": "Heimkehr: „Bring dein Volk in Sicherheit. Wir halten sie auf.“"})
 			Sound.voice("urshka", hud.story._text.text)
 		elif id == "brumdar":
 			hud.story.open("odrun_trauer", "Odrun Kettengrund", "„Ja, er hat sie geschmiedet. Wegen mir. Aber in jeder Klinge ist ein Riss, gleich unter dem Heft. Man sieht ihn nur, wenn man weiß, wo. Eines Tages brechen sie alle auf einmal. Was sagen wir den anderen?“", {"schweigen": "Schweigen: „Dann soll die Horde es auch nicht erfahren.“", "offen": "Die Wahrheit sagen: „Kettengrund muss das wissen.“"})
@@ -1324,9 +1324,9 @@ func _listen(running: bool) -> void:
 	Sound.loop("wind", ((0.6 if terrain.snow else 0.12) + 0.42 * weather.gust) if not terrain.rain and not out and not maps else 0.0)
 	if not running:
 		Sound.heat(0.0)
-		Sound.loop("feuer", prologue.film.fire if prologue.film else 0.0)
-	if prologue.film:
-		Sound.loop("wind", prologue.film.wind)
+		Sound.loop("feuer", prologue.film.fire if prologue.film else prologue.paint.sound("feuer"))
+	if prologue.visible:
+		Sound.loop("wind", prologue.film.wind if prologue.film else prologue.paint.sound("wind"))
 	if prologue.visible:
 		Sound.music("prolog")
 	elif out:

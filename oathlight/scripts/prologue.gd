@@ -1,6 +1,6 @@
 class_name Prologue
 extends CanvasLayer
-## Vorgeschichte als Film in 3D (prologue_film.gd) mit Balken oben und unten. Laeuft beim ersten Start der Kampagne,
+## Vorgeschichte in gemalten Bildern (painting.gd) mit Balken oben und unten, nach jedem Sieg eine kurze Szene in 3D (kindling.gd). Laeuft beim ersten Start der Kampagne,
 ## spaeter ueber die Karte. Ein Tipp geht weiter, "Ueberspringen" beendet alles.
 
 signal finished
@@ -8,29 +8,35 @@ signal finished
 const FADE := 0.55
 const LOW := 88.0 # unterer Balken mit dem Text
 const TOP := 40.0
-const NAME_AT := 10.2 # in der letzten Szene erscheint der Name des Spiels
-# secs: Die Schnitte passen zur Musik (audio/prolog_*.ogg), am Ende klingt sie aus
+# name: ab hier erscheint der Name des Spiels. secs: Die Schnitte passen zur Musik (audio/prolog_*.ogg), am Ende klingt sie aus
 const SCENES := [
-	{"secs": 9.5, "text": "Vor zweihundert Jahren schworen die Völker einander einen Eid. Neun Feuer sollten das Land beschützen."},
-	{"secs": 7.5, "text": "Wer im Turm wacht, wird abgelöst. Von diesem Versprechen lebte jede Flamme."},
-	{"secs": 7.0, "text": "Am Rand der Welt hielt einer die Wache, treuer als alle anderen. Im Tal unter ihm lebte seine Familie."},
-	{"secs": 7.0, "text": "Dann kam ein Heer über das Eis. Er rief um Hilfe und blieb am Feuer, wie er es geschworen hatte."},
-	{"secs": 7.5, "text": "Niemand kam. Eines Nachts löschte er sein Feuer selbst. Um den Turm wuchs eine Festung, und alle neun erloschen."},
-	{"secs": 7.5, "text": "Er ging zu allen, die der Bund im Stich gelassen hatte. Sie nennen ihn Vharoth, und sie folgen ihm."},
-	{"secs": 7.0, "text": "Nachbarn wurden zu Feinden. Dorf um Dorf ging in Flammen auf."},
-	{"secs": 15.5, "text": "Doch Hauptmann Tarin stellte sich ihnen entgegen. Er hob die Fackel auf, und mit ihr den alten Eid."},
+	{"secs": 9.5, "text": "Unter dem Land schläft Somnar, der Gott der Albträume. Einst war er wach, und die Nacht nahm kein Ende."},
+	{"secs": 7.5, "text": "Töten konnte ihn niemand. Da schworen die Völker einen Eid und bannten ihn mit neun Feuern in den Schlaf."},
+	{"secs": 7.0, "text": "Er schläft, solange in jedem Turm jemand wacht. Am Rand der Welt hielt einer die treueste Wache."},
+	{"secs": 7.0, "text": "Ein Heer fiel in das Tal seiner Familie ein. Er rief um Hilfe. Das Feuer verlassen durfte er nicht."},
+	{"secs": 7.5, "text": "Niemand kam. Da löschte er sein Feuer selbst, und um den Turm wuchs eine Festung. Tief unten ging ein Auge auf."},
+	{"secs": 7.5, "text": "Vharoth nennen sie ihn jetzt. Er will Somnar wecken und auf alle loslassen, die ihn im Stich ließen."},
+	{"secs": 7.0, "text": "In einer einzigen Nacht erlosch Feuer um Feuer, und mit jedem wurde der Schlaf des Gottes leichter."},
+	{"secs": 15.5, "text": "Doch Hauptmann Tarin hob das letzte Feuer auf, und mit ihm den alten Eid.", "name": 10.2},
 ]
+## Nach dem letzten Feuer: ein Bild fuer jedes der beiden Enden. Wer neben Tarin steht, entscheidet Story.friends().
+const ENDS := {
+	"wache": {"secs": 14.0, "name": 5.0, "text": "Somnar schläft. Und solange jede Nacht jemand kommt und ablöst, wird er nie wieder träumen.",
+		"shots": [{"bild": "ende_wache", "ab": 0.0, "feuer": 0.5, "von": [300, 124], "bis": [300, 96], "fahrt": 5.0}]},
+	"allein": {"secs": 14.0, "name": 5.0, "text": "Somnar schläft. Tarin wacht über ihm, Nacht für Nacht, und wartet auf Ablösung.",
+		"shots": [{"bild": "ende_allein", "ab": 0.0, "feuer": 0.4, "wind": 0.35, "von": [262, 118], "bis": [306, 100], "fahrt": 7.0}]},
+}
 ## Nach einem Sieg springt das Feuer dieses Kapitels an, siehe Kindling
 const FIRES := [
-	{"secs": 12.5, "text": "Das erste Feuer brennt wieder. Am Grauen Fluss sehen die Menschen zum ersten Mal seit Langem nach oben."},
+	{"secs": 12.5, "text": "Das erste Feuer brennt wieder. Tief unter dem Land wird Somnars Atem eine Spur ruhiger."},
 	{"secs": 12.5, "text": "Das zweite Feuer brennt. Über Krummbach reißt der Regen auf, und in den Hütten wird es hell."},
 	{"secs": 12.5, "text": "Das dritte Feuer brennt. Die Kristalle tragen sein Licht bis hinauf in die Berge."},
-	{"secs": 12.5, "text": "Das vierte Feuer brennt. Selbst im ersten Frost bleibt die Wacht nicht länger dunkel."},
+	{"secs": 12.5, "text": "Das vierte Feuer brennt. In dieser Nacht hat in der ganzen Raureifwacht niemand einen Albtraum."},
 	{"secs": 12.5, "text": "Das fünfte Feuer brennt. Sein Schein fällt durch die Kronen, und der alte Wald atmet auf."},
-	{"secs": 12.5, "text": "Das sechste Feuer brennt. Tief im Aschenhorn antworten ihm die Essen der Zwerge."},
+	{"secs": 12.5, "text": "Das sechste Feuer brennt. Noch tiefer als die tiefste Esse der Zwerge fällt ein Auge zu."},
 	{"secs": 12.5, "text": "Das siebte Feuer brennt. Über das weiße Salz sieht man es zwei Tagesreisen weit."},
-	{"secs": 12.5, "text": "Das achte Feuer brennt. Nun fehlt nur noch eines. Seines."},
-	{"secs": 12.5, "text": "Das neunte Feuer brennt. Die Mauern sinken, und übrig bleibt, was hier immer stand: ein Turm mit einem Licht."},
+	{"secs": 12.5, "text": "Das achte Feuer brennt, und Somnar schläft wieder tiefer. Nun fehlt nur noch ein Feuer: Vharoths."},
+	{"secs": 12.5, "text": "Das neunte Feuer brennt, und Somnar schläft. Die Mauern sinken, und übrig bleibt, was hier immer stand: ein Turm mit einem Licht."},
 ]
 const SWELL := 53.0 # ab hier traegt die Musik des Prologs die Szene
 
@@ -44,7 +50,8 @@ var _clock := 0.0
 var _page := Control.new()
 var _text := Label.new()
 var _more := Label.new()
-var film: PrologueFilm
+var film: PrologueFilm # nur nach einem Sieg
+var paint := Painting.new()
 var _screen := ColorRect.new()
 var _show_mat := ShaderMaterial.new()
 var _name := TitleName.new()
@@ -63,6 +70,7 @@ func _ready() -> void:
 	_screen.material = _show_mat
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.add_child(_screen)
+	_page.add_child(paint)
 	_page.add_child(_name)
 	Hud.style(_text, 21)
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
@@ -95,7 +103,10 @@ func play() -> void:
 ## Kurze Szene nach dem Sieg: Feuer i brennt wieder
 func kindle(i: int) -> void:
 	tower = i
+	paint.close() # die Helden im Endbild haengen von den Entscheidungen ab
 	scenes = [FIRES[i]]
+	if i == FIRES.size() - 1:
+		scenes.append(ENDS["allein" if Story.choice("ende") == "allein" else "wache"])
 	_begin()
 
 
@@ -106,15 +117,15 @@ func _begin() -> void:
 	_show(0)
 
 
-## Baut den Film. Er besteht nur, solange der Prolog laeuft.
+## Baut die 3D-Szene nach einem Sieg. Sie besteht nur, solange sie laeuft.
 func _shoot() -> void:
 	if film:
 		film.queue_free()
+		film = null
 	if tower < 0:
-		film = PrologueFilm.new()
-	else:
-		film = Kindling.new()
-		(film as Kindling).chapter = tower
+		return
+	film = Kindling.new()
+	(film as Kindling).chapter = tower
 	add_child(film)
 	film.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_show_mat.set_shader_parameter("view", film.get_texture())
@@ -128,6 +139,7 @@ func finish() -> void:
 	if film:
 		film.queue_free()
 		film = null
+	paint.close()
 	Sound.hush()
 	Sound.loop("feuer", 0.0)
 	finished.emit()
@@ -140,10 +152,24 @@ func _show(i: int) -> void:
 	step = i
 	_t = 0.0
 	_drawn = 0
+	if painted(i):
+		if film:
+			film.queue_free()
+			film = null
+		paint.open(_shots(i), _shots(i + 1) if i + 1 < scenes.size() else [])
 	_text.text = tr(scenes[i]["text"])
 	Sound.voice("chronik", _text.text)
 	_hold = maxf(scenes[i]["secs"], Sound.left() + 0.5)
 	_place()
+
+
+## Gemalt sind der ganze Prolog und das Endbild
+func painted(i: int) -> bool:
+	return tower < 0 or scenes[i].has("shots")
+
+
+func _shots(i: int) -> Array:
+	return scenes[i].get("shots", Painting.plan()[i])
 
 
 func _tapped(e: InputEvent) -> void:
@@ -154,7 +180,7 @@ func _tapped(e: InputEvent) -> void:
 
 
 func _tune() -> void:
-	var at := 0.0 if tower < 0 else SWELL
+	var at := 0.0 if tower < 0 else (SWELL if scenes.size() == 1 else SWELL - FIRES[-1]["secs"])
 	for i in step:
 		at += scenes[i]["secs"]
 	Sound.seek("prolog", at + _t)
@@ -164,7 +190,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_clock += delta
-	if not film.ready_for(step): # der Ort wird noch gebaut, solange bleibt es dunkel und der Text laeuft
+	var flat := painted(step)
+	if not flat and not film.ready_for(step): # der Ort wird noch gebaut, solange bleibt es dunkel und der Text laeuft
 		film.hurry = true
 		film.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_cut = 1.0
@@ -176,10 +203,15 @@ func _process(delta: float) -> void:
 	elif _cut > 0.0:
 		_cut = 0.0
 		_tune()
-	film.hurry = false
+	if film:
+		film.hurry = false
 	_t += delta
 	if _t > _hold:
 		_show(step + 1)
+		return
+	if flat:
+		_place()
+		paint.roll(_t)
 		return
 	film.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_place()
@@ -218,18 +250,25 @@ func _place() -> void:
 	var room := Vector2(s.x, s.y - LOW - TOP)
 	_screen.position = Vector2(0, TOP)
 	_screen.size = room
+	paint.position = _screen.position
+	paint.size = room
+	var flat := painted(step)
+	paint.visible = flat
+	_screen.visible = not flat
 	if film and s.x > 1.0:
 		_fit(room)
 	# Weich ein und aus, nach der letzten Szene ganz langsam
 	var last := step == scenes.size() - 1
 	var light := minf(_t / FADE, (_hold - _t) / (1.6 if last else FADE * 0.6))
-	_screen.modulate = Color(1, 1, 1, clampf(light, 0.0, 1.0) if film and film.ready_for(step) and _drawn > 2 else 0.0)
+	_screen.modulate = Color(1, 1, 1, clampf(light, 0.0, 1.0) if _drawn > 2 and (flat or (film and film.ready_for(step))) else 0.0)
+	paint.modulate = _screen.modulate
+	var name_at: float = scenes[step].get("name", INF)
 	var grow := minf(room.x * 0.62 / _name.custom_minimum_size.x, room.y * 0.34 / _name.custom_minimum_size.y)
-	_name.visible = last and tower < 0 and _t > NAME_AT
+	_name.visible = _t > name_at
 	_name.size = _name.custom_minimum_size
 	_name.scale = Vector2.ONE * grow
 	_name.position = Vector2((s.x - _name.size.x * grow) / 2.0, TOP + room.y * 0.10).round()
-	_name.modulate.a = clampf(minf((_t - NAME_AT) / 1.4, (_hold - _t) / 1.2), 0.0, 1.0)
+	_name.modulate.a = clampf(minf((_t - name_at) / 1.4, (_hold - _t) / 1.2), 0.0, 1.0)
 	_page.queue_redraw()
 
 

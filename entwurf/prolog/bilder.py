@@ -122,42 +122,35 @@ def heer(art, hoch, tint=None, spiegel=False):
     s = lichtrand(figur(f'{VOR}/heer_{art}_0.png', hoch, 20, '1a1030', heller=1.15, satt=1.1), 'ffc080', .6); s = s[:, ::-1] if spiegel else s; return toenen(s, *tint) if tint else s
 
 
-def held_ruecken(k, n, w=300, h=230, fuss=(170, 200)):
-    """Tarin von hinten, von Hand gezeichnet: lange Beine, breite Schultern, Schwert steil nach oben. Gibt Umhang, Koerper und Klinge (a, b) zurueck"""
-    S = 6; im = Image.new('RGBA', (w * S, h * S)); d = ImageDraw.Draw(im); X, Y = fuss; T = 2 * math.pi * k / n; at = math.sin(T) * .35 # Atem
-    def P(p): return [((X + x) * S, (Y + y - (at if y < -46 else 0)) * S) for x, y in p]
-    def v(p, c): d.polygon(P(p), fill='#' + c)
-    stahl, hell, licht, blau, blau2, gold, leder, rot, dunkel = '4a3c68', '7c6690', 'e8a888', '1c1c50', '34357c', 'c07c30', '3a1c28', '7a1c30', '1a1030'
-    # Beine: Stand breit, das Gewicht auf dem rechten Bein
-    for m, ausw in ((-1, 1.0), (1, 1.15)):
-        a = lambda p: [(m * x * (ausw if y > -30 else 1), y) for x, y in p]
-        v(a([(1.0, -48), (8.6, -48), (9.6, -34), (8.8, -25), (4.2, -25), (2.2, -34)]), blau); v(a([(6.2, -47), (8.6, -48), (9.6, -34), (8.8, -25), (7.2, -25)]), blau2)
-        v(a([(4.0, -26), (9.0, -26), (10.2, -18), (9.0, -6), (5.4, -6), (4.2, -17)]), stahl); v(a([(7.6, -26), (9.0, -26), (10.2, -18), (9.0, -6), (7.8, -6), (8.8, -17)]), hell)
-        v(a([(3.8, -28), (9.4, -28), (9.8, -24.5), (3.6, -24.5)]), gold); v(a([(5.2, -7), (9.2, -7), (11.6, -1.5), (11.6, .6), (4.8, .6)]), stahl); v(a([(8.0, -7), (9.2, -7), (11.6, -1.5), (11.6, .6), (9.6, .6)]), hell)
-    # Rock aus Streifen, Guertel, Rumpf
-    for i in range(7):
-        x0 = -9.4 + i * 2.69; f = 1.22; v([(x0, -56), (x0 + 2.75, -56), ((x0 + 2.75) * f, -41 + abs(i - 3) * .5), ((x0 + 1.3) * f, -38.5 + abs(i - 3) * .5), (x0 * f, -41 + abs(i - 3) * .5)], (rot, stahl)[i % 2] if i < 5 else ('b03038', licht)[i % 2])
-    v([(-9.6, -59), (9.6, -59), (9.6, -55), (-9.6, -55)], leder); v([(-9.6, -57.6), (9.6, -57.6), (9.6, -56.6), (-9.6, -56.6)], gold)
-    v([(-9.0, -59), (9.0, -59), (13.2, -76), (11.5, -82), (-11.5, -82), (-13.2, -76)], stahl); v([(5.4, -59), (9.0, -59), (13.2, -76), (11.5, -82), (8.0, -82), (8.6, -74)], hell)
-    v([(-.5, -59), (.5, -59), (.6, -80), (-.6, -80)], dunkel)
-    # linker Arm, Faust an der Seite
-    v([(-11, -81), (-16.6, -78), (-19.4, -68), (-15.4, -66.6), (-11.6, -73)], blau); v([(-19.6, -69), (-15.2, -67.4), (-14.8, -56), (-18.6, -55.6)], stahl); v([(-19.9, -69.6), (-15.0, -68), (-15.2, -66), (-20, -67.4)], gold); v([(-18.8, -56), (-14.6, -56.4), (-14.4, -51), (-18.4, -50.4)], leder)
-    # rechter Arm hoch, Schwert darueber
-    v([(10.0, -83), (16.8, -78), (21.4, -90), (16.4, -93)], blau2); v([(16.0, -92), (21.8, -90), (22.6, -104), (18.4, -105)], hell); v([(19.8, -91), (21.8, -90), (22.6, -104), (21.0, -104.4)], licht); v([(15.6, -91), (22.2, -88.8), (22.4, -91.4), (16, -93.6)], gold); v([(18.0, -104.6), (23.0, -104.4), (23.2, -110), (18.2, -110)], leder)
-    v([(19.8, -103), (21.2, -103), (21.4, -100.4), (19.8, -100.4)], gold); v([(14.6, -111), (27.0, -111), (28.2, -113.4), (13.6, -113.4)], gold); v([(18.2, -113), (23.4, -113), (22.8, -152), (20.8, -157), (18.8, -152)], 'ffe8b0')
-    # Schulterplatten
-    v([(-9, -84.5), (-15, -83.5), (-18.4, -78), (-17, -74), (-12, -78)], stahl); v([(-17.6, -76), (-17, -73.4), (-11.4, -77), (-12, -78.6)], gold)
-    v([(8.6, -85.5), (15.4, -86), (20.4, -82), (19.8, -76), (13, -77.5)], hell); v([(14, -85.8), (15.4, -86), (20.4, -82), (19.8, -76), (17.6, -77)], licht); v([(12.6, -79), (19.9, -77.6), (19.8, -75.2), (12.6, -76.8)], gold)
-    # Hals, Tuch, Kopf leicht zur Klinge gewandt
-    v([(-4.4, -82), (4.4, -82), (5.6, -86.5), (-5.6, -86.5)], '9a2434'); v([(1, -82), (4.4, -82), (5.6, -86.5), (2, -86.5)], 'd84a40'); v([(-2.8, -86), (3, -86), (3, -89), (-2.8, -89)], 'a0604c')
-    v([(-5.6, -96), (-6.0, -91.5), (-4.6, -88), (-3.4, -90), (-2.2, -86.6), (-.6, -89.4), (1.2, -86.8), (2.4, -89.4), (3.9, -87.6), (5.4, -92), (5.6, -97), (3.6, -101.6), (0, -103), (-3.8, -101.4)], '1c1024')
-    v([(4.0, -95), (6.4, -94), (6.0, -90.4), (4.4, -89)], 'e08c60'); v([(1.6, -102), (3.6, -101.6), (5.6, -97), (5.4, -93.6), (4.0, -96)], '4a2c48')
-    for i in range(6): x = -5.8 + i * 2.1; v([(x, -97.4 - .6 * math.sin(i)), (x + 1.9, -97.8), (x + 1.7, -101.6 - 1.2 * math.sin((i + .5) / 6 * math.pi))], ('b87028', 'ffcf50')[i > 3])
-    v([(-6, -98.4), (6, -98.4), (6, -96.6), (-6, -96.6)], 'c07c30'); v([(2.5, -98.4), (6, -98.4), (6, -96.6), (2.5, -96.6)], 'ffcf50')
-    koerper = lichtrand(klein(im, w, h, 0), 'ffcc80', .75, (1, 0)); koerper = kante(koerper, '180a20')
-    farben = ['300a22', '4c1028', '74182e', 'a82834', 'd84840', 'ff8a54']; gold2 = ['5c3018', '9a6020', 'e0a038', 'ffdc78']
-    um = kante(tuch(w, h, [(X + 9, Y - 83 - at), (X - 9.5, Y - 60 - at)], (-1, .30), 88, farben, k, n, 4.2, 7, gold2, 7, weiter=1.25, sack=.16), '180a20')
-    return um, koerper, (X + 20.8, Y - 113 - at), (X + 20.8, Y - 155 - at)
+def tarin_ruecken(hoch, n):
+    """Tarin von hinten nach dem Modell, das Schwert erhoben. Der Umhang weht. Gibt Bilder, Klinge (a, b) und die Hoehe der Fuesse zurueck"""
+    im = Image.open(f'{VOR}/held_tarin_0.png').convert('RGBA'); im = im.crop(im.getbbox()); f = hoch / im.height; w = max(1, round(im.width * f / 1.10))
+    s = klein(im, w, hoch, 0, satt=1.08); r, g, b = s[..., 0], s[..., 1], s[..., 2]; y, x = np.mgrid[0:hoch, 0:w]; da = s[..., 3] > .5
+    # Umhang: rot und gold unterhalb des Kragens, ohne Beine und Schulterplatten
+    rot = da & (r > g * 1.5) & (r > b * 1.5) & (y > hoch * .37); zeilen = np.where(rot.sum(1) > w * .2)[0]; oben, unten = zeilen[0], zeilen[-1]
+    c = s[..., :3] * [.80, .66, .82] + np.array([.05, .02, .08]); m = Image.fromarray((np.clip(c[da], 0, 1) * 255).astype(np.uint8)[None]).quantize(44, method=Image.MEDIANCUT, kmeans=3).convert('RGB'); s[da, :3] = np.asarray(m)[0] / 255
+    bein = da & (y > unten + 1); s[bein, :3] = s[bein, :3] * [.66, .70, .98]
+    kopf = np.where((da & (y > hoch * .25) & (y < hoch * .36)).any(0))[0]; kopf = kopf[kopf < w * .72]; kx0, kx1 = None, None
+    haar = da & (s[..., :3].sum(-1) < .95) & (y > hoch * .24) & (y < hoch * .40); ks = np.where(haar.sum(0) > 4)[0]; kx0, kx1 = ks[0], ks[-1]; ky = np.where(haar.sum(1) > 6)[0][0]
+    for xx in range(kx0, kx1 + 1): # goldener Kranz aus spitzen Blaettern
+        u = (xx - kx0) / max(kx1 - kx0, 1); yy = int(ky + 5 + 2.4 * math.sin(u * math.pi)); gold = 'ffd75a' if u > .55 else 'd08c30'; s[yy, xx, :3] = hx(gold); s[yy + 1, xx, :3] = hx('8a5020')
+        if (xx - kx0) % 3 != 2: s[yy - 1, xx, :3] = hx('fff0a0' if u > .55 else 'f0b040')
+        if (xx - kx0) % 3 == 1: s[yy - 2, xx, :3] = hx('fff0a0' if u > .4 else 'f0b040')
+    # Falten von Hand: dunkle und helle Bahnen, zum Saum breiter
+    q = np.clip((y - oben) / max(unten - oben, 1), 0, 1); mitte = np.array([np.where(rot[k])[0].mean() if rot[k].any() else w * .45 for k in range(hoch)])[:, None]; B = []
+    for k in range(n):
+        T = 2 * math.pi * k / n; o = leer(w + 40, hoch); welle = np.sin((x - mitte) / (4.2 + 3.4 * q) + 1.2 * np.sin(q * 3 - T)); t = s.copy(); auf = rot & (g < r * .62)
+        t[auf & (welle > .62), :3] = t[auf & (welle > .62), :3] * .72 + hx('ff7050') * .28; t[auf & (welle < -.45), :3] *= .72
+        for yy in range(hoch):
+            d = 0 if yy < oben else (-7.0 * q[yy, 0] ** 1.5 - 2.6 * q[yy, 0] * math.sin(q[yy, 0] * 4.2 - T)); zeile = t[yy].copy(); umh = rot[yy] | (da[yy] & (x[yy] < mitte[yy, 0]) & (oben < yy <= unten) & (r[yy] > b[yy] * 1.3))
+            fest = zeile.copy(); fest[umh] = 0
+            if umh.any(): # was der Umhang freigibt, bleibt im Schatten statt leer
+                xs = np.where(umh)[0]; fest[xs[-1] - 4:xs[-1] + 1] = [*hx('2a1230'), 1]
+            o[yy, 30:30 + w] = np.where(fest[..., 3:] > 0, fest, o[yy, 30:30 + w])
+            for xx in np.where(umh)[0]:
+                for e in (math.floor(d), math.ceil(d)): o[yy, 30 + xx + e] = zeile[xx]
+        B.append(kante(np.pad(lichtrand(lichtrand(o, 'ffb870', .6, (1, 0)), 'ffe0a0', .7), ((1, 1), (1, 1), (0, 0))), '180a20'))
+    return B, (31 + w * .80, hoch * .345), (31 + w * .945, 4)
 
 
 def gefaehrte(kind, hoch, strecke=1.14):
@@ -207,11 +200,11 @@ def sonnenbild(gruppe):
             for i in range(int(2 + 4 * a[1])): k1[int(kl[x]) - i, x + i // 2] = [*hx('ffc070' if i > 2 else '7a4054'), 1]
     helden = []
     if gruppe: # wer dabei steht, entscheidet die Geschichte: wer = Kennung fuer das Spiel
-        for wer, x, hoch, tiefer in [('ysmeth', 190, 98, 10), ('rauna', 254, 86, 2), ('sileth', 224, 88, 9), ('urshka', 402, 102, 6), ('odrun', 341, 68, 3), ('pikk', 366, 56, 13)]:
+        for wer, x, hoch, tiefer in [('ysmeth', 182, 98, 9), ('rauna', 243, 88, 3), ('sileth', 211, 88, 11), ('urshka', 408, 102, 6), ('odrun', 349, 68, 3), ('pikk', 373, 56, 13)]:
             f = gefaehrte(wer, hoch); fuss = f.shape[1] / 2; e = ebene(f, x - fuss, hoehe + 1 + tiefer - f.shape[0], 1); e['wer'] = wer; helden.append(e)
-    B = [held_ruecken(k, N) for k in range(N)]; fx, fy = 300 - 172, hoehe - 199.5
-    a, b = B[0][2], B[0][3]; F = [klingenfeuer(300, 230, B[k][2], B[k][3], k, N, 4, 9, wind=(-.25, -1)) for k in range(N)]
-    o += [ebene(k1, -60, 0, 1), ebene([hof(170, 170, 'ffb040', .85 + .06 * math.sin(4 * math.pi * k / N)) for k in range(N)], fx + b[0] - 85, fy + b[1] - 62, 1), ebene([x[0] for x in B], fx, fy, 1, fps=11), *helden, ebene([x[1] for x in B], fx, fy, 1, fps=11), ebene(F, fx, fy, 1, fps=14),
+    hh = 152; B, a, b = tarin_ruecken(hh, N); fx, fy = 311 - 30 - 44, hoehe + 2 - hh; bw, bh = B[0].shape[1] + 60, hh + 50
+    F = [klingenfeuer(bw, bh, (a[0], a[1] + 40), (b[0], b[1] + 40), k, N, 4, 9, wind=(-.25, -1)) for k in range(N)]
+    o += [ebene(k1, -60, 0, 1), ebene([hof(170, 170, 'ffb040', .85 + .06 * math.sin(4 * math.pi * k / N)) for k in range(N)], fx + b[0] - 85, fy + b[1] - 62, 1), *helden, ebene(B, fx, fy, 1, fps=10), ebene(F, fx, fy - 40, 1, fps=14),
           ebene([funken(W, H + 20, 55, k, 24, 12, wind=-40) for k in range(24)], tief=1.4, fps=12)]
     return o
 
@@ -247,7 +240,300 @@ def ende_allein():
     return o
 
 
-EINSTELLUNGEN = {'ende_wache': ende_wache, 'ende_allein': ende_allein, 'tarin_nah': tarin_nah, 'tarin_held': tarin_held, 'tarin_fern': tarin_fern}
+# ------------------------------------------------------------------ Somnar, der Gott der Albtraeume
+
+SNACHT = ['05030f', '0c0820', '181038', '2c1a58', '4c2a80']
+
+
+def somnar(n=10, w=460, h=250, saat=3):
+    """Riesige Gestalt aus Rauch mit Sternen im Mantel, zerbrochener Hoernerkrone und Maske. Gibt Mantel, Kopf, Augen und die beiden Haende zurueck"""
+    S = 5; cx = w / 2; x, y = netz(w, h); r = Rauschen(saat); mantel = []; rng = np.random.default_rng(saat); st = [(int(rng.random() * w), int(rng.random() * h), rng.random()) for _ in range(420)]
+    for k in range(n):
+        T = 2 * math.pi * k / n; a, b = 7 * math.cos(T), 7 * math.sin(T); q = np.clip((y - 62) / (h - 62), 0, 1); br = np.where(y > 58, 20 + 175 * q ** .62, 0); u = np.abs(x - cx)
+        z = r(x + a + 300, y * .6 + b + 200, 34, 40, 4); z2 = r(x * 1.0 - a + 900, y + b * 2 + 500, 60, 60, 4); rand = br + (z - .5) * (26 + 90 * q); innen = np.clip((rand - u) / 60, 0, 1)
+        an = (u < rand + (raster(h, w) - .5) * 3) & (y > 56 + 10 * z); hell = np.clip(.20 + (z2 - .42) * 1.7 + (1 - innen) ** 3 * .75, 0, 1); o = leer(w, h); o[..., :3] = stufen(hell, SNACHT + ['8a48c8'], .6); o[..., 3] = an
+        for sx, sy, c in st:
+            if an[sy, sx] and innen[sy, sx] > .25 and (c * 7 + k / n) % 1 > .22: o[sy, sx, :3] = hx('ffffff' if c > .8 else ('b890ff' if c > .4 else '6a50b0'))
+        mantel.append(o)
+    im = Image.new('RGBA', (w * S, h * S)); d = ImageDraw.Draw(im)
+    def v(p, c, spiegel=False): d.polygon([((cx + (-px if spiegel else px)) * S, py * S) for px, py in p], fill='#' + c)
+    def horn(p0, p1, p2, dick, c, ende=1.0):
+        for t in range(41):
+            t = t / 40 * ende; q = [(1 - t) ** 2 * p0[i] + 2 * t * (1 - t) * p1[i] + t * t * p2[i] for i in (0, 1)]; g = dick * (1 - t) ** .8 + .5
+            for f, dx, cc in ((1, 0, c[0]), (.62, -.3, c[1]), (.25, -.5, c[2])): d.ellipse([((cx + q[0] + dx * g) - g * f) * S, (q[1] + dx * g * .5 - g * f) * S, ((cx + q[0] + dx * g) + g * f) * S, (q[1] + dx * g * .5 + g * f) * S], fill='#' + cc)
+    c = ('1a1034', '3c2664', '7a54a8')
+    for m, enden in ((-1, (1, .62, 1, 1)), (1, (1, 1, .45, .8))): # rechts und links verschieden abgebrochen
+        for (a, b, e, g), en in zip([((9, 42), (34, 30), (40, -4), 5), ((12, 48), (56, 44), (72, 8), 5.4), ((13, 56), (60, 66), (94, 34), 5), ((4, 36), (12, 16), (14, -14), 4.4)], enden): horn((m * a[0], a[1] + 16), (m * b[0], b[1] + 16), (m * e[0], e[1] + 16), g, c, en)
+    # Schultern aus Rauch, Kragen aus Zacken
+    for m in (False, True):
+        for i in range(5): v([(6 + i * 9, 98 + i * 3), (16 + i * 9, 102 + i * 4), (22 + i * 13, 74 + i * 9)], ('241444', '34205c')[i % 2], m)
+    v([(0, 40), (12, 44), (18, 58), (16, 76), (9, 94), (0, 108)], 'b8a4d8'); v([(0, 40), (12, 44), (18, 58), (16, 76), (9, 94), (0, 108)], 'e4d8f4', True)
+    v([(6, 42), (12, 44), (18, 58), (16, 76), (9, 94), (0, 108), (7, 88), (11, 70)], '7a64a8'); v([(0, 72), (3.4, 88), (0, 92)], '8a74b4'); v([(0, 72), (2.4, 88), (0, 92)], 'c4b4e0', True)
+    for p, e in (([(-3, 41), (-6, 50), (-3.4, 55), (-7, 63), (-6, 63), (-2, 55), (-4.6, 50), (-1.4, 41)], 0), ([(10, 90), (6, 82), (8, 76), (5, 70), (6.4, 70), (9.6, 76), (7.6, 82), (11, 88)], 0)): v(p, '1a1034')
+    for m in (False, True): v([(2.6, 70), (13.6, 60.5), (15.4, 63), (12, 71.5), (6, 73.6)], '0a0618', m); v([(5, 97), (3, 104), (5.6, 100)], '4a3478', m)
+    v([(-2.6, 52), (0, 46.5), (2.6, 52), (0, 60)], '0a0618'); kopf = kante(lichtrand(klein(im, w, h, 0), 'b878ff', .6), '080414')
+    im = Image.new('RGBA', (w * S, h * S)); d = ImageDraw.Draw(im)
+    for m in (False, True): v([(4.6, 70), (12.8, 62.4), (13.8, 63.6), (11, 70), (6.6, 72)], 'ff4a5a', m); v([(6.6, 69.6), (12, 64.4), (12.4, 65.4), (10, 69), (7.6, 70.6)], 'ffd0a0', m); v([(8.8, 68.6), (10.2, 66.8), (10.4, 68), (9.4, 69.2)], 'fffbe8', m)
+    v([(-1.6, 52), (0, 48.5), (1.6, 52), (0, 57.6)], 'ff4a5a'); v([(-.7, 52), (0, 50), (.7, 52), (0, 56)], 'ffe8c0'); augen = klein(im, w, h, 0)
+    klein_auge = leer(w, h); r2 = np.random.default_rng(8)
+    for i in range(16): # viele kleine Augen im Mantel
+        ex, ey = int(cx + (r2.random() - .5) * 230), int(122 + r2.random() * 95); g = r2.integers(2, 5)
+        for dx in range(-g, g + 1):
+            for dy in range(-1, 2):
+                if abs(dy) <= (1 if abs(dx) < g * .6 else 0): klein_auge[ey + dy + (abs(dx) > g * .7) * -1, min(max(ex + dx, 0), w - 1)] = [*hx('ffe0b0' if abs(dx) < 1 else ('ff5a60' if dy == 0 else '9a2050')), 1]
+    haende = []
+    for m in (1, -1): # knochige Hand, Finger nach unten ueber den Bergkamm gelegt
+        ih = Image.new('RGBA', (110 * S, 110 * S)); dh = ImageDraw.Draw(ih)
+        def arm(p, dick, cc):
+            for (x0, y0, g0), (x1, y1, g1) in zip(p, p[1:]):
+                for t in range(25):
+                    t /= 24; X, Yy, g = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, (g0 + (g1 - g0) * t) * dick; dh.ellipse([(X - g) * S, (Yy - g) * S, (X + g) * S, (Yy + g) * S], fill='#' + cc)
+        for dick, cc, ox in ((1, '1c1238', 0), (.66, '46307a', -.7), (.26, '9a78d0', -1.4)):
+            arm([(8 + ox, 6 + ox, 6), (46 + ox, 30 + ox, 7), (56 + ox, 38 + ox, 9)], dick, cc)
+            for i, (kx, ky, ex, ey) in enumerate([(40, 48, 32, 68), (50, 50, 46, 82), (61, 50, 62, 86), (71, 47, 77, 80), (77, 38, 90, 60)]): arm([(56 + ox, 38 + ox, 6), (kx + ox, ky + ox, 4.0), ((kx + ex) / 2 + (i - 2) * 1.5 + ox, (ky + ey) / 2 - 3 + ox, 3.3), (ex + ox, ey + ox, .7)], dick, cc)
+        o = kante(lichtrand(klein(ih, 110, 110, 0), 'b878ff', .5), '080414'); haende.append(o if m == 1 else o[:, ::-1])
+    return dict(mantel=mantel, kopf=kopf, augen=augen, kleine=klein_auge, haende=haende, w=w, h=h, n=n)
+
+
+def somnar_ebenen(s, x, y, tief, auf=None, hoch=None, haende=True, wach=1):
+    """Setzt Somnar mit der Maske auf x, y. auf: Verlauf, wie die Augen aufgehen"""
+    ox, oy = x - s['w'] / 2, y - 66; z = 0; o = [ebene(s['mantel'], ox, oy, tief, fps=6, hoch=hoch), ebene(s['kopf'], ox, oy, tief, hoch=hoch)]
+    if wach: o += [ebene(s['kleine'], ox, oy, tief, hoch=hoch, klar=[[a + .5, b] for a, b in auf] if auf else None), ebene([hof(130, 90, 'ff4a6a', .55 + .08 * math.sin(2 * math.pi * k / 8), hoch=2) for k in range(8)], x - 65, y - 48, tief, hoch=hoch, klar=auf), ebene(s['augen'], ox, oy, tief, hoch=hoch, klar=auf)]
+    return o
+
+
+def dorf(linie, plaetze, dx=0, brennt=False, gross=1.0, nacht=True, tief=1.0, N=10):
+    """Kleine Haeuser mit warmen Fenstern, auf Wunsch in Flammen. Gibt Ebenen zurueck"""
+    b = leer(W + 80, H + 20); feuer = []; r = np.random.default_rng(int(sum(plaetze)))
+    for i, x in enumerate(plaetze):
+        bw, bh, dh = int(r.integers(13, 20) * gross), int(r.integers(8, 11) * gross), int(r.integers(9, 13) * gross); fy = int(linie[int(x + dx)]) + 3; x0 = int(x)
+        for yy in range(bh): b[fy - yy, x0:x0 + bw] = [*(hx('2c2244') * (1 if (yy // 2) % 2 else .86)), 1]; b[fy - yy, x0 + int(bw * .66):x0 + bw, :3] *= .7
+        for yy in range(dh):
+            q = yy / dh; a, e = int(x0 - 2 + q * bw * .42), int(x0 + bw + 2 - q * bw * .42); b[fy - bh - yy, a:e] = [*(hx('4a3058') * (1 if yy % 3 else .8)), 1]; b[fy - bh - yy, a:a + 1, :3] = hx('a07890'); b[fy - bh - yy, int((a + e) / 2 + 2):e, :3] *= .68
+        for q in (.2, .55):
+            f = x0 + int(bw * q); b[fy - bh + 3:fy - bh + 6, f:f + 3, :3] = hx('ffc860'); b[fy - bh + 4, f, :3] = hx('fff0b0')
+        if brennt: feuer.append((x0 + bw / 2, fy - bh - dh * .3, int(bw * 1.1), int((bh + dh) * 1.5), i))
+    o = [ebene(b, -dx, 0, tief)]
+    for x, y, fw, fh, i in feuer:
+        o.append(ebene([hof(fh * 3, fh * 3, 'ff8030', .55 + .08 * math.sin(4 * math.pi * k / N + i)) for k in range(N)], x - dx - fh * 1.5, y - fh * 1.9, tief)); o.append(ebene([flamme(fw, fh, (k + i * 3) % N, N, i + 2) for k in range(N)], x - dx - fw / 2, y - fh + 5, tief, fps=12))
+    return o
+
+
+def turm_mit_feuer(o, x, fuss, hoch, tief, tint, N=12, klar=None, i=0, feuer=1.0, farben=FLAMME, glut='ffb040', bild=None):
+    """Haengt Turm, Lichthof und Flamme an. x: Mitte, fuss: Bodenhoehe"""
+    t = lichtrand(bild if bild is not None else turm_bild(hoch, False, tint, farben=22), 'ffb878' if farben is FLAMME else 'c890ff', .5); yy = fuss - hoch; fh, fw = max(11, int(hoch * .48 * feuer)), max(8, int(hoch * .28 * feuer)); q = int(hoch * 1.25)
+    o.append(ebene([hof(2 * q, 2 * q, glut, .75 + .06 * math.sin(4 * math.pi * k / N + i)) for k in range(N)], x - q, yy + hoch * .28 - q, tief, klar=klar)); o.append(ebene(t, x - t.shape[1] / 2, yy, tief)); o.append(ebene([flamme(fw, fh, (k + i * 5) % N, N, 2 + i, farben) for k in range(N)], x - fw / 2, yy + hoch * .31 - fh, tief, fps=13, klar=klar))
+
+
+def schneefall(n, saat, farben=('ffffff', 'a8b4e0'), tief=1.3, wind=0, fps=10, K=40):
+    r = np.random.default_rng(saat); fl = [(r.random(), r.random(), r.integers(1, 3), r.random() * 6.28, r.random() < .35) for _ in range(n)]; o = []
+    for k in range(K):
+        b = leer(W, H + 20)
+        for a, c, v, ph, nah in fl:
+            yy = int(((c + v * k / K) % 1) * (H + 20)); xx = int((a * W + 7 * math.sin(2 * math.pi * k / K + ph) + wind * v * W * k / K) % W); b[yy, xx] = [*hx(farben[0 if nah else 1]), 1]
+            if nah: b[yy, (xx + 1) % W] = b[yy, xx]; b[min(yy + 1, H + 19), xx] = b[yy, xx]
+        o.append(b)
+    return ebene(o, 0, -10, tief, fps=fps)
+
+
+def alte_nacht():
+    """Vor langer Zeit: Ueber einem schlafenden Dorf richtet sich Somnar auf, seine Haende greifen ueber den Kamm"""
+    s = somnar(); g = himmel(['06041a', '120a34', '2a1656', '50246c', '8a3a70', 'c8606c'], bis=190); g = sterne(g, 130, 21, .5); g = schein(g, 300, 96, 210, '9a50d0', .55, 1, 6)
+    w1 = wolken(71, ['0c0826', '1c1244', '3a2064', '7a3c80'], px=200, py=26, dicht=.46, licht=(0, .9), boden=90, w=W + 60); w2 = wolken(77, ['0a061e', '160e38', '2c1a54', '5a2e70'], px=240, py=30, dicht=.40, licht=(0, .9), boden=46, w=W + 100)
+    L1 = kamm(W + 30, 178, 46, 44, .85, 110); L2 = kamm(W + 50, 200, 26, 49, .5, 100); L3 = kamm(W + 80, 214, 14, 41, .3, 130)
+    m1 = berge(L1, ['0e0a28', '1a1240', '2e1e5c', '5c3478'], 15, 1, dunst='3a1e58', dunsttief=50, rand='8a50a8', h=H + 40); m2 = tannen(berge(L2, ['0a081e', '140e32', '221848', '3a2458'], 16, 1, dunst='241444', dunsttief=40, h=H + 40), L2, 190, 3, ['080618', '161034', '3a2458'], (5, 12)); m3 = tannen(berge(L3, ['070516', '0e0a24', '1a1236', '2c1c48'], 17, 1, h=H + 40), L3, 70, 8, ['050410', '100c26', '2c1c48'], (12, 24), bis=230)
+    m3 = tannen(m3, L3, 70, 9, ['050410', '100c26', '2c1c48'], (12, 24), von=450); steig = [[0, 74], [.4, 74], [5.2, 0]]; auf = [[0, 0], [4.6, 0], [4.8, 1], [4.95, .1], [5.2, 1]]
+    ha = [ebene(s['haende'][1], 118, 86, .22, hoch=[[0, 90], [2.0, 90], [3.0, -6], [3.3, 0]]), ebene(s['haende'][0], 374, 88, .22, hoch=[[0, 90], [2.7, 90], [3.7, -6], [4.0, 0]])]
+    blitz = leer(); blitz[...] = [*hx('b8a0ff'), 1]
+    return [ebene(g, tief=0), ebene(w1, -30, 0, .05, quer=[[0, 0], [10, -18]])] + somnar_ebenen(s, 300, 62, .14, auf, steig) + [ebene(w2, -50, 0, .2, quer=[[0, 0], [10, 30]]), ebene(m1, -15, 0, .22)] + ha + [ebene(m2, -25, 0, .45)] + dorf(L3, [262, 292, 320, 352, 384, 414], 40, tief=.8) + [ebene(m3, -40, 0, .8), ebene(blitz, tief=0, klar=[[0, 0], [4.55, 0], [4.6, .45], [4.7, 0], [4.8, .3], [4.95, 0]])]
+
+
+def kette(a, b, bauch, farben=('7a4a18', 'f0b040', 'fff0a8'), glied=9):
+    """Glied fuer Glied aus Licht"""
+    o = leer(); n = int(np.hypot(b[0] - a[0], b[1] - a[1]) / (glied * .72)); im = Image.new('RGBA', (W * 4, H * 4)); d = ImageDraw.Draw(im); at = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + bauch * 4 * t * (1 - t))
+    for i in range(n):
+        (x0, y0), (x1, y1) = at(i / n), at((i + 1.35) / n)
+        for br, c in (((3.4 if i % 2 else 1.6), farben[0]), ((2.4 if i % 2 else 1.1), farben[1]), ((1.2 if i % 2 else .5), farben[2])):
+            dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy); nx, ny = -dy / L * br, dx / L * br; q = [(x0 + nx * .5, y0 + ny * .5), (x0 + dx * .2 + nx, y0 + dy * .2 + ny), (x0 + dx * .8 + nx, y0 + dy * .8 + ny), (x1 + nx * .5, y1 + ny * .5), (x1 - nx * .5, y1 - ny * .5), (x0 + dx * .8 - nx, y0 + dy * .8 - ny), (x0 + dx * .2 - nx, y0 + dy * .2 - ny), (x0 - nx * .5, y0 - ny * .5)]
+            d.polygon([(u * 4, w * 4) for u, w in q], fill='#' + c)
+    return kante(klein(im, W, H, 0), '3a1c20')
+
+
+def der_bann():
+    """Die Voelker schwoeren am Feuer. Lichtketten aus den Tuermen ziehen Somnar in die Tiefe"""
+    N = 12; s = somnar(); g = himmel(['0c0a30', '241650', '542868', '9c4470', 'e8785c', 'ffb868'], bis=188); g = sterne(g, 80, 23, .4); g = schein(g, 300, 150, 230, 'ffb050', .5, .7, 6)
+    w1 = wolken(81, ['1c1244', '4a2468', '9a4470', 'f08a5c'], px=210, py=22, dicht=.45, licht=(0, .9), boden=90, w=W + 60); L1 = kamm(W + 30, 176, 40, 54, .85, 110); L2 = kamm(W + 50, 196, 22, 59, .5, 100)
+    m1 = berge(L1, ['20143c', '38205a', '60346c', 'b0607a'], 15, 1, dunst='8a4468', dunsttief=50, rand='ffb070', h=H + 40); m2 = tannen(berge(L2, ['120c28', '20143e', '38204e', '6a3454'], 16, 1, dunst='38204e', dunsttief=40, h=H + 40), L2, 170, 3, ['0e0a22', '221640', '7a3c54'], (5, 11))
+    sink = [[0, 0], [1.6, 0], [1.9, 7], [2.6, 5], [6.6, 128]]; o = [ebene(g, tief=0), ebene(w1, -30, 0, .05, quer=[[0, 0], [8, -14]])] + somnar_ebenen(s, 300, 50, .14, [[0, 1], [4.4, 1], [5.2, 0]], sink)
+    tuerme = [(150, 84), (450, 84), (222, 62), (380, 62), (84, 66), (518, 66)]
+    for i, (x, hoch) in enumerate(tuerme):
+        fuss = L1[int(x + 15)] + 5; ziel = (300 - (-1) ** (i + 1) * (34 + 10 * (i // 2)), 112 + (i // 2) * 15); an = .3 + i * .17
+        for hell in (0, 1): o.append(ebene(kette((x, fuss - hoch * .74), ziel, 10 - 14 * hell * 0), 0, 0, .16, klar=[[0, 0], [an, 0], [an + .1, 1], [4.6 + i * .1, 1], [5.6, 0]] if not hell else [[0, 0], [1.5, 0], [1.7, 1], [2.4, 0]]))
+    o.append(ebene(m1, -15, 0, .22))
+    for i, (x, hoch) in enumerate(tuerme): turm_mit_feuer(o, x, L1[int(x + 15)] + 5, hoch, .22, ('3a1c50', .66), N, i=i)
+    o.append(ebene(m2, -25, 0, .4)); kw = W + 120; q = np.arange(kw) + 0.0; n = Rauschen(19); kl = 196 + (n(q, q * 0, 30, 9, 3) - .5) * 9 + np.abs(q - 360) * .03
+    boden = berge(kl, ['0c081c', '1a1030', '3a1e3c', '8a4440'], 21, 1, rand='ff9a50', grob=13, h=H + 50); o.append(ebene([hof(300, 170, 'ff9030', .62 + .06 * math.sin(4 * math.pi * k / N)) for k in range(N)], 150, 96, .9)); o.append(ebene(boden, -60, 0, .9)); o.append(ebene([flamme(40, 58, k, N, 9) for k in range(N)], 280, 148, .9, fps=13))
+    def volk(kind, hoch, x, sp=False):
+        im = Image.open(f'{VOR}/volk_{kind}_0.png').convert('RGBA'); im = im.crop(im.getbbox()); f = klein(im, max(1, round(im.width * hoch / im.height / 1.1)), hoch, 26, satt=1.05); f[..., :3] = f[..., :3] * [.62, .48, .66] + np.array([.04, .02, .07]); f = lichtrand(lichtrand(f, 'ffa050', .6, (-1 if x > 300 else 1, 0)), 'ffc070', .6); f = f[:, ::-1] if sp else f
+        o.append(ebene(kante(np.pad(f, ((1, 1), (1, 1), (0, 0))), '10081a'), x - f.shape[1] / 2, 212 - hoch, 1.15))
+    volk('guard', 92, 226); volk('archer', 90, 180); volk('dwarf', 66, 366); volk('wolf', 88, 418); o.append(ebene([funken(W, H, 60, k, 24, 5) for k in range(24)], tief=1.4, fps=12)); return o
+
+
+def klippe(saat, hoehe, mitte, breit, h=H + 40, farben=('141c44', '26305c', '44507c', '6c74a0'), rand='f4e8f4', nach=.35):
+    q = np.arange(W + 120) + 0.0; n = Rauschen(saat); kl = hoehe + np.clip(np.abs(q - 60 - mitte) - breit, 0, 500) ** 1.3 * nach + (n(q, q * 0, 22, 9, 3) - .5) * 7
+    return kl, berge(kl, list(farben), saat, 1, schnee=20, schneefarben=['6c7ab4', 'a4acd8', 'e8dcec'], rand=rand, grob=14, h=h)
+
+
+def nordnacht(saat=91, rot=0.0):
+    """Himmel und Berge am Rand der Welt, mit Nordlicht. rot: Brand im Tal"""
+    g = himmel(['050820', '0a1236', '142250', '24386c', '48588c', '9088a8'] if not rot else ['050820', '0c1034', '20184a', '4c2450', '94384c', 'e87848'], bis=190); g = sterne(g, 260, saat, .75); x, y = netz(); n = Rauschen(saat)
+    if not rot:
+        for m, c in ((46, '40d0a0'), (72, '58a0e0')):
+            z = m + 16 * np.sin(x / 70 + m) + 26 * (n(x, y * 0, 60, 60, 3) - .5); q = np.where(y < z, np.exp(-(z - y) / 26), np.exp(-(y - z) / 4)) * (.35 + .5 * n(x, y * 0 + 50, 9, 60, 2)); q = np.floor(q * 6 + raster(H, W)) / 6; g[..., :3] += (hx(c) - g[..., :3]) * np.clip(q, 0, 1)[..., None] * .7
+    L1 = kamm(W + 30, 160, 62, saat, .9, 100); m1 = berge(L1, ['18244e', '26366a', '405084', '7480a8'] if not rot else ['1c1a40', '30264e', '5c3450', 'b05a4c'], 15, 1, schnee=18, schneefarben=['5a6cac', '8c9cd0', 'd8dcf0'] if not rot else ['5a4470', 'a06470', 'f0a070'], dunst='3c4c80' if not rot else '70304a', dunsttief=60, h=H + 40); return g, m1
+
+
+def die_wacht():
+    """Am Rand der Welt: ein Turm im Schnee, ein einzelner Waechter, unten im Tal die Lichter seines Dorfs"""
+    N = 12; g, m1 = nordnacht(); L2 = kamm(W + 50, 204, 18, 95, .4, 110); m2 = tannen(berge(L2, ['101a40', '1c2852', '30406c', '5c6490'], 16, 1, schnee=9, schneefarben=['5a68a4', '8c98c8', 'd0c8dc'], dunst='30406c', dunsttief=40, h=H + 40), L2, 150, 3, ['0c1434', '1a2650', '6474a4'], (6, 13))
+    o = [ebene(g, tief=0), ebene(m1, -15, 0, .2), ebene([hof(230, 90, 'ffb050', .5 + .03 * math.sin(2 * math.pi * k / N)) for k in range(N)], 90, 140, .4), ebene(m2, -25, 0, .4)] + dorf(L2, [150, 174, 196, 220, 244], 25, tief=.4)
+    kl, k1 = klippe(29, 188, 372, 74); im = turm_bild(170, False, ('2a3466', .30), farben=26); turm_mit_feuer(o, 392, 192, 170, .95, None, N, bild=im, feuer=.78); o.append(ebene(k1, -60, 0, 1)); im = Image.open(f'{VOR}/waechter_0.png').convert('RGBA'); im = im.crop(im.getbbox()); f = klein(im, round(im.width * 74 / im.height / 1.12), 74, 26); f[..., :3] = f[..., :3] * [.8, .74, .95]; f = kante(np.pad(lichtrand(lichtrand(f, 'ffb060', .6, (1, 0)), 'c8d4ff', .4), ((1, 1), (1, 1), (0, 0))), '0a0c24')
+    o.append(ebene(f, 306, 190 - 73, 1)); o.append(schneefall(150, 4)); return o
+
+
+def frostheer(hoch, tint, saat, N=8):
+    """Ferne Kolonne mit Fackeln und Speeren"""
+    r = np.random.default_rng(saat); b = [leer(W + 100, 60) for _ in range(N)]; x = 4
+    bilder = [toenen(horde(a, hoch, (tint, 0)), tint, .78) for a in ('undead', 'orc', 'darkelf')]
+    while x < W + 60:
+        f = bilder[r.integers(3)]; yy = 58 - f.shape[0] + int(r.integers(-1, 2)); fk = [(x + int(q), yy - 3 + int(r.integers(0, 3))) for q in r.integers(2, max(3, f.shape[1] - 3), 2) if x + q < W + 96]
+        for k in range(N):
+            setze(b[k], f, x, yy + (k // 2 + x) % 2)
+            for fx, fy in fk:
+                fy += (k // 2) % 2; b[k][fy:fy + 5, fx] = [*hx('3a2030'), 1]; b[k][fy - 1, fx - 1:fx + 2] = [*hx('ff7030'), 1]; b[k][fy - 2, fx] = [*hx('fff0b0'), 1]; b[k][fy - 3 - k % 2, fx] = [*hx('ffa040'), 1]
+        x += int(f.shape[1] * .92)
+    return b
+
+
+def das_tal():
+    """Ein Heer kommt ueber das Eis, das Dorf brennt. Der Waechter steht am Feuer und darf nicht fort"""
+    N = 12; g, m1 = nordnacht(97, 1.0); L2 = kamm(W + 50, 200, 14, 95, .4, 110); m2 = tannen(berge(L2, ['140c28', '28163a', '50263e', '984a40'], 16, 1, schnee=9, schneefarben=['5a3a5c', '9a5458', 'ffa060'], dunst='50263e', dunsttief=40, h=H + 40), L2, 110, 3, ['100a22', '28163a', 'b05a40'], (6, 13), von=290)
+    o = [ebene(g, tief=0), ebene(m1, -15, 0, .2), ebene([hof(420, 200, 'ff7030', .62 + .07 * math.sin(4 * math.pi * k / N)) for k in range(N)], 0, 70, .4), *[ebene(frostheer(h1, c1, sa), -40, y1, .32, fps=5, quer=[[0, -v1], [7, v1]]) for h1, c1, sa, y1, v1 in ((11, '4a2440', 3, 128, 12), (14, '34183a', 5, 134, 18), (18, '1c1030', 8, 142, 28))], ebene(m2, -25, 0, .4)] + dorf(L2, [96, 126, 150, 176, 204, 232], 25, brennt=True, tief=.4, gross=1.15)
+    o += [ebene([wolken(103, ['1a0e24', '34182e', '6a2c34', 'c05a38'], px=90, py=46, dicht=.5, licht=(0, .9), boden=120, schub=0)], 0, 0, .3, quer=[[0, -20], [7, 24]], hoch=[[0, 10], [7, -14]], klar=[[0, .75], [7, .9]])]
+    kl, k1 = klippe(29, 188, 388, 74, farben=('120e2a', '241c44', '4a3058', '945058'), rand='ffc890'); im = turm_bild(170, False, ('2c1c44', .35), farben=26); turm_mit_feuer(o, 412, 192, 170, .95, None, N, bild=im, feuer=.78); o.append(ebene(k1, -60, 0, 1)); im = Image.open(f'{VOR}/waechter_0.png').convert('RGBA'); im = im.crop(im.getbbox()); f = klein(im, round(im.width * 74 / im.height / 1.12), 74, 26); f[..., :3] = f[..., :3] * [.62, .5, .72]; f = f[:, ::-1]; f = kante(np.pad(lichtrand(lichtrand(f, 'ff9040', .8, (-1, 0)), 'ffa860', .5), ((1, 1), (1, 1), (0, 0))), '0a0618')
+    o.append(ebene(f, 316, 190 - 73, 1)); o += [schneefall(90, 6, ('ffd0a0', 'a06070')), ebene([funken(W, H, 90, k, 24, 5, wind=60) for k in range(24)], tief=1.2, fps=12)]; return o
+
+
+def waechter_nah():
+    """Sein Gesicht im Schein des Brands"""
+    N = 12; g, m1 = nordnacht(97, 1.0); f = figur(f'{VOR}/waechter_vorn_0.png', 236, 48, '0c0818', satt=1.05); dunkel = f.copy(); dunkel[..., :3] = dunkel[..., :3] * [.62, .56, .86]; fl = []
+    warm = lichtrand(f, 'ff9a48', .7, (-1, 0)); warm[..., :3] = np.clip(warm[..., :3] * [1.05, .84, .74], 0, 1)
+    return [ebene(g, tief=0), ebene(m1, -15, 30, .1), ebene([hof(460, 300, 'ff7030', .6 + .08 * math.sin(4 * math.pi * k / N)) for k in range(N)], -90, 0, .1), ebene(f, 182, -8, 1), ebene(dunkel, 182, -8, 1), ebene(warm, 182, -8, 1, klar=[[0, .9], [.3, .6], [.5, .95], [.9, .55], [1.2, .85], [1.6, .6], [1.9, .95], [2.3, .5], [2.7, .8], [3.2, .25], [4.2, .05]]), schneefall(130, 8, ('ffe0c0', 'b08090'), 1.5), ebene([funken(W, H, 60, k, 24, 6, wind=70) for k in range(24)], tief=1.3, fps=12, klar=[[0, 1], [2.6, 1], [3.6, 0]])]
+
+
+def die_feste():
+    """Er loescht das Feuer. Dann waechst die Festung aus dem Fels rund um den Turm"""
+    N = 12; g, m1 = nordnacht(111); g2 = himmel(['06041a', '140a38', '32185c', '642878', 'a83c88'], bis=190); g2 = sterne(g2, 120, 3, .5); g2 = schein(g2, 300, 120, 200, 'b050ff', .45, 1, 6); w1 = wolken(121, ['0c0626', '1e1046', '401c6c', '8a3ca0'], px=190, py=30, dicht=.55, licht=(0, .9), boden=110, w=W + 80)
+    m1b = berge(kamm(W + 30, 160, 62, 111, .9, 100), ['120a30', '22144a', '402468', '7a3c90'], 15, 1, schnee=14, schneefarben=['3c2a70', '6a48a0', 'b080d8'], dunst='32185c', dunsttief=60, h=H + 40); um = [[0, 0], [1.6, 0], [3.0, 1]]; o = [ebene(g, tief=0), ebene(m1, -15, 0, .2), ebene(g2, tief=0, klar=um), ebene(m1b, -15, 0, .2, klar=um), ebene(w1, -40, 0, .12, quer=[[0, 0], [7, -40]], klar=um)]
+    hh = 208; vor = {n: Image.open(f'{VOR}/{n}_0.png').convert('RGBA') for n in ('burg_hinten', 'burg_vorn', 'burg_turm')}; px, py = 300 - hh / 2, -8; hinten = lichtrand(klein(vor['burg_hinten'], hh, hh, 30, satt=.8, heller=.62), 'c070ff', .6, (-1, 0)); vorn = lichtrand(klein(vor['burg_vorn'], hh, hh, 26, satt=.8, heller=.5), 'c070ff', .6); t = lichtrand(klein(vor['burg_turm'], hh, hh, 26, satt=.6, heller=.8), 'c8d0ff', .4)
+    a = t[..., 3] > .5; ys = np.where(a.any(1))[0]; ty, tb = ys[0], ys[-1]; th = tb - ty; fuss = 188; py = fuss - tb # Turmfuss auf der Klippe
+    o.append(ebene([hof(220, 220, 'c050ff', .75 + .08 * math.sin(4 * math.pi * k / N)) for k in range(N)], 190, py + ty + 40 - 110, 1, klar=[[0, 0], [3.7, 0], [4.1, 1]]))
+    o.append(ebene(kante(hinten, '0a0420'), px, py, 1, hoch=[[0, 190], [2.2, 190], [2.4, 150], [2.55, 150], [3.0, 84], [3.15, 84], [3.6, 30], [3.75, 30], [4.1, 0]], quer=[[0, 0]] + [[2.2 + i * .07, (-1) ** i * 1.0] for i in range(27)] + [[4.12, 0]]))
+    o.append(ebene([hof(200, 200, 'ffa840', .8 + .06 * math.sin(4 * math.pi * k / N)) for k in range(N)], 200, py + ty + 40 - 100, 1, klar=[[0, 1], [1.1, 1], [1.7, 0]])); o.append(ebene(kante(t, '0c0a24'), px, py, 1)); fl = (40, 62); o.append(ebene([flamme(*fl, k, N, 5) for k in range(N)], 300 - 20, py + ty + th * .34 - 62, 1, fps=13, klar=[[0, 1], [1.2, 1], [1.45, .4], [1.55, .8], [1.8, 0]]))
+    o.append(ebene([flamme(44, 72, k, N, 6, KALT) for k in range(N)], 300 - 22, py + ty + th * .34 - 72, 1, fps=13, klar=[[0, 0], [3.8, 0], [4.0, 1]]))
+    o.append(ebene(kante(vorn, '0a0420'), px, py, 1, hoch=[[0, 130], [2.5, 130], [2.7, 90], [2.85, 90], [3.3, 40], [3.45, 40], [3.9, 0]])); kl, k1 = klippe(29, 186, 300, 96, farben=('0c0a26', '1a143c', '34245c', '6a4488'), rand='c8a8f0'); o.append(ebene(k1, -60, 0, 1))
+    staub = [wolken(131, ['2a2048', '4a386c', '8068a0'], px=70, py=26, dicht=.45 + .1 * (k % 2), licht=(0, -.8), decke=168, boden=212, schub=k * 9) for k in range(6)]; o.append(ebene(staub, 0, 6, 1.1, fps=7, klar=[[0, 0], [2.2, 0], [2.4, .85], [4.0, .85], [4.8, 0]])); o.append(schneefall(150, 9, ('ffffff', '9a90d0'))); return o
+
+
+def das_auge():
+    """Tief unter der Festung geht ein Auge auf"""
+    n = 14; x, y = netz(); cx, cy = 300, 108; r = Rauschen(6); stein = r(x, y, 40, 26, 5); ad = np.abs(r(x + 300, y, 60, 40, 4) - .5); B = []
+    for k in range(n):
+        auf = min(max((k - 1) / 7, 0), 1); auf = auf * auf * (3 - 2 * auf); hoehe = 66 * auf; u = np.clip(np.abs(x - cx) / 148, 0, 1); lid_o = cy - hoehe * (1 - u ** 2.1); lid_u = cy + hoehe * .82 * (1 - u ** 1.7); innen = (y > lid_o) & (y < lid_u) & (u < 1); blick = [0, 0, 0, 0, 0, 0, 0, 0, 0, -14, -14, -14, 9, 9][k]
+        d = np.hypot(x - cx - blick, (y - cy)); w = np.arctan2(y - cy, x - cx - blick); fa = r.eins(w * 9 + 40, d / 16, 256, 16); fa2 = r.eins(w * 26 + 80, d / 40, 256, 16)
+        hell = np.clip(.20 + (stein - .45) * 1.3, 0, .55); nah = np.exp(-np.clip(np.minimum(np.abs(y - lid_o), np.abs(y - lid_u)), 0, 99) / 11) * auf * (1 - u ** 4); hell = hell + nah * .45; falte = np.exp(-np.abs(((y - lid_o) / 12) % 1.0 - .5) * 9) * (y < lid_o) * np.clip(1 - (lid_o - y) / 60, 0, 1) * (1 - u ** 3); hell -= falte * .16
+        o = leer(); o[..., :3] = stufen(np.clip(hell, 0, 1), ['040210', '0c0620', '1c0e38', '3a1850', '78285c', 'd84858'], .7); o[..., 3] = 1; m = (ad < .012) & ~innen; o[m, :3] = o[m, :3] * .3 + hx('ff4a5a') * .7 * (.35 + .65 * auf)
+        weiss = stufen(np.clip(.35 + fa2 * .4 - d / 400, 0, 1), ['1a0418', '4a0c28', '8a1c34', 'c04038'], .6); iris = stufen(np.clip(1.1 - d / 62 + (fa - .5) * .7 + (fa2 - .5) * .4, 0, 1), ['5a0c1c', 'a81c28', 'f04a30', 'ff9a40', 'ffe080', 'fff8d8'], .5); o[innen, :3] = np.where((d < 60)[..., None], iris, weiss)[innen]; o[innen & (d >= 57) & (d < 61), :3] = hx('2a0410')
+        pup = (np.abs(x - cx - blick) < (11 - 5 * min(k / 9, 1)) * np.sqrt(np.clip(1 - ((y - cy) / 54) ** 2, 0, 1))); o[innen & pup, :3] = hx('08020c'); gl = innen & (np.hypot((x - cx - blick + 24), (y - cy + 26) * 1.2) < 6); o[gl, :3] = hx('fffaf0'); sch = innen & (y - lid_o < 9); o[sch, :3] *= .45; B.append(o)
+    ko = kamm(W + 100, 34, 0, 3); zo = np.arange(W + 100) + 0.0; n2 = Rauschen(33); decke = 14 + 60 * np.abs(2 * n2.eins(zo / 34, zo * 0, 256, 16) - 1) ** 2 * (.3 + np.abs(zo - 350) / 350); v = berge(H - decke, ['040210', '0a0618', '140c28', '241640'], 5, 1, rand='4a1c44')[::-1]; boden = berge(H - 6 - 50 * np.abs(2 * n2.eins(zo / 40 + 30, zo * 0, 256, 16) - 1) ** 2 * (.3 + np.abs(zo - 350) / 330), ['040210', '0a0618', '140c28', '241640'], 6, 1, rand='6a2440')
+    st = [funken(W, H, 70, k, 24, 15, farben=('ff6a50', '8a3050', 'ffb070'), wind=0) for k in range(24)]; gl = [hof(560, 320, 'ff3a4a', .30 + .06 * math.sin(4 * math.pi * k / 8)) for k in range(8)]
+    return [ebene(B, tief=.4, fps=7, einmal=True), ebene(gl, 20, -50, .4, klar=[[0, 0], [.4, 0], [1.2, 1]]), ebene(v, -50, 0, 1.2, quer=[[0, 0]] + [[.2 + i * .06, (-1) ** i * 1.4] for i in range(20)] + [[1.5, 0]]), ebene(boden, -50, 0, 1.3), ebene(st, tief=1.5, fps=12)]
+
+
+def horde(art, hoch, tint, spiegel=False):
+    im = Image.open(f'{VOR}/horde_{art}_0.png').convert('RGBA'); im = im.crop(im.getbbox()); f = klein(im, round(im.width * hoch / im.height), hoch, 22, heller=1.1); f = f[:, ::-1] if spiegel else f; return toenen(kante(np.pad(lichtrand(f, 'd070ff', .55), ((1, 1), (1, 1), (0, 0))), '0a0418'), *tint)
+
+
+def vharoth_bild():
+    """Vharoth ruft die Verratenen. Hinter ihm waechst Somnars Schatten in die Wolken"""
+    N = 12; s = somnar(); g = himmel(['06031a', '14083a', '34125c', '6c2074', 'b83a78', 'f0706c'], bis=196); g = sterne(g, 70, 27, .35); g = schein(g, 300, 140, 220, 'd050b0', .5, .9, 6); w1 = wolken(141, ['0c0626', '1e1046', '4a1c6c', 'b04490'], px=190, py=26, dicht=.52, licht=(0, .9), boden=100, w=W + 80); w2 = wolken(147, ['0a0420', '180c3a', '34145a', '7a2c80'], px=230, py=34, dicht=.42, licht=(0, .9), boden=60, w=W + 100)
+    schatten = dict(s); schatten['mantel'] = [toenen(f, '2a1050', .45) for f in s['mantel']]; schatten['kopf'] = toenen(s['kopf'], '3a1860', .50); o = [ebene(g, tief=0), ebene(w1, -40, 0, .06, quer=[[0, 0], [8, -30]])] + somnar_ebenen(schatten, 352, 56, .12, [[0, 0], [3.2, 0], [3.6, 1]], [[0, 26], [7, 0]]) + [ebene(w2, -50, 0, .18, quer=[[0, 0], [8, 34]])]
+    bl = leer(); bl[...] = [*hx('d8b0ff'), 1]
+    def blitz(x0, saat):
+        b = leer(); r = np.random.default_rng(saat); im = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(im); p = [(x0, -4)]
+        while p[-1][1] < 150: p.append((p[-1][0] + r.integers(-13, 14), p[-1][1] + r.integers(7, 17)))
+        d.line(p, fill='#a060ff', width=3); d.line(p, fill='#fff4ff', width=1); q = p[len(p) // 3]; z = [q]
+        for _ in range(5): z.append((z[-1][0] + (1 if x0 < 300 else -1) * r.integers(5, 14), z[-1][1] + r.integers(4, 12)))
+        d.line(z, fill='#c090ff', width=1); return np.asarray(im, float) / 255
+    for x0, t0, sa in ((112, 1.1, 3), (490, 3.2, 5), (196, 5.3, 8)): o.append(ebene(bl, tief=0, klar=[[0, 0], [t0, 0], [t0 + .04, .4], [t0 + .14, .05], [t0 + .2, .3], [t0 + .4, 0]])); o.append(ebene(blitz(x0, sa), 0, 0, .1, klar=[[0, 0], [t0, 0], [t0 + .02, 1], [t0 + .22, 1], [t0 + .34, 0]]))
+    r = np.random.default_rng(7)
+    for j, (yy, hoch, tint, tief) in enumerate([(178, 30, ('4a1c64', .55), .5), (190, 42, ('34145a', .34), .66), (212, 58, ('1c0c3c', .10), .85)]):
+        reihe = leer(W + 100, H + 40); x = -30 + j * 17
+        while x < W + 90:
+            art = ['orc', 'undead', 'darkelf', 'goblin', 'imp', 'ogre'][(j * 3 + r.integers(6)) % 6]; f = horde(art, int(hoch * (1.35 if art == 'ogre' else 1)), tint, r.random() < .5); setze(reihe, f, x, yy - f.shape[0] * .75 + r.integers(-1, 2)); x += f.shape[1] * .82
+        for x in range(20 + j * 39, W + 60, 124): 
+            if not 230 < x < 420: o.append(ebene([toenen(fahne(int(hoch * 1.9), k, N, ['3a1040', '6a1c58', 'a83070'], ph=x), *tint) for k in range(N)], x - 50, yy - hoch * 1.7, tief, fps=10))
+        o.append(ebene(reihe, -50, 0, tief))
+    im = Image.open(f'{VOR}/vharoth_0.png').convert('RGBA'); f = klein(im, 190, 209, 40, satt=1.0, heller=1.15); f = kante(lichtrand(lichtrand(f, 'ff80c0', .6, (-1, 0)), 'd890ff', .6), '08031a'); kl, k1 = klippe(29, 199, 256, 62, farben=('08041a', '140a30', '2c1650', '5c2c78'), rand='d070ff'); o.append(ebene([hof(260, 230, 'b040e0', .5 + .06 * math.sin(4 * math.pi * k / N)) for k in range(N)], 122, 10, 1)); o.append(ebene(k1, -60, 0, 1)); o.append(ebene(f, 252 - 100, 2, 1))
+    o.append(ebene([funken(W, H, 80, k, 24, 5, farben=('d070ff', 'ff70c0', '8a40d0'), wind=20) for k in range(24)], tief=1.4, fps=12)); return o
+
+
+def erloschen():
+    """Turm um Turm wird dunkel, Doerfer brennen, die Horde zieht durchs Land"""
+    N = 12; s = somnar(); g = himmel(['06051c', '100c36', '241a54', '4c2a66', '8c3c60', 'd86048'], bis=186); g = sterne(g, 110, 37, .5); w1 = wolken(151, ['0c0a28', '1c1444', '3a2058', '8a3c5c'], px=220, py=24, dicht=.50, licht=(0, .9), boden=96, w=W + 60)
+    dunkel = dict(s); dunkel['mantel'] = [toenen(f, '1c1040', .5) for f in s['mantel']]; dunkel['kopf'] = toenen(s['kopf'], '2a1650', .62); L1 = kamm(W + 30, 164, 40, 64, .85, 110); L2 = kamm(W + 50, 184, 24, 69, .5, 100); L3 = kamm(W + 80, 204, 14, 61, .3, 130)
+    m1 = berge(L1, ['161034', '261a4a', '44285c', '8a4664'], 15, 1, dunst='4c2850', dunsttief=50, rand='b0586a', h=H + 40); m2 = tannen(berge(L2, ['100c28', '1c143c', '34204c', '6a3450'], 16, 1, dunst='34183c', dunsttief=40, h=H + 40), L2, 170, 3, ['0c0920', '1c143c', '6a3450'], (5, 12)); m3 = berge(L3, ['0a0718', '140e28', '241638', '44243c'], 17, 1, rand='7a3440', h=H + 40)
+    o = [ebene(g, tief=0), ebene(w1, -30, 0, .05, quer=[[0, 0], [8, -20]])] + somnar_ebenen(dunkel, 300, 74, .1, [[0, 0], [5.2, 0], [5.5, 1]], [[0, 70], [1, 70], [6.6, 0]]) + [ebene(m1, -15, 0, .22)]
+    for i, (x, hoch, t0) in enumerate([(98, 40, 3.6), (178, 46, 2.7), (252, 42, 4.3), (352, 44, 1.9), (432, 48, 3.2), (512, 42, 1.2)]): turm_mit_feuer(o, x, L1[int(x + 15)] + 5, hoch, .22, ('2a1c50', .62), N, [[0, 1], [t0, 1], [t0 + .1, .3], [t0 + .18, .8], [t0 + .4, 0]], i)
+    o.append(ebene(m2, -25, 0, .4)); o += dorf(L2, [120, 146, 172], 25, brennt=True, tief=.4) + dorf(L2, [396, 424, 450], 25, brennt=True, tief=.4); turm_mit_feuer(o, 300, L2[325] + 7, 86, .42, ('201644', .55), N, [[0, 1], [5.0, 1], [5.1, .3], [5.2, .9], [5.3, .3], [5.45, .7], [5.7, 0]], 8); o.append(ebene(m3, -40, 0, .7)); r = np.random.default_rng(9)
+    for j, (yy, hoch, tief, v) in enumerate([(204, 32, .8, 26), (222, 50, 1.0, 44)]):
+        reihe = leer(W + 200, H + 50); x = -40 + j * 30
+        while x < W + 180:
+            art = ['orc', 'goblin', 'undead', 'darkelf', 'imp', 'ogre'][(j * 2 + r.integers(6)) % 6]; f = horde(art, int(hoch * (1.35 if art == 'ogre' else 1)), ('0c0720', .62 - j * .06)); f = lichtrand(f, 'ff7050', .5); setze(reihe, f, x, yy - f.shape[0] * .82 + r.integers(-1, 2)); x += f.shape[1] * .9
+        o.append(ebene(reihe, -100, 0, tief, quer=[[0, -v], [7.5, v]], hoch=[[i * .22, (i % 2) * 1.2] for i in range(36)]))
+    o.append(ebene([funken(W, H, 90, k, 24, 5, wind=50) for k in range(24)], tief=1.3, fps=12)); return o
+
+
+def feste_bild(hh=150):
+    """Die fertige Festung aus den Vorlagen, mit dem Turm in der Mitte. Gibt Bild und Feuerstelle zurueck"""
+    teil = lambda n, a, l, k: lichtrand(klein(Image.open(f'{VOR}/{n}_0.png').convert('RGBA'), hh, hh, 28, satt=.8, heller=a), l, .6, k)
+    o = kante(teil('burg_hinten', .62, 'c070ff', (-1, 0)), '0a0420'); t = teil('burg_turm', .8, 'c8d0ff', (0, -1)); a = t[..., 3] > .5; y = np.where(a.any(1))[0]; o = ueber(o, kante(t, '0c0a24')); return ueber(o, kante(teil('burg_vorn', .5, 'c070ff', (0, -1)), '0a0420')), y[0] + (y[-1] - y[0]) * .33, y[-1]
+
+
+def ausbruch():
+    """Kapitel 9: Alle Feuer sind aus. Somnar richtet sich hinter der Feste auf und greift nach den Mauern"""
+    N = 12; s = somnar(); g = himmel(['06031a', '14083a', '3a1258', '7a2068', 'c83c60', 'ff7a58'], bis=192); g = sterne(g, 60, 33, .3); g = schein(g, 300, 120, 230, 'ff5070', .5, .9, 6); w1 = wolken(161, ['0c0626', '221048', '5a1c64', 'd04c70'], px=190, py=28, dicht=.54, licht=(0, .9), boden=100, w=W + 80)
+    L1 = kamm(W + 30, 168, 50, 71, .9, 100); m1 = berge(L1, ['120a30', '22144a', '402468', '8a3c70'], 15, 1, schnee=14, schneefarben=['3c2a70', '6a48a0', 'd080b0'], dunst='4a1c58', dunsttief=60, h=H + 40); f, fy, fuss = feste_bild(); py = 192 - fuss; kl, k1 = klippe(29, 190, 300, 84, farben=('0c0a26', '1a143c', '34245c', '6a4488'), rand='e8a0d0')
+    auf = [[0, 0], [1.9, 0], [2.0, 1], [2.1, .1], [2.3, 1]]; bl = leer(); bl[...] = [*hx('ffb0c0'), 1]; beben = [[0, 0]] + [[.3 + i * .07, (-1) ** i * 1.2] for i in range(36)] + [[3.0, 0]]
+    o = [ebene(g, tief=0), ebene(w1, -40, 0, .06, quer=[[0, 0], [8, -34]])] + somnar_ebenen(s, 300, 58, .14, auf, [[0, 96], [2.6, 4], [3.0, 0]]) + [ebene(m1, -15, 0, .2), ebene(bl, tief=0, klar=[[0, 0], [1.9, 0], [1.95, .5], [2.1, 0], [2.2, .3], [2.4, 0]]), ebene([hof(180, 180, 'c050ff', .7 + .08 * math.sin(4 * math.pi * k / N)) for k in range(N)], 210, py + fy - 90, 1), ebene(f, 300 - f.shape[1] / 2, py, 1, quer=beben), ebene([flamme(30, 48, k, N, 6, KALT) for k in range(N)], 285, py + fy - 48, 1, fps=13)]
+    o += [ebene(s['haende'][1], 172, 96, 1, hoch=[[0, 120], [2.6, 120], [3.2, -5], [3.4, 0]]), ebene(s['haende'][0], 318, 96, 1, hoch=[[0, 120], [3.0, 120], [3.6, -5], [3.8, 0]]), ebene(k1, -60, 0, 1.05, quer=beben), schneefall(150, 9, ('ffffff', 'c090c0')), ebene([funken(W, H, 80, k, 24, 5, farben=('ff70a0', 'd070ff', 'ffb070')) for k in range(24)], tief=1.3, fps=12)]; return o
+
+
+def gebannt():
+    """Kapitel 9: Vier Eide brennen wieder. Goldene Ketten ziehen Somnar zurueck in die Tiefe"""
+    N = 12; s = somnar(); g = himmel(['0a0a30', '20205c', '50387c', 'a05880', 'f08c60', 'ffc878'], bis=192); g = sterne(g, 90, 33, .4); g = schein(g, 300, 160, 240, 'ffc060', .55, .7, 6); w1 = wolken(161, ['20184a', '54306c', 'a85878', 'ffa868'], px=190, py=24, dicht=.46, licht=(0, .9), boden=100, w=W + 80); L1 = kamm(W + 30, 168, 50, 71, .9, 100)
+    m1 = berge(L1, ['2a2458', '44386c', '6c4c80', 'c07c84'], 15, 1, schnee=16, schneefarben=['5c5090', 'a07ca8', 'ffd0a8'], dunst='a05878', dunsttief=60, h=H + 40); f, fy, fuss = feste_bild(); py = 192 - fuss; kl, k1 = klippe(29, 190, 300, 104, farben=('141434', '26244c', '483c6c', '8a6488'), rand='ffe0b0'); f = toenen(f, '6a4470', .18)
+    o = [ebene(g, tief=0), ebene(w1, -40, 0, .06, quer=[[0, 0], [8, -20]])] + somnar_ebenen(s, 300, 56, .14, [[0, 1], [2.6, 1], [3.6, 0]], [[0, 0], [.9, 0], [1.2, 7], [1.8, 5], [5.0, 124]])
+    feuer = [(196, 184), (404, 184), (150, 196), (450, 196)]
+    K = []
+    for i, (x, y) in enumerate(feuer):
+        ziel = (300 - (-1) ** (i + 1) * (40 + 8 * (i // 2)), 104 + (i // 2) * 18); an = .15 + i * .2; K.append(ebene(kette((x, y - 14), ziel, -8), 0, 0, 1, klar=[[0, 0], [an, 0], [an + .1, 1], [3.6, 1], [4.6, 0]]))
+    o += [ebene(m1, -15, 0, .2), ebene(f, 300 - f.shape[1] / 2, py, 1), ebene([flamme(30, 48, k, N, 6, KALT) for k in range(N)], 285, py + fy - 48, 1, fps=13, klar=[[0, 1], [3.8, 1], [4.4, .35]]), *K, ebene(k1, -60, 0, 1.05)]
+    for i, (x, y) in enumerate(feuer): o += [ebene([hof(110, 110, 'ffb040', .8 + .06 * math.sin(4 * math.pi * k / N + i)) for k in range(N)], x - 55, y - 72, 1.05), ebene([flamme(24, 40, (k + 5 * i) % N, N, 3 + i) for k in range(N)], x - 12, y - 38 + 4, 1.05, fps=13)]
+    return o + [schneefall(110, 9, ('ffffff', 'ffd8b0')), ebene([funken(W, H, 80, k, 24, 5) for k in range(24)], tief=1.3, fps=12)]
+
+
+EINSTELLUNGEN = {'ausbruch': ausbruch, 'gebannt': gebannt, 'alte_nacht': alte_nacht, 'der_bann': der_bann, 'die_wacht': die_wacht, 'das_tal': das_tal, 'waechter_nah': waechter_nah, 'die_feste': die_feste, 'das_auge': das_auge, 'vharoth': vharoth_bild, 'erloschen': erloschen, 'ende_wache': ende_wache, 'ende_allein': ende_allein, 'tarin_nah': tarin_nah, 'tarin_held': tarin_held, 'tarin_fern': tarin_fern}
 
 
 def male(name):

@@ -3572,7 +3572,8 @@ func _rauna(cloth := Color("127a86"), hooded := true) -> void:
 	for x: float in [-1.0, 1.0]:
 		m.tube([h + V(x * 0.25, -0.2, 0.022), h + V(x * 0.25, -0.265, 0.032)], [0.052, 0.05], GOLD, 6)
 	mark(SMOOTH)
-	h_form([[V(0, 0.9, -0.14), 0.06, 0.06, fur], [V(0.05, 0.86, -0.36), 0.12, 0.12, fur], [V(0.1, 0.72, -0.52), 0.15, 0.14, [fur, light]], [V(0.16, 0.46, -0.62), 0.0, 0.0, light]], 6, {"side": 0.6})
+	# Der Schwanz haengt unter dem Umhang und schaut erst am Saum hervor
+	h_form([[V(0, 0.9, -0.1), 0.05, 0.05, fur], [V(0.02, 0.62, -0.22), 0.09, 0.09, fur], [V(0.05, 0.36, -0.31), 0.12, 0.11, fur], [V(0.1, 0.2, -0.48), 0.13, 0.12, [fur, light]], [V(0.16, 0.2, -0.8), 0.0, 0.0, light]], 7, {"side": 0.6})
 	mark()
 	if hooded:
 		_rauna_finery()

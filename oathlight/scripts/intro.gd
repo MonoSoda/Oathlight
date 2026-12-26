@@ -30,6 +30,12 @@ const WHO := {
 	"zwerg": ["Dagna (Grubenmeisterin)", "dagna"],
 }
 
+## Kamerafahrt ueber die gemalten Bilder, wie in art/prolog/film.json
+const PICTURES := {
+	"das_auge": {"von": [300, 116], "bis": [300, 104], "fahrt": 7.0},
+	"ausbruch": {"von": [300, 128], "bis": [300, 100], "fahrt": 4.0},
+	"gebannt": {"von": [300, 100], "bis": [300, 112], "fahrt": 6.0},
+}
 var cam: CameraRig
 var terrain: Terrain
 var sight: Sight
@@ -48,6 +54,7 @@ var _leaving := false
 var _from := Vector4.ZERO # Ort, Abstand, Schwenk
 var _to := Vector4.ZERO
 var _bars := Control.new()
+var paint := Painting.new() # gemaltes Bild statt der Karte
 var _text := Label.new()
 var _who := Label.new()
 var _more := Label.new()
@@ -64,6 +71,8 @@ func _ready() -> void:
 	all.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	all.gui_input.connect(_tapped)
 	add_child(all)
+	paint.visible = false
+	all.add_child(paint)
 	for c: Control in [_mark, _title, _bars]:
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,6 +107,7 @@ func play(card: Dictionary, shots: Array) -> void:
 	_home = Vector4(terrain.start.x, terrain.start.y, 50.0, 0.0) if not card.is_empty() else Vector4(cam.target.x, cam.target.z, cam.dist, 0.0)
 	_card = card
 	_shots = shots
+	paint.open([], shots.filter(_painted).map(_picture)) # schon im Hintergrund laden
 	step = -1
 	_open = 0.0
 	_t = 0.0
@@ -188,6 +198,7 @@ func finish() -> void:
 	if not visible:
 		return
 	visible = false
+	paint.close()
 	says.emit("", "", "")
 	_clear()
 	for s: Node in get_tree().get_nodes_in_group("squads"):
@@ -208,6 +219,14 @@ func finish() -> void:
 	finished.emit()
 
 
+static func _painted(s: Dictionary) -> bool:
+	return s.has("paint")
+
+
+static func _picture(s: Dictionary) -> Dictionary:
+	return {"bild": s["paint"], "ab": 0.0}.merged(PICTURES[s["paint"]])
+
+
 func _next() -> void:
 	step += 1
 	if step >= _shots.size():
@@ -215,6 +234,8 @@ func _next() -> void:
 		return
 	var s: Dictionary = _shots[step]
 	_t = 0.0
+	if _painted(s):
+		paint.open([_picture(s)])
 	if s.has("song"):
 		Sound.music(s["song"])
 	_veil(_shots)
@@ -404,6 +425,11 @@ func _arrange() -> void:
 	_more.position = Vector2(size.x - 245.0, size.y - 98.0 + 8.0)
 	skip.visible = not _leaving
 	skip.position = Vector2(size.x - skip.size.x - 24.0, 32.0)
+	paint.visible = step >= 0 and step < _shots.size() and not _leaving and _painted(_shots[step])
+	if paint.visible:
+		paint.position = Vector2(0, 22.0 * _open)
+		paint.size = Vector2(size.x, size.y - 22.0 * _open - low)
+		paint.roll(_t)
 	for c: Control in [_bars, _mark, _title]:
 		c.queue_redraw()
 

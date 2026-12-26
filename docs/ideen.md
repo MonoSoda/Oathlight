@@ -36,10 +36,13 @@ Du spielst abwechselnd den Bund und die Orkgeneralin auf der dunklen Seite. In d
 ### Die Welt
 Das **Eidland** wird von Wachtürmen beschützt. In jedem brennt ein **Eidfeuer**, genährt von einem Versprechen: „Wir lösen dich ab.“ Wer im Turm wacht, vertraut darauf, dass jemand kommt.
 
-### Vharoth
-Vharoth war der treueste Wächter des Bundes. Er hielt den entlegensten Turm, und niemand löste ihn ab. Unter dem Turm lag das Tal Hellgrund, dort lebten seine Frau und seine Tochter. Als der Feind kam, rief er um Hilfe. Der Rat verriegelte den Pass, um sich selbst zu retten. Hätte Vharoth sein Feuer verlassen, wären alle neun erloschen. Er blieb und sah das Tal sterben. Später löschte er sein Feuer selbst, und um den Turm wuchs die Feste. Sein Versprechen hielt ihn am Leben, lange über den Tod hinaus.
+### Somnar
+Unter dem Land schläft **Somnar**, der Gott der Albträume. Töten konnte ihn niemand. Die neun Eidfeuer sind sein Gefängnis: Solange in jedem Turm jemand wacht, schläft er. Mit jedem erloschenen Feuer schläft er leichter, mit jedem entzündeten wieder tiefer. Der Prolog stellt ihn vor, Urshka nennt ihn in Kapitel 7, Qarrith erklärt ihn in Kapitel 8. In Kapitel 9 richtet er sich hinter der Feste auf, sobald alle Feuer aus sind, und die vier erneuerten Eide ziehen ihn zurück.
 
-Seine Völker glauben, er wolle das Land erobern. In Wahrheit will er **alle Eide auslöschen**, damit auch seiner endet. Was er verschweigt: Wer ihm geschworen hat, vergeht mit ihm.
+### Vharoth
+Vharoth war der treueste Wächter des Bundes. Er hielt den entlegensten Turm, und niemand löste ihn ab. Unter dem Turm lag das Tal Hellgrund, dort lebten seine Frau und seine Tochter. Als der Feind kam, rief er um Hilfe. Der Rat verriegelte den Pass, um sich selbst zu retten. Hätte Vharoth sein Feuer verlassen, wären alle neun erloschen. Er blieb und sah das Tal sterben. Später löschte er sein Feuer selbst, und um den Turm wuchs die Feste. Sein Versprechen hielt ihn am Leben.
+
+Seine Völker glauben, er wolle das Land erobern. In Wahrheit will er **alle Eide auslöschen und Somnar auf die loslassen, die ihn im Stich ließen**. Damit endet auch sein eigener Eid. Was er verschweigt: Somnar unterscheidet nicht, auch seine Völker würden vergehen. Angst hat er nur davor, dass doch noch jemand kommt und ihn ablöst.
 
 ### Seine vier Generäle
 

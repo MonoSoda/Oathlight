@@ -866,7 +866,7 @@ func _keep(m: Node) -> void:
 			m.manual = false
 		_sim(m, 0.1)
 		if turn == 3:
-			await _through(m, "dunkel", 2, "feste")
+			await _through(m, "dunkel", 3, "feste")
 			_check("Alle Feuer sind aus", q.burning() == 0)
 			var came := b.squads.filter(func(s: Squad) -> bool: return s.ally and not s.has_meta("fire") and (s.kind in ["pikk", "archer", "dwarf"] or s.kind == "orc" and good)).size()
 			_check("Alte Freunde kommen", came == (8 if good else 0), str(came))
@@ -884,7 +884,7 @@ func _keep(m: Node) -> void:
 			while q.robbed != "" and n < 50:
 				_sim(m, 0.1)
 				n += 1
-			await _through(m, "vier", 2, "feste")
+			await _through(m, "vier", 3, "feste")
 		while q.robbed != "" and n < 140:
 			_sim(m, 1.0)
 			q.hunt_t = 30.0
@@ -1027,7 +1027,7 @@ func _swamp(m: Node) -> void:
 		_sim(m, 0.1)
 		if round_ < 2:
 			_check("Er entkommt, neue Runde", q.turn == round_ + 2 and q.stage == Moor.MASKS and q.figures().size() == 4 and not ms.over)
-	await _through(m, "wachbuch", 7, "moor")
+	await _through(m, "wachbuch", 9, "moor")
 	_check("Kapitel gewonnen", ms.over and ms.won and q.stage == Moor.DONE)
 	m.start()
 	_check("Neustart setzt alles zurueck", q.burning() == 0 and q.stage == Moor.LAMPS and q._r > 50.0 and not ms.over and not q.met)
@@ -4504,8 +4504,7 @@ func _news(m: Node) -> void:
 		_check("Prolog laeuft", m.prologue.visible and m.prologue.step == 0 and m.prologue._text.get_minimum_size().y <= 60.0)
 		for i in Prologue.SCENES.size():
 			m.prologue._show(i)
-			while not m.prologue.film.ready_for(i):
-				await get_tree().process_frame
+			_check("Prologbild %d ist gemalt" % (i + 1), m.prologue.paint.visible and m.prologue.film == null and not m.prologue.paint._layers.is_empty())
 			_check("Prologtext %d passt in den Balken" % (i + 1), m.prologue._text.get_minimum_size().y <= 60.0)
 			for part: float in ([0.1, 0.3, 0.5, 0.7, 0.92] if size.x == 930 else [0.3, 0.8]):
 				m.prologue._drawn = 3
@@ -4529,6 +4528,21 @@ func _news(m: Node) -> void:
 				await _shot("feuer_%d_%d_%d" % [size.x, i + 1, int(at)])
 			var film: Kindling = m.prologue.film
 			_check("Feuer %d brennt, die naechsten noch nicht" % (i + 1), film._lights[film._where][0]["k"] > 0.9 and (i > 6 or film._lights[0][i + 1]["k"] == 0.0))
+			if i == 8: # danach das Endbild, je nach Geschichte mit anderen Helden
+				var was := Story._now.duplicate()
+				for way: Array in [["wache", "verschont", "frei", "heimkehr", 6], ["wache", "vertrieben", "gefangen", "", 4], ["allein", "vertrieben", "gefangen", "", 3]]:
+					for j in 4:
+						Story._now[["ende", "pikk", "ysmeth", "urshka"][j]] = way[j]
+					m.prologue.kindle(8)
+					m.prologue._show(1)
+					m.prologue._drawn = 3
+					m.prologue._t = 9.0
+					for j in 2:
+						await get_tree().process_frame
+					var seen: int = m.prologue.paint._layers["ende_" + way[0]].filter(func(e: Dictionary) -> bool: return e.has("wer")).size()
+					_check("Endbild %s" % way[0], m.prologue.paint.visible and m.prologue._name.visible and m.prologue._text.get_minimum_size().y <= 60.0 and seen == (0 if way[0] == "allein" else way[4]), str(seen))
+					await _shot("ende_%d_%s_%d" % [size.x, way[0], way[4]])
+				Story._now = was
 			m._back()
 			_check("Danach wieder die Karte", not m.prologue.visible and m.prologue.film == null and m.hud.choice.visible and not m.hud.choice.wait)
 		for i in Prologue.FIRES.size():
