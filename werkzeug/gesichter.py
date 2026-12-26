@@ -1,5 +1,5 @@
 """Bilder fuer die Gespraeche. Aufruf: gesichter.py <Ordner mit gross_*.png> <Zielordner>"""
-import sys,zlib
+import os,sys,zlib
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageEnhance
 SRC,OUT=sys.argv[1:3]; N=1024
@@ -51,17 +51,21 @@ for name,(place,top,low,land,spark) in LOOK.items():
     glow=np.exp(-((xx-.56)**2+(yy-.44)**2)/.085); veil(b,np.minimum(255,np.array(low)*.6+np.array(spark)*.5),glow*.62)
     for z in(0,.5,1): veil(b,np.array(land)*(.55+.45*z)+np.array(low)*(.45-.45*z)*.9,ground(place,r,z)*.94)
     veil(b,low,np.clip(yy-.62,0,1)*.7) # Dunst am Boden
-    im=Image.open(f"{SRC}/gross_{name}.png").convert("RGBA"); a=np.asarray(im).astype(float); m=a[...,3:]/255; c=a[...,:3]
-    al=Image.fromarray(a[...,3].astype("u1"))
-    soft=np.asarray(al.filter(ImageFilter.GaussianBlur(26))).astype(float)/255; veil(b,np.array(land)*.4,np.vstack([np.repeat(soft[:1],14,0),soft[:-14]])*.5)
-    line=np.asarray(al.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(1.2))).astype(float)/255; veil(b,(22,14,32),line)
-    # sanfter Verlauf auf der Figur: unten ruhiger, damit das Gesicht fuehrt
-    c=c*(1.04-.34*np.clip(yy-.55,0,1)[...,None]*1.6)
-    b=b*(1-m)+c*m
-    d=Image.new("L",(N,N),0); q=ImageDraw.Draw(d)
-    for _ in range(34):
-        x,y,s=r.uniform(0,N),r.uniform(0,N*.95),r.uniform(2.5,8); q.polygon([(x,y-s*1.5),(x+s,y),(x,y+s*1.5),(x-s,y)],fill=int(r.uniform(120,255)))
-    d=np.asarray(d).astype(float)/255; d=np.clip(d+np.asarray(Image.fromarray((d*255).astype("u1")).filter(ImageFilter.GaussianBlur(9))).astype(float)/255*1.6,0,1); veil(b,spark,d*(1-m[...,0]*.85))
-    b*=(1-.42*np.clip(np.hypot(xx-.5,yy-.48)-.42,0,1)*2)[...,None]
-    im=Image.fromarray(b.clip(0,255).astype("u1")); im=ImageEnhance.Contrast(im).enhance(1.05).resize((512,512),Image.LANCZOS)
-    im.save(f"{OUT}/{name}.webp",quality=93,method=6)
+    back,seed=b,r.bit_generator.state
+    for mien in("","_froh","_zorn","_trauer","_staunt","_denkt"):
+        if not os.path.exists(f"{SRC}/gross_{name}{mien}.png"): continue
+        b=back.copy(); r.bit_generator.state=seed # gleicher Hintergrund, gleiche Funken
+        im=Image.open(f"{SRC}/gross_{name}{mien}.png").convert("RGBA"); a=np.asarray(im).astype(float); m=a[...,3:]/255; c=a[...,:3]
+        al=Image.fromarray(a[...,3].astype("u1"))
+        soft=np.asarray(al.filter(ImageFilter.GaussianBlur(26))).astype(float)/255; veil(b,np.array(land)*.4,np.vstack([np.repeat(soft[:1],14,0),soft[:-14]])*.5)
+        line=np.asarray(al.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(1.2))).astype(float)/255; veil(b,(22,14,32),line)
+        # sanfter Verlauf auf der Figur: unten ruhiger, damit das Gesicht fuehrt
+        c=c*(1.04-.34*np.clip(yy-.55,0,1)[...,None]*1.6)
+        b=b*(1-m)+c*m
+        d=Image.new("L",(N,N),0); q=ImageDraw.Draw(d)
+        for _ in range(34):
+            x,y,s=r.uniform(0,N),r.uniform(0,N*.95),r.uniform(2.5,8); q.polygon([(x,y-s*1.5),(x+s,y),(x,y+s*1.5),(x-s,y)],fill=int(r.uniform(120,255)))
+        d=np.asarray(d).astype(float)/255; d=np.clip(d+np.asarray(Image.fromarray((d*255).astype("u1")).filter(ImageFilter.GaussianBlur(9))).astype(float)/255*1.6,0,1); veil(b,spark,d*(1-m[...,0]*.85))
+        b*=(1-.42*np.clip(np.hypot(xx-.5,yy-.48)-.42,0,1)*2)[...,None]
+        im=Image.fromarray(b.clip(0,255).astype("u1")); im=ImageEnhance.Contrast(im).enhance(1.05).resize((512,512),Image.LANCZOS)
+        im.save(f"{OUT}/{name}{mien}.webp",quality=93,method=6)

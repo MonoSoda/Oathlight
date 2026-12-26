@@ -222,6 +222,11 @@ static func lanky(plain: Array) -> Array:
 	var out := plain.duplicate()
 	out[Mesh.ARRAY_VERTEX] = v
 	out[Mesh.ARRAY_TEX_UV] = uv
+	if plain[Mesh.ARRAY_TEX_UV2] != null and tall > 0.0: # Hauptfiguren: Schultern sitzen jetzt hoeher
+		var uv2: PackedVector2Array = plain[Mesh.ARRAY_TEX_UV2].duplicate()
+		for i in uv2.size():
+			uv2[i].y += tall * hip
+		out[Mesh.ARRAY_TEX_UV2] = uv2
 	return out
 
 

@@ -27,8 +27,8 @@ void vertex() {
 	vec3 foot = VERTEX;
 	vec3 tip = VERTEX + NORMAL;
 	if (bearer == 1) {
-		foot = stance_of(foot, vec2(2.0, 1.42), INSTANCE_CUSTOM, now);
-		tip = stance_of(tip, vec2(2.0, 1.42), INSTANCE_CUSTOM, now);
+		foot = stance_of(foot, vec2(2.0, 1.42), vec2(0.0, 1.704), INSTANCE_CUSTOM, now);
+		tip = stance_of(tip, vec2(2.0, 1.42), vec2(0.0, 1.704), INSTANCE_CUSTOM, now);
 #if LOOK == 4
 		foot = flat_of(foot, MODEL_MATRIX, INV_VIEW_MATRIX);
 		tip = flat_of(tip, MODEL_MATRIX, INV_VIEW_MATRIX);

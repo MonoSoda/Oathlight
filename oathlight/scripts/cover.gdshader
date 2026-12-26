@@ -15,10 +15,10 @@ uniform float clock; // Spielzeit, steht in der Pause
 void vertex() {
 	strength = fade_in ? INSTANCE_CUSTOM.w : 1.0;
 #if LOOK == 4
-	VERTEX = UV.x > 8.5 || !wears(mark_of(COLOR.a), INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, beat_of(clock));
+	VERTEX = UV.x > 8.5 || !wears(mark_of(COLOR.a), INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, UV2, INSTANCE_CUSTOM, beat_of(clock));
 	VERTEX = flat_of(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX);
 #else
-	VERTEX = UV.x > 8.5 || !wears(mark_of(COLOR.a), INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, clock);
+	VERTEX = UV.x > 8.5 || !wears(mark_of(COLOR.a), INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, UV2, INSTANCE_CUSTOM, clock);
 #endif
 }
 

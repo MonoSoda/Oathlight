@@ -191,6 +191,8 @@ func finish() -> void:
 	says.emit("", "", "")
 	_clear()
 	for s: Node in get_tree().get_nodes_in_group("squads"):
+		if s is Squad:
+			s.act(Squad.REST)
 		if s is Squad and s.halo:
 			s.halo.visible = true
 		if s is Squad and (s.kind == "herald" or s.kind in Squad.PALS or s.kind in ["urshka", "captain"]):
@@ -226,7 +228,10 @@ func _next() -> void:
 		_text.text = tr(s["text"])
 		var who: Array = WHO[s.get("who", "chronik")]
 		_who.text = tr(who[0])
-		_face.texture = Faces.of(who[1]) if who[1] != "" else null
+		var mien: String = s.get("mien", Faces.BY_MOOD.get(s.get("mood", ""), ""))
+		_face.texture = Faces.of(who[1], mien) if who[1] != "" else null
+		_face.queue_redraw()
+		_direct(s.get("who", "chronik"), mien, s)
 		_hold = maxf(3.2, _text.text.length() / PACE + 1.4)
 		# Geht der Satz ueber mehrere Bilder, teilen sie sich seine Zeit
 		var parts := 1
@@ -237,6 +242,57 @@ func _next() -> void:
 		_hold = maxf(_hold, (Sound.left() + 1.6) / parts) # erst ausreden lassen, dann noch Zeit zum Lesen
 	_hold = maxf(_hold, s.get("secs", 0.0))
 	_aim(step, 0.0)
+
+
+const PLAYS := {"tarin": ["captain", "vorleser", "wache"], "waechter": ["vharoth_frei"], "pikk": ["haeuptling"]}
+const BY_MIEN := {"": Squad.TALK, "froh": Squad.LAUGH, "zorn": Squad.RAGE, "trauer": Squad.GRIEF, "staunt": Squad.SHOCK, "denkt": Squad.THINK}
+var _voice_of: Squad
+var _still := false # der Sprecher ist fertig
+
+
+## Hauptfiguren, die gerade im Bild stehen: Darsteller und echte Helden
+func _stars() -> Array[Squad]:
+	var out: Array[Squad] = []
+	for s: Node in get_tree().get_nodes_in_group("squads"):
+		if s is Squad and s.visible and s.star() >= 0:
+			out.append(s)
+	return out
+
+
+## Regie: Der Sprecher bekommt eine Geste zur Miene, alle anderen schauen hin.
+## does in einer Zeile gibt einzelnen Figuren eine eigene: {"captain": Squad.GRIEF}
+func _direct(who: String, mien: String, s: Dictionary) -> void:
+	var folk := _stars()
+	var does: Dictionary = s.get("does", {})
+	_voice_of = null
+	_still = false
+	for a in folk:
+		if a.kind in PLAYS.get(who, [who]) and (_voice_of == null or a in actors):
+			_voice_of = a
+	for a in folk:
+		if a.kind in does:
+			a.act(does[a.kind])
+		elif a == _voice_of:
+			var what: int = s.get("act", Squad.CALL if s.get("mood", "") == "ruft" else BY_MIEN[mien])
+			a.act(what, 1.0, 1.6 if what in [Squad.LAUGH, Squad.SHOCK, Squad.BOW, Squad.CALL] else INF)
+		elif _voice_of and a.pos.distance_to(_voice_of.pos) < 30.0:
+			var to := _voice_of.pos - a.pos
+			var off := angle_difference(a.yaw, atan2(to.x, to.y))
+			a.act(Squad.HEED_LEFT if off > 0.0 else Squad.HEED_RIGHT, absf(off) / 1.1)
+		else:
+			a.act(Squad.REST)
+
+
+## Nach dem Lachen oder Erschrecken wird weitergeredet, nach dem letzten Wort kommen die Haende zur Ruhe.
+func _follow() -> void:
+	if not is_instance_valid(_voice_of) or _still:
+		return
+	if Sound.shown() >= 1.0 and _t > 1.0:
+		_still = true
+		if _voice_of._act_next in [Squad.TALK, Squad.RAGE, Squad.REST]:
+			_voice_of.act(Squad.REST)
+	elif _voice_of._act_next == Squad.REST:
+		_voice_of.act(Squad.TALK)
 
 
 ## Wer noch unterwegs ist, steht nach dem Schnitt an seinem Platz.
@@ -303,6 +359,10 @@ func _process(delta: float) -> void:
 			if a.visible:
 				a._settled = a._settled and a.path.is_empty() and not a.fighting
 				a.step(delta)
+	for a in _stars():
+		if a not in actors:
+			a.pose(delta)
+	_follow()
 	if _leaving:
 		var on := smoothstep(0.0, 1.0, _t / LEAVE)
 		_open = 1.0 - on

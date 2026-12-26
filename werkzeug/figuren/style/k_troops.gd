@@ -36,6 +36,16 @@ var sho := 1.4
 var fine := false
 ## Ab welcher Ecke welches Kennzeichen gilt, siehe mixed.gdshaderinc
 var _marks := []
+## Miene fuer die Gespraechsbilder: "" ruhig, froh, zorn, trauer, staunt, denkt
+var mien := ""
+var _parts := []
+var _part := REST
+## Teile der Hauptfiguren fuer die eigenen Bewegungen (UV2.x, siehe stance.gdshaderinc)
+const REST := 0
+const HEAD := 1
+const LEFT := 2
+const CAPE := 3
+const STILL := 4
 
 # Faerbung je Mann
 const PLAIN := 0
@@ -51,6 +61,41 @@ const SOFT := 7
 func _init(kit: StyleKit) -> void:
 	k = kit
 	m = KMold.new(kit)
+
+
+## Fertiges Netz in Spielgroesse, Fuesse auf y = 0
+static func bake(kind: String, detail: bool, look := "") -> ArrayMesh:
+	var kit := StyleKit.new()
+	var maker := KTroops.new(kit)
+	maker.fine = detail
+	maker.mien = look
+	maker.build(kind)
+	var s: float = SIZE[kind]
+	var low := INF
+	for p in kit.v:
+		low = minf(low, p.y)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var now := 0
+	var next := 0
+	for i in kit.v.size():
+		st.set_normal(kit.n[i])
+		st.set_color(kit.c[i])
+		st.set_uv(Vector2(kit.uv[i].x, (kit.uv[i].y - low) * s if kit.uv[i].x != 0.0 else 0.0))
+		if not maker._parts.is_empty():
+			while next < maker._parts.size() and maker._parts[next][0] <= i:
+				now = maker._parts[next][1]
+				next += 1
+			st.set_uv2(Vector2(now, (maker.sho - low) * s))
+		st.add_vertex((kit.v[i] - Vector3(0, low, 0)) * s)
+	st.index()
+	return st.commit()
+
+
+## Ab hier gehoert alles zu diesem Teil der Figur
+func part(n: int) -> void:
+	_part = n
+	_parts.append([k.v.size(), n])
 
 
 func build(kind: String) -> void:
@@ -247,9 +292,14 @@ func skull(at: Vector3, r: float, skin: Color, eye := Color("20182a"), jaw := 1.
 	if not fine:
 		rings.remove_at(3)
 	# Der Hinterkopf steckt immer unter Helm, Haube oder Haar
+	var from := k.v.size()
 	m.loft(rings, seg(6, 8), true, Vector3.BACK, -1.9, 1.9, 0, false)
 	m.bumps = []
-	if fine:
+	if mien != "": # Gespraechsbild: Augen und Mund etwas groesser, der Helm verdeckt genug
+		var face := {"at": at, "r": r, "from": from, "to": k.v.size()}
+		h_eyes(face, eye, Color("3a2418"), Color("a8743c"), 0.0, {"dx": 0.37, "y": 0.05, "w": 0.23, "h": 0.19, "by": 1.75, "bw": 1.2, "bl": 0.08})
+		h_maw(face, -0.62, 0.36, Color("7a3428"), 0.1)
+	elif fine:
 		eyes(at + V(0, 0.06, 0.97) * r, 0.37 * r, 0.19 * r, 0.13 * r, Color("f6eee0"), 0.0, 0.45)
 		eyes(at + V(0, 0.07, 0.99) * r, 0.34 * r, 0.09 * r, 0.12 * r, eye, 0.0, 0.45)
 		m._flat([at + V(-0.26, -0.56, 1.0) * r, at + V(0.26, -0.56, 1.0) * r, at + V(0.18, -0.64, 0.98) * r, at + V(-0.18, -0.64, 0.98) * r], Vector3.BACK, skin.darkened(0.4))
@@ -739,7 +789,12 @@ func _dwarf() -> void:
 	m.loft([[h + V(0, -0.05, 0.03), 0.195, 0.165, red.darkened(0.1)], [h + V(0, -0.15, 0.1), 0.25, 0.19, red, 0, 0.05], [h + V(0, -0.36, 0.16), 0.24, 0.165, red, 0, 0.09]], seg(6, 8), true, Vector3.BACK, -1.75, 1.75, 0, false)
 	for s: float in [-1.0, 1.0]:
 		lock(h + V(s * 0.02, -0.085, 0.25), h + V(s * 0.27, -0.2, 0.17), 0.058, red.lightened(0.2), red)
-		m._flat([h + V(s * 0.03, 0.03, 0.19), h + V(s * 0.13, 0.055, 0.16), h + V(s * 0.12, 0.025, 0.165), h + V(s * 0.03, 0.005, 0.195)], V(s * 0.2, 0.2, 1), red.darkened(0.2))
+		if mien == "":
+			m._flat([h + V(s * 0.03, 0.03, 0.19), h + V(s * 0.13, 0.055, 0.16), h + V(s * 0.12, 0.025, 0.165), h + V(s * 0.03, 0.005, 0.195)], V(s * 0.2, 0.2, 1), red.darkened(0.2))
+	if mien in ["froh", "zorn", "staunt"]: # offener Mund im Bart
+		m.disc(h + V(0, -0.135, 0.292), V(0, 0.1, 1), 0.075 if mien != "staunt" else 0.045, 0.034 if mien != "staunt" else 0.05, Color("5a1a18"), 8)
+		if mien != "staunt":
+			m._flat([h + V(-0.055, -0.115, 0.3), h + V(0.055, -0.115, 0.3), h + V(0.045, -0.135, 0.3), h + V(-0.045, -0.135, 0.3)], V(0, 0.1, 1), WHITE)
 	mark(HAIR, 1, 4)
 	m.loft([[h + V(0, -0.36, 0.16), 0.24, 0.165, red, 0, 0.09], [h + V(0, -0.6, 0.2), 0.11, 0.09, red.darkened(0.1), 0, 0.1], [h + V(0, -0.72, 0.21), 0, 0, red.darkened(0.15)]], seg(6, 8), true, Vector3.BACK, -1.75, 1.75, 0, false)
 	mark(HAIR, 1, 5)
@@ -1018,6 +1073,7 @@ func _hare() -> void:
 	limb_arm(1, V(0.21, 1.22, 0), V(0.36, 1.02, -0.02), V(0.3, 0.98, 0.22), 0.075, yellow, fur, light, V(1, 0, 0), 1.0, false)
 	mark()
 	m.ball(V(0, 0.78, -0.25), Vector3.ONE * 0.105, WHITE, seg(5, 6), 3)
+	var from := k.v.size()
 	# Kopf mit Backen, Schnauze, Nase, Schneidezaehnen
 	mark(FUR)
 	var h := V(0, 1.53, 0.05)
@@ -1029,7 +1085,11 @@ func _hare() -> void:
 	mark()
 	m._flat([h + V(-0.034, 0.0, 0.222), h + V(0.034, 0.0, 0.222), h + V(0, -0.035, 0.235)], V(0, 0.2, 1), Color("e0607a"))
 	m._flat([h + V(-0.022, -0.075, 0.212), h + V(0.022, -0.075, 0.212), h + V(0.018, -0.12, 0.205), h + V(-0.018, -0.12, 0.205)], V(0, 0, 1), WHITE)
-	eyes(h + V(0, 0.055, 0.142), 0.1, 0.036, 0.042, Color("2a1a14"), 0.0, 1.0)
+	var way: Array = MIENS[mien]
+	eyes(h + V(0, 0.055, 0.142), 0.1, 0.036, 0.042 * way[0], Color("2a1a14"), 0.0, 1.0)
+	if mien != "":
+		var face := {"at": h, "r": 0.16, "from": from, "to": k.v.size()}
+		h_brows(face, 0.5, 0.72, 0.24, Color("7a4a22"), 0.08)
 	if fine:
 		eyes(h + V(0, 0.07, 0.154), 0.1, 0.012, 0.013, WHITE, 0.0, 1.0)
 		for s: float in [-1.0, 1.0]:
@@ -1675,23 +1735,73 @@ func h_eyes(face: Dictionary, iris: Color, lash: Color, brow: Color, tilt := 0.0
 	var dx: float = o.get("dx", 0.36)
 	var y0: float = o.get("y", 0.08)
 	var w: float = o.get("w", 0.22)
-	var t: float = o.get("h", 0.22)
+	var tall: float = o.get("h", 0.22)
+	var way: Array = MIENS.get(mien, MIENS[""])
+	var t: float = tall * way[0]
+	var cant := tilt
+	tilt += way[1] * 0.6
 	for s: float in [-1.0, 1.0]:
 		var pt := func(x: float, y: float) -> Vector2: return Vector2(s * (dx + x * w), y0 + y * t + x * w * tilt * 0.5)
 		h_plane(face, Vector2(s * dx, y0), Vector2(w, t))
 		h_patch(face, [pt.call(-1.0, -0.15), pt.call(-0.5, 0.75), pt.call(0.4, 0.95), pt.call(1.0, 0.25), pt.call(0.55, -0.8), pt.call(-0.45, -0.85)], 0.02, o.get("white", Color("fdfdff")))
-		var ix: float = -0.06
+		var ix: float = -0.06 + (s * 0.34 if mien == "denkt" else 0.0)
 		h_patch(face, [pt.call(ix - 0.56, 0.0), pt.call(ix - 0.34, 0.78), pt.call(ix + 0.34, 0.86), pt.call(ix + 0.56, 0.1), pt.call(ix + 0.3, -0.76), pt.call(ix - 0.3, -0.78)], 0.035, iris)
 		h_patch(face, [pt.call(ix - 0.26, 0.05), pt.call(ix, 0.58), pt.call(ix + 0.26, 0.05), pt.call(ix, -0.48)], 0.05, o.get("pupil", Color("1c1030")))
 		h_patch(face, [pt.call(ix + 0.08, 0.35), pt.call(ix + 0.22, 0.62), pt.call(ix + 0.42, 0.4), pt.call(ix + 0.25, 0.14)], 0.062, o.get("glint", Color("ffffff")))
 		h_line(face, [pt.call(-1.05, 0.12), pt.call(-0.45, 0.95), pt.call(0.45, 1.1), pt.call(1.25, 0.45)], [0.03, 0.07, 0.09, 0.03].map(func(b: float) -> float: return b * o.get("lw", 1.0)), 0.055, lash)
 		var by: float = o.get("by", 1.75)
 		face.erase("eye")
-		h_line(face, [pt.call(-0.95, by - tilt * 0.6), pt.call(0.2, by + 0.25), pt.call(1.3, by - 0.1)], [0.11, 0.12, 0.04].map(func(b: float) -> float: return b * o.get("bw", 1.0)), o.get("bl", 0.04), brow)
+		var lift: float = way[2] if mien != "denkt" or s > 0.0 else -0.3
+		var bend: float = cant + way[1]
+		var high := func(x: float, y: float) -> Vector2: return Vector2(s * (dx + x * w), y0 + (y + lift) * tall + x * w * cant * 0.5)
+		if mien == "froh": # Lid von unten hochgedrueckt
+			h_line(face, [pt.call(-0.8, -0.95), pt.call(0.0, -1.25), pt.call(0.9, -0.85)], [0.02, 0.045, 0.02], 0.045, (k.c[face.from] as Color).darkened(0.25))
+		h_line(face, [high.call(-0.95, by - bend * 0.6), high.call(0.2, by + 0.25 - 0.1 * way[1]), high.call(1.3, by - 0.1 + 0.35 * way[1])], [0.11, 0.12, 0.04].map(func(b: float) -> float: return b * o.get("bw", 1.0)), o.get("bl", 0.04), brow)
+
+
+## Miene -> Oeffnung der Augen, Neigung der Brauen (+ streng, - besorgt), wie weit die Brauen steigen
+const MIENS := {"": [1.0, 0.0, 0.0], "froh": [0.7, -0.25, 0.3], "zorn": [0.8, 0.85, -0.45], "trauer": [0.72, -1.05, 0.05], "staunt": [1.3, -0.35, 0.8], "denkt": [0.85, 0.1, 0.6]}
+
+
+## Mund einer Miene. Falsch = die Figur zeigt ihren eigenen, ruhigen Mund.
+func h_maw(face: Dictionary, y: float, w: float, line: Color, lift := 0.03) -> bool:
+	var dark := line.darkened(0.45)
+	var wide := maxf(w, 0.22) * 1.2
+	var pts := func(e: float, q: float, mid: float) -> Array: return [Vector2(-wide * e, y + q), Vector2(-wide * 0.5 * e, y + q * 0.25 + mid * 0.75), Vector2(0, y + mid), Vector2(wide * 0.5 * e, y + q * 0.25 + mid * 0.75), Vector2(wide * e, y + q)]
+	match mien:
+		"froh":
+			h_line(face, pts.call(1.0, 0.13, -0.05), [0.03, 0.17, 0.21, 0.17, 0.03], lift, dark)
+			h_line(face, pts.call(0.86, 0.13, 0.0), [0.02, 0.07, 0.08, 0.07, 0.02], lift + 0.015, WHITE)
+		"zorn":
+			h_line(face, pts.call(0.95, -0.08, 0.03), [0.05, 0.17, 0.18, 0.17, 0.05], lift, dark)
+			h_line(face, pts.call(0.84, -0.06, 0.03), [0.03, 0.11, 0.12, 0.11, 0.03], lift + 0.015, WHITE)
+			h_line(face, pts.call(0.86, -0.06, 0.03), [0.02, 0.02, 0.02, 0.02, 0.02], lift + 0.03, dark)
+		"trauer":
+			h_line(face, pts.call(0.72, -0.07, 0.02), [0.025, 0.05, 0.06, 0.05, 0.025], lift, line)
+		"staunt":
+			h_patch(face, range(8).map(func(i: int) -> Vector2: return Vector2(sin(i * TAU / 8) * wide * 0.42, y - 0.03 + cos(i * TAU / 8) * 0.13)), lift, dark)
+			h_patch(face, [Vector2(-wide * 0.24, y - 0.09), Vector2(wide * 0.24, y - 0.09), Vector2(wide * 0.12, y - 0.14), Vector2(-wide * 0.12, y - 0.14)], lift + 0.015, Color("b04a50"))
+		"denkt":
+			h_line(face, [Vector2(-wide * 0.35, y - 0.02), Vector2(wide * 0.15, y), Vector2(wide * 0.75, y + 0.06)], [0.03, 0.06, 0.03], lift, line)
+		_:
+			return false
+	return true
+
+
+## Brauen fuer Figuren, die sonst keine haben
+func h_brows(face: Dictionary, dx: float, y: float, w: float, col: Color, lift := 0.05) -> void:
+	if mien == "":
+		return
+	var way: Array = MIENS[mien]
+	for s: float in [-1.0, 1.0]:
+		var up_: float = (way[2] if mien != "denkt" or s > 0.0 else -0.3) * 0.16
+		h_line(face, [Vector2(s * (dx - w), y + up_ - way[1] * 0.11), Vector2(s * dx, y + up_ + 0.05), Vector2(s * (dx + w), y + up_ + way[1] * 0.09)], [0.1, 0.11, 0.04], lift, col)
 
 
 ## Mund: dunkle Linie mit Unterlippe. curve > 0 = Laecheln, skew = schief
 func h_mouth(face: Dictionary, y: float, w: float, curve: float, line: Color, lip: Color, skew := 0.0) -> void:
+	if h_maw(face, y, w, line):
+		return
 	h_line(face, [Vector2(-w, y + curve - skew), Vector2(0, y), Vector2(w, y + curve + skew)], [0.03, 0.065, 0.03], 0.03, line)
 	h_patch(face, [Vector2(-w * 0.6, y - 0.045 + curve * 0.4), Vector2(w * 0.6, y - 0.045 + curve * 0.4), Vector2(w * 0.35, y - 0.11), Vector2(-w * 0.35, y - 0.11)], 0.025, lip)
 
@@ -1711,7 +1821,10 @@ func h_cape(y0: float, y1: float, neck: Vector2, hem: Vector2, a0: float, a1: fl
 				y += torn * (sin(j * 2.7) * 0.6 + (0.5 if j % 2 else -0.5))
 			row.append(V(sin(a) * rr.x, y, cos(a) * rr.y + z - 0.03 * q[0]))
 		grid.push_front(row)
+	var was := _part
+	part(CAPE)
 	h_mesh(grid, [trim, [col.darkened(0.1), col], col, col.darkened(0.08)], false, 0.5, 0.75, Callable(), lining)
+	part(was)
 
 
 ## Klinge mit Grat und Schneiden, Heft, umwickeltem Griff und Knauf
@@ -1836,8 +1949,10 @@ func _sileth() -> void:
 	h_arm(-1, V(-0.22, 1.36, 0), V(-0.36, 1.14, -0.02), hand, 0.072, ivory, LEATHER, GOLD, skin, ad, 5)
 	h_arrow(V(-0.3, 1.1, 0.28), ad, 0.3, 0.46, WOOD, WHITE, lime)
 	off()
+	part(LEFT)
 	h_arm(1, V(0.22, 1.36, 0), V(0.38, 1.22, 0.06), V(0.46, 1.16, 0.32), 0.072, ivory, LEATHER, GOLD, skin, V(0.42, 0.86, 0.28), 5)
 	h_bow(V(0.47, 1.16, 0.35), V(0.42, 0.86, 0.28).normalized(), V(0.55, -0.45, 0.6).normalized(), 0.98, ivory, GOLD, WHITE, 0.045)
+	part(REST)
 	# Koecher mit Goldrand und weissen Federn
 	h_form([[V(0.14, 1.0, -0.26), 0.06, 0.05, LEATHER], [V(-0.075, 1.41, -0.25), 0.08, 0.07, GOLD], [V(-0.1, 1.46, -0.25), 0.085, 0.075, GOLD]], 5, {"caps": true})
 	for i in 3:
@@ -1848,6 +1963,7 @@ func _sileth() -> void:
 		var w := i * TAU / 8
 		var q := V(sin(w), 0, cos(w) * 0.85)
 		h_leaf(V(q.x * 0.1, 1.55, q.z * 0.1), V(q.x * 0.47, 1.23, q.z * 0.47), 0.135, (q + V(0, 0.9, 0)).normalized(), green if i % 2 else ivory, Color(0, 0, 0, 0), 0.45, 0.3)
+	part(HEAD)
 	var h := V(0, 1.7, 0.03)
 	var r := 0.148
 	mark(SMOOTH)
@@ -1881,7 +1997,9 @@ func _hero(wild := 1.0, pose := "") -> void:
 	hip = 0.86
 	sho = 1.42
 	if pose == "sitzt":
+		part(STILL)
 		_hero_lap(red, navy)
+		part(REST)
 	else:
 		for s: float in [-1.0, 1.0]:
 			h_leg(s, 0.12, 0.105, navy, WHITE, GOLD, 0.07 if s < 0 else -0.06, 0.21, 0.75)
@@ -1911,7 +2029,9 @@ func _hero(wild := 1.0, pose := "") -> void:
 			var t: float = (1.55 - q[0])
 			row.append(V(sin(a) * q[1] * f + 0.03 * t, q[0], cos(a) * q[2] * f - 0.05 * t))
 		grid.push_front(row)
+	part(CAPE)
 	h_mesh(grid, [GOLD, [red.darkened(0.08), red], red, red], false, 0.5, 0.8, Callable(), wine)
+	part(REST)
 	m.dome(V(0.17, 1.46, 0.155), V(0.045, 0.035, 0.045), GOLD, 6, 1, Basis(Vector3.RIGHT, 1.1))
 	if pose == "":
 		# Schwertarm mit dreifacher Schulterplatte
@@ -1937,16 +2057,19 @@ func _hero(wild := 1.0, pose := "") -> void:
 	for i in 3:
 		h_plate(V(-0.325 - 0.05 * i, 1.5 - 0.09 * i, 0), V(0.19 - 0.006 * i, 0.13, 0.195), 0.45 + 0.06 * i, steel, GOLD, 6)
 	if pose == "":
+		part(LEFT)
 		h_arm(1, V(0.28, 1.38, 0), V(0.43, 1.16, 0), V(0.33, 1.03, 0.22), 0.092, navy, WHITE, GOLD, LEATHER, V(1, 0.1, 0.2), 5)
 	# Kopf: gleiche Groesse wie bei den Trupps, wildes Haar, rotes Stirnband
 	var h := V(0, 1.7, 0.03)
 	var r := 0.158
 	mark(SMOOTH)
+	part(HEAD)
 	_hero_head(h, r, hair, dark, red, wine)
 	if pose == "sitzt":
 		for i in k.v.size():
 			if i >= _seat: # alles ueber der Huefte sinkt auf die Stufe
 				k.v[i] += V(0, -0.42, 0)
+		sho -= 0.42
 
 
 ## Tarins Kopf: Mitte zwanzig, laengeres Gesicht mit klarer Kinnlinie, ruhige Augen
@@ -2508,6 +2631,8 @@ func _rauna_beast() -> void:
 	for s: float in [-1.0, 1.0]:
 		if s < 0:
 			arm_on()
+		else:
+			part(LEFT)
 		var w := V(s * 0.6, 0.66, 0.34)
 		m.bumps = [[V(s * 0.52, 1.18, 0.2), 0.1, V(0, 0, 0.035)]]
 		h_form([[V(s * 0.2, 1.36, 0.08), 0.14, 0.16, fur], [V(s * 0.37, 1.32, 0.09), 0.18, 0.18, fur], [V(s * 0.5, 1.12, 0.07), 0.135, 0.14, fur], [V(s * 0.6, 0.93, 0.07), 0.095, 0.1, fur], [V(s * 0.625, 0.82, 0.18), 0.125, 0.12, [fur, dark]], [w + V(0, 0.04, -0.03), 0.072, 0.075, dark]], 8, {"side": 0.1, "crease": 0.4})
@@ -2525,6 +2650,7 @@ func _rauna_beast() -> void:
 		for i in 3:
 			h_lock(V(s * (0.33 + 0.06 * i), 1.44 - 0.08 * i, 0.04), V(s * (0.47 + 0.07 * i), 1.47 - 0.12 * i, -0.08), V(s * (0.55 + 0.07 * i), 1.38 - 0.16 * i, -0.27), 0.11, white, white.darkened(0.2), V(s, 1, 0), 0.45, 0.9)
 		off()
+		part(REST)
 	# Maehne ueber Nacken und Buckel in Reihen, die sich ueberdecken
 	for i in 6:
 		var t := i / 5.0
@@ -2539,6 +2665,7 @@ func _rauna_beast() -> void:
 	h_form([[V(0, 1.3, 0.37), 0.24, 0.13, teal.darkened(0.15)], [V(0, 1.4, 0.32), 0.255, 0.2, teal], [V(0, 1.47, 0.25), 0.225, 0.2, teal], [V(0, 1.53, 0.18), 0.19, 0.19, teal]], 9, {"crease": 0.4})
 	mark(SMOOTH)
 	# Kopf mit offenem Maul: Stirn, Brauen, Wangen, Nasenruecken
+	part(HEAD)
 	var h := V(0, 1.54, 0.5)
 	var r := 0.165
 	var gum := Color("7a2430")
@@ -2566,6 +2693,7 @@ func _rauna_beast() -> void:
 		h_form([[h + V(s * 0.55, 0.6, -0.3) * r, 0.42 * r, 0.24 * r, fur], [h + V(s * 0.8, 1.25, -0.55) * r, 0.32 * r, 0.16 * r, [fur, dark]], [h + V(s * 1.05, 1.95, -0.95) * r, 0, 0, dark]], 5)
 		m._flat([h + V(s * 0.4, 0.8, 0.02) * r, h + V(s * 0.72, 0.75, 0.0) * r, h + V(s * 1.0, 1.75, -0.72) * r], V(s * 0.1, 0.3, 1).normalized(), dark.darkened(0.2))
 	mark()
+	part(REST)
 	# Fetzen des Tuchs mit Guertel
 	h_up([[0.83, 0.24, 0.22, LEATHER, -0.17], [0.88, 0.242, 0.222, teal, -0.16], [0.94, 0.23, 0.21, teal, -0.145]], 10)
 	for i in 6:
@@ -2605,6 +2733,8 @@ func _rauna(cloth := Color("127a86"), hooded := true) -> void:
 	for s: float in [-1.0, 1.0]:
 		if s < 0:
 			arm_on()
+		else:
+			part(LEFT)
 		var hand := V(s * 0.46, 0.98, 0.33)
 		var el := V(s * 0.44, 1.08, 0.0)
 		mark(SMOOTH)
@@ -2628,12 +2758,14 @@ func _rauna(cloth := Color("127a86"), hooded := true) -> void:
 			h_form(range(5).map(func(i: int) -> Array: return [pts[i], [0.014, 0.022, 0.022, 0.016, 0.0][i], [0.035, 0.064, 0.07, 0.052, 0.0][i], [STEEL.darkened(0.12), STEEL, WHITE, WHITE, WHITE][i]]), 4, {"fwd": V(0, -0.3, 1)})
 			m.dome(hand + V(0, 0.1, 0.05), V(0.045, 0.035, 0.045), GOLD, 5, 1)
 		off()
+		part(REST)
 	mark(SMOOTH)
 	# Kragen aus hellem Fell
 	for i in 8:
 		var t := (i + 0.5) * TAU / 8
 		var q := V(sin(t), 0, cos(t))
 		h_lock(V(q.x * 0.17, 1.48, 0.02 + q.z * 0.13), V(q.x * 0.31, 1.45, 0.0 + q.z * 0.28), V(q.x * 0.43, 1.33 - 0.03 * (i % 2), q.z * 0.42), 0.09, light, light.darkened(0.17), q + V(0, 0.8, 0), 0.45, 0.9)
+	part(HEAD)
 	var h := V(0, 1.7, 0.17)
 	var r := 0.168
 	# Kopf: schmaler Fang, helle Wangen, dunkle Nase, waches Auge
@@ -2645,9 +2777,14 @@ func _rauna(cloth := Color("127a86"), hooded := true) -> void:
 	m.bumps = []
 	var face := {"at": h, "r": r, "from": from, "to": k.v.size()}
 	m.ball(h + V(0, -0.02, 1.86) * r, V(0.17, 0.13, 0.12) * r, nose, 6, 3)
+	var grin: float = {"froh": 0.26, "trauer": -0.16, "zorn": 0.1}.get(mien, 0.0)
 	h_eyes(face, Color("48c8e8"), Color("2a3550"), dark, 0.25, {"dx": 0.42, "y": 0.34, "w": 0.24, "h": 0.22, "by": 1.6, "bl": 0.1, "white": Color("eafcff"), "pupil": Color("10202c")})
 	for s: float in [-1.0, 1.0]:
-		m.strip([h + V(s * 0.05, -0.38, 1.86) * r, h + V(s * 0.3, -0.36, 1.55) * r, h + V(s * 0.42, -0.36, 1.12) * r, h + V(s * 0.62, -0.28, 0.85) * r], [V(s * 0.4, 0, 1), V(s, -0.1, 0.2), V(s, -0.1, 0.2), V(s, 0, 0.5)], [0.02 * r, 0.06 * r, 0.05 * r, 0.02 * r], dark.darkened(0.4))
+		m.strip([h + V(s * 0.05, -0.38, 1.86) * r, h + V(s * 0.3, -0.36, 1.55) * r, h + V(s * 0.42, -0.36 + grin * 0.5, 1.12) * r, h + V(s * 0.62, -0.28 + grin, 0.85) * r], [V(s * 0.4, 0, 1), V(s, -0.1, 0.2), V(s, -0.1, 0.2), V(s, 0, 0.5)], [0.02 * r, 0.06 * r * (1.0 if mien != "froh" else 1.6), 0.05 * r * (1.0 if mien != "froh" else 1.6), 0.02 * r], dark.darkened(0.4))
+		if mien == "zorn": # Lefzen hoch
+			for i in 4:
+				var a := h + V(s * [0.2, 0.31, 0.38, 0.44][i], -0.3, [1.66, 1.45, 1.22, 1.02][i]) * r
+				lock(a, a - V(0, 0.24 if i == 0 else 0.15, 0) * r, 0.07 * r, WHITE, WHITE)
 		h_form([[h + V(s * 0.55, 0.6, -0.2) * r, 0.42 * r, 0.24 * r, fur], [h + V(s * 0.76, 1.3, -0.24) * r, 0.33 * r, 0.16 * r, [fur, dark]], [h + V(s * 0.95, 1.95, -0.35) * r, 0, 0, dark]], 4)
 		m._flat([h + V(s * 0.38, 0.85, 0.02) * r, h + V(s * 0.76, 0.8, 0.02) * r, h + V(s * 0.98, 1.3, -0.1) * r, h + V(s * 0.93, 1.8, -0.24) * r, h + V(s * 0.6, 1.3, -0.06) * r], V(s * 0.1, 0.2, 1).normalized(), dark.darkened(0.15))
 		h_lock(h + V(s * 0.8, 0.0, 0.2) * r, h + V(s * 1.12, -0.35, 0.1) * r, h + V(s * 1.25, -0.85, 0.0) * r, 0.28 * r, light, light.darkened(0.12), V(s, 0, 0.8), 0.45, 0.9)
@@ -2734,7 +2871,9 @@ func _urshka(glaive := true) -> void:
 		m.tube([top - o * 0.36, top - o * 0.3, top + o * 0.3, top + o * 0.36], [0.2, 0.24, 0.24, 0.2], [pelt, Color("b9c4d8"), Color("b9c4d8"), pelt], 6)
 		m.tube([top - o * 0.07, top + o * 0.07], [0.26, 0.26], GOLD, 6)
 	off()
+	part(LEFT)
 	strong.call(1.0, V(0.37, 1.4, 0.03), V(0.6, 1.16, -0.02), V(0.5, 0.96, 0.26), V(1, 0.3, 0.1))
+	part(REST)
 	if glaive:
 		# weisser Fellkragen, rechts eine Schulterplatte mit Hauern
 		mark(SMOOTH)
@@ -2749,6 +2888,7 @@ func _urshka(glaive := true) -> void:
 			h_lock(a, a + V(-0.08 - 0.05 * i, 0.11, 0.0), a + V(-0.09 - 0.07 * i, 0.27, 0.0), 0.05, BONE, WHITE, Vector3.BACK, 1.0, 1.2)
 	else:
 		pads(0.42, 1.48, V(0.24, 0.17, 0.23), steel, pelt, 0.4, 0.03)
+	part(HEAD)
 	var h := V(0, 1.76, 0.12)
 	var r := 0.18
 	mark(SMOOTH)
@@ -2758,8 +2898,9 @@ func _urshka(glaive := true) -> void:
 		h_ear(h + V(x * 0.85, 0.05, 0.0) * r, h + V(x * 1.75, 0.35, -0.4) * r, 0.052, skin, deep)
 	# Die breite Narbe quer ueber Nase und Wangen
 	h_line(face, [Vector2(-0.72, -0.05), Vector2(-0.45, -0.08), Vector2(-0.24, -0.1), Vector2(0, -0.12), Vector2(0.24, -0.16), Vector2(0.45, -0.2), Vector2(0.7, -0.24)], [0.05, 0.13, 0.15, 0.15, 0.15, 0.13, 0.04], 0.06, Color("ffc9a8"))
-	h_line(face, [Vector2(-0.4, -0.58), Vector2(0, -0.54), Vector2(0.4, -0.58)], [0.03, 0.1, 0.03], 0.03, Color("4a1410"))
-	h_patch(face, [Vector2(-0.24, -0.62), Vector2(0.24, -0.62), Vector2(0.15, -0.71), Vector2(-0.15, -0.71)], 0.025, deep)
+	if not h_maw(face, -0.58, 0.34, Color("4a1410")):
+		h_line(face, [Vector2(-0.4, -0.58), Vector2(0, -0.54), Vector2(0.4, -0.58)], [0.03, 0.1, 0.03], 0.03, Color("4a1410"))
+		h_patch(face, [Vector2(-0.24, -0.62), Vector2(0.24, -0.62), Vector2(0.15, -0.71), Vector2(-0.15, -0.71)], 0.025, deep)
 	# Schaedel mit rasierten Seiten
 	h_up([[h.y - 0.6 * r, 0.8 * r, 0.7 * r, skin, h.z - 0.02], [h.y + 0.25 * r, 0.95 * r, 0.95 * r, skin, h.z - 0.01], [h.y + 0.7 * r, 0.8 * r, 0.86 * r, skin.darkened(0.25), h.z]], 6, {"a0": 1.4, "a1": TAU - 1.4})
 	h_up([[h.y + 0.7 * r, 0.86 * r, 0.9 * r, [skin, skin.darkened(0.2)], h.z], [h.y + 1.0 * r, 0.5 * r, 0.62 * r, skin, h.z]], 9)
@@ -2819,6 +2960,7 @@ func _qarrith(suit := Color("6a1a5c"), skin := Color("ff5a8a"), vest := Color("f
 	h_form([[g + V(0, 0.13, 0), 0.03, 0.03, GOLD], [g + V(0, 0.17, 0), 0.06, 0.06, GOLD], [g + V(0, 0.22, 0), 0.045, 0.045, GOLD]], 6)
 	h_form([[g + V(0, 0.2, 0), 0.045, 0.045, ember], [g + V(0, 0.31, 0), 0.1, 0.1, [ember, glow(Color("ff9a28"))]], [g + V(0.025, 0.42, 0.01), 0.058, 0.058, glow(Color("ff7a1e"))], [g + V(-0.01, 0.56, 0), 0, 0, glow(Color("ff7a1e"))]], 6, {"side": 0.6})
 	off()
+	part(LEFT)
 	# Linke: einladend geoeffnete Hand
 	var w := V(0.56, 1.22, 0.32)
 	h_form([[V(0.235, 1.485, 0), 0.045, 0.045, suit], [V(0.26, 1.42, 0), 0.088, 0.086, suit], [V(0.38, 1.29, 0.01), 0.076, 0.08, suit], [V(0.5, 1.16, 0.02), 0.058, 0.06, suit]], 6)
@@ -2828,26 +2970,30 @@ func _qarrith(suit := Color("6a1a5c"), skin := Color("ff5a8a"), vest := Color("f
 		var a := w + V(0.022 + 0.03 * (i - 1.5), 0.03, 0.065)
 		h_form([[a, 0.018, 0.018, skin], [a + V(0.02 * (i - 1.0), 0.05, 0.055), 0.015, 0.015, [skin, horn]], [a + V(0.045 * (i - 0.8), 0.13, 0.085), 0, 0, horn]], 4)
 	h_lock(w + V(-0.04, 0.0, -0.01), w + V(-0.085, 0.04, 0.02), w + V(-0.1, 0.1, 0.03), 0.02, skin, horn, Vector3.BACK, 0.9)
+	part(HEAD)
 	var h := V(0, 1.8, 0.04)
 	var r := 0.185
 	mark(SMOOTH)
 	var face := h_face(h, r, skin, {"jaw": 0.78, "nose": 1.15, "wide": 0.8, "chin": 0.14, "cheek": 0.07, "brow": 0.04, "blush": Color("ff8aa4")})
 	for x: float in [-1.0, 1.0]:
-		var pt := func(px: float, py: float) -> Vector2: return Vector2(x * (0.37 + px * 0.24), 0.12 + py * 0.16 + px * 0.06)
+		var pt := func(px: float, py: float) -> Vector2: return Vector2(x * (0.37 + px * 0.24), 0.12 + py * 0.16 * MIENS[mien][0] + px * (0.06 + 0.08 * MIENS[mien][1]))
 		h_plane(face, Vector2(x * 0.37, 0.12), Vector2(0.24, 0.16))
 		h_patch(face, [pt.call(-1.0, -0.3), pt.call(-0.4, 0.8), pt.call(0.5, 0.9), pt.call(1.1, 0.4), pt.call(0.5, -0.8), pt.call(-0.4, -0.95)], 0.03, ember)
 		h_patch(face, [pt.call(-0.14, 0.0), pt.call(0.0, 0.85), pt.call(0.14, 0.0), pt.call(0.0, -0.9)], 0.05, NIGHT)
 		h_line(face, [pt.call(-1.1, 0.0), pt.call(-0.35, 0.95), pt.call(0.5, 1.1), pt.call(1.4, 0.7)], [0.03, 0.06, 0.07, 0.02], 0.06, horn)
 		face.erase("eye")
-		h_line(face, [Vector2(x * 0.14, 0.34), Vector2(x * 0.45, 0.56), Vector2(x * 0.78, 0.6)], [0.1, 0.1, 0.03], 0.05, horn)
+		var way: Array = MIENS[mien]
+		var rise: float = (way[2] if mien != "denkt" or x > 0.0 else -0.3) * 0.16
+		h_line(face, [Vector2(x * 0.14, 0.34 + rise - way[1] * 0.12), Vector2(x * 0.45, 0.56 + rise), Vector2(x * 0.78, 0.6 + rise + way[1] * 0.1)], [0.1, 0.1, 0.03], 0.05, horn)
 		h_line(face, [Vector2(x * 0.24, -0.22), Vector2(x * 0.5, -0.32), Vector2(x * 0.6, -0.46)], [0.02, 0.035, 0.02], 0.025, skin.darkened(0.3))
 		h_ear(h + V(x * 0.8, 0.05, 0) * r, h + V(x * 1.75, 0.5, -0.45) * r, 0.05, skin, skin.darkened(0.35))
 	# Das Laecheln: breit, weiss, mit Zahnluecken als Strichen und einem Goldzahn
-	h_line(face, [Vector2(-0.56, -0.3), Vector2(-0.3, -0.45), Vector2(0, -0.52), Vector2(0.3, -0.45), Vector2(0.56, -0.3)], [0.05, 0.25, 0.29, 0.25, 0.05], 0.03, Color("5a1030"))
-	h_line(face, [Vector2(-0.51, -0.31), Vector2(-0.3, -0.45), Vector2(0, -0.51), Vector2(0.3, -0.45), Vector2(0.51, -0.31)], [0.03, 0.17, 0.2, 0.17, 0.03], 0.045, WHITE)
-	for x: float in [-0.3, -0.15, 0.0, 0.15, 0.3]:
-		h_line(face, [Vector2(x, -0.4 - 0.13 * (1.0 - absf(x) * 2.2) + 0.05), Vector2(x, -0.56 - 0.05 * (1.0 - absf(x) * 3.0))], [0.018, 0.018], 0.055, Color("a08a98"))
-	h_patch(face, [Vector2(0.17, -0.42), Vector2(0.28, -0.4), Vector2(0.23, -0.72)], 0.065, GOLD)
+	if mien in ["", "froh"] or not h_maw(face, -0.47, 0.34, Color("5a1030")):
+		h_line(face, [Vector2(-0.56, -0.3), Vector2(-0.3, -0.45), Vector2(0, -0.52), Vector2(0.3, -0.45), Vector2(0.56, -0.3)], [0.05, 0.25, 0.29, 0.25, 0.05], 0.03, Color("5a1030"))
+		h_line(face, [Vector2(-0.51, -0.31), Vector2(-0.3, -0.45), Vector2(0, -0.51), Vector2(0.3, -0.45), Vector2(0.51, -0.31)], [0.03, 0.17, 0.2, 0.17, 0.03], 0.045, WHITE)
+		for x: float in [-0.3, -0.15, 0.0, 0.15, 0.3]:
+			h_line(face, [Vector2(x, -0.4 - 0.13 * (1.0 - absf(x) * 2.2) + 0.05), Vector2(x, -0.56 - 0.05 * (1.0 - absf(x) * 3.0))], [0.018, 0.018], 0.055, Color("a08a98"))
+		h_patch(face, [Vector2(0.17, -0.42), Vector2(0.28, -0.4), Vector2(0.23, -0.72)], 0.065, GOLD)
 	mark()
 	for x: float in [-1.0, 1.0]:
 		# Hoerner mit Wuelsten: zurueck und wieder nach vorn gewunden
@@ -2860,6 +3006,7 @@ func _qarrith(suit := Color("6a1a5c"), skin := Color("ff5a8a"), vest := Color("f
 	# glatt zurueckgelegtes Haar mit Spitze in der Stirn
 	h_mane(h, r, horn, horn.darkened(0.2), 0.62, -0.75, 0.8, 8)
 	h_lock(h + V(0, 1.0, 0.6) * r, h + V(0, 0.84, 1.08) * r, h + V(0, 0.4, 1.16) * r, 0.24 * r, horn, horn, V(0, 0.3, 1), 0.3)
+	part(REST)
 	# Schwanz mit Spatenspitze
 	mark(SMOOTH)
 	h_form([[V(0, 0.92, -0.14), 0.045, 0.045, skin], [V(-0.06, 0.74, -0.33), 0.038, 0.038, skin], [V(-0.18, 0.56, -0.5), 0.032, 0.032, skin], [V(-0.34, 0.5, -0.56), 0.028, 0.028, skin], [V(-0.47, 0.58, -0.54), 0.024, 0.024, skin], [V(-0.52, 0.72, -0.5), 0.02, 0.02, skin]], 5)
@@ -2925,6 +3072,7 @@ func _vharoth(armed := true) -> void:
 		h_arm(-1, V(-0.36, 1.48, 0), V(-0.68, 1.22, -0.04), g, 0.115, plate, plate, rim, NIGHT, d)
 		_glaive(g, d, plate, rim, soul, hot)
 		off()
+		part(LEFT)
 		# Linke: Klauenhandschuh, aus dem kaltes Licht steigt
 		var w := V(0.6, 1.2, 0.36)
 		h_form([[V(0.32, 1.57, 0), 0.06, 0.06, plate], [V(0.36, 1.48, 0), 0.126, 0.124, plate], [V(0.5, 1.34, 0), 0.11, 0.114, plate], [V(0.64, 1.2, 0.0), 0.084, 0.086, plate]], 6)
@@ -2937,7 +3085,13 @@ func _vharoth(armed := true) -> void:
 		h_form([[w + V(0, 0.08, 0.06), 0.02, 0.02, [hot, soul]], [w + V(0, 0.21, 0.08), 0.09, 0.09, soul], [w + V(0.025, 0.32, 0.08), 0.052, 0.052, soul], [w + V(-0.01, 0.48, 0.07), 0, 0, soul]], 6, {"up": true, "side": 0.6})
 	else:
 		for x: float in [-1.0, 1.0]:
+			if x < 0.0:
+				arm_on()
+			else:
+				off()
+				part(LEFT)
 			h_arm(x, V(x * 0.34, 1.48, 0), V(x * 0.5, 1.16, 0.0), V(x * 0.36, 0.94, 0.28), 0.105, plate, rim, rim.darkened(0.2), SKIN.lightened(0.25), V(1, 0.15 * x, 0), 6, 0.85)
+	part(HEAD)
 	var h := V(0, 1.86, 0.06)
 	var r := 0.215
 	if armed:
@@ -2949,7 +3103,9 @@ func _vharoth(armed := true) -> void:
 			m._flat([p[0], p[1], p[4], p[5]], n, lit)
 			m._flat([p[1], p[2], p[3], p[4]], V(x * 0.6, -0.15, 0.8).normalized(), plate)
 			m.strip([p[0], p[1], p[2], p[3]].map(func(q: Vector3) -> Vector3: return q + n * 0.006), [n, n, n, n], 0.026, rim)
-			m._flat([h + V(x * 0.14, 0.0, 1.04) * r, h + V(x * 0.5, 0.26, 0.98) * r, h + V(x * 0.52, 0.06, 1.0) * r, h + V(x * 0.24, -0.12, 1.06) * r], V(0, 0, 1), hot)
+			var way: Array = MIENS[mien]
+			var slot := func(px: float, py: float, pz: float) -> Vector3: return h + V(x * px, 0.06 + (py - 0.06) * way[0] + (px - 0.33) * way[1] * (0.35 if way[1] > 0.0 else 0.75) + (0.05 * x if mien == "denkt" else 0.0), pz) * r
+			m._flat([slot.call(0.14, 0.0, 1.04), slot.call(0.5, 0.26, 0.98), slot.call(0.52, 0.06, 1.0), slot.call(0.24, -0.12, 1.06)], V(0, 0, 1), hot)
 			m._flat([h + V(x * 0.08, -0.05, 1.02) * r, h + V(x * 0.58, 0.34, 0.95) * r, h + V(x * 0.58, 0.0, 0.97) * r, h + V(x * 0.24, -0.2, 1.03) * r], V(0, 0, 1), soul.darkened(0.45))
 		h_up([[h.y - 0.95 * r, 0.96 * r, 0.98 * r, rim, h.z], [h.y - 0.78 * r, 1.0 * r, 1.0 * r, [plate, lit], h.z], [h.y + 0.45 * r, 1.18 * r, 1.14 * r, lit, h.z]], 7, {"a0": 1.25, "a1": TAU - 1.25, "lining": NIGHT})
 		h_up([[h.y + 0.38 * r, 1.22 * r, 1.22 * r, rim.darkened(0.15), h.z], [h.y + 0.52 * r, 1.27 * r, 1.27 * r, rim, h.z], [h.y + 0.68 * r, 1.18 * r, 1.18 * r, plate, h.z], [h.y + 1.05 * r, 0.8 * r, 0.86 * r, lit, h.z], [h.y + 1.32 * r, 0.0, 0.0, lit, h.z]], 10)
@@ -3013,19 +3169,23 @@ func _vharoth_frei() -> void:
 
 ## Fieser Kopf der kleinen Horde: Kinn, Backenknochen, Hakennase, Zahnreihe. Hinterkopf ist geschlossen.
 func imp_face(h: Vector3, r: float, skin: Color, dark: Color, eye: Color, nose := 1.6, wide := 1.0) -> void:
+	var skin_from := k.v.size()
 	m.bumps = [[h + V(0, 0.4, 0.85) * r, 0.4 * r, V(0, -0.03, 0.14) * r]]
 	for s: float in [-1.0, 1.0]:
 		m.bumps.append([h + V(s * 0.4, 0.12, 0.85) * r, 0.26 * r, V(0, 0, -0.14) * r, dark])
 		m.bumps.append([h + V(s * 0.62, -0.25, 0.6) * r, 0.26 * r, V(s * 0.1, 0, 0.08) * r])
 	m.loft([[h + V(0, -1.05, 0.4) * r, 0.2 * r, 0.22 * r, dark], [h + V(0, -0.8, 0.28) * r, 0.5 * r * wide, 0.52 * r, skin], [h + V(0, -0.35, 0.12) * r, 0.84 * r * wide, 0.84 * r, skin], [h + V(0, 0.12, 0.04) * r, 0.98 * r, 0.95 * r, skin], [h + V(0, 0.6, 0.0) * r, 0.82 * r, 0.84 * r, skin], [h + V(0, 1.0, -0.05) * r, 0, 0, skin]], seg(8, 10), true, Vector3.BACK, 0, TAU, 0, false)
 	m.bumps = []
+	var face := {"at": h, "r": r, "from": skin_from, "to": k.v.size()}
 	if nose > 0.0:
 		m.loft([[h + V(0, 0.1, 0.8) * r, 0.17 * r, 0.2 * r, skin], [h + V(0, -0.1, 0.8 + nose * 0.28) * r, 0.17 * r, 0.16 * r, skin], [h + V(0, -0.42, 0.75 + nose * 0.42) * r, 0, 0, dark]], seg(4, 5), false, Vector3.UP, 0, TAU, 0, false)
 	for s: float in [-1.0, 1.0]:
-		m.disc(h + V(s * 0.38, 0.13, 0.99) * r, V(s * 0.42, 0.1, 1), 0.22 * r, 0.15 * r, eye, seg(4, 6), PI / 4 - s * 0.35)
+		m.disc(h + V(s * 0.38, 0.13, 0.99) * r, V(s * 0.42, 0.1, 1), 0.22 * r, 0.15 * r * MIENS[mien][0], eye, seg(4, 6), PI / 4 - s * 0.35)
 		if fine:
 			m.disc(h + V(s * 0.36, 0.12, 1.03) * r, V(s * 0.42, 0.1, 1), 0.06 * r, 0.13 * r, NIGHT, 4)
 	# Maul mit spitzen Zaehnen
+	if h_maw(face, -0.56, 0.4, Color("4a1420"), 0.05):
+		return
 	m._flat([h + V(-0.42, -0.46, 0.93) * r, h + V(0.42, -0.46, 0.93) * r, h + V(0.26, -0.68, 0.92) * r, h + V(-0.26, -0.68, 0.92) * r], V(0, -0.1, 1), Color("4a1420"))
 	for i in seg(3, 5):
 		var x := (i - (seg(3, 5) - 1) / 2.0) * 0.6 / seg(3, 5)
@@ -3185,11 +3345,14 @@ func _pikk() -> void:
 		if k.v[i].y > 0.76 or absf(k.v[i].x) > 0.15 or absf(k.v[i].z - 0.27) > 0.15:
 			break
 		k.v[i] += V(0.4, 0, 0.0)
+	part(HEAD)
 	var h := V(0, 1.29, 0.2)
 	var r := 0.255
 	imp_face(h, r, green, deep, glow(Color("ffd000")), 2.0, 0.95)
 	for s: float in [-1.0, 1.0]: # buschige graue Brauen
-		m.loft([[h + V(s * 0.12, 0.3, 1.05) * r, 0.03, 0.022, Color("d8d4e4")], [h + V(s * 0.42, 0.44, 0.98) * r, 0.045, 0.03, Color("efeaf6")], [h + V(s * 0.85, 0.62, 0.72) * r, 0, 0, Color("b8b0cc")]], 4, false, Vector3.UP, 0, TAU, 0, false)
+		var way: Array = MIENS[mien]
+		var rise: float = (way[2] if mien != "denkt" or s > 0.0 else -0.3) * 0.2
+		m.loft([[h + V(s * 0.12, 0.3 + rise - way[1] * 0.12, 1.05) * r, 0.03, 0.022, Color("d8d4e4")], [h + V(s * 0.42, 0.44 + rise, 0.98) * r, 0.045, 0.03, Color("efeaf6")], [h + V(s * 0.85, 0.62 + rise + way[1] * 0.12, 0.72) * r, 0, 0, Color("b8b0cc")]], 4, false, Vector3.UP, 0, TAU, 0, false)
 	# Ziegenbart
 	for q: Array in [[-0.16, -0.24, 0.07], [0.16, -0.24, 0.07], [0.0, -0.34, 0.09]]:
 		lock(h + V(q[0], -0.86, 0.62) * r, h + V(q[0] * 1.5, -0.86, 0.8) * r + V(0, q[1], 0.02), q[2], Color("efeaf6"), Color("b8b0cc"))
@@ -3329,10 +3492,13 @@ func _ysmeth() -> void:
 	h_arm(-1, V(-0.23, 1.36, 0), V(-0.4, 1.16, -0.04), hand, 0.072, deep, silver, shine, skin, ad, 5)
 	h_arrow(V(-0.34, 1.16, 0.26), ad, 0.3, 0.5, silver, moon, shine, 1.4)
 	off()
+	part(LEFT)
 	h_arm(1, V(0.23, 1.36, 0), V(0.4, 1.22, 0.06), V(0.5, 1.18, 0.32), 0.072, deep, silver, shine, skin, V(0.42, 0.86, 0.28), 5)
 	h_bow(V(0.51, 1.18, 0.35), V(0.42, 0.86, 0.28).normalized(), V(0.55, -0.45, 0.6).normalized(), 1.25, silver, moon, moon, 0.054)
+	part(REST)
 	for s: float in [-1.0, 1.0]:
 		h_plate(V(s * 0.265, 1.455, 0), V(0.155, 0.13, 0.16), -s * 0.45, silver, shine, 6)
+	part(HEAD)
 	var h := V(0, 1.7, 0.03)
 	var r := 0.152
 	mark(SMOOTH)
@@ -3406,6 +3572,7 @@ func _odrun() -> void:
 	for x: float in [-1.0, 1.0]:
 		h_form([[top + out * x * 0.215, 0.192, 0.192, ember], [top + out * x * 0.31, 0.192, 0.192, glow(Color("ff8a20"))], [top + out * x * 0.345, 0.155, 0.155, ember]], 6, {"fwd": d, "turn": PI / 6, "side": 0.8, "caps": true})
 	off()
+	part(LEFT)
 	var fist := V(0.48, 0.72, 0.3)
 	h_arm(1, V(0.33, 1.08, 0), V(0.56, 0.9, 0.06), fist, 0.125, copper, LEATHER, GOLD, skin, V(1, 0.2, -0.2))
 	# Gesprengte Kette: Schelle am Handgelenk und offene Glieder
@@ -3418,9 +3585,11 @@ func _odrun() -> void:
 			var x := sin(a) * 0.036
 			pts.append(c + V(x if i % 2 else x * 0.25, cos(a) * 0.06, x * 0.25 if i % 2 else x))
 		m.tube(pts, pts.map(func(_p: Vector3) -> float: return 0.015), EDGE if i % 2 else IRON.lightened(0.15), 3, false)
+	part(REST)
 	for s: float in [-1.0, 1.0]:
 		h_plate(V(s * 0.365, 1.155, 0), V(0.17, 0.14, 0.175), -s * 0.4, STEEL.darkened(0.08), GOLD, 6)
 		m.dome(V(s * 0.4, 1.27, 0.0), V(0.03, 0.03, 0.03), GOLD, 4, 1, Basis(Vector3.BACK, -s * 0.4))
+	part(HEAD)
 	var h := V(0, 1.41, 0.05)
 	var r := 0.185
 	mark(SMOOTH)
@@ -3505,6 +3674,7 @@ func _merrowin() -> void:
 	fin.call(-1.0, 0.18, hot, soul)
 	fin.call(1.0, 0.13, soul, hot)
 	off()
+	part(LEFT)
 	# Linke: das Buch, aufgeschlagen, mit Goldecken und leuchtender Schrift
 	var b := V(0.32, 1.12, 0.4)
 	sleeve.call(1.0, V(0.24, 1.4, 0), V(0.42, 1.16, 0.04), b + V(0, -0.05, -0.03))
@@ -3528,6 +3698,7 @@ func _merrowin() -> void:
 			m._flat([q + arch * 0.95 - a2 * 0.08, q + e - a2 * 0.08 + V(0, -0.008, -0.006), q + e + a2 * 0.08 + V(0, -0.008, -0.006), q + arch * 0.95 + a2 * 0.08], up_, soul)
 		for y: float in [-1.0, 1.0]:
 			m._flat([b + a * y + o + low, b + a * y * 0.72 + o + low, b + a * y + o * 0.78 + low], up_, trim)
+	part(HEAD)
 	var h := V(0, 1.78, 0.05)
 	var r := 0.19
 	mark(SMOOTH)
@@ -3536,11 +3707,14 @@ func _merrowin() -> void:
 		var ring := func(rx: float, ry: float) -> Array: return range(6).map(func(i: int) -> Vector2: return Vector2(x * (0.36 + cos(i * TAU / 6) * rx), 0.08 + sin(i * TAU / 6) * ry))
 		h_plane(face, Vector2(x * 0.36, 0.08), Vector2(0.27, 0.25))
 		h_patch(face, ring.call(0.27, 0.25), 0.02, NIGHT)
-		h_patch(face, ring.call(0.16, 0.16), 0.04, Color("1a7a78"))
+		h_patch(face, ring.call(0.16, 0.16 * MIENS[mien][0]), 0.04, Color("1a7a78"))
 		h_patch(face, ring.call(0.09, 0.1), 0.055, hot)
 		face.erase("eye")
-		h_line(face, [Vector2(x * 0.12, 0.38), Vector2(x * 0.42, 0.5), Vector2(x * 0.74, 0.46)], [0.09, 0.09, 0.03], 0.04, BONE.darkened(0.42))
-	h_line(face, [Vector2(-0.3, -0.53), Vector2(0, -0.55), Vector2(0.3, -0.5)], [0.03, 0.07, 0.03], 0.03, NIGHT)
+		var way: Array = MIENS[mien]
+		var rise: float = (way[2] if mien != "denkt" or x > 0.0 else -0.3) * 0.14
+		h_line(face, [Vector2(x * 0.12, 0.38 + rise - way[1] * 0.1), Vector2(x * 0.42, 0.5 + rise), Vector2(x * 0.74, 0.46 + rise + way[1] * 0.08)], [0.09, 0.09, 0.03], 0.04, BONE.darkened(0.42))
+	if not h_maw(face, -0.55, 0.28, NIGHT):
+		h_line(face, [Vector2(-0.3, -0.53), Vector2(0, -0.55), Vector2(0.3, -0.5)], [0.03, 0.07, 0.03], 0.03, NIGHT)
 	mark()
 	# Zwicker nur links, mit Kette
 	var lens := []

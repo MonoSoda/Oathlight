@@ -2,8 +2,8 @@ extends Node3D
 ## Grosse Bilder fuer die Gespraeche. Aufruf ueber werkzeug/gesichter.sh, danach setzt gesichter.py den Hintergrund dahinter.
 # Name -> Netz, Drehung, Blickhoehe, Bildhoehe, seitlicher Versatz, Farbe des Gegenlichts, Blick von oben (sonst 0.12)
 const SHOT := {
-	tarin = ["hero", 0.36, 2.14, 1.05, 0.02, "ff9a4a"], falk = ["rider", -0.45, 2.42, 1.0, 0.0, "ffd890", -0.12],
-	soldat = ["guard_fein", -0.35, 1.68, 1.05, 0.0, "9ac8ff"], fennik = ["hare_fein", -0.4, 1.69, 1.3, 0.0, "ffe08a"],
+	tarin = ["hero", 0.36, 2.14, 1.05, 0.02, "ff9a4a"], falk = ["rider", -0.45, 2.36, 0.86, 0.0, "ffd890", -0.22],
+	soldat = ["guard_fein", -0.35, 1.68, 1.05, 0.0, "9ac8ff"], fennik = ["hare_fein", -0.4, 1.62, 1.0, 0.0, "ffe08a"],
 	dagna = ["dwarf_fein", -0.5, 1.28, 1.15, 0.0, "ff9a4a", -0.1], pikk = ["pikk", 0.42, 1.36, 1.3, 0.0, "d8ff7a"],
 	sileth = ["sileth", 0.36, 1.93, 0.98, 0.0, "bfffa0"], odrun = ["odrun", 0.34, 1.55, 1.1, 0.0, "ff9a40"],
 	rauna = ["rauna", 0.36, 1.93, 1.0, 0.03, "a8e8ff"], rauna_beast = ["rauna_beast", 0.6, 2.2, 1.9, 0.2, "a8d8ff"],
@@ -11,6 +11,9 @@ const SHOT := {
 	urshka = ["urshka", 0.4, 2.35, 1.45, -0.05, "ff8a5a"], qarrith = ["qarrith", 0.36, 2.42, 1.45, 0.0, "ffb050"],
 	vharoth = ["vharoth", 0.36, 2.95, 2.2, 0.0, "c090ff"], vharoth_frei = ["vharoth_frei", 0.36, 2.55, 1.35, 0.0, "ffd8a0"],
 }
+
+# Miene -> neigen, drehen, kippen
+const POSE := {"": Vector3.ZERO, "froh": Vector3(-0.05, 0.05, 0.06), "zorn": Vector3(0.10, -0.06, 0.0), "trauer": Vector3(0.12, 0.10, -0.06), "staunt": Vector3(-0.09, 0.0, 0.0), "denkt": Vector3(0.0, 0.14, 0.09)}
 
 
 func _lamp(turn: Vector3, energy: float, color: Color, dark := false) -> DirectionalLight3D:
@@ -72,22 +75,29 @@ func _ready() -> void:
 		if only and q not in only.split(","):
 			continue
 		var c: Array = SHOT[q]
-		var n := MeshInstance3D.new()
-		var mesh := load("res://style/game/%s.res" % c[0]) as ArrayMesh
-		# Zutaten, die nur manche Maenner tragen: hier gilt der erste Mann
-		n.mesh = _first(mesh)
-		n.material_override = mat
-		n.rotation.y = c[1]
-		add_child(n)
 		_back.light_color = Color(c[5])
 		var far: float = c[3] * 0.5 / tan(deg_to_rad(7.0))
 		cam.position = Vector3(c[4], c[2] + far * (c[6] if c.size() > 6 else 0.12), far)
 		cam.look_at(Vector3(c[4], c[2], 0.0))
-		for i in 4:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		view.get_texture().get_image().save_png(out + "gross_%s.png" % q)
-		n.queue_free()
+		for mien: String in POSE:
+			if mien != "" and q == "rauna_beast":
+				continue
+			var n := MeshInstance3D.new()
+			var kind: String = c[0].trim_suffix("_fein")
+			# Zutaten, die nur manche Maenner tragen: hier gilt der erste Mann
+			n.mesh = _first(KTroops.bake(kind, kind != c[0], mien))
+			n.material_override = mat
+			# Haltung zur Miene: um die Brust drehen, damit der Kopf im Bild bleibt
+			var p: Vector3 = POSE[mien]
+			var turn := Basis(Vector3.UP, c[1] + p.y) * Basis(Vector3.RIGHT, p.x) * Basis(Vector3.BACK, p.z)
+			var chest := Vector3(0, c[2] - c[3] * 0.4, 0)
+			n.transform = Transform3D(turn, chest - turn * chest)
+			add_child(n)
+			for i in 4:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			view.get_texture().get_image().save_png(out + "gross_%s%s.png" % [q, "_" + mien if mien else ""])
+			n.queue_free()
 	get_tree().quit()
 
 

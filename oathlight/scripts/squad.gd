@@ -210,6 +210,14 @@ var _men := PackedVector2Array()
 var _yaws := PackedFloat32Array()
 var _walk := PackedFloat32Array()
 var _phase := PackedFloat32Array()
+## Hauptfiguren bewegen sich eigen (star_of in stance.gdshaderinc): Netz -> Nummer
+const STARS := {"hero": 0, "hero_blaze": 0, "sileth": 1, "odrun": 2, "rauna": 3, "pikk": 4, "ysmeth": 5, "merrowin": 6, "urshka": 7, "qarrith": 8, "vharoth": 9, "vharoth_frei": 10, "rauna_beast": 11, "hero_buch": 12, "hero_sitzt": 13}
+enum { REST, TALK, RAGE, LAUGH, GRIEF, SHOCK, THINK, CALL, BOW, HEED_LEFT, HEED_RIGHT }
+var _act := REST # Geste, die gerade zu sehen ist
+var _act_far := 0.0 # wie weit sie ausgefuehrt ist
+var _act_next := REST
+var _act_goal := 0.0
+var _act_left := INF
 var _spot := PackedInt32Array() # Platz in der Aufstellung, siehe Formation
 var _buf := PackedFloat32Array()
 var _disc_buf := PackedFloat32Array()
@@ -562,7 +570,7 @@ func use_skill() -> bool:
 		_settled = false
 	elif kind == "captain":
 		_mm.mesh = _meshes["hero_blaze"]
-		_settled = false
+		act(CALL, 1.0, 1.0)
 	elif kind == "archer":
 		volley_t = 1.5 # erst einrichten, dann schiessen
 	elif kind == "rauna":
@@ -884,6 +892,37 @@ func step(delta: float) -> void:
 		_place(delta)
 
 
+## Nummer der Hauptfigur oder -1
+func star() -> int:
+	return -1 if KGame.classic or _full > 1 else STARS.get("rauna_beast" if kind == "rauna" and beast() else stats.get("mesh", kind), -1)
+
+
+## Geste einer Hauptfigur, secs = wie lange. Alle anderen bleiben, wie sie sind.
+func act(what: int, much := 1.0, secs := INF) -> void:
+	_act_next = what
+	_act_goal = clampf(much, 0.0, 1.0) if what != REST else 0.0
+	_act_left = secs
+	_settled = false
+
+
+## Steht jemand im Film, laeuft nur die Geste weiter
+func pose(delta: float) -> void:
+	if star() >= 0 and (_act_next != _act or _act_far != _act_goal or _act_left < INF):
+		_place(delta)
+
+
+func _gesture(delta: float) -> void:
+	_act_left -= delta
+	if _act_left <= 0.0:
+		_act_next = REST
+		_act_goal = 0.0
+		_act_left = INF
+	# Erst zurueck in die Ruhe, dann in die naechste Geste
+	_act_far = move_toward(_act_far, _act_goal if _act == _act_next else 0.0, delta * 2.8)
+	if _act_far == 0.0 and _act != _act_next:
+		_act = _act_next
+
+
 func _place(delta: float) -> void:
 	var ground := terrain.foot(pos.x, pos.y) + (Outpost.LIFT if post else 0.0)
 	position = Vector3(pos.x, ground, pos.y)
@@ -896,6 +935,10 @@ func _place(delta: float) -> void:
 	_crouch = move_toward(_crouch, low, 2.5 * delta) if delta > 0.0 else low
 	if _crouch != low:
 		busy = true
+	var role := star()
+	if role >= 0:
+		_gesture(delta)
+		busy = busy or _act != _act_next or _act_far != _act_goal or _act_left < INF
 	var tight := terrain.near_cliff(pos) and post == null
 	var perch := _perch() if tight else PackedVector2Array()
 	var mixed: bool = _full > 1 and KGame.varied(stats.get("mesh", kind))
@@ -936,8 +979,8 @@ func _place(delta: float) -> void:
 		_buf[o + 11] = p.y - pos.y
 		for k in 4:
 			_buf[o + 12 + k] = 1.0
-		_buf[o + 16] = _phase[i]
-		_buf[o + 17] = _walk[i]
+		_buf[o + 16] = _phase[i] if role < 0 else 8.0 + _act + 0.96 * _act_far
+		_buf[o + 17] = _walk[i] if role < 0 else 2.0 * role + _walk[i]
 		_buf[o + 18] = rage
 		_buf[o + 19] = _crouch
 		if selected:

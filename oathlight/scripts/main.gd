@@ -124,7 +124,7 @@ func _ready() -> void:
 		# Wer zum ersten Mal hier ist, wird einmal gefragt
 		if not Lang.read("uebung_gefragt", false) and not Lang.won(Story.PATH[0]):
 			Lang._store("uebung_gefragt", true)
-			hud.offer.open("falk", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa sieben Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
+			hud.offer.open("falk_froh", "Falk (Bote)", "„Schön, dass du da bist! Ist es dein erstes Mal? Ich kann dir in etwa sieben Minuten zeigen, wie du den Bund führst.“", {"ja": "Ja, zeig es mir", "nein": "Nein, gleich in den Feldzug"})
 		else:
 			_campaign())
 	hud.title.lesson.connect(func() -> void: _play(Story.LESSON))
@@ -157,7 +157,7 @@ func _ready() -> void:
 			await intro.finished
 			if mission.phase != "parley":
 				return
-			hud.story.open("sileth", "Sileth vom Haus Silberlaub", "„Halt! Bitte. Die Karten, die Wege, die Furten ... das war ich, nicht sie. Ysmeth ist meine Schwester. Als unser Haus sie verstieß, habe ich geschwiegen. Ich wollte nur, dass ihr sie nie findet.“", {"weiter": "Tarin senkt das Schwert und sieht Ysmeth an."})
+			hud.story.open("sileth_trauer", "Sileth vom Haus Silberlaub", "„Halt! Bitte. Die Karten, die Wege, die Furten ... das war ich, nicht sie. Ysmeth ist meine Schwester. Als unser Haus sie verstieß, habe ich geschwiegen. Ich wollte nur, dass ihr sie nie findet.“", {"weiter": "Tarin senkt das Schwert und sieht Ysmeth an."})
 			Sound.voice("sileth", hud.story._text.text)
 		elif id == "merrowin":
 			hud.visible = false
@@ -165,7 +165,7 @@ func _ready() -> void:
 			await intro.finished
 			if mission.phase != "parley":
 				return
-			hud.story.open("merrowin", "Merrowin der Zähler (General)", "„Ein sauberer Abschluss. Erlaubt mir noch die erste Zeile vorzulesen, dort steht der Schmied, der uns jede Klinge gemacht hat: Brumdar Kettengrund. Fragt seine Tochter. Und dann, bitte, seid so gut und schreibt meinen Namen dazu.“", {"weiter": "Tarin nimmt ihm das Buch aus der Hand."})
+			hud.story.open("merrowin_trauer", "Merrowin der Zähler (General)", "„Ein sauberer Abschluss. Erlaubt mir noch die erste Zeile vorzulesen, dort steht der Schmied, der uns jede Klinge gemacht hat: Brumdar Kettengrund. Fragt seine Tochter. Und dann, bitte, seid so gut und schreibt meinen Namen dazu.“", {"weiter": "Tarin nimmt ihm das Buch aus der Hand."})
 			Sound.voice("merrowin", hud.story._text.text)
 		elif id == "urshka":
 			hud.visible = false
@@ -173,13 +173,13 @@ func _ready() -> void:
 			await intro.finished
 			if mission.phase != "parley":
 				return
-			hud.story.open("urshka", "Urshka Breitnarbe (Generalin)", "„Du kämpfst sauber, Hauptmann. Dann rede ich auch sauber. Vharoth will mein Volk in seinem Feuer verbrennen, damit es heller brennt. Ich habe ihm geglaubt, er gibt uns Land. Sag du mir: Was soll ich jetzt tun?“", {"buendnis": "Bündnis: „Kämpft mit uns. Gleich hier.“", "heimkehr": "Heimkehr: „Bring dein Volk in Sicherheit. Wir halten sie auf.“"})
+			hud.story.open("urshka_trauer", "Urshka Breitnarbe (Generalin)", "„Du kämpfst sauber, Hauptmann. Dann rede ich auch sauber. Vharoth will mein Volk in seinem Feuer verbrennen, damit es heller brennt. Ich habe ihm geglaubt, er gibt uns Land. Sag du mir: Was soll ich jetzt tun?“", {"buendnis": "Bündnis: „Kämpft mit uns. Gleich hier.“", "heimkehr": "Heimkehr: „Bring dein Volk in Sicherheit. Wir halten sie auf.“"})
 			Sound.voice("urshka", hud.story._text.text)
 		elif id == "brumdar":
-			hud.story.open("odrun", "Odrun Kettengrund", "„Ja, er hat sie geschmiedet. Wegen mir. Aber in jeder Klinge ist ein Riss, gleich unter dem Heft. Man sieht ihn nur, wenn man weiß, wo. Eines Tages brechen sie alle auf einmal. Was sagen wir den anderen?“", {"schweigen": "Schweigen: „Dann soll die Horde es auch nicht erfahren.“", "offen": "Die Wahrheit sagen: „Kettengrund muss das wissen.“"})
+			hud.story.open("odrun_trauer", "Odrun Kettengrund", "„Ja, er hat sie geschmiedet. Wegen mir. Aber in jeder Klinge ist ein Riss, gleich unter dem Heft. Man sieht ihn nur, wenn man weiß, wo. Eines Tages brechen sie alle auf einmal. Was sagen wir den anderen?“", {"schweigen": "Schweigen: „Dann soll die Horde es auch nicht erfahren.“", "offen": "Die Wahrheit sagen: „Kettengrund muss das wissen.“"})
 			Sound.voice("odrun", hud.story._text.text)
 		elif id == "ysmeth":
-			hud.story.open("ysmeth", "Ysmeth Halblicht (Generalin)", "„Hörst du das, Hauptmann? Zweihundert Jahre Elfenstolz, und am Ende weint sie um mich. Na los. In Ketten bin ich euch nützlich. Und frei ... wer weiß das schon.“", {"gefangen": "Gefangen nehmen: „Du sagst uns, wo die Horde lagert.“", "frei": "Laufen lassen: „Geh. Und such dir ein besseres Feuer.“"})
+			hud.story.open("ysmeth_froh", "Ysmeth Halblicht (Generalin)", "„Hörst du das, Hauptmann? Zweihundert Jahre Elfenstolz, und am Ende weint sie um mich. Na los. In Ketten bin ich euch nützlich. Und frei ... wer weiß das schon.“", {"gefangen": "Gefangen nehmen: „Du sagst uns, wo die Horde lagert.“", "frei": "Laufen lassen: „Geh. Und such dir ein besseres Feuer.“"})
 			Sound.voice("ysmeth", hud.story._text.text)
 		else:
 			hud.visible = false
@@ -187,7 +187,7 @@ func _ready() -> void:
 			await intro.finished
 			if mission.phase != "parley":
 				return
-			hud.story.open("pikk", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
+			hud.story.open("pikk_zorn", "Pikk (Häuptling von Krummbach)", "„Krieger? Hier? Schau dich um, Mensch. Alte, Kinder und drei Ziegen. Die Horde hat unsere Leute mitgenommen und uns nur den Hunger gelassen. Dein Feuer haben wir nicht gelöscht. Es ging von selbst aus.“", {"verschont": "Verschonen: „Dann steht ihr ab heute unter unserem Schutz.“", "vertrieben": "Vertreiben: „Packt eure Sachen. Die Vorräte bleiben hier.“"})
 			Sound.voice("pikk", hud.story._text.text, "brummt"))
 	hud.story.picked.connect(mission.decide)
 	hud.story.picked.connect(func(_answer: String) -> void: Sound.hush())

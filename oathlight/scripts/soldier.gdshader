@@ -21,10 +21,10 @@ void vertex() {
 	flesh = is_flesh(mark) ? 1.0 : 0.0;
 	COLOR.rgb = own_tone(COLOR.rgb, mark, INSTANCE_CUSTOM.x);
 #if LOOK == 4
-	VERTEX = UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, beat_of(clock));
+	VERTEX = UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, UV2, INSTANCE_CUSTOM, beat_of(clock));
 	VERTEX = flat_of(VERTEX, MODEL_MATRIX, INV_VIEW_MATRIX);
 #else
-	VERTEX = UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, INSTANCE_CUSTOM, clock);
+	VERTEX = UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x) ? vec3(0.0) : stance_of(VERTEX, UV, UV2, INSTANCE_CUSTOM, clock);
 #endif
 }
 
