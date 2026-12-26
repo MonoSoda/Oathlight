@@ -1309,7 +1309,9 @@ func _listen(running: bool) -> void:
 	Sound.loop("wind", ((0.6 if terrain.snow else 0.12) + 0.42 * weather.gust) if not terrain.rain and not out and not maps else 0.0)
 	if not running:
 		Sound.heat(0.0)
-		Sound.loop("feuer", 0.0)
+		Sound.loop("feuer", prologue.film.fire if prologue.film else 0.0)
+	if prologue.film:
+		Sound.loop("wind", prologue.film.wind)
 	if prologue.visible:
 		Sound.music("prolog")
 	elif out:

@@ -4,6 +4,8 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled;
 #include "res://scripts/look.gdshaderinc"
 #include "res://scripts/detail.gdshaderinc"
 #include "res://scripts/mixed.gdshaderinc"
+#include "res://scripts/stance.gdshaderinc"
+uniform float film = 0.0; // 1: gehen, kaempfen und Gesten wie im Spiel (Prolog)
 uniform vec3 sun = vec3(0.0, 0.5, -1.0); // Richtung zum Licht
 uniform vec3 rim_tint = vec3(1.0, 0.8, 0.5);
 uniform float rim_power = 0.5;
@@ -15,20 +17,24 @@ varying vec3 stance;
 void vertex() {
 	own = VERTEX;
 	stance = NORMAL;
-	float fight = INSTANCE_CUSTOM.z;
-	float a = abs(UV.x) < 1.5 ? 0.0 : fight * (1.0 + 0.12 * sin(TIME * 1.7 + INSTANCE_CUSTOM.x * 9.0));
-	float y = VERTEX.y - UV.y;
-	float z = VERTEX.z;
-	VERTEX.y = UV.y + y * cos(a) - z * sin(a);
-	VERTEX.z = y * sin(a) + z * cos(a);
-	// Atmen
-	VERTEX.y *= 1.0 + 0.012 * sin(TIME * 1.9 + INSTANCE_CUSTOM.x * 3.0);
-	// Gewicht verlagern, die Fuesse bleiben stehen
-	VERTEX.x += max(VERTEX.y, 0.0) * 0.018 * sin(TIME * 0.7 + INSTANCE_CUSTOM.x * 5.0);
-	// Umhang im Wind
-	float cape = INSTANCE_CUSTOM.w * smoothstep(-0.12, -0.55, own.z) * clamp(1.9 - own.y, 0.0, 1.9);
-	VERTEX.x += cape * (0.16 + 0.10 * sin(TIME * 1.9 + own.y * 2.2));
-	VERTEX.z -= cape * (0.14 + 0.10 * sin(TIME * 1.5 + own.x * 2.6 + own.y));
+	if (film > 0.5) {
+		VERTEX = stance_of(VERTEX, UV, UV2, INSTANCE_CUSTOM, TIME);
+	} else {
+		float fight = INSTANCE_CUSTOM.z;
+		float a = abs(UV.x) < 1.5 ? 0.0 : fight * (1.0 + 0.12 * sin(TIME * 1.7 + INSTANCE_CUSTOM.x * 9.0));
+		float y = VERTEX.y - UV.y;
+		float z = VERTEX.z;
+		VERTEX.y = UV.y + y * cos(a) - z * sin(a);
+		VERTEX.z = y * sin(a) + z * cos(a);
+		// Atmen
+		VERTEX.y *= 1.0 + 0.012 * sin(TIME * 1.9 + INSTANCE_CUSTOM.x * 3.0);
+		// Gewicht verlagern, die Fuesse bleiben stehen
+		VERTEX.x += max(VERTEX.y, 0.0) * 0.018 * sin(TIME * 0.7 + INSTANCE_CUSTOM.x * 5.0);
+		// Umhang im Wind
+		float cape = INSTANCE_CUSTOM.w * smoothstep(-0.12, -0.55, own.z) * clamp(1.9 - own.y, 0.0, 1.9);
+		VERTEX.x += cape * (0.16 + 0.10 * sin(TIME * 1.9 + own.y * 2.2));
+		VERTEX.z -= cape * (0.14 + 0.10 * sin(TIME * 1.5 + own.x * 2.6 + own.y));
+	}
 	int mark = mark_of(COLOR.a);
 	COLOR.rgb = own_tone(COLOR.rgb, mark, INSTANCE_CUSTOM.x);
 	if (UV.x > 8.5 || !wears(mark, INSTANCE_CUSTOM.x)) {
