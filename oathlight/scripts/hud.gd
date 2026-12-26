@@ -405,17 +405,23 @@ func _button(row: Control, symbol: String, text: String) -> Medal:
 	return b
 
 
+## So gross wird die Bedienung gezeichnet: nach Pixeldichte, am PC nach dem Fenster.
+static func zoom(win: Window) -> float:
+	if OS.has_feature("mobile"):
+		return clampf(DisplayServer.screen_get_dpi() / 160.0, 1.0, 4.0)
+	if OS.has_feature("windows"):
+		return clampf(win.size.y / 720.0, 1.0, 3.0)
+	return 1.0
+
+
 ## Groesse an die Pixeldichte anpassen und Kamera-Aussparungen freihalten.
 func _fit() -> void:
 	var win := get_window()
-	var f := 1.0
+	var f := zoom(win)
 	var pad := [12.0, 12.0, 12.0, 12.0]
 	if OS.has_feature("mobile"):
-		f = clampf(DisplayServer.screen_get_dpi() / 160.0, 1.0, 4.0)
 		var safe := DisplayServer.get_display_safe_area()
 		pad = [maxf(12, safe.position.x / f), maxf(12, safe.position.y / f), maxf(12, (win.size.x - safe.end.x) / f), maxf(12, (win.size.y - safe.end.y) / f)]
-	elif OS.has_feature("windows"): # am PC waechst die Bedienung mit dem Fenster
-		f = clampf(win.size.y / 720.0, 1.0, 3.0)
 	if not is_equal_approx(win.content_scale_factor, f):
 		win.content_scale_factor = f
 	var low := win.size.y / f < 480.0

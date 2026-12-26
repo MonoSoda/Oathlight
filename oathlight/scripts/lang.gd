@@ -4,6 +4,16 @@ extends RefCounted
 
 const FILE := "user://einstellungen.cfg"
 const EN := {
+	"Aus dem Wald heraus trifft der erste Schlag besonders hart. Lauert dem Feind dort auf.": "The first strike out of a forest hits especially hard. Lie in wait for the enemy there.",
+	"Jedes eroberte Dorf gibt dir Platz für drei weitere Trupps.": "Every village you take gives you room for three more squads.",
+	"Erst wenn die Leiste rot ist, fallen Leute. Zieh den Trupp vorher zurück.": "Soldiers only fall once the bar is red. Pull the squad back before that.",
+	"Von einer Anhöhe sehen und schießen deine Truppen weiter.": "From high ground your troops see and shoot farther.",
+	"Speerträger sind stark gegen Oger und andere große Gegner.": "Spearmen are strong against ogres and other big enemies.",
+	"Mit einem Doppeltipp auf das Ziel rennt der Trupp dorthin.": "Double-tap a target and the squad runs there.",
+	"Kleine Steintürme abseits der Straßen verraten geheime Wege.": "Small stone towers off the road give away secret paths.",
+	"Mit „Verteidigen“ bewachen deine Trupps ein Dorf, eine Brücke oder andere Trupps.": "With “Defend” your squads guard a village, a bridge or other squads.",
+	"Heiler versorgen Verletzte. Gefallene holt nur der Erwecker zurück.": "Healers tend the wounded. Only the reviver brings back the fallen.",
+	"Wo Tarin kämpft, schlagen auch die Trupps in Tarins Nähe härter zu.": "Where Tarin fights, nearby squads hit harder too.",
 	"Die Übung": "Training",
 	"Übung": "Training",
 	"Lerne, den Bund zu führen": "Learn to lead the Covenant",

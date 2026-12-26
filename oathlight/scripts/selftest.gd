@@ -11,12 +11,15 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	_dir = a[a.find("--test") + 1]
 	await _wait(0.6)
-	if "--switch" in a and Levels.current == 0:
+	if "--laden" in a:
+		if not await _loading(get_parent()):
+			return # die Karte wird gewechselt, danach geht es hier weiter
+	elif "--switch" in a and Levels.current == 0:
 		# Laedt die Szene neu, danach laeuft dieser Test in Mission 3 weiter
 		get_parent()._open_menu()
 		get_parent()._play(2)
 		return
-	if "--switch" in a:
+	elif "--switch" in a:
 		await _wait(1.0)
 		_check("Missionswechsel", get_parent().mission.wagons.size() == 3 and not get_parent().hud.choice.visible)
 	elif "--speichern" in a:
@@ -27,8 +30,84 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## Schaut dem Ladebildschirm zu, auch ueber den Wechsel der Karte hinweg.
+class Watcher extends Node:
+	var frames := 0
+	var worst := 0
+	var where := 0.0 # dort war die laengste Pause
+	var last := 0
+	var parts: Array[float] = []
+	var shots := 0
+	var dir := ""
+
+	func _process(_delta: float) -> void:
+		var now := Time.get_ticks_msec()
+		if Veil.up():
+			frames += 1
+			if last > 0:
+				if now - last > worst:
+					where = Veil._it.part
+				worst = maxi(worst, now - last)
+			parts.append(Veil._it.part)
+			if DisplayServer.get_name() != "headless" and Veil._it._shown > shots * 0.3 + 0.1 and shots < 3:
+				shots += 1
+				get_viewport().get_texture().get_image().save_png(dir.path_join("laden%d.png" % shots))
+		last = now if Veil.up() else 0
+
+
+## Ladebildschirm: Start, Weltkarte, neue Mission. Er bewegt sich, haelt das Spiel an und verschwindet wieder.
+func _loading(m: Node) -> bool:
+	if not get_tree().root.has_node("Waechter"):
+		_check("Das Spiel ist nach dem Laden bereit", not m.loading and m.can_process() and m.hud.title.visible == false)
+		await _until(func() -> bool: return not is_instance_valid(Veil._it))
+		_check("Der Ladebildschirm verschwindet", not is_instance_valid(Veil._it))
+		var w := Watcher.new()
+		w.name = "Waechter"
+		w.dir = _dir
+		get_tree().root.add_child(w)
+		m._open_menu()
+		_check("Weltkarte wird hinter ihm gebaut", Veil.up() and not m.hud.choice.visible)
+		await _until(func() -> bool: return m.hud.choice.visible and not is_instance_valid(Veil._it))
+		_check("Danach ist sie da", m.hud.choice.visible and not is_instance_valid(Veil._it))
+		w.frames = 0
+		w.worst = 0
+		w.parts.clear()
+		w.shots = 0
+		m._play(2)
+		_check("Beim Missionsstart deckt er zu", Veil.up() and m.loading)
+		m._back() if not m.loading else m.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		_check("Zurueck-Taste tut solange nichts", m.loading and not m.hud.title.visible)
+		return false
+	var w: Watcher = get_tree().root.get_node("Waechter")
+	_check("Neue Karte ist geladen", Levels.current == 2 and m.mission.wagons.size() == 3 and not m.loading)
+	_check("Er bewegt sich beim Laden", w.frames > 25 and w.worst < 700, "%d Bilder, laengste Pause %d ms bei %.2f" % [w.frames, w.worst, w.where])
+	var up := true
+	for i in w.parts.size() - 1:
+		up = up and w.parts[i + 1] >= w.parts[i]
+	_check("Der Fortschritt laeuft nur vorwaerts", up and w.parts[-1] > 0.9)
+	await _until(func() -> bool: return not is_instance_valid(Veil._it))
+	_check("Danach laeuft die Kamerafahrt", m.intro.visible and not is_instance_valid(Veil._it))
+	_check("Die Karte wird gezeichnet", m.pixels.on or not get_viewport().disable_3d)
+	await _shot("laden_fertig")
+	# In Haeppchen gebaut kommt dieselbe Karte heraus
+	var t := Terrain.new()
+	add_child(t)
+	_check("Karte ist dieselbe wie ohne Pausen", t.heights == m.terrain.heights and t._road == m.terrain._road and t._forest == m.terrain._forest and t._worn == m.terrain._worn and t._cliff == m.terrain._cliff, str([t.heights == m.terrain.heights, t._road == m.terrain._road, t._forest == m.terrain._forest, t._worn == m.terrain._worn, t._cliff == m.terrain._cliff]))
+	t.queue_free()
+	w.queue_free()
+	return true
+
+
 func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
+
+
+## Wartet, bis etwas eintritt, hoechstens zehn Sekunden.
+func _until(done: Callable) -> void:
+	for i in 100:
+		if done.call():
+			return
+		await _wait(0.1)
 
 
 func _touch(p: Vector2, down: bool, i := 0) -> void:

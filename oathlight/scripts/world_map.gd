@@ -64,6 +64,10 @@ func _init() -> void:
 
 
 ## Baut die Welt beim ersten Oeffnen.
+func is_built() -> bool:
+	return not _heights.is_empty()
+
+
 func build() -> void:
 	if not _heights.is_empty():
 		return

@@ -153,6 +153,7 @@ diary = (
    ('Meet Pikk:', 'the chieftain of Crookbrook finally has a figure of his own, with a horned staff, a patchwork cloak and a drum. He waits for you in the village in chapter two'),
    ('A new look for Tarin:', 'a grown-up face, long hair tied back with a red ribbon, and a golden wreath that carries the oath flame'),
    ('The story ends in style:', 'both endings are now full scenes, with their own music and closing credits. Which one you see is up to your choices. No spoilers here'),
+   ('A real loading screen:', 'nine oath fires light up one by one while the map is built, with a tip below'),
    ('Watch mode in the pause menu:', 'a purple button lets the computer take over, or hands the army back to you'),
    ('Everyone on stage:', 'Sileth, Odrun and Rauna now stand with their troops in the opening of chapter nine'),
    ('No more see-through knights:', 'collars, helmets and cloaks have an inside now'),

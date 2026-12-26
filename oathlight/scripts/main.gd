@@ -3,6 +3,7 @@ extends Node3D
 
 const MAX_SQUADS := 81
 
+var loading := false # die Karte entsteht gerade, nichts anfassen
 var terrain := Terrain.new()
 var cam := CameraRig.new()
 var hud := Hud.new()
@@ -45,10 +46,22 @@ func _ready() -> void:
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 60 # im Kampf regelt das PixelView
 		Gfx.ask_screen()
+	var veil: Veil = null
+	if Veil.wanted(get_tree()):
+		# Solange steht hier alles still, nur der Ladebildschirm bewegt sich
+		loading = true
+		process_mode = Node.PROCESS_MODE_DISABLED
+		veil = Veil.over(get_tree(), Story.named(Levels.current) if Levels.tell or not SaveGame.pending.is_empty() else "")
+		await veil.covered()
+		get_viewport().disable_3d = true
 	add_child(daylight)
 	_light()
 	add_child(sight)
+	terrain.sliced = veil != null
 	add_child(terrain)
+	if veil:
+		terrain.progress = func(part: float) -> void: veil.part = part
+		await terrain.build()
 	cam.terrain = terrain
 	add_child(cam)
 	cam.make_current()
@@ -248,11 +261,21 @@ func _ready() -> void:
 		_result_t = 3.0
 		if not (intro.visible and intro.scored): # die Schlussszene bringt ihr eigenes Stueck mit
 			Sound.music("sieg" if win else "niederlage"))
-	hud.title.richer.connect(func(level: int) -> void: Gfx.apply(level, terrain, pixels))
+	hud.title.richer.connect(func(level: int) -> void:
+		if level >= 2 and terrain._clutter == null:
+			_behind_veil(Gfx.apply.bind(level, terrain, pixels))
+		else:
+			Gfx.apply(level, terrain, pixels))
 	hud.title.faster.connect(func() -> void:
 		Gfx.apply(int(hud.title.quality.value), terrain, pixels)
 		Gfx.ask_screen())
 	Gfx.apply(Gfx.stored(), terrain, pixels)
+	if veil:
+		get_viewport().disable_3d = false
+		process_mode = Node.PROCESS_MODE_INHERIT
+		pixels.asleep = pixels.asleep # setzt disable_3d wieder passend
+		pixels._set_on(pixels.on)
+		loading = false
 	start()
 	sun.shadow_enabled = Lang.read("schatten", true)
 	get_tree().quit_on_go_back = false
@@ -264,8 +287,30 @@ func _ready() -> void:
 	elif Levels.tell:
 		_tell()
 	Levels.ask = false
+	if veil:
+		veil.lift()
 	if "--test" in args:
 		add_child(load("res://scripts/selftest.gd").new())
+
+
+## Deckt alles zu, dann erst die andere Karte laden: Sonst stuende so lange das letzte Bild.
+func _travel() -> void:
+	if Veil.wanted(get_tree()):
+		loading = true
+		await Veil.over(get_tree(), Story.named(Levels.current)).covered()
+	get_tree().reload_current_scene()
+
+
+## Kurze Arbeit, die das Bild anhalten wuerde, hinter dem Ladebildschirm erledigen.
+func _behind_veil(work: Callable, title := "") -> void:
+	if not Veil.wanted(get_tree()) or Veil.up():
+		work.call()
+		return
+	var veil := Veil.over(get_tree(), title)
+	veil.part = 0.5
+	await veil.covered()
+	work.call()
+	veil.lift()
 
 
 func _light() -> void:
@@ -353,6 +398,13 @@ func _open_menu() -> void:
 	if Levels.current == Story.WAVES and mission.over:
 		hud.forge.open(_result)
 		return
+	if hud.choice.world.is_built():
+		_open_map()
+	else:
+		_behind_veil(_open_map, tr("Kampagne"))
+
+
+func _open_map() -> void:
 	hud.choice.open(_result, not mission.over and mission.clock > 0.0 and Levels.current in Story.PATH)
 
 
@@ -366,7 +418,7 @@ func _play(index: int) -> void:
 		_tell()
 		return
 	Levels.current = index
-	get_tree().reload_current_scene()
+	_travel()
 
 
 ## Kamerafahrt vor der Mission. Im Wellenmodus nur beim ersten Mal, dort spielt man viele Runden.
@@ -436,12 +488,12 @@ func _set_paused(on: bool) -> void:
 
 ## Wird die App verlassen, wartet das Spiel in der Pause.
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready() and not mission.over:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready() and not loading and not mission.over:
 		# Android darf die App jetzt jederzeit beenden, am PC wurde das Fenster geschlossen
 		if _can_save() and not intro.visible and not prologue.visible and not hud.title.visible and not hud.choice.visible:
 			SaveGame.write(SaveGame.AUTO, self)
 		paused = true
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready() and not loading:
 		_back()
 
 
@@ -498,7 +550,7 @@ func _load(slot: String) -> void:
 	if level != Levels.current:
 		SaveGame.pending = data["body"]
 		Levels.current = level
-		get_tree().reload_current_scene()
+		_travel()
 		return
 	start()
 	_apply(data["body"])

@@ -56,7 +56,28 @@ var castle: Castle # nur im Wellenmodus
 var bridges: Array[Bridge] = []
 
 
+var sliced := false # macht Pausen beim Bauen, siehe build
+var progress := Callable() # bekommt den Fortschritt von 0 bis 1
+var _since := 0
+
+
+## Nach 20 Millisekunden Arbeit ein Bild zeichnen lassen. Ohne sliced wartet hier nichts.
+func _breath(part: float) -> void:
+	if not sliced or Time.get_ticks_msec() - _since < 20:
+		return
+	if progress.is_valid():
+		progress.call(part)
+	await get_tree().process_frame
+	_since = Time.get_ticks_msec()
+
+
 func _ready() -> void:
+	if not sliced:
+		build() # laeuft ohne Pause durch
+
+
+## Baut die Karte. Mit sliced in kleinen Haeppchen, damit sich der Ladebildschirm bewegt.
+func build() -> void:
 	level = Levels.now()
 	start = level["start"]
 	snow = level.get("snow", false)
@@ -82,6 +103,7 @@ func _ready() -> void:
 	heights.resize((N + 1) * (N + 1))
 	_road.resize((N + 1) * (N + 1))
 	for z in N + 1:
+		await _breath(0.25 * z / N)
 		for x in N + 1:
 			_road[z * (N + 1) + x] = road_dist(Vector2(x * CELL - HALF, z * CELL - HALF))
 			heights[z * (N + 1) + x] = _shape(x * CELL - HALF, z * CELL - HALF, _road[z * (N + 1) + x])
@@ -90,24 +112,35 @@ func _ready() -> void:
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	for z in N:
+		await _breath(0.25 + 0.1 * z / N)
 		for x in N:
 			var p := cell_pos(Vector2i(x, z))
 			var slope := absf(height(p.x + 0.8, p.y) - height(p.x - 0.8, p.y)) + absf(height(p.x, p.y + 0.8) - height(p.x, p.y - 0.8))
 			var border := x < 2 or z < 2 or x > N - 3 or z > N - 3
 			if border or height(p.x, p.y) < DEEP or slope > 2.6:
 				grid.set_point_solid(Vector2i(x, z))
-	_mark_cliffs()
+	await _mark_cliffs()
+	await _breath(0.38)
 	_weigh_trails()
+	await _breath(0.39)
 	_plan_peaks()
 	_plan_biomes()
-	_plan_forest()
-	_plan_ways()
-	_build_ground()
+	await _breath(0.41)
+	await _plan_forest()
+	await _breath(0.60)
+	await _plan_ways()
+	await _breath(0.65)
+	await _build_ground()
+	await _breath(0.88)
 	_build_water()
 	_build_trees()
-	_build_greens()
+	await _breath(0.90)
+	await _build_greens()
+	await _breath(0.93)
 	_build_wonders()
+	await _breath(0.95)
 	_build_loners()
+	await _breath(0.96)
 	_build_crops()
 	_groves.append_array(outland.plant(_edge_trees, _tree_meshes[0]))
 	_edge_trees.clear()
@@ -126,6 +159,7 @@ func _ready() -> void:
 		lava = Lava.new(self)
 		add_child(lava)
 		lava.build()
+	await _breath(0.98)
 	_build_halos()
 
 
@@ -326,6 +360,7 @@ func _mark_cliffs() -> void:
 		var mid := cell_of(Vector2(v.x, v.y))
 		var reach := ceili((v.z + RAMP + 8.0) / CELL)
 		for z in range(maxi(0, mid.y - reach), mini(N, mid.y + reach + 1)):
+			await _breath(0.36)
 			for x in range(maxi(0, mid.x - reach), mini(N, mid.x + reach + 1)):
 				var low := 1.0
 				var high := 0.0
@@ -858,6 +893,7 @@ func _build_ground() -> void:
 		for cx in CHUNKS:
 			var kit := MeshKit.new()
 			for z in range(cz * w, (cz + 1) * w):
+				await _breath(0.65 + 0.22 * (cz * CHUNKS + cx) / (CHUNKS * CHUNKS))
 				for x in range(cx * w, (cx + 1) * w):
 					var a := _corner(x, z)
 					var b := _corner(x + 1, z)
@@ -922,6 +958,7 @@ func _plan_ways() -> void:
 				if a != b and _line_dist(tip, [b]) < 2.0:
 					forks.append(tip)
 	for z in N + 1:
+		await _breath(0.6 + 0.05 * z / N)
 		for x in N + 1:
 			var i := z * (N + 1) + x
 			var p := Vector2(x * CELL - HALF, z * CELL - HALF)
@@ -1174,6 +1211,8 @@ func _build_greens() -> void:
 	var chunks := {}
 	var w := SIZE / CHUNKS
 	for i in GREENS:
+		if i % 200 == 0:
+			await _breath(0.91)
 		var p := Vector2(rng.randf_range(4.0 - HALF, HALF - 4.0), rng.randf_range(4.0 - HALF, HALF - 4.0))
 		var h := height(p.x, p.y)
 		var patch := _noise.get_noise_2d(p.x * 2.6 + 90.0, p.y * 2.6)
@@ -1345,6 +1384,7 @@ func _plan_forest() -> void:
 	may.resize(N * N)
 	never.resize(N * N)
 	for z in N:
+		await _breath(0.41 + 0.16 * z / N)
 		for x in N:
 			var i := z * N + x
 			var p := cell_pos(Vector2i(x, z))
@@ -1368,9 +1408,13 @@ func _plan_forest() -> void:
 			_forest[i] = int(wood)
 	# Schmale Luecken schliessen, danach duenne Auslaeufer abschneiden
 	_grow(1, 3)
+	await _breath(0.58)
 	_grow(0, 3)
+	await _breath(0.58)
 	_grow(0, 2)
+	await _breath(0.58)
 	_grow(1, 2)
+	await _breath(0.58)
 	for i in N * N:
 		_forest[i] &= may[i]
 	_drop_patches(1, GROVE, never)
