@@ -53,7 +53,7 @@ vec3 vivid(vec3 c) {
 }
 
 vec3 veil(vec3 c, float light) {
-	return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.30, 0.40, 0.46) + vec3(0.010, 0.018, 0.024), c, light);
+	return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.34, 0.38, 0.44) + vec3(0.012, 0.014, 0.020), c, light);
 }
 #elif LOOK == 3
 vec3 vivid(vec3 c) {
@@ -65,11 +65,12 @@ vec3 veil(vec3 c, float light) {
 }
 #else
 vec3 vivid(vec3 c) {
-	return clamp(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.28), 0.0, 1.0);
+	return clamp(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.06), 0.0, 1.0);
 }
 
 vec3 veil(vec3 c, float light) {
 	vec3 dim = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.5) * mix(vec3(0.30, 0.34, 0.48), vec3(0.66, 0.56, 0.62), ash);
-	return mix(dim, c, light);
+	// Etwas dunkler und ernster als die reinen Farben. Truppen gehen hier nicht durch und heben sich dadurch besser ab
+	return mix(dim, c * vec3(0.84, 0.85, 0.88), light);
 }
 #endif

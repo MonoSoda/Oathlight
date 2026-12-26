@@ -6,6 +6,7 @@ extends RefCounted
 
 enum { PLAIN, BLOCKS, BOOK, SAGA, WILDS }
 const NAMES: Array[String] = ["Original", "Klötzchenwelt", "Bilderbuch", "Düstere Sage", "Alter Wald"]
+const OFFER: Array[int] = [PLAIN, WILDS] # in den Optionen waehlbar, die uebrigen sind noch nicht fertig
 const SHADERS: Array[String] = ["ground", "paint", "soldier", "tree", "grass", "water", "cloth", "fog", "flame", "halo", "aura", "glow", "lava",
 	"pixel_edge", "pixel_show", "mapveil", "outland", "title_button", "title_glow", "world_show"]
 ## Licht je Paket: Sonnenhoehe und Richtung, Farbe und Staerke der Sonne, Farbe und Staerke des Umgebungslichts, Rand der Welt
@@ -14,7 +15,7 @@ const LIGHT: Array[Dictionary] = [
 	{"sun": Vector3(-58, -32, 0), "tint": Color("fff3e0"), "mix": 0.7, "power": 0.76, "sky": Color("a9c4ec"), "air": 1.05, "edge": Color("24465c")},
 	{"sun": Vector3(-44, -48, 0), "tint": Color("fff6e6"), "mix": 0.8, "power": 0.74, "sky": Color("cfc8f0"), "air": 1.12, "edge": Color("b9b4b6")},
 	{"sun": Vector3(-33, -58, 0), "tint": Color("c3d2dc"), "mix": 0.75, "power": 1.25, "sky": Color("8a9db0"), "air": 1.1, "edge": Color("12171c")},
-	{"sun": Vector3(-46, -52, 0), "tint": Color("f4dcb8"), "mix": 0.8, "power": 0.92, "sky": Color("6f8f9c"), "air": 0.95, "edge": Color("0e1717")},
+	{"sun": Vector3(-46, -52, 0), "tint": Color("ffe2b8"), "mix": 0.8, "power": 1.0, "sky": Color("8d8a96"), "air": 1.05, "edge": Color("0c0b0d")},
 ]
 
 static var now := PLAIN
@@ -27,7 +28,8 @@ static func stored() -> int:
 	var a := OS.get_cmdline_user_args()
 	if "--test" in a and "--mit" in a: # jede Pruefung laesst sich mit --mit 1 bis 3 in einem Paket starten
 		return int(a[a.find("--mit") + 1])
-	return clampi(Lang.read("aussehen", PLAIN), 0, NAMES.size() - 1)
+	var kept: int = Lang.read("aussehen", PLAIN)
+	return kept if kept in OFFER else PLAIN
 
 
 ## Vor dem Aufbau der Karte: Shader und Formen stehen dann gleich richtig da.

@@ -70,7 +70,7 @@ void fragment() {
 	c = veil(vivid(c), lit(at));
 #elif LOOK == 4
 	// Bruchstein mit Moos, dunkles Holz, Reet: wenige Toene, klare Fugen
-	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.72);
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.55) * vec3(0.80, 0.74, 0.68);
 	float mark = 1.0;
 	float moss = puff(p * 0.8 + n.xz * 5.0);
 	if (gray) {
@@ -86,7 +86,12 @@ void fragment() {
 		mark = (0.70 + 0.24 * rnd(vec2(plank, 3.0))) * (fract(b.x / 0.34) < 0.14 ? 0.55 : 1.0) * (puff(vec2(b.x * 9.0, b.y * 1.1)) > 0.58 ? 0.84 : 1.0);
 		c *= vec3(0.86, 0.76, 0.68);
 	} else if (leaf) {
-		mark = puff(p * 2.3) > 0.5 ? 0.86 : 0.58;
+		// Laubdaecher aus denselben Blattbuescheln wie die Baeume
+		vec2 a = p / vec2(0.44, 0.34);
+		a.x += 0.5 * mod(floor(a.y), 2.0);
+		float who = rnd(floor(a));
+		float v = 0.42 + 0.34 * n.y + (who - 0.5) * 0.36 + (moss - 0.5) * 0.8 + 0.16 * (fract(a.y) - 0.5);
+		c = mix(vec3(0.060, 0.085, 0.050), vec3(0.340, 0.390, 0.190), floor(clamp(v, 0.0, 1.0) * 5.0) / 5.0);
 	} else if (n.y > 0.25 && n.y < 0.95) {
 		float row = floor(p.y / 0.42);
 		float who = rnd(vec2(floor(p.x / 0.5 + 0.5 * mod(row, 2.0)), row));
@@ -95,13 +100,14 @@ void fragment() {
 	} else {
 		mark = 0.84 + 0.12 * step(0.5, moss);
 	}
+	c = min(c, vec3(0.60, 0.55, 0.47)); // Putz und Fahnen strahlen nicht ueber
 	c *= mix(0.80, mark, near) * (own.y < 0.45 ? 0.72 : 1.0);
 	if (drift && heap > 0.44) {
 		c = vec3(0.68, 0.74, 0.80);
 	}
 	if (COLOR.r > 0.84 && COLOR.g > 0.66 && COLOR.b < 0.56 && own.y > 2.0) {
-		c = vec3(1.0, 0.72, 0.30);
-		EMISSION = c * 0.9 * lit(at);
+		c = vec3(1.0, 0.66, 0.26);
+		EMISSION = c * 1.2 * lit(at);
 	}
 	c = veil(c, lit(at));
 #else

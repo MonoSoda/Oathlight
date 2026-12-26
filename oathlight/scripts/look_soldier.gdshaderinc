@@ -25,11 +25,11 @@ void fragment() {
 	EMISSION = ALBEDO * (0.10 + night * 0.42);
 #elif LOOK == 4
 	// Kraeftige Grundfarbe ohne Muster, unten dunkel, schmale warme Lichtkante. So bleibt jede Truppe klar lesbar
-	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.98) * vec3(0.98, 0.95, 0.90);
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.80) * vec3(0.92, 0.88, 0.82);
 	c *= own.y < 0.35 ? 0.66 : (own.y < 0.8 ? 0.86 : 1.0);
 	c *= FRONT_FACING ? 1.0 : 0.6;
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
-	EMISSION = ALBEDO * (0.14 + night * 0.40) + (ALBEDO * 0.6 + vec3(0.10, 0.08, 0.04)) * step(0.30, rim);
+	EMISSION = ALBEDO * (0.16 + night * 0.34) + (ALBEDO * 0.6 + vec3(0.10, 0.075, 0.04)) * step(0.34, rim);
 #else
 	// Matter Stoff, dunkler Stahl. Eine kalte Lichtkante hebt jede Figur vom Boden ab
 	if (fancy > 0.5) {

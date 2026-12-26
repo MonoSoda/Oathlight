@@ -580,6 +580,10 @@ func _in_field(p: Vector2) -> bool:
 	return fields.any(func(f: Rect2) -> bool: return f.has_point(p))
 
 
+func near_field(p: Vector2, room: float) -> bool:
+	return fields.any(func(f: Rect2) -> bool: return f.grow(room).has_point(p))
+
+
 ## Jeder Huegel hat seine eigene Form: laenglich, eingebuchtet oder mit Nase.
 ## An den Rampen bleibt er rund, sonst entstehen dort Stufen, und Wege bleiben frei.
 func _plan_rims() -> void:
@@ -1570,6 +1574,12 @@ func _shaded(mm: MultiMesh, kind: int) -> MultiMesh:
 	return dark
 
 
+var lean := false: # Sparstufe: leichtere Kronen und weniger Bewuchs, siehe Gfx.ease
+	set(value):
+		lean = value
+		_thin = -9 # beim naechsten Bild neu verteilen
+
+
 ## Baeume der Grafikstufe: 0 = schlicht, 1 = belaubt, 2 = dicht belaubt.
 func show_trees(level_of: int) -> void:
 	if level_of > 0 and _clutter == null and Looks.now != Looks.BLOCKS:
@@ -1579,19 +1589,28 @@ func show_trees(level_of: int) -> void:
 	if _clutter:
 		_share = [0.0, 0.55, 1.0][level_of]
 		_clutter.show_part(0.0 if Looks.now == Looks.BLOCKS else _share, _sparse(), 1.0 - 0.5 * clampf((_thin - 16) / 16.0, 0.0, 1.0))
-	while _tree_meshes.size() <= level_of:
-		var more := _tree_meshes.size()
-		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more), Foliage.oak(tree_material, more, true)])
+	_leaves(level_of)
 	_leafage = level_of
 	_shown = level_of
 	for g: Array in _groves:
-		g[0].mesh = _crown(level_of, g[1])
+		g[0].mesh = _crown(maxi(level_of, 1) if Looks.now == Looks.WILDS else level_of, g[1])
+
+
+func _leaves(level_of: int) -> Array:
+	while _tree_meshes.size() <= level_of:
+		var more := _tree_meshes.size()
+		_tree_meshes.append([Foliage.fir(tree_material, more, snow), Foliage.oak(tree_material, more), Foliage.oak(tree_material, more, true)])
+	return _tree_meshes[level_of]
 
 
 ## Baum im gewaehlten Aussehen
 func _crown(level_of: int, kind: int) -> Mesh:
-	if Looks.now in [Looks.PLAIN, Looks.WILDS]:
-		return _tree_meshes[level_of if Looks.now == Looks.PLAIN else mini(level_of, 1)][kind]
+	if Looks.now == Looks.PLAIN:
+		return _tree_meshes[level_of][kind]
+	if Looks.now == Looks.WILDS:
+		if level_of == 0:
+			return _tree_meshes[0][kind] # wirft den Schatten
+		level_of -= 1
 	if Looks.now == Looks.BLOCKS:
 		return _tree_meshes[0][kind] # formt sich selbst um, siehe Looks.enroll
 	var key := Vector3i(Looks.now, mini(level_of, 1), kind)
@@ -1657,7 +1676,7 @@ func see_from(dist: float) -> void:
 	if _leafage < 1:
 		return
 	var want := 1
-	if _leafage == 2 and dist <= (34.0 if _shown == 1 else 39.0):
+	if _leafage == 2 and not lean and dist <= (34.0 if _shown == 1 else 39.0):
 		want = 2
 	if want != _shown:
 		_shown = want
@@ -1667,7 +1686,7 @@ func see_from(dist: float) -> void:
 
 ## Anteil der Halme bei der jetzigen Entfernung der Kamera
 func _sparse() -> float:
-	return 1.0 - 0.62 * minf(_thin / 24.0, 1.0)
+	return (1.0 - 0.62 * minf(_thin / 24.0, 1.0)) * (0.5 if lean else 1.0)
 
 
 ## Leuchtkristalle, Pilze, Ruinen, Riesenbaeume und am Kartenrand schwebende Felsen.

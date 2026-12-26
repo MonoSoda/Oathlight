@@ -1,4 +1,4 @@
-// Knoepfe und Regler der Pakete: 1 Bauklotz, 2 gemaltes Schild, 3 geschmiedete Eisenplatte
+// Knoepfe und Regler der Pakete: 1 Bauklotz, 2 gemaltes Schild, 3 geschmiedete Eisenplatte, 4 altes Brett
 void fragment() {
 	vec2 full = room + 2.0 * pad;
 	vec2 p = UV * full - full * 0.5;
@@ -55,6 +55,31 @@ void fragment() {
 		o = over(o, vec3(0.99, 0.95, 0.86), smoothstep(aa, -aa, b));
 		o = over(o, mix(tone, vec3(1.0), 0.34) * (0.92 + 0.16 * hair), smoothstep(aa, -aa, b + 3.0));
 		o = over(o, vec3(0.15, 0.11, 0.26), smoothstep(aa, -aa, abs(b) - press * 0.6) * 0.9);
+	}
+#elif LOOK == 4
+	// Altes Brett aus groben Bildpunkten, Eisen an den Enden, der Name steht in warmem Licht
+	p = (floor(p / 3.0) + 0.5) * 3.0;
+	gem = p - vec2((room.y - room.x) * 0.5 + 4.0, 0.0);
+	vec2 q = abs(p) - half_room + 1.0;
+	float d = max(max(q.x, q.y), min(max(q.x + 6.0, q.y + 3.0), max(q.x + 3.0, q.y + 6.0)));
+	o.a = 0.55 * step(max(q.x, abs(p.y - 5.0) - half_room.y), 1.0);
+	o = over(o, vec3(0.035, 0.035, 0.045), step(d, 0.0));
+	float plank = floor((p.y + half_room.y) / max(room.y / 3.0, 1.0));
+	float grain_line = nz(vec2(p.x * 0.035 + plank * 7.0 + seed, floor(p.y / 3.0) * 1.7));
+	vec3 wood = mix(vec3(0.17, 0.13, 0.10), vec3(0.29, 0.22, 0.15), floor(grain_line * 4.0) / 3.0);
+	wood = mix(wood, tone * 0.52, 0.18 + 0.34 * main);
+	wood *= fract((p.y + half_room.y) / max(room.y / 3.0, 1.0)) < 0.13 ? 0.55 : 1.0;
+	o = over(o, wood, step(d, -3.0));
+	o = over(o, wood * 1.7 + 0.03, step(d, -3.0) * step(p.y, -half_room.y + 6.0) * (1.0 - down));
+	o = over(o, wood * 0.5, step(d, -3.0) * step(half_room.y - 7.0, p.y));
+	float band = step(half_room.x - 21.0, abs(p.x)) * step(abs(p.x), half_room.x - 9.0) * step(d, -3.0) * step(0.0, bare + step(0.0, p.x) - 0.5);
+	o = over(o, vec3(0.30, 0.32, 0.33) * (p.y < -half_room.y * 0.4 ? 1.35 : 0.85), band);
+	o = over(o, vec3(0.62, 0.63, 0.58), band * step(abs(abs(p.y) - half_room.y * 0.5), 2.0) * step(abs(abs(p.x) - half_room.x + 15.0), 2.0));
+	if (bare < 0.5) {
+		vec2 g = abs(gem) - room.y * 0.31;
+		float b = max(max(g.x, g.y), g.x + g.y + 6.0);
+		o = over(o, vec3(0.04, 0.04, 0.05), step(b, 0.0));
+		o = over(o, tone * (gem.y < 0.0 ? 0.78 : 0.56), step(b, -3.0));
 	}
 #else
 	// Eisen: gehaemmert, kantig, mit Nieten. Nur ein Spalt Glut traegt die Farbe

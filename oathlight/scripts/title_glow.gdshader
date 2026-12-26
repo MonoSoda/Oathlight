@@ -18,6 +18,10 @@ float glow_of(vec3 b) {
 void fragment() {
 	vec2 size = vec2(textureSize(view, 0));
 	vec2 cell = floor(UV * size);
+#if LOOK == 4
+	float big = max(1.0, round(size.y / 400.0)); // grobe Bildpunkte wie im Spiel
+	cell = (floor(cell / big) + 0.5) * big - 0.5;
+#endif
 	vec3 c = texture(view, (cell + 0.5) / size).rgb;
 	ivec2 p = ivec2(cell) % 4;
 	int a4 = p.x ^ p.y;
@@ -61,7 +65,19 @@ void fragment() {
 		c = mix(vec3(0.17, 0.13, 0.28), vec3(1.03, 1.0, 0.955), clamp(c * 1.10, 0.0, 1.0));
 		c = mix(c, vec3(0.15, 0.11, 0.26), smoothstep(0.14, 0.36, length(vec2(a, b))) * (UV.y > 0.62 ? 0.40 : 0.70));
 	}
-#elif LOOK >= 3
+#elif LOOK == 4
+	{
+		// Wie in den Kapiteln: erdige Toene, kuehle Schatten, wenige Farbstufen
+		float v = dot(c, vec3(0.3, 0.59, 0.11));
+		float strong = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
+		c = mix(vec3(v), c, mix(0.55, 0.92, smoothstep(0.35, 0.65, strong)));
+		c *= mix(vec3(0.62, 0.78, 0.92), vec3(0.98, 0.93, 0.82), smoothstep(0.08, 0.50, v));
+		ivec2 grid = ivec2(floor(cell / big)) % 2;
+		float top = max(max(c.r, c.g), c.b);
+		float tone = sqrt(max(top, 0.0)) * 14.0 + ((float((grid.x ^ grid.y) * 2 + grid.y) + 0.5) / 4.0 - 0.5) * 0.75;
+		c *= pow(floor(tone + 0.5) / 14.0, 2.0) / max(top, 0.001);
+	}
+#elif LOOK == 3
 	{
 		float grey = dot(c, vec3(0.3, 0.59, 0.11));
 		float warm = smoothstep(0.16, 0.45, c.r - c.b) * smoothstep(0.55, 0.95, c.r);
@@ -73,6 +89,8 @@ void fragment() {
 	c *= 1.0 - quiet * smoothstep(0.46, 0.05, UV.x);
 	vec2 v = UV - vec2(0.55, 0.5);
 	c *= 1.0 - dot(v, v) * edge;
+#if LOOK != 4
 	c = mix(c, floor(c * 26.0 + 0.5 + (grid - 0.47) * 0.9) / 26.0, dots);
+#endif
 	COLOR = vec4(c, COLOR.a);
 }

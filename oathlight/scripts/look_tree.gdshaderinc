@@ -1,4 +1,7 @@
 // Baeume der Pakete. Formen siehe crowns.gd und blocks.gd
+#if LOOK == 4
+global uniform float frost; // 1: Winter
+#endif
 #define LIGHT_AT (own.xy + own.zz)
 #include "res://scripts/look_light.gdshaderinc"
 
@@ -56,15 +59,30 @@ void fragment() {
 	}
 	c = veil(cinder(clamp(c, 0.0, 1.0)), lit(at));
 #elif LOOK == 4
-	// Drei Laubtoene in groben Bueschen, Stamm dunkel und bemoost
-	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.58) * vec3(0.90, 0.90, 0.76);
+	// Laub aus vielen kleinen, gezeichneten Blattbuescheln: oben warm und hell, innen fast schwarz
+	float grey = dot(c, vec3(0.3, 0.59, 0.11));
 	if (bark > 0.5) {
-		c *= puff(p * vec2(5.0, 1.2)) > 0.52 ? 0.86 : 0.58;
+		c = mix(vec3(0.135, 0.095, 0.080), vec3(0.290, 0.205, 0.150), floor(puff(p * vec2(6.0, 0.9)) * 5.0) / 5.0);
+		c *= tall < 0.7 ? 0.72 : 1.0;
 	} else {
-		float clump = puff(floor(p / 0.17) * 0.36) + 0.10 * n.y + (rnd(floor(p / vec2(0.34, 0.17))) - 0.5) * 0.16 * near;
-		c *= clump > 0.60 ? 1.24 : (clump > 0.49 ? 0.95 : (clump > 0.41 ? 0.72 : 0.50));
+		bool rust = c.b > c.g || c.r > c.g * 1.12; // bunte Kronen werden herbstlich
+		bool pine = !rust && c.b > c.r * 1.25;
+		vec3 deep = rust ? vec3(0.140, 0.070, 0.045) : (pine ? vec3(0.045, 0.080, 0.075) : vec3(0.060, 0.085, 0.045));
+		vec3 high = rust ? vec3(0.640, 0.390, 0.150) : (pine ? vec3(0.260, 0.400, 0.310) : vec3(0.450, 0.480, 0.210));
+		// Jede Karte traegt neun Blaetter; jedes hat eine helle Spitze und einen dunklen Fuss
+		vec2 i = loose > 0.5 ? floor(cut) : floor(p / 0.30);
+		float who = rnd(i + 3.0);
+		float mass = puff(own.xz * 0.35 + own.y * 0.8);
+		float v = 0.06 + grey * 1.95 + (who - 0.5) * 0.36 + (mass - 0.5) * 0.5 - 0.10 * n.x;
+		v += loose > 0.5 ? (0.5 - fract(cut.y)) * 0.16 : -0.10;
+		v *= mix(0.70, 1.0, smoothstep(0.8, 3.0, tall));
+		v = floor(clamp(v, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
+		c = mix(deep, high, v) ;
+		if (frost > 0.5) { // verschneite Kronen
+			c = mix(vec3(0.20, 0.25, 0.30), vec3(0.66, 0.71, 0.77), v);
+		}
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.7));
 	}
-	c *= tall < 1.4 ? 0.62 : (tall < 2.6 ? 0.82 : 1.0);
 	c = veil(cinder(clamp(c, 0.0, 1.0)), lit(at));
 #else
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.42);

@@ -28,8 +28,8 @@ void fragment() {
 	ALBEDO = vec3(0.13, 0.09, 0.24);
 	ALPHA = smoothstep(0.16, 0.34, gap) * mix(0.62, 0.96, press) * lines;
 #elif LOOK == 4
-	ALBEDO = vec3(0.035, 0.035, 0.045);
-	ALPHA = step(0.30, gap) * 0.80 * lines;
+	ALBEDO = vec3(0.050, 0.035, 0.035); // braunschwarz und nur halb deckend, kein harter Comicrand
+	ALPHA = step(0.45, gap) * 0.55 * lines;
 #else
 	float edge = smoothstep(0.22, 0.5, gap) * 0.62 * lines;
 	// Nebel nach der Hoehe des Ortes, den man an dieser Stelle sieht

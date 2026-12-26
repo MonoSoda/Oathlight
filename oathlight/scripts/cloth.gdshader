@@ -19,7 +19,9 @@ void vertex() {
 }
 
 void fragment() {
-#if LOOK == 3
+#if LOOK == 4
+	vec3 c = veil(min(tint, vec3(0.72, 0.66, 0.56)) * 0.82, lit(at));
+#elif LOOK == 3
 	vec3 c = veil(tint * 0.82, lit(at));
 #else
 	vec3 c = veil(tint, lit(at));

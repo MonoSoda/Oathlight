@@ -74,20 +74,15 @@ void fragment() {
 	c = mix(c, vec3(0.97, 0.95, 0.915), smoothstep(0.955, 0.995, out_part) * 0.85);
 	COLOR = vec4(c, 1.0);
 #elif LOOK == 4
-	// Schatten kuehl, Lichter warm, dann wenige Farbstufen mit feinem Punktmuster dazwischen
+	// Schummriges Licht: braune Schatten, warme Lichter, weiches Leuchten, zum Rand hin fast schwarz
 	float v = dot(c, vec3(0.3, 0.59, 0.11));
-	c = mix(c, c * mix(vec3(0.78, 0.98, 1.18), vec3(1.05, 1.0, 0.90), smoothstep(0.08, 0.45, v)), 0.8);
-	// Erdige Toene. Nur kraeftige Farben wie Wappen, Feuer und Blueten bleiben satt
-	float rich_part = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
-	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, mix(0.70, 0.98, smoothstep(0.30, 0.55, rich_part)));
-	c += halo * vec3(0.34, 0.20, 0.08);
-	c = mix(c, c * c * (3.0 - 2.0 * c), 0.25);
-	vec2 mid = UV - 0.5;
-	c *= 1.14 - dot(mid, mid) * 0.62;
-	ivec2 grid = ivec2(floor(p)) % 2;
-	float spread = (float((grid.x ^ grid.y) * 2 + grid.y) + 0.5) / 4.0 - 0.5;
+	c *= mix(vec3(0.98, 0.94, 0.98), vec3(1.10, 1.02, 0.86), smoothstep(0.05, 0.45, v)) * 1.12;
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.94);
+	c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - halo * vec3(0.62, 0.42, 0.24));
+	vec2 mid = (UV - vec2(0.5, 0.48)) * vec2(1.0, 0.92);
+	c *= mix(0.46, 1.10, smoothstep(0.46, 0.06, dot(mid, mid)));
 	float top = max(max(c.r, c.g), c.b);
-	c *= floor(sqrt(max(top, 0.0)) * 15.0 + spread * 0.75 + 0.5) / 15.0 / max(sqrt(top), 0.001);
+	c *= floor(sqrt(max(top, 0.0)) * 30.0 + 0.5) / 30.0 / max(sqrt(top), 0.001);
 	COLOR = vec4(c, 1.0);
 #elif LOOK == 3
 	// Bleierne Farben, nur Feuer, Gold und Rot behalten ihre Kraft

@@ -9,11 +9,12 @@ const LIST: Array[Dictionary] = [
 	{"rich": 0.0, "fancy": 0.0, "grass": 0.0, "taps": 0, "shadow": 1024, "soft": RenderingServer.SHADOW_QUALITY_HARD, "msaa": Viewport.MSAA_DISABLED, "points": 1.6, "low": 57.5, "high": 59.0, "top": 120},
 	{"rich": 1.0, "fancy": 0.0, "grass": 0.4, "taps": 3, "shadow": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 2.0, "low": 57.5, "high": 59.0, "top": 120},
 	{"rich": 1.0, "fancy": 1.0, "grass": 0.6, "taps": 3, "shadow": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 1.8, "low": 57.5, "high": 59.0, "top": 60},
-	{"rich": 1.0, "fancy": 2.0, "grass": 1.0, "taps": 4, "shadow": 4096, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 2.4, "low": 57.5, "high": 59.0, "top": 60},
+	{"rich": 1.0, "fancy": 2.0, "grass": 1.0, "taps": 4, "shadow": 3072, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "msaa": Viewport.MSAA_4X, "points": 2.4, "low": 57.5, "high": 59.0, "top": 60},
 ]
 
 
 static var _grain: ImageTexture
+static var now := USUAL # eingestellte Stufe
 
 
 ## Rauschkarte fuer alle Shader, einmal beim Start
@@ -58,6 +59,9 @@ static func stored() -> int:
 
 static func apply(level: int, terrain: Terrain, pixels: PixelView) -> void:
 	var g := LIST[clampi(level, 0, LIST.size() - 1)]
+	now = clampi(level, 0, LIST.size() - 1)
+	terrain.lean = false
+	Squad.lean = false
 	RenderingServer.global_shader_parameter_set("rich", g["rich"])
 	RenderingServer.global_shader_parameter_set("fancy", g["fancy"])
 	if terrain.get_parent().get("daylight"):
@@ -74,3 +78,17 @@ static func apply(level: int, terrain: Terrain, pixels: PixelView) -> void:
 		terrain.get_parent().weather.set_motes(g["fancy"] > 1.5)
 	pixels.taps = g["taps"]
 	terrain.show_grass(g["grass"])
+
+
+## Sparstufen in der Schlacht, wenn weniger Bildpunkte allein nicht reichen, etwa bei warmem Handy (siehe Pace):
+## 1 groebere Schatten, 2 dazu leichtere Baeume, Halme und Figuren, 3 dazu einfachere Kanten und Ultra malt wie Hoch.
+static func ease(step: int, terrain: Terrain, pixels: PixelView) -> void:
+	var g := LIST[now]
+	RenderingServer.directional_shadow_atlas_set_size(g["shadow"] if step < 1 else maxi(1024, g["shadow"] / 2), true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(g["soft"] if step < 2 else RenderingServer.SHADOW_QUALITY_HARD)
+	pixels.taps = g["taps"] if step < 1 else mini(g["taps"], 2)
+	pixels.far = -1
+	terrain.lean = step > 1
+	Squad.lean = step > 1
+	pixels.msaa = g["msaa"] if step < 3 else mini(g["msaa"], Viewport.MSAA_2X) as Viewport.MSAA
+	RenderingServer.global_shader_parameter_set("fancy", g["fancy"] if step < 3 else minf(g["fancy"], 1.0))

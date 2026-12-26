@@ -150,10 +150,12 @@ func _find_post() -> void:
 			if not free:
 				continue
 			var cost := way + (12.0 if _t.in_forest(p) else 0.0)
+			if _t.near_field(p, 3.8):
+				cost += 1000.0 # nur wenn sonst nirgends Platz ist
 			if cost < best:
 				best = cost
 				post = p
-		if best < INF:
+		if best < 1000.0:
 			break
 	if best == INF:
 		post = at + Vector2.from_angle(PI / 2.0) * (yard + 5.0)

@@ -13,6 +13,8 @@ static func make(key: Vector3i, mat: Material, snow: bool) -> ArrayMesh:
 	var fine := key.y > 0
 	if key.x == Looks.BOOK:
 		_book(k, key.z, fine, snow)
+	elif key.x == Looks.WILDS:
+		_wilds(k, key.z, fine, snow)
 	else:
 		_saga(k, key.z, fine, snow)
 	return k.build(mat)
@@ -96,6 +98,63 @@ static func _book(k: Foliage.Leafy, kind: int, fine: bool, snow: bool) -> void:
 		if fine:
 			line = [Vector2(r * 0.80, 0), Vector2(r * 1.04, tall * 0.26), Vector2(r * 0.96, tall * 0.55), Vector2(r * 0.60, tall * 0.86), Vector2(0, tall)]
 		_bell(k, b[0], line, sides, 0.16, Color(0.72, 0.74, 0.86), Color(1.06, 1.05, 0.98))
+
+
+## Alter Wald: Wurzeln, knorriger Stamm und eine Krone aus vielen kleinen Blattkarten, die am Umriss ausfranst.
+## Innen steht ein dunkler Kern, damit man nicht hindurchsieht. Ton der Karte: oben hell, unten dunkel.
+static func _wilds(k: Foliage.Leafy, kind: int, fine: bool, snow: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 70 + kind
+	var leaf := func(at: Vector3, out: Vector3, r: float, tone: float) -> void:
+		var face := (out + Vector3(0, 0.55, 0) + Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3))).normalized()
+		var side := face.cross(Vector3(0.2, 1.0, 0.1)).normalized().rotated(face, rng.randf_range(-0.5, 0.5))
+		k.card(at, side * r, face.cross(side) * r, out, tone, Vector2(rng.randi_range(0, 40), rng.randi_range(0, 40)) * 3.0)
+	var core := func(mid: Vector3, r: Vector3) -> void:
+		for i in 6:
+			var a := Vector3(cos(i * TAU / 6.0), 0, sin(i * TAU / 6.0))
+			var b := Vector3(cos((i + 1) * TAU / 6.0), 0, sin((i + 1) * TAU / 6.0))
+			for up: float in [1.0, -1.0]:
+				var tip := Vector3(0, up, 0)
+				k.tri([mid + a * r, mid + b * r, mid + tip * r], [a, b, tip], Color(0.24, 0.24, 0.24), Vector2.ZERO)
+	var lone := kind == 2
+	var tall := 1.2 if kind == 0 else (2.4 if lone else 1.8)
+	_limb(k, Vector3.ZERO, Vector3(0.06, tall, 0.0), 0.26 if kind == 0 else 0.30, 0.15, 5, BARK)
+	for i in 5: # Wurzeln
+		var a := i * TAU / 5.0 + rng.randf() * 0.5
+		_limb(k, Vector3(0, 0.38, 0), Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.55, 0.85) + Vector3(0, -0.05, 0), 0.13, 0.03, 3, BARK)
+	if kind == 0:
+		# Fichte: Stufen aus haengenden Zweigen, nach oben schmaler
+		core.call(Vector3(0, 2.3, 0), Vector3(0.62, 1.75, 0.62))
+		var tiers := 9 if fine else 6
+		for t in tiers:
+			var f := float(t) / (tiers - 1)
+			var r := lerpf(1.18, 0.10, f)
+			var many := int(lerpf(11.0 if fine else 7.0, 3.0, f))
+			for i in many:
+				var a := t * 0.7 + i * TAU / many
+				var out := Vector3(cos(a), 0.0, sin(a))
+				var tone := lerpf(0.42, 0.80, f) + 0.16 * (t % 2) + rng.randf_range(-0.06, 0.06)
+				leaf.call(out * r * rng.randf_range(0.78, 1.0) + Vector3(0, lerpf(0.85, 4.15, f) - 0.14 * r, 0), (out + Vector3(0, 0.45, 0)).normalized(), lerpf(0.47, 0.27, f), tone + 0.12)
+		for i in k.c.size(): # kuehles Tannengruen
+			if k.uv[i].x < 0.5:
+				k.c[i] *= Color("a0e0d4") if snow else Color("6cc4a8")
+		return
+	var mid := Vector3(0, 3.15 if lone else 2.35, 0)
+	core.call(mid, Vector3(0.95, 0.85, 0.95))
+	var clumps := 12 if fine else 8
+	for i in clumps:
+		var y := 1.0 - 1.55 * (i + 0.5) / clumps
+		var a := i * 2.39996
+		var dir := Vector3(sqrt(1.0 - y * y) * cos(a), y, sqrt(1.0 - y * y) * sin(a))
+		var heart := mid + dir * Vector3(0.86, 0.74, 0.86)
+		var many := 9 if fine else 7
+		for s in many:
+			var v := 1.0 - 1.4 * (s + 0.5) / many
+			var b := s * 2.39996 + i
+			var out := Vector3(sqrt(1.0 - v * v) * cos(b), v, sqrt(1.0 - v * v) * sin(b))
+			if out.dot(dir) < -0.45:
+				continue
+			leaf.call(heart + out * 0.46, (out + dir * 0.6).normalized(), rng.randf_range(0.34, 0.44), clampf(0.60 + 0.34 * out.y + 0.18 * dir.y, 0.10, 1.0))
 
 
 static func _saga(k: Foliage.Leafy, kind: int, fine: bool, snow: bool) -> void:

@@ -9,10 +9,10 @@ void light() {
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * mix(wash, vec3(0.70), lit_part);
 }
 #elif LOOK == 4
-// Alter Wald: drei harte Lichtstufen, wie mit der Hand gesetzt
+// Alter Wald: vier weiche Lichtstufen, der Schatten bleibt braun und lesbar
 void light() {
 	float d = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
-	d = 0.08 + 0.42 * step(0.16, d) + 0.42 * step(0.52, d);
+	d = 0.10 + 0.72 * floor(d * 3.6 + 0.5) / 3.6;
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * d;
 }
 #elif LOOK == 3

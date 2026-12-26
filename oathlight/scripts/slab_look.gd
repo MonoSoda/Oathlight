@@ -23,6 +23,8 @@ static func draw(s: Slab, to: RID, rect: Rect2, tone: Array) -> void:
 			_brick(s, to, top, high, low)
 		Looks.BOOK:
 			_painted(s, to, top, high, low)
+		Looks.WILDS:
+			_plank(s, to, top, high, low)
 		_:
 			_forged(s, to, top, high, low, tone[2])
 
@@ -75,6 +77,29 @@ static func _brick(s: Slab, to: RID, top: Rect2, high: Color, low: Color) -> voi
 	_rect(s, to, Rect2(face.position, Vector2(edge, face.size.y)), high.lightened(0.10 if board else 0.22))
 	_rect(s, to, Rect2(face.position + Vector2(0, face.size.y - edge - 1.0), Vector2(face.size.x, edge + 1.0)), low.darkened(0.38))
 	_rect(s, to, Rect2(face.position + Vector2(face.size.x - edge, 0), Vector2(edge, face.size.y)), low.darkened(0.24))
+
+
+## Alter Wald: dunkles Holz mit Stufenecken, Tafeln wie rauchgeschwaerzte Bretter
+static func _plank(s: Slab, to: RID, top: Rect2, high: Color, low: Color) -> void:
+	var board := s.hue == "panel"
+	var rim := Color("0c0d10")
+	var sock := s.depth - (3.0 if s.down else 0.0)
+	_fill(s, to, _notched(Rect2(top.position + Vector2(0, sock), top.size).grow(0.5), 2.5), rim, rim)
+	_fill(s, to, _notched(top, 2.5), rim, rim)
+	var wood := Color("231d19") if board else Color("3b2c20").lerp(high.lerp(low, 0.4), 0.42)
+	var face := top.grow(-2.5)
+	_rect(s, to, face, wood)
+	for p in Slab._flecks(face.size): # Maserung
+		var q := (p / 3.0).floor() * 3.0
+		if q.x > 3 and q.y > 6 and q.x < face.size.x - 20 and q.y < face.size.y - 8:
+			_rect(s, to, Rect2(face.position + q, Vector2(15, 3)), Color(0, 0, 0, 0.16))
+	_rect(s, to, Rect2(face.position, Vector2(face.size.x, 3)), wood.lightened(0.14 if board else 0.30))
+	_rect(s, to, Rect2(face.position + Vector2(0, face.size.y - 4), Vector2(face.size.x, 4)), wood.darkened(0.40))
+	if board:
+		for i in 4: # Eisennaegel
+			var at := face.position + Vector2(5 if i % 2 == 0 else face.size.x - 10, 6 if i < 2 else face.size.y - 12)
+			_rect(s, to, Rect2(at, Vector2(5, 5)), Color("6d6f6c"))
+			_rect(s, to, Rect2(at + Vector2(2.5, 2.5), Vector2(2.5, 2.5)), Color("2c2e30"))
 
 
 ## Von Hand gezogener Umriss, fuer jede Groesse immer gleich

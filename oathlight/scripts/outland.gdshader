@@ -11,7 +11,7 @@ void fragment() {
 #elif LOOK == 2
 	c = vec3(0.725, 0.706, 0.714);
 #elif LOOK == 4
-	c = vec3(0.055, 0.090, 0.090);
+	c = vec3(0.047, 0.043, 0.051);
 #elif LOOK == 3
 	c = vec3(0.071, 0.090, 0.110);
 #endif

@@ -206,7 +206,7 @@ func _ready() -> void:
 		_label())
 	speed.visible = OS.has_feature("mobile") or "--test" in OS.get_cmdline_user_args() # am PC regelt es der Bildschirm
 	outfit.pressed.connect(func() -> void:
-		var next := (Looks.now + 1) % Looks.NAMES.size()
+		var next := Looks.OFFER[(Looks.OFFER.find(Looks.now) + 1) % Looks.OFFER.size()]
 		Lang._store("aussehen", next)
 		dressed.emit(next)
 		_label())

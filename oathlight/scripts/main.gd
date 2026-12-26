@@ -274,6 +274,7 @@ func _ready() -> void:
 	hud.title.dressed.connect(func(what: int) -> void: Looks.wear(what, terrain))
 	if Looks.now != Looks.PLAIN:
 		terrain.wear()
+	pixels.eased.connect(func(step: int) -> void: Gfx.ease(step, terrain, pixels))
 	if veil:
 		get_viewport().disable_3d = false
 		process_mode = Node.PROCESS_MODE_INHERIT

@@ -206,64 +206,111 @@ void fragment() {
 	ROUGHNESS = 1.0;
 }
 #elif LOOK == 4
-// Alter Wald: Waldboden aus wenigen erdigen Toenen, grobe Bueschel, ausgetretene Pfade. Mit Absicht billig zu rechnen
+// Alter Wald: ruhige dunkle Erde, darauf Grasflecken aus gezeichneten Buescheln. Mit Absicht billig zu rechnen
+const float DOT = 0.12;
+
+// Ein Bueschel je Feld: Halme verschieden hoch, unten dunkel, Spitzen hell. x = Deckung, y = Hoehe am Halm, z = Zufall
+vec3 tuft_at(vec2 p, float wide, float luck) {
+	vec2 g = p / vec2(wide, wide * 0.62);
+	g.x += 0.5 * mod(floor(g.y), 2.0);
+	vec2 i = floor(g);
+	float who = rnd(i + luck);
+	vec2 f = (g - i) * vec2(wide, wide * 0.62);
+	float col = floor((f.x - wide * (0.10 + 0.25 * who)) / DOT);
+	float many = 3.0 + floor(who * 4.0);
+	float high = DOT * (1.0 + floor(rnd(vec2(col, who * 91.0)) * 3.6));
+	float y = wide * 0.55 - f.y; // oben im Bild ist -z
+	float on = step(0.0, col) * step(col, many) * step(0.0, y) * step(y, high);
+	return vec3(on, y / max(high, 0.01), who);
+}
+
 void fragment() {
-	vec2 q = (floor(at / 0.17) + 0.5) * 0.17;
-	vec2 warp = vec2(puff(q * 0.6), puff(q * 0.6 + 41.0)) - 0.5;
-	float tuft = puff(q * vec2(1.9, 1.2) + 11.0);
-	float big = puff(q * 0.10 + 310.0);
-	float seed = rnd(floor(at / 0.17));
-	vec3 g = texture(ground_map, (q + warp * 3.0) / size + 0.5).rgb;
-	float green = snow ? 0.0 : step(0.05, g.g - g.r);
-	float v = big * 0.55 + tuft * 0.45 + (seed - 0.5) * 0.07;
-	vec3 grass = v < 0.42 ? vec3(0.19, 0.26, 0.20) : (v < 0.51 ? vec3(0.25, 0.32, 0.22) : (v < 0.60 ? vec3(0.32, 0.37, 0.24) : vec3(0.41, 0.41, 0.27)));
-	// Einzelne Halme: zwei Punkte hoch, daneben ihr Schatten
-	float blade = rnd(floor(at / vec2(0.17, 0.42)));
-	grass *= blade > 0.93 ? 1.22 : (blade < 0.07 ? 0.80 : 1.0);
-	g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 0.45) * (0.72 + 0.22 * floor(tuft * 4.0) / 3.0);
-	g = mix(g, grass, green);
-	vec2 crop = texture(crops, (q + warp * 0.8) / size + 0.5).rg;
+	vec2 q = (floor(at / DOT) + 0.5) * DOT;
+	float soft = puff(q * 0.30 + 11.0);
+	float big = puff(q * 0.085 + 310.0);
+	float mid = puff(q * 0.9 + 70.0);
+	float seed = rnd(floor(at / DOT));
+	vec3 map = texture(ground_map, (q + (soft - 0.5) * 2.5) / size + 0.5).rgb;
+	float green = snow ? 0.0 : smoothstep(0.02, 0.09, map.g - map.r);
+	// Erde: zwei nahe Brauntoene, kaum Muster
+	vec3 soil = mix(vec3(0.225, 0.165, 0.130), vec3(0.310, 0.230, 0.170), floor((soft * 0.6 + mid * 0.4) * 7.0) / 7.0);
+	if (snow) {
+		soil = mix(vec3(0.42, 0.47, 0.54), vec3(0.60, 0.65, 0.70), floor((soft * 0.5 + mid * 0.5) * 7.0) / 7.0);
+	}
+	soil *= seed > 0.965 ? 1.22 : (seed < 0.03 ? 0.84 : 1.0);
+	vec2 path = path_at(q);
+	float rough = path.x + (soft - 0.5) * 2.4;
+	float dry = step(-0.2, tall);
+	float way = dry * (1.0 - smoothstep(2.4, 4.6, rough));
+	float cover = green * (1.0 - way) * smoothstep(0.36, 0.56, big * 0.6 + mid * 0.4 + 0.04);
+	vec3 low = mix(vec3(0.120, 0.170, 0.110), vec3(0.185, 0.235, 0.125), smoothstep(0.35, 0.65, soft));
+	vec3 g = mix(soil, low, floor(cover * 4.0 + mid * 0.8) / 4.8);
+	// Bueschel in zwei Groessen, am Fleckenrand lockerer
+	if (green > 0.4 && dry > 0.5) {
+		vec3 a = tuft_at(q, 0.96, 0.0);
+		vec3 b = tuft_at(q + vec2(0.48, 0.36), 0.72, 17.0);
+		vec3 tip = mix(vec3(0.33, 0.40, 0.20), vec3(0.56, 0.55, 0.30), smoothstep(0.40, 0.66, big));
+		if (b.x > 0.5 && b.z < cover * 0.9) {
+			g = mix(low * 0.85, tip * 0.72, b.y);
+		}
+		if (a.x > 0.5 && a.z < cover * 0.75) {
+			g = mix(low, tip, a.y);
+		}
+	}
+	// Pfade: ausgetretene, etwas hellere Erde mit flachen Steinplatten
+	if (way > 0.02) {
+		vec3 worn = snow ? vec3(0.40, 0.37, 0.36) : vec3(0.375, 0.290, 0.215);
+		worn *= 0.92 + 0.16 * floor(mid * 4.0) / 3.0;
+		if (paved || big > 0.46) {
+			// Unregelmaessige Platten, in Erde versunken: nur manche schauen heraus
+			vec2 s = stones(q * 0.95);
+			float who = s.y;
+			float slab = step(paved ? 0.10 : 0.70, who) * step(0.11, s.x) * step(rough, paved ? 3.4 : 2.2);
+			vec3 rock = mix(vec3(0.33, 0.285, 0.235), vec3(0.43, 0.385, 0.315), fract(who * 9.0)) * (s.x > 0.30 ? 1.06 : 0.92);
+			worn = mix(worn * (paved ? 0.72 : 1.0), rock, slab);
+		}
+		g = mix(g, worn, way);
+	}
+	vec2 crop = texture(crops, (q + (mid - 0.5) * 1.2) / size + 0.5).rg;
 	if (crop.r > 0.5) {
 		float furrow = sin(q.y * 5.6);
-		vec3 bed = furrow > 0.2 ? (crop.g > 0.5 ? vec3(0.36, 0.27, 0.19) : vec3(0.55, 0.43, 0.22)) : vec3(0.21, 0.16, 0.13);
-		g = snow ? mix(bed, vec3(0.62, 0.68, 0.74), 0.5) : bed * (0.9 + 0.2 * step(0.5, seed));
+		vec3 bed = mix(vec3(0.150, 0.110, 0.090), crop.g > 0.5 ? vec3(0.265, 0.190, 0.140) : vec3(0.350, 0.260, 0.150), smoothstep(-0.2, 0.7, furrow));
+		g = snow ? mix(bed, vec3(0.55, 0.60, 0.66), 0.5) : bed * (0.94 + 0.12 * step(0.6, seed));
 	}
-	// Pfad: helle Mitte, dunkler Saum, einzelne Steine
-	float dry = step(-0.2, tall);
-	float rough = path_at(q).x + warp.x * 2.2 + (seed - 0.5) * 0.9;
-	if (dry > 0.5 && rough < 4.0) {
-		vec2 s = floor((q + warp * 0.3) / vec2(0.85, 0.62) + vec2(0.5 * mod(floor(q.y / 0.62), 2.0), 0.0));
-		float who = rnd(s);
-		vec3 way = rough < 1.6 ? vec3(0.47, 0.40, 0.31) : (rough < 3.2 ? vec3(0.39, 0.33, 0.26) : vec3(0.31, 0.26, 0.19));
-		way = paved ? vec3(0.44, 0.43, 0.40) * (0.75 + 0.45 * who) : (who > 0.86 && rough < 3.4 ? vec3(0.55, 0.53, 0.47) : way);
-		g = (snow ? mix(way, vec3(0.62, 0.68, 0.74), 0.35) : way) * (0.93 + 0.14 * step(0.6, seed));
-	}
-	float cliff = up + (tuft - 0.5) * 0.14;
+	float cliff = up + (mid - 0.5) * 0.10;
 	if (cliff < 0.76) {
-		// Fels in Baendern, Moos auf den Absaetzen
-		float band = fract(tall * 0.85 + warp.x * 0.7);
-		float col = rnd(vec2(floor((at.x - at.y) * 0.75 + floor(tall * 0.85 + warp.x * 0.7) * 0.37), floor(tall * 0.85 + warp.x * 0.7)));
-		g = (band > 0.80 ? vec3(0.50, 0.50, 0.46) : (band < 0.14 ? vec3(0.15, 0.17, 0.18) : vec3(0.31, 0.33, 0.33))) * (0.82 + 0.32 * col);
-		g = !snow && band > 0.62 && tuft > 0.52 ? vec3(0.27, 0.34, 0.19) : g;
-		g = snow && band > 0.62 ? vec3(0.66, 0.72, 0.78) : g;
+		// Grobe Bloecke: helle Oberkante, dunkle Fugen, Moos auf den Absaetzen
+		float turn = (at.x - at.y) * 0.62 + (soft - 0.5) * 1.1;
+		float lay = tall * 0.95 + (mid - 0.5) * 0.5;
+		float row = floor(lay);
+		float col = turn + rnd(vec2(row, 2.0)) * 3.0;
+		vec2 f = vec2(fract(col), fract(lay));
+		float who = rnd(vec2(floor(col), row));
+		g = mix(vec3(0.200, 0.205, 0.200), vec3(0.330, 0.320, 0.290), who);
+		g *= f.y > 0.80 ? 1.42 : (f.y > 0.55 ? 1.10 : (f.y < 0.12 || f.x < 0.07 ? 0.42 : 0.82));
+		g = !snow && f.y > 0.66 && soft > 0.52 ? vec3(0.215, 0.265, 0.130) * (0.8 + 0.5 * f.y) : g;
+		g = snow && f.y > 0.66 ? vec3(0.62, 0.67, 0.73) : g;
 	}
-	float shore = tall + warp.x * 0.4;
-	if (shore < -0.04) {
-		g = shore > -0.24 ? vec3(0.42, 0.36, 0.25) : (shore > -0.5 ? vec3(0.28, 0.26, 0.21) : vec3(0.15, 0.20, 0.20));
-		g *= rnd(floor(at / 0.34) + 3.0) > 0.87 ? 1.45 : 1.0;
+	float shore = tall + (soft - 0.5) * 0.4;
+	if (shore < 0.02) {
+		vec3 bank = mix(vec3(0.115, 0.130, 0.125), vec3(0.290, 0.235, 0.165), smoothstep(-0.55, -0.05, shore));
+		float pebble = rnd(floor(at / 0.36) + 3.0);
+		g = pebble > 0.90 ? bank * 1.55 : bank;
 	}
 	if (salt > 0.5) {
-		g = (tuft > 0.5 ? vec3(0.76, 0.71, 0.66) : vec3(0.64, 0.60, 0.58)) * (rough < 3.6 ? 0.74 : 1.0) * (seed > 0.9 ? 1.12 : 1.0);
+		g = mix(vec3(0.50, 0.45, 0.42), vec3(0.62, 0.57, 0.53), floor((mid * 0.5 + soft * 0.5) * 6.0) / 6.0) * mix(1.0, 0.78, way);
 	}
-	// Unter den Baeumen: dunkles Laub mit rostroten Blaettern
-	float trees = texture(wood, q / size + 0.5).r + (tuft - 0.5) * 0.4;
-	if (trees > 0.45) {
-		g = snow ? vec3(0.36, 0.43, 0.50) : (tuft > 0.55 ? vec3(0.17, 0.21, 0.15) : vec3(0.12, 0.16, 0.14));
-		g = !snow && seed > 0.92 ? vec3(0.45, 0.25, 0.12) : g;
-	}
+	// Unter den Baeumen: fast schwarzes Laub, einzelne rostrote Blaetter
+	float trees = smoothstep(0.30, 0.55, texture(wood, q / size + 0.5).r + (mid - 0.5) * 0.35);
+	vec3 litter = snow ? vec3(0.26, 0.31, 0.37) : mix(vec3(0.075, 0.095, 0.080), vec3(0.130, 0.125, 0.085), mid);
+	litter = !snow && rnd(floor(at / vec2(0.24, 0.12))) > 0.94 ? vec3(0.36, 0.20, 0.10) : litter;
+	g = mix(g, litter, trees * 0.92);
 	vec3 c = veil(cinder(g), lit(at));
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 	ROUGHNESS = 1.0;
+	if (up > 0.7) {
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, smoothstep(0.70, 0.90, up))); // Dreiecke im Gelaende verschwinden
+	}
 }
 #else
 // Duestere Sage: totes Gras, Schlamm und Pfuetzen, nasses Pflaster, blanke Felsplatten
