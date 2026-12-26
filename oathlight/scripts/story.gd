@@ -253,9 +253,9 @@ static func scene(id: String, mission: Mission) -> Array:
 			{"from": Vector4(q.x - 1, q.y - 1, 17, -0.2), "to": Vector4(q.x - 1, q.y - 1, 14, 0.0), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "denkt", "act": 1, "text": "Er wachte weiter, bis der Hass sein Feuer violett färbte. Dann ging er zu allen, die euer Bund je vor der Tür stehen ließ: Orks, Goblins, Dunkelelfen. Er musste nicht lange reden."},
 			{"paint": "das_auge", "from": Vector4(q.x, q.y, 24, 0.2), "to": Vector4(q.x, q.y, 24, 0.2), "secs": 7.0, "who": "qarrith", "mien": "denkt", "text": "Unter uns allen liegt Somnar, der Gott der Albträume. Die neun Feuer halten ihn im Schlaf. Gerade blinzelt er. Ich fürchte, das ist kein gutes Zeichen."},
 			{"from": Vector4(q.x - 1, q.y - 1, 17, 0.2), "to": Vector4(q.x - 1, q.y - 1, 13, 0.0), "secs": 7.0, "cast": both, "who": "qarrith", "mien": "zorn", "act": 1, "text": "Jetzt will er Somnar auf alle loslassen, die ihn im Stich ließen. Danach gäbe es keinen Eid mehr, an dem jemand zerbricht. Und auch sonst niemanden. Das sage ich euch mit Absicht."},
-			{"from": Vector4(q.x - 1, q.y - 1, 14, 0.15), "to": Vector4(q.x - 1, q.y - 1, 16, 0.0), "secs": 6.0, "cast": both, "who": "qarrith", "mien": "denkt", "act": 1, "text": "Und Angst hat er nur vor einem: dass doch noch jemand kommt und ihn ablöst. Dann wäre ja alles umsonst gewesen."},
+			{"from": Vector4(q.x - 1, q.y - 1, 14, 0.15), "to": Vector4(q.x - 1, q.y - 1, 16, 0.0), "secs": 6.0, "cast": both, "who": "qarrith", "mien": "denkt", "act": 1, "text": "Er glaubt, er hätte nichts mehr zu verlieren. Aber wer so lange um eine Familie trauert, hat noch ein Herz. Sagt ihm bloß nicht, dass ihr das von mir habt."},
 			{"from": Vector4(q.x + 1, q.y, 15, -0.2), "to": Vector4(q.x + 1, q.y, 13, 0.0), "secs": 4.0, "cast": both, "who": "tarin", "mien": "froh", "act": 1, "text": "Komm mit uns. Du musst ihm nicht mehr dienen."},
-			{"from": Vector4(q.x - 1, q.y - 1, 14, 0.1), "to": Vector4(q.x - 1, q.y - 1, 20, -0.1), "secs": 6.5, "cast": both, "who": "qarrith", "mien": "trauer", "act": 8, "text": "Zu freundlich. Aber jemand sollte hier Wache halten, es war schon viel zu lange keiner da. Geht nur. Und nehmt das Buch mit. Lest es ihm vor, wenn er euch lässt."},
+			{"from": Vector4(q.x - 1, q.y - 1, 14, 0.1), "to": Vector4(q.x - 1, q.y - 1, 20, -0.1), "secs": 6.5, "cast": both, "who": "qarrith", "mien": "trauer", "act": 8, "text": "Zu freundlich. Aber jemand sollte hier Wache halten, es war schon viel zu lange keiner da. Geht nur. Und nehmt das Buch mit. Darin stehen alle, die hier gelebt haben."},
 		]
 	elif id == "tor":
 		var g := mission.relief.mouth()
@@ -277,34 +277,38 @@ static func scene(id: String, mission: Mission) -> Array:
 		out = [
 			{"paint": "ausbruch", "from": Vector4(hero.x, hero.y, 34, 0.3), "to": Vector4(hero.x, hero.y, 34, 0.3), "secs": 7.0, "text": "Alle Feuer sind aus. Hinter der Feste richtet sich etwas auf, das größer ist als die Berge. Somnar ist wach."},
 			{"from": Vector4(hero.x, hero.y, 34, 0.3), "to": Vector4(hero.x, hero.y, 20, 0.05), "secs": 5.0, "does": {"captain": Squad.GRIEF}, "text": "Die Flamme an Tarins Schwert ist fort. Zum ersten Mal, seit er den Eid gesprochen hat, ist ihm kalt."},
-			{"from": Vector4(hero.x, hero.y, 18, -0.2), "to": Vector4(hero.x, hero.y, 15, 0.0), "who": "tarin", "mood": "atmet", "text": "Zum Torfeuer. Lasst mich nicht allein gehen."},
+			{"from": Vector4(hero.x, hero.y, 18, -0.2), "to": Vector4(hero.x, hero.y, 15, 0.0), "who": "tarin", "mood": "atmet", "text": "Zum Torfeuer, schnell! Bevor er die Dörfer erreicht."},
 		]
 	elif id == "vier":
 		out = [
-			{"paint": "gebannt", "from": Vector4(hero.x, hero.y, 34, 0.3), "to": Vector4(hero.x, hero.y, 34, 0.3), "secs": 7.0, "text": "Vier Eide, vier Flammen. Ihr Licht legt sich wie Ketten um Somnar und zieht ihn zurück in die Tiefe."},
-			{"from": Vector4(hero.x, hero.y, 18, 0.2), "to": Vector4(hero.x, hero.y, 34, -0.05), "secs": 5.0, "text": "Oben in der Feste senkt Vharoth die Glefe. Er wartet."},
-			{"from": Vector4(hero.x, hero.y, 18, -0.2), "to": Vector4(hero.x, hero.y, 15, 0.0), "who": "tarin", "mien": "trauer", "act": 1, "text": "Er ist kein Feind, den man erschlägt. Er ist ein Wächter, den niemand abgelöst hat. Gebt mir das Buch."},
+			{"paint": "heimsuchung", "from": Vector4(hero.x, hero.y, 34, 0.3), "to": Vector4(hero.x, hero.y, 34, 0.3), "secs": 7.5, "text": "Vier Eide brennen wieder, aber Somnar lässt sich nicht mehr halten. Er greift über die Berge, und im Tal brennt Dorf um Dorf."},
+			{"from": Vector4(hero.x, hero.y, 18, 0.2), "to": Vector4(hero.x, hero.y, 30, -0.05), "secs": 5.5, "does": {"captain": Squad.SHOCK}, "text": "Oben in der Feste senkt Vharoth die Glefe. Er hört die Schreie aus dem Tal und rührt sich nicht."},
+			{"from": Vector4(hero.x, hero.y, 18, -0.2), "to": Vector4(hero.x, hero.y, 15, 0.0), "secs": 5.0, "who": "tarin", "mood": "ruft", "mien": "zorn", "act": 7, "text": "Wir allein schaffen es nicht. Ich muss zu Vharoth. Er soll sehen, was er getan hat!"},
 		]
 	elif id == "abloesung":
 		var q := p + Vector2(0, 5)
 		var his := q + Vector2(-2.6, 0)
 		var mine := q + Vector2(2.6, 1)
-		var reads := {"kind": "vorleser", "at": mine, "face": -1.2}
-		var both := [{"kind": "vharoth", "at": his, "face": 0.9}, reads]
-		var bare := [{"kind": "vharoth_frei", "at": his, "face": 0.9, "lamp": true}, reads, {"kind": "glefe", "at": his + Vector2(-2.8, -1.6), "face": 0.5}]
-		var gate := mission.relief.mouth()
+		var him := {"kind": "captain", "at": mine, "face": -1.2}
+		var both := [{"kind": "vharoth", "at": his, "face": 0.9}, him]
+		var looks := [{"kind": "vharoth", "at": his, "face": 0.1}, him]
+		var bare := [{"kind": "vharoth_frei", "at": his, "face": 0.9, "lamp": true}, him, {"kind": "glefe", "at": his + Vector2(-2.8, -1.6), "face": 0.5}]
+		var left := [him, {"kind": "glefe", "at": his, "face": 0.5, "lamp": true}]
 		out = [
-			{"song": "ende", "from": Vector4(q.x, q.y, 40, 0.3), "to": Vector4(q.x, q.y, 25, 0.12), "solo": true, "secs": 4.0, "cast": [both[0], {"kind": "captain", "at": mine, "face": -1.2}], "text": "Tarin lässt das Schwert sinken. Er schlägt das alte Buch auf, bei der letzten Seite."},
-			{"from": Vector4(q.x + 2, q.y - 3, 16, 0.3), "to": Vector4(q.x + 2, q.y - 3, 14, 0.15), "secs": 4.0, "cast": both},
-			{"from": Vector4(q.x, q.y - 4, 20, 0.25), "to": Vector4(q.x, q.y - 4, 17, 0.05), "secs": 7.0, "cast": both, "who": "tarin", "mien": "trauer", "act": 1, "text": "„Meine Frau und meine Tochter sind im Tal. Schickt Hilfe.“ Diesen Brief habe ich getragen. Ich war vierzehn. Ich habe nie gefragt, was darin stand."},
-			{"from": Vector4(q.x - 1, q.y - 4, 19, -0.2), "to": Vector4(q.x - 1, q.y - 4, 16, 0.0), "secs": 5.5, "cast": both, "who": "vharoth", "mien": "staunt", "text": "Der Junge mit den nassen Schuhen. Du hast gewinkt. Danach kam niemand mehr."},
-			{"from": Vector4(q.x + 1, q.y - 4, 18, 0.2), "to": Vector4(q.x + 1, q.y - 4, 15, 0.05), "secs": 6.5, "cast": both, "who": "tarin", "mien": "trauer", "act": 1, "text": "Neun Feuer brannten weiter, weil du geblieben bist, und Somnar schlief. Bezahlt hat es Hellgrund. Ab heute steht das in der Chronik, mit jedem Namen."},
-			{"from": Vector4(q.x, q.y - 4, 19, 0.15), "to": Vector4(q.x, q.y - 4, 16, 0.0), "secs": 6.5, "cast": both, "who": "tarin", "mien": "froh", "act": 1, "text": "Jetzt komme ich. Wächter Vharoth, deine Wache ist zu Ende. Ich übernehme das Feuer. Du bist abgelöst."},
-			{"from": Vector4(q.x - 1, q.y - 3, 26, 0.2), "to": Vector4(q.x - 1, q.y - 4, 19, 0.0), "secs": 5.5, "cast": bare, "hour": [0.8, 0.9], "does": {"vharoth": Squad.GRIEF, "vharoth_frei": Squad.GRIEF}, "text": "Lange sagt er nichts. Dann stößt er die Glefe in den Schnee und nimmt den Helm ab. Darunter ist nur ein alter, müder Mann."},
-			{"from": Vector4(q.x - 1, q.y - 4, 18, -0.15), "to": Vector4(q.x - 1, q.y - 4, 15, 0.05), "secs": 6.0, "cast": bare, "hour": [0.9, 0.93], "who": "waechter", "mien": "froh", "act": 1, "text": "Die Laterne braucht neues Öl, Hauptmann. Und die dritte Stufe knarrt. Ilva ist immer darüber gestolpert."},
-			# Der Morgen kommt, waehrend er geht
-			{"from": Vector4(q.x, q.y + 6, 24, 0.0), "to": Vector4(q.x, q.y + 11, 32, 0.08), "secs": 5.0, "hour": [0.93, 0.955], "cast": [{"kind": "vharoth_frei", "at": q, "way": [q + Vector2(0, 26)], "face": 0.0, "pace": 0.4, "lamp": true}], "text": "Er geht durch das offene Tor hinaus in den Schnee, heim nach Hellgrund. Bald sieht man nur noch seine Laterne. Dann den Morgen."},
-			{"from": Vector4(gate.x, gate.y + 8, 34, 0.12), "to": Vector4(gate.x, gate.y + 14, 62, 0.3), "secs": 7.0, "hour": [0.955, 0.985], "cast": [{"kind": "vharoth_frei", "at": gate + Vector2(0, 2), "way": [gate + Vector2(0, 30)], "face": 0.0, "pace": 0.4, "lamp": true}]},
+			{"from": Vector4(q.x, q.y, 40, 0.3), "to": Vector4(q.x, q.y, 24, 0.12), "solo": true, "secs": 5.0, "cast": both, "who": "tarin", "mood": "ruft", "mien": "zorn", "act": 7, "text": "Sieh hin, Vharoth! Dort unten brennen Dörfer. Das ist nicht der Rat. Das sind Leute, die deinen Namen nie gehört haben!"},
+			{"from": Vector4(q.x - 1, q.y - 4, 19, -0.2), "to": Vector4(q.x - 1, q.y - 4, 16, 0.0), "secs": 5.5, "cast": both, "who": "vharoth", "mood": "knurrt", "mien": "zorn", "act": 2, "text": "Mir hat auch niemand geholfen. Jetzt wissen sie, wie das ist."},
+			{"paint": "heimsuchung", "from": Vector4(q.x, q.y, 24, 0.1), "to": Vector4(q.x, q.y, 24, 0.1), "secs": 7.5, "text": "Unten ruft ein Mädchen nach seinem Vater. Er streckt die Hand nach ihr aus, aber das Feuer lässt ihn nicht durch."},
+			{"from": Vector4(q.x - 2, q.y - 4, 17, -0.15), "to": Vector4(q.x - 2, q.y - 4, 13, 0.05), "secs": 6.0, "cast": looks, "who": "vharoth", "mien": "staunt", "act": 5, "text": "Ilva? Nein. Aber genau so hat sie gerufen. Genau so."},
+			{"from": Vector4(q.x - 1, q.y - 4, 18, 0.2), "to": Vector4(q.x - 1, q.y - 4, 15, 0.05), "secs": 7.0, "cast": both, "who": "vharoth", "mien": "trauer", "act": 4, "text": "Du bist der Junge, der meinen Brief trug. Niemand kam. Und nun bin ich es, der diesem Vater das Kind nimmt. Was habe ich getan?"},
+			{"from": Vector4(q.x + 1, q.y - 4, 18, 0.2), "to": Vector4(q.x + 1, q.y - 4, 15, 0.05), "secs": 5.0, "cast": both, "who": "tarin", "mien": "zorn", "act": 1, "text": "Das kann ich dir nicht verzeihen. Aber noch leben sie. Hilf mir!"},
+			{"from": Vector4(q.x - 1, q.y - 3, 24, 0.2), "to": Vector4(q.x - 1, q.y - 4, 16, 0.0), "secs": 7.0, "cast": bare, "who": "waechter", "mien": "denkt", "act": 1, "text": "Verzeih mir nicht. Halte nur dein Schwert bereit. Ich zwinge ihn in die Knie, und du schließt das Siegel. Diesmal kommt jemand."},
+			{"paint": "opfer", "from": Vector4(q.x, q.y, 24, 0.1), "to": Vector4(q.x, q.y, 24, 0.1), "secs": 7.0, "text": "An seiner Glefe wird die Flamme wieder golden. Dann springt der alte Wächter dem Gott entgegen und zerschlägt ihm die Maske."},
+			{"paint": "gebannt", "from": Vector4(q.x, q.y, 24, 0.1), "to": Vector4(q.x, q.y, 24, 0.1), "secs": 7.5, "text": "„Jetzt, Junge!“ Tarin hebt das Schwert, und das Siegel schließt sich. Die Ketten ziehen Somnar hinab in den Schlaf."},
+			{"song": "ende", "from": Vector4(q.x - 1, q.y - 3, 24, 0.2), "to": Vector4(q.x - 1, q.y - 4, 16, 0.0), "secs": 6.5, "hour": [0.8, 0.9], "cast": bare, "does": {"vharoth_frei": Squad.GRIEF, "captain": Squad.GRIEF}, "text": "Dann ist es still. Vharoth steht noch, auf die Stufen seines Turms gestützt. Aber seine Kraft ist verbrannt."},
+			{"from": Vector4(q.x - 1, q.y - 4, 16, -0.15), "to": Vector4(q.x - 1, q.y - 4, 13, 0.05), "secs": 7.5, "hour": [0.9, 0.93], "cast": bare, "who": "waechter", "mien": "froh", "text": "Das Mädchen, hat es seinen Vater? Gut. Hörst du? Jemand stolpert über die dritte Stufe. Das ist Ilva. Sie kommen mich abholen."},
+			# Der Morgen kommt. Er ist nicht mehr da
+			{"from": Vector4(q.x - 1, q.y - 2, 18, 0.0), "to": Vector4(q.x - 1, q.y + 1, 30, 0.08), "secs": 7.0, "hour": [0.93, 0.96], "cast": left, "does": {"captain": Squad.BOW}, "text": "Als es hell wird, ist er fort. Tarin schreibt ihn in das alte Buch, zu seiner Frau und seiner Tochter: „Wächter Vharoth. Wache beendet.“"},
+			{"from": Vector4(q.x, q.y + 1, 30, 0.08), "to": Vector4(q.x, q.y + 8, 58, 0.3), "secs": 7.5, "hour": [0.96, 0.985], "cast": left, "text": "Vergessen wird niemand, was er getan hat. Das Leid nicht, und auch nicht die Nacht, in der er doch noch kam. Seine Laterne brennt weiter."},
 		]
 		var fires: Array = mission.relief.fires.map(func(b: Brazier) -> Vector2: return b.at)
 		var f: Vector2 = fires[1]

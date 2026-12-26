@@ -37,7 +37,7 @@ Du spielst abwechselnd den Bund und die Orkgeneralin auf der dunklen Seite. In d
 Das **Eidland** wird von Wachtürmen beschützt. In jedem brennt ein **Eidfeuer**, genährt von einem Versprechen: „Wir lösen dich ab.“ Wer im Turm wacht, vertraut darauf, dass jemand kommt.
 
 ### Somnar
-Unter dem Land schläft **Somnar**, der Gott der Albträume. Töten konnte ihn niemand. Die neun Eidfeuer sind sein Gefängnis: Solange in jedem Turm jemand wacht, schläft er. Mit jedem erloschenen Feuer schläft er leichter, mit jedem entzündeten wieder tiefer. Der Prolog stellt ihn vor, Urshka nennt ihn in Kapitel 7, Qarrith erklärt ihn in Kapitel 8. In Kapitel 9 richtet er sich hinter der Feste auf, sobald alle Feuer aus sind, und die vier erneuerten Eide ziehen ihn zurück.
+Unter dem Land schläft **Somnar**, der Gott der Albträume. Töten konnte ihn niemand. Die neun Eidfeuer sind sein Gefängnis: Solange in jedem Turm jemand wacht, schläft er. Mit jedem erloschenen Feuer schläft er leichter, mit jedem entzündeten wieder tiefer. Der Prolog stellt ihn vor, Urshka nennt ihn in Kapitel 7, Qarrith erklärt ihn in Kapitel 8. In Kapitel 9 richtet er sich hinter der Feste auf, sobald alle Feuer aus sind, und die vier erneuerten Eide reichen nicht mehr. Erst Vharoths letzter Angriff schwächt ihn so weit, dass Tarin das Siegel schließen kann.
 
 ### Vharoth
 Vharoth war der treueste Wächter des Bundes. Er hielt den entlegensten Turm, und niemand löste ihn ab. Unter dem Turm lag das Tal Hellgrund, dort lebten seine Frau und seine Tochter. Er ahnte den Angriff und rief um Hilfe. Der Rat verriegelte den Pass, um sich selbst zu retten. Vharoth musste den Turm allein verteidigen und kam nicht zu seiner Familie, das Tal starb. Sein Hass und Somnars Flüstern verdarben sein Feuer, es brennt seither violett, und um den Turm wuchs die Feste. Die Feuer der anderen löschte er. Nur die Waffe eines Hüters kann Eidfeuer tragen: Vharoths Glefe und Tarins Schwert. Tarin hielt den letzten Turm und nahm dessen Flamme mit, um alle Türme neu zu entzünden. Sein Versprechen hielt ihn am Leben.
@@ -100,9 +100,9 @@ Seine Völker glauben, er wolle das Land erobern. In Wahrheit will er **alle Eid
 - *Ziel:* Vharoths alten Turm erreichen und sein Wachbuch bergen.
 - *Wendung:* Auf der letzten Seite steht Tarins Name als Bote. Qarrith wartet dort und erzählt freiwillig die Wahrheit, denn auch er würde vergehen.
 
-**9. Die Ablösung** · dunkle Feste, Schneesturm
+**9. Die dunkle Feste** · dunkle Feste, Schneesturm
 - *Ziel:* drei Eidfeuer entzünden und bis zu Vharoth vordringen.
-- *Wendung:* Man kann ihn nicht erschlagen, solange sein Eid gilt. Tarin tut, was nie jemand tat: Er **löst ihn ab**.
+- *Wendung:* Somnar bricht aus und fällt über Dörfer her. Vharoth sieht ein Mädchen nach seinem Vater rufen, erkennt darin Ilva und wendet sich gegen den Gott. Er zerschlägt ihm die Maske und stirbt daran, Tarin schließt das Siegel. Vergeben ist damit nichts, aber diesmal kam jemand.
 - *Zwei Enden:* Tarin bleibt allein im Turm. Oder, wenn du mindestens drei Gruppen auf deine Seite gebracht hast, wechseln sich alle Völker bei der Wache ab.
 
 **Ehrlich beim Aufwand:** Drei Karten stehen. Die Missionen 2 und 7 passen weitgehend zu „Erobern“ und „Halten“. Die Missionen 4, 6, 8 und 9 brauchen neue Zielregeln. Dazu kommen Entscheidungsbildschirm, Speichern der Wahl und eine Möglichkeit, dunkle Truppen auf deiner Seite kämpfen zu lassen; heute ist die Seite fest an die Truppenart gebunden. Insgesamt **groß**, aber gut in Dreierblöcke teilbar.

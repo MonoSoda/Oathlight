@@ -445,7 +445,7 @@ const LIST: Array[Dictionary] = [
 		"raid": {"first": 210.0, "every": 175.0, "squads": 1, "cap": 18},
 	},	{
 		"sky": "Schneesturm: Vor jeder eisigen Böe werdet ihr gewarnt. Trupps im Freien verlieren dann Kraft und werden langsamer, auch die der Horde. Brennende Feuer, Dörfer und Tarins Flammenschwert halten warm.", "kind": "relief", "symbol": "flame", "seed": 173, "snow": true, "dusk": true, "most": 4,
-		"first": [], "title": "Die dunkle Feste", "goal": "Haltet die drei Eidfeuer und löst Vharoth ab",
+		"first": [], "title": "Die dunkle Feste", "goal": "Haltet die drei Eidfeuer und stellt Vharoth",
 		"brief": "Hinter dem letzten Pass steht Vharoths Feste. Sein Tor ist aus Eis, das nur Eidfeuer schmelzen. Sileth, Odrun und Rauna halten mit eigenen Trupps je ein Feuer. Tarin steht in der Mitte und hilft, wo es brennt.",
 		"hint": "Eure Verbündeten kämpfen selbst um die drei Feuer. Haltet ein paar Trupps in der Mitte bereit. Ruft jemand um Hilfe, zeigt ein Schild den Weg und die Zeit. Tippt darauf, dann springt die Karte dorthin.",
 		"start": Vector2(0, 66), "river": Vector3(999, 0, 0), "court": Vector2(0, -80),

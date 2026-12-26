@@ -897,7 +897,7 @@ func _keep(m: Node) -> void:
 	_drop(c, q.boss.pos + Vector2(0, 7))
 	m.manual = false
 	_sim(m, 0.1)
-	await _through(m, "abloesung", 16 if good else 15, "feste")
+	await _through(m, "abloesung", 19 if good else 18, "feste")
 	_check("Schlussmusik statt Siegesmusik", Sound._it._song == "ende", Sound._it._song)
 	_check("Kapitel und Feldzug gewonnen", ms.over and ms.won and q.stage == Relief.DONE and Story.choice("ende") == ("wache" if good else "allein"))
 	m.start()

@@ -34,6 +34,8 @@ const WHO := {
 const PICTURES := {
 	"das_auge": {"von": [300, 116], "bis": [300, 104], "fahrt": 7.0},
 	"ausbruch": {"von": [300, 128], "bis": [300, 100], "fahrt": 4.0},
+	"heimsuchung": {"von": [300, 100], "bis": [300, 110], "fahrt": 6.0},
+	"opfer": {"von": [296, 110], "bis": [300, 98], "fahrt": 2.6},
 	"gebannt": {"von": [300, 100], "bis": [300, 112], "fahrt": 6.0},
 }
 var cam: CameraRig

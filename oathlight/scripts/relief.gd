@@ -830,7 +830,7 @@ func _restore(s: Squad, i: int) -> void:
 		var g: Squad = mission.spawn.call(p[0], mission._free_near(court() + p[1]), 0.0)
 		g.home = g.pos
 	mission.scene.emit("vier")
-	mission.news.emit(tr("Alle vier Eide brennen wieder! Jetzt kann Tarin zu Vharoth vordringen. Geht zu ihm, ohne Schwert."))
+	mission.news.emit(tr("Alle vier Eide brennen wieder, aber Somnar ist frei! Bringt Tarin zu Vharoth, bevor es keine Dörfer mehr gibt."))
 
 
 func _release() -> void:
@@ -846,7 +846,7 @@ func _release() -> void:
 	mission.battle._bodies.clear() # die letzte Szene soll friedlich sein
 	mission.battle._body_mm.visible_instance_count = 0
 	mission.scene.emit("abloesung")
-	mission._end(true, tr("Sieg! Vharoth ist abgelöst, und die Eidfeuer brennen. Alle Völker teilen sich von heute an die Wache.") if good else tr("Sieg! Vharoth ist abgelöst, und die Eidfeuer brennen. Tarin hält jetzt die Wache im Turm, allein."))
+	mission._end(true, tr("Sieg! Somnar ist gebannt, und die Eidfeuer brennen. Alle Völker teilen sich von heute an die Wache.") if good else tr("Sieg! Somnar ist gebannt, und die Eidfeuer brennen. Tarin hält jetzt die Wache im Turm, allein."))
 
 
 # Anzeige
@@ -902,7 +902,7 @@ func aim() -> String:
 			if robbed != "":
 				return tr("Bringt %s sicher zum Feuer: %s") % [tr(NAMES[robbed]), tr(fires[LORDS.find(robbed)].title)]
 			return tr("Haltet gegen Vharoth stand")
-	return tr("Geht mit Tarin zu Vharoth und löst ihn ab")
+	return tr("Bringt Tarin zu Vharoth")
 
 
 func restored() -> void:

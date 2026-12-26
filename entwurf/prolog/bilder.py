@@ -606,7 +606,44 @@ def gebannt():
     return o + [schneefall(110, 9, ('ffffff', 'ffd8b0')), ebene([funken(W, H, 80, k, 24, 5) for k in range(24)], tief=1.3, fps=12)]
 
 
-EINSTELLUNGEN = {'der_sturm': der_sturm, 'letzter_turm': letzter_turm, 'ausbruch': ausbruch, 'gebannt': gebannt, 'alte_nacht': alte_nacht, 'der_bann': der_bann, 'die_wacht': die_wacht, 'das_tal': das_tal, 'waechter_nah': waechter_nah, 'die_feste': die_feste, 'das_auge': das_auge, 'vharoth': vharoth_bild, 'erloschen': erloschen, 'ende_wache': ende_wache, 'ende_allein': ende_allein, 'tarin_nah': tarin_nah, 'tarin_held': tarin_held, 'tarin_fern': tarin_fern}
+def heimsuchung():
+    """Kapitel 9: Somnar beugt sich ueber ein brennendes Dorf. Vorn ruft ein Maedchen nach seinem Vater, der nicht zu ihm durchkommt"""
+    N = 12; s = somnar(); g = himmel(['0a0318', '260a34', '5a1840', 'a83040', 'f06038', 'ffb060'], bis=196); g = schein(g, 300, 170, 240, 'ff7040', .6, .8, 6); w1 = wolken(181, ['14081e', '34102e', '6c1e38', 'd05038'], px=170, py=30, dicht=.56, licht=(0, .9), boden=110, w=W + 80)
+    L1 = kamm(W + 30, 186, 22, 73, .7, 100); m1 = berge(L1, ['1a0a24', '30122e', '561e34', 'a84038'], 15, 1, dunst='7a2838', dunsttief=50, rand='ff9050', h=H + 40); L2 = kamm(W + 50, 208, 8, 95, .3, 110); m2 = berge(L2, ['0e0616', '1c0c20', '34142a', '6a2830'], 16, 1, rand='ffa060', h=H + 40)
+    o = [ebene(g, tief=0), ebene(w1, -40, 0, .06, quer=[[0, 0], [8, -34]])] + somnar_ebenen(s, 300, 60, .14, [[0, 1]], [[0, -14], [6, 6]]) + [ebene(s['haende'][1], 106, 46, .14, hoch=[[0, -34], [1.6, -30], [2.0, 10], [2.2, 4], [6, 10]]), ebene(s['haende'][0], 324, 48, .14, hoch=[[0, -34], [2.8, -30], [3.2, 10], [3.4, 4], [6, 10]]), ebene(m1, -15, 0, .22), ebene([hof(520, 200, 'ff7030', .6 + .08 * math.sin(4 * math.pi * k / N)) for k in range(N)], 40, 90, .4), ebene(m2, -25, 0, .6)] + dorf(L2, [120, 160, 204, 250, 356, 404, 450, 492], 25, brennt=True, gross=1.5, tief=.6)
+    def mensch(kind):
+        S = 6; w, h = 60, 90; im = Image.new('RGBA', (w * S, h * S)); d = ImageDraw.Draw(im); P = lambda l, c: d.polygon([(x * S, y * S) for x, y in l], fill='#' + c); R = lambda x, y, r, c: d.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill='#' + c)
+        if kind: # Rueckenansicht, einen Arm ausgestreckt, zwei Zoepfe
+            P([(26, 78), (30, 78), (30, 89), (25, 89)], '2a1428'); P([(33, 78), (37, 78), (38, 89), (33, 89)], '2a1428'); P([(27, 55), (36, 55), (43, 80), (20, 80)], '6a2840'); P([(32, 55), (36, 55), (43, 80), (35, 80)], '8a3c48'); P([(34, 56), (37, 58), (52, 50), (51, 47)], '7a3444'); R(53, 48, 2.2, 'd89070'); P([(27, 56), (24, 58), (19, 70), (22, 71)], '5a2038'); R(20, 71, 2, 'b87060')
+            R(31, 45, 8.6, '3a1c22'); R(33, 43, 6, '5a2c28'); P([(24, 48), (27, 50), (23, 62), (20, 61)], '3a1c22'); P([(36, 49), (39, 47), (42, 60), (39, 61)], '4a2426'); R(22, 57, 1.6, 'ffc060'); R(40, 57, 1.6, 'ffc060')
+        else: # der Vater, faellt auf die Knie und streckt die Hand aus
+            P([(24, 60), (40, 60), (44, 88), (20, 88)], '241020'); P([(23, 34), (39, 32), (42, 64), (22, 64)], '3a1a2c'); P([(24, 36), (22, 42), (4, 46), (4, 42)], '3a1a2c'); R(4, 44, 2.6, 'c07860'); R(30, 26, 6.6, '2a141c'); P([(38, 36), (42, 38), (46, 56), (42, 57)], '30162a')
+        return im
+    vater = kante(lichtrand(klein(mensch(False), 34, 50, 0), 'ffb060', .7), '0a0410'); maedchen = kante(lichtrand(np.pad(klein(mensch(True), 66, 98, 0), ((1, 1), (1, 1), (0, 0))), 'ffb060', .7, (1, 0)), '0a0410')
+    o += [ebene(vater, 352, 152, .85), ebene([flamme(44, 50, k, N, 9) for k in range(N)], 296, 160, .9, fps=12), ebene([flamme(34, 36, (k + 4) % N, N, 4) for k in range(N)], 330, 174, .9, fps=12), ebene([flamme(30, 28, (k + 7) % N, N, 6) for k in range(N)], 384, 182, .9, fps=12)]; kl, k1 = klippe(47, 204, 250, 330, farben=('0a0412', '180a1c', '301426', '5a2430'), rand='ffa060')
+    o += [ebene(k1, -60, 0, 1), ebene(maedchen, 222, 112, 1, hoch=[[0, 0]] + [[.8 + i * .16, -1.0 * (i % 2)] for i in range(24)])]
+    return o + [ebene([funken(W, H, 130, k, 24, 5, wind=40) for k in range(24)], tief=1.3, fps=12)]
+
+
+def opfer():
+    """Kapitel 9: Vharoth springt vom Turm auf Somnar zu. Seine Glefe brennt wieder golden und zerschlaegt die Maske"""
+    N = 12; s = somnar(); g = himmel(['06031a', '1c0a3a', '4a1650', '8a2c5c', 'e0683c', 'ffc060'], bis=196); g = schein(g, 300, 120, 240, 'ff9050', .5, .9, 6); w1 = wolken(161, ['14082a', '34124a', '6c2458', 'f07048'], px=190, py=28, dicht=.5, licht=(0, .9), boden=100, w=W + 80); L1 = kamm(W + 30, 190, 24, 71, .8, 100); m1 = berge(L1, ['120a30', '28143e', '4a2050', 'a04858'], 15, 1, schnee=14, schneefarben=['4a2c60', '8a4c78', 'ffb090'], dunst='6a2c50', dunsttief=60, h=H + 40)
+    T0 = 2.6; ruck = [[0, 0], [T0, 0], [T0 + .08, -7], [T0 + .3, 4], [T0 + .7, 10], [7, 26]]
+    o = [ebene(g, tief=0), ebene(w1, -40, 0, .06, quer=[[0, 0], [8, -34]])] + somnar_ebenen(s, 300, 72, .3, [[0, 1], [T0, 1], [T0 + .1, .2], [T0 + .3, .9], [T0 + .5, .2], [7, .25]], ruck) + [ebene(s['haende'][1], 106, 58, .3, hoch=[[0, 0], [T0, 0], [T0 + .3, -26], [7, 20]]), ebene(s['haende'][0], 324, 60, .3, hoch=[[0, 0], [T0, 0], [T0 + .4, -26], [7, 20]])]
+    im = Image.new('RGBA', (90 * 4, 110 * 4)); d = ImageDraw.Draw(im); Q = lambda l, f, b: d.line([(x * 4, y * 4) for x, y in l], fill='#' + f, width=b) # Risse aus Licht, Mitte 45,50
+    for l in ([(45, 50), (38, 36), (42, 24), (36, 10)], [(45, 50), (56, 40), (58, 28)], [(45, 50), (34, 58), (30, 70)], [(45, 50), (50, 66), (46, 80), (49, 92)], [(45, 50), (60, 56), (64, 66)]): Q(l, 'ff9a30', 12); Q(l, 'fff4c0', 6)
+    spalt = [[0, 0], [T0, 0], [T0 + .05, 1]]; o += [ebene([hof(230, 230, 'ffc050', .75 + .1 * math.sin(4 * math.pi * k / N)) for k in range(N)], 185, -42, .3, klar=spalt, hoch=ruck), ebene(klein(im, 90, 110, 0), 255, 24, .3, klar=spalt, hoch=ruck), ebene(m1, -15, 0, .4)]
+    # Er selbst, mit wehendem Umhang und der Glefe im Anschlag
+    F = 200; b = leer(F, F); gl = Image.open(f'{VOR}/sturm_glefe_0.png').convert('RGBA'); gl = gl.crop(gl.getbbox()); gl = gl.crop((0, 0, gl.width, int(gl.height * .92))); gl = gl.resize((round(gl.width * 112 * 4 / gl.height), 112 * 4), Image.LANCZOS).rotate(-38, expand=True, resample=Image.BICUBIC); gg = kante(np.pad(klein(gl, gl.width // 4, gl.height // 4, 16), ((1, 1), (1, 1), (0, 0))), '0c0818')
+    im = Image.open(f'{VOR}/sturm_hueter_0.png').convert('RGBA'); im = im.crop(im.getbbox()).rotate(-24, expand=True, resample=Image.BICUBIC); im = im.crop(im.getbbox()); hh = 100; w = kante(np.pad(lichtrand(klein(im, round(im.width * hh / im.height), hh, 34), 'ffd080', .7, (1, 0)), ((1, 1), (1, 1), (0, 0))), '0c0818'); setze(b, w, 92 - w.shape[1] // 2, 78); mx, my = 124, 112; setze(b, gg, mx - gg.shape[1] // 2, my - gg.shape[0] // 2)
+    r = np.array([math.sin(math.radians(38)), -math.cos(math.radians(38))]); a1, b1 = np.array([mx, my]) + r * 28, np.array([mx, my]) + r * 60; fe = [klingenfeuer(F, F, tuple(a1), tuple(b1), k, N, 7, 12, wind=(.1, -1)) for k in range(N)]
+    # Glefenspitze b1 trifft bei T0 die Maske (300, 74)
+    ex, ey = 300 - b1[0], 78 - b1[1]; qx = [[0, -190], [.7, -170], [T0, 0], [7, 0]]; hy = [[0, 110], [.7, 96], [1.5, 34], [T0, 0], [T0 + .3, 5], [7, 30]]; o += [ebene([hof(200, 200, 'ffb040', .6 + .06 * math.sin(4 * math.pi * k / N)) for k in range(N)], ex + b1[0] - 100, ey + b1[1] - 100, 1, quer=qx, hoch=hy), ebene(b, ex, ey, 1, quer=qx, hoch=hy), ebene(fe, ex, ey, 1, fps=14, quer=qx, hoch=hy)]
+    bl = leer(); bl[...] = [*hx('fff0c0'), 1]; o.append(ebene(bl, tief=0, klar=[[0, 0], [T0 - .02, 0], [T0, .9], [T0 + .5, 0], [5.6, 0], [6.8, .8]]))
+    return o + [ebene([funken(W, H, 130, k, 24, 5, wind=30) for k in range(24)], tief=1.3, fps=12)]
+
+
+EINSTELLUNGEN = {'heimsuchung': heimsuchung, 'opfer': opfer, 'der_sturm': der_sturm, 'letzter_turm': letzter_turm, 'ausbruch': ausbruch, 'gebannt': gebannt, 'alte_nacht': alte_nacht, 'der_bann': der_bann, 'die_wacht': die_wacht, 'das_tal': das_tal, 'waechter_nah': waechter_nah, 'die_feste': die_feste, 'das_auge': das_auge, 'vharoth': vharoth_bild, 'erloschen': erloschen, 'ende_wache': ende_wache, 'ende_allein': ende_allein, 'tarin_nah': tarin_nah, 'tarin_held': tarin_held, 'tarin_fern': tarin_fern}
 
 
 def male(name):
