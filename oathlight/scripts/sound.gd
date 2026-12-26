@@ -31,7 +31,7 @@ const SAME := 3 # so viele gleiche Effekte zugleich
 # der Text mit einem leisen Ton ein. Die Fassungen unterscheiden sich nur in den Ausrufen,
 # audio/stimmen/<wer>_<Fassung>_<Gefuehl>.ogg. "ton" hat keine Ausrufe, nur einen gleichbleibenden
 # Ton je Figur (<wer>_text.wav). "aus" schaltet alles ab.
-const STYLES := ["wort", "ton", "acht", "aus"]
+const STYLES := ["wort", "ton"] # die Aufnahmen von "acht" liegen noch da, sind aber nicht mehr waehlbar
 const STYLE := "wort" # solange nichts gewaehlt wurde, auch fuer Namen aus frueheren Fassungen
 # Gefuehl -> Laenge des Ausrufs in Sekunden
 const MOODS := {"entschlossen": 0.36, "fragend": 0.42, "ueberrascht": 0.42, "lachend": 0.68, "seufzend": 0.68, "schrei": 0.62}
@@ -252,8 +252,8 @@ static func set_loud(kind: String, value: int) -> void:
 
 ## Stimmansatz aus STYLES, auch "aus"
 static func set_style(name: String) -> void:
-	Lang._store("stimmart", name if name in STYLES else STYLE)
-	_style_now = ""
+	_style_now = name if name in STYLES else STYLE
+	Lang._store("stimmart", _style_now)
 	if _me():
 		_it._slots.clear()
 
@@ -279,16 +279,29 @@ static func set_speed(step: int) -> void:
 	Lang._store("texttempo", _speed_now)
 
 
-const TONGUES := ["text", "en", "de"] # Sprache der Aufnahmen: wie der Text, immer Englisch, immer Deutsch
+const VOICES := ["de", "en", "ton"] # so stehen die Stimmen in den Optionen
+
+
+static var _tongue_now := ""
 
 
 static func tongue() -> String:
-	var want: String = Lang.read("stimmsprache", "text")
+	if _tongue_now == "":
+		_tongue_now = Lang.read("stimmsprache", "text")
+	var want := _tongue_now
 	return want if want in ["en", "de"] else ("en" if Lang.english() else "de")
 
 
-static func set_tongue(name: String) -> void:
-	Lang._store("stimmsprache", name)
+## Gewaehlte Stimme aus VOICES. Solange nichts gewaehlt wurde, spricht das Spiel wie der Text.
+static func pick() -> String:
+	return "ton" if style() == "ton" else tongue()
+
+
+static func set_pick(name: String) -> void:
+	if name != "ton":
+		Lang._store("stimmsprache", name)
+		_tongue_now = name
+	set_style("ton" if name == "ton" else "wort")
 
 
 static var _style_now := ""

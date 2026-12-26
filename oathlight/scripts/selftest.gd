@@ -4250,7 +4250,7 @@ func _flight(one: TitleScene) -> void:
 
 ## Der Anfang: Name am Himmel, ein Tipp, Schwenk hinunter, dann die Knoepfe.
 ## Schlachtmusik: wechselnde Fassungen, Ausklang und Rueckkehr der friedlichen Musik
-func _war_song() -> void:
+func _war_song(m: Node) -> void:
 	Sound.music("mission")
 	var me := Sound._it
 	me.set_process(false)
@@ -4318,6 +4318,12 @@ func _war_song() -> void:
 					silent.append(tongue + text.left(30))
 	_check("Jede Zeile ist deutsch und englisch gesprochen", silent.is_empty(), str(silent.slice(0, 6)))
 	var style := Sound._style_now
+	var menu := m.hud.title.sounds as SoundMenu
+	var voices := []
+	for i in 3:
+		menu.voice.pressed.emit()
+		voices.append(Sound.pick())
+	_check("Stimmen wechseln zwischen Deutsch, Englisch und Textton", voices.size() == 3 and Sound.VOICES.all(func(v: String) -> bool: return v in voices), str(voices))
 	Sound._style_now = "wort"
 	var talk: String = Story._tale(0)[5]["text"]
 	Sound.voice("bote", talk)
@@ -4359,7 +4365,7 @@ func _greeting(t: Title) -> void:
 
 ## Armeeformation, Heiler, Pioniere, Feldzug und Menues.
 func _news(m: Node) -> void:
-	await _war_song()
+	await _war_song(m)
 	var ms: Mission = m.mission
 	var b: Battle = m.battle
 	Story._now["pikk"] = ""

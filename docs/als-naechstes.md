@@ -19,7 +19,7 @@
 - Alter Wald: eigene gemalte Symbole. Ultra mit feineren Bildpunkten, Licht durchs Laub, Lichtbahnen und Spiegelungen.
 - Pixel-Regler wirkt jetzt auch im Alten Wald. Stufe 3 ist das Bild der 0.36, 4 bis 6 sind feiner.
 - Option „Text“: normal, schnell, sehr schnell, sofort. Der Textton läuft im selben Tempo mit.
-- Stimmen, offen: Gemurmel („random Töne“) und die erste gesprochene Fassung („blechern, zu hoch, Walkie-Talkie“) wurden abgelehnt. Neuer Ansatz `entwurf/ton/sprecher.py` mit Supertonic 3 (Programm MIT, Modell OpenRAIL-M), tiefer und kaum bearbeitet. Gewünscht: Deutsch und Englisch, Englisch zuerst; Stimmung wie die kurzen Rufe in Praetorians, nichts nachbauen. Hörproben liegen beim Nutzer, erst nach dem Ja einbauen und in die Lizenzseite aufnehmen.
+- **Gesprochene Geschichte**, Deutsch und Englisch: jede Zeile mit Erzähler, dazu Rufe der Trupps. Aufgenommen mit Chatterbox (MIT, unhörbares Wasserzeichen, gehört vor der nächsten Version in die Lizenzseite), abschnittsweise nach `entwurf/ton/sprache/regie.py`. Ablauf: `zeilen.py`, `rufe.py`, `vorlagen.py`, `aufnahme.py`, `einbau.py` (schreibt `audio/sprache` und `spoken.gd`). Unter „Sound“ stellt man die Stimmen getrennt von der Textsprache: Deutsch, Englisch oder Textton. Wer nichts wählt, hört die Textsprache. Frühere Fassungen (Gemurmel, blecherne Stimmen) wurden abgelehnt.
 
 ## Fertig in 0.36
 
