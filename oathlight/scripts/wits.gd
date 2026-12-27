@@ -41,7 +41,7 @@ func _away(s: Squad, from: Vector2, far: float) -> Vector2:
 			var p := s.pos + out.rotated(turn) * far * part
 			if not battle.terrain.open(p) or absf(p.x) > Terrain.HALF - 8.0 or absf(p.y) > Terrain.HALF - 8.0:
 				continue
-			var way := battle.terrain.find_path(s.pos, p, false)
+			var way := battle.trail(s, p)
 			if way.is_empty() or way[-1].distance_to(p) > 4.0:
 				continue
 			var v := p.distance_to(from) + (12.0 if battle.terrain.in_forest(p) else 0.0) - 14.0 * battle.nearby(p, 14.0, Squad.GOOD) + 5.0 * mini(battle.nearby(p, 14.0, Squad.EVIL), 2)
@@ -93,7 +93,7 @@ func under_fire(s: Squad, by: Squad) -> void:
 	if ranged > 0.0 and d <= ranged and battle.reaches(s, by):
 		s.foe = by
 		return
-	var way := battle.terrain.find_path(s.pos, by.pos, false)
+	var way := battle.trail(s, by.pos)
 	var far := s.pos.distance_to(way[0]) if not way.is_empty() else INF
 	for i in range(1, way.size()):
 		far += way[i - 1].distance_to(way[i])

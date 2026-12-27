@@ -192,8 +192,10 @@ func _run() -> void:
 		await _palisade_film(m)
 	elif "--zaun" in OS.get_cmdline_user_args():
 		await _palisade(m)
-	elif "--entwurf" in OS.get_cmdline_user_args():
-		await _drafts(m)
+	elif "--rollfilm" in OS.get_cmdline_user_args():
+		await _belfry_film(m)
+	elif "--rollturm" in OS.get_cmdline_user_args():
+		await _belfry(m)
 	elif "--talfilm" in OS.get_cmdline_user_args():
 		await _valley_film(m)
 	elif "--tal" in OS.get_cmdline_user_args():
@@ -479,7 +481,7 @@ func _palisade(m: Node) -> void:
 	_check("Vom Hof fuehrt eine Rampe hinauf", not up.is_empty() and up[-1].distance_to(r.settle(r.at + Vector2(28, 26))) < 2.0, str(up))
 	_sim(m, 0.1)
 	var foes := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and s.within)
-	_check("Besatzung steht drin, Schuetzen oben", foes.size() == 6 and foes.filter(func(s: Squad) -> bool: return b.ground(s) > 4.5).size() == 3, str(foes.map(func(s: Squad) -> String: return "%s %.1f" % [s.kind, b.ground(s)])))
+	_check("Besatzung steht drin, Schuetzen oben", foes.size() == 7 and foes.filter(func(s: Squad) -> bool: return b.ground(s) > 4.5).size() == 3, str(foes.map(func(s: Squad) -> String: return "%s %.1f" % [s.kind, b.ground(s)])))
 	# Ohne Rammbock gegen das Tor
 	var g := r.gates[0]
 	var men: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
@@ -746,45 +748,196 @@ func _valley(m: Node) -> void:
 	_check("Faellt die Burg, ist es verloren", ms.over and not ms.won)
 
 
-## Entwuerfe von Belagerungsturm und Schleuderern am Zaun der Testecke, nur zum Zeigen
-func _drafts(m: Node) -> void:
+## Belagerungsturm und Schleuderer in der Testecke: bauen, andocken, stuermen, verlieren, laden
+func _belfry(m: Node) -> void:
+	var b: Battle = m.battle
 	var r: Rampart = m.terrain.rampart
-	m.hud.visible = false
+	var mine := func(kind: String) -> Array: return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind == kind and not s.dead)
+	var foes := func() -> Array: return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead)
 	m.weather.visible = false
-	for g in r.gates:
-		g.title = ""
-	m.sight.shown = [Vector3(r.at.x, r.at.y + 40.0, 60.0)] as Array[Vector3]
-	for i in 8:
-		m.sight.step(0.25, m.battle, m.mission)
-	var put := func(k: MeshKit, p: Vector2, yaw: float) -> Node3D:
-		var n := MeshInstance3D.new()
-		n.mesh = k.build(MeshKit.paint_material())
-		n.position = Vector3(p.x, m.terrain.height(p.x, p.y), p.y)
-		n.rotation.y = yaw
-		m.add_child(n)
-		return n
-	var foot := r.at + Vector2(-19, 41.3)
-	for n: Node in m.terrain.find_children("*", "MultiMeshInstance3D", true, false):
-		var mm: MultiMesh = (n as MultiMeshInstance3D).multimesh
-		for i in mm.instance_count: # Baeume vor dem Zaun aus dem Bild nehmen
-			var o := mm.get_instance_transform(i).origin
-			if Vector2(o.x, o.z).distance_to(foot + Vector2(-6, 14)) < 26.0:
-				mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -90, 0)))
-	for look: String in SiegeTower.LOOKS:
-		var n: Node3D = put.call(SiegeTower.build(look), foot + Vector2(0, 0.6 if look != "c" else 3.0), PI)
-		m.cam.swing = -0.75
-		await _look(m, foot + Vector2(-1, -3), 36.0, "entwurf_turm_%s" % look)
-		n.queue_free()
-	for look: String in ["a", "b", "c"]:
-		var all := []
-		for i in 24:
-			var k := MeshKit.new()
-			Machines.crew(k, "slinger_%s" % look, Vector3.ZERO)
-			all.append(put.call(k, r.at + Vector2(5.0 + (i % 8 - 3.5) * 1.5 + 0.3 * sin(i * 7.0), 47.0 + (i / 8) * 1.7 + 0.3 * sin(i * 3.0)), 0.25 + 0.2 * sin(i * 5.0)))
-		m.cam.swing = 0.0
-		await _look(m, r.at + Vector2(5, 47), 17.0, "entwurf_schleuderer_%s" % look)
-		for n: Node3D in all:
-			n.queue_free()
+	var crew: Squad = mine.call("engineer")[0]
+	_check("Die Pioniere koennen ihn bauen", b.crafts.offers(crew).has("belfry") and b.crafts.start(crew, "belfry"), b.crafts.refusal(crew, "belfry"))
+	_sim(m, 30.0)
+	_check("Der Turm ist fertig", mine.call("belfry").size() == 1)
+	if mine.call("belfry").is_empty():
+		return
+	var t: Squad = mine.call("belfry")[0]
+	await _look(m, t.pos, 34.0, "belfry_fertig")
+	for s in foes.call(): # erst nur der Weg, ohne Gegner
+		s.hurt(s.hp + 1.0)
+	_sim(m, 0.3)
+	var target := r.at + Vector2(10, 41)
+	for x in range(-36, 44, 3):
+		var p := r.at + Vector2(x, 41)
+		if not r.berth(p).is_empty():
+			target = p
+			break
+	var spot := r.berth(target)
+	_check("Am Suedzaun ist Platz", not spot.is_empty(), str(target))
+	if spot.is_empty():
+		return
+	m._choose([t])
+	m._send(target)
+	_check("Der Turm bekommt einen Platz am Zaun", t.berth == spot[0], str(t.berth))
+	var foot: Squad = mine.call("guard")[0]
+	var over: Vector2 = spot[0] + spot[1] * (Rampart.OFF + Rampart.MID)
+	for i in 90:
+		if not r.docks.is_empty():
+			break
+		_sim(m, 1.0)
+	_check("Der Turm dockt an", r.docks.size() == 1, "%s Ziel %s" % [t.pos, t.berth])
+	if r.docks.is_empty():
+		return
+	await _look(m, t.pos, 34.0, "belfry_dock")
+	m._choose([foot])
+	m._send(over)
+	var high := 0.0
+	for i in 160:
+		_sim(m, 0.5)
+		high = maxf(high, foot.position.y)
+		if i % 6 == 0 and not r.lane(foot.pos, -2.3).is_empty():
+			await _look(m, t.pos, 32.0, "belfry_lauf%d" % i)
+		if foot.path.is_empty():
+			break
+	_check("Zu Fuss ueber die Bruecke auf den Laufgang", r.on_walk(foot.pos) and not r.breached(), "%s hoch %.1f" % [foot.pos, high])
+	_check("Sie laufen oben ueber die Bruecke", high > Rampart.TOP + 1.5, "%.1f" % high)
+	await _look(m, foot.pos, 32.0, "belfry_oben")
+	var ram: Squad = mine.call("ram")[0]
+	_check("Der Rammbock nimmt den Turm nicht", not _crosses(r, ram.way(r.at)))
+	_check("Die Horde nimmt ihn auch nicht", not _crosses(r, _as_foe(ram, r.at)))
+	m._choose([mine.call("spear")[0]])
+	m._tap_door(r.gates[0])
+	_check("Auf Wunsch geht es trotzdem ans Tor", not _crosses(r, mine.call("spear")[0].path))
+	# Laden mitten darin
+	SaveGame.write("3", m)
+	var stand := SaveGame.read("3")
+	m._choose([])
+	SaveGame.apply(m, stand["body"])
+	_sim(m, 0.5)
+	t = mine.call("belfry")[0]
+	_check("Nach dem Laden liegt die Bruecke noch", r.docks.size() == 1 and r.docks[0]["tower"] == t, str(r.docks.size()))
+	DirAccess.remove_absolute(SaveGame._file("3"))
+	# Verlust, waehrend jemand darauf steht
+	var cells: Array = r.docks[0]["cells"].duplicate()
+	var man: Squad = mine.call("spear")[0]
+	man.order(over)
+	man.path.clear()
+	man.pos = t.pos + r.docks[0]["n"] * 4.0
+	var hp := man.hp
+	t.hurt(t.hp + 1.0)
+	_sim(m, 0.3)
+	_check("Faellt der Turm, ist der Weg zu", r.docks.is_empty() and cells.all(func(c: Vector2i) -> bool: return m.terrain.grid.is_point_solid(c)))
+	_check("Wer darauf stand, faellt herunter", man.hp < hp and m.terrain.walkable(man.pos), "%s" % man.pos)
+	# Schleuderer gegen Schildtraeger, Schuetzen schiessen weiter
+	var sl: Squad = b.crafts.spawn.call("slinger", r.at + Vector2(0, 75), 0.0)
+	var g2: Squad = mine.call("guard")[-1]
+	g2.order(g2.pos)
+	g2.path.clear()
+	g2.pos = sl.pos + Vector2(0, 14)
+	var was := g2.hp
+	var stones := 0
+	for i in 60:
+		_sim(m, 0.1)
+		stones = maxi(stones, b._stone_mm.visible_instance_count)
+	_check("Die Schleuderer werfen Steine", stones > 5 and g2.hp < was, "%d Steine, %.0f -> %.0f" % [stones, was, g2.hp])
+	_check("Weniger Reichweite als die Elfen", b.range_of(sl) < float(Squad.KINDS["archer"]["range"]))
+	await _look(m, sl.pos, 22.0, "belfry_steine")
+
+
+func _crosses(r: Rampart, way: PackedVector2Array) -> bool:
+	for i in range(1, way.size()):
+		for k in 20:
+			if not r.lane(way[i - 1].lerp(way[i], k / 20.0), 2.0, 7.0).is_empty():
+				return true
+	return false
+
+
+func _as_foe(s: Squad, to: Vector2) -> PackedVector2Array:
+	var was := s.side
+	var kind := s.stats
+	s.side = Squad.EVIL
+	s.stats = Squad.KINDS["goblin"]
+	var out := s.way(to)
+	s.side = was
+	s.stats = kind
+	return out
+
+
+## Film: Belagerungsturm bauen, andocken, ueber den Zaun, dazu die Schleuderer
+func _belfry_film(m: Node) -> void:
+	DirAccess.make_dir_recursive_absolute(_dir.path_join("film"))
+	var b: Battle = m.battle
+	var r: Rampart = m.terrain.rampart
+	var mine := func(kinds: Array) -> Array: return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind in kinds and not s.dead)
+	Hud.metered = false
+	m.manual = true
+	m.weather.visible = false
+	var spot := r.berth(r.at + Vector2(16, 41))
+	var mid: Vector2 = spot[0]
+	var crew: Squad = mine.call(["engineer"])[0]
+	var yard := mid + Vector2(-6, 38)
+	m._choose([crew])
+	m._send(yard + Vector2(0, 6))
+	m._choose(mine.call(["guard", "spear", "captain"]))
+	m._send(yard + Vector2(4, 14))
+	m._choose(mine.call(["archer"]))
+	m._send(yard + Vector2(14, 6))
+	m._choose([])
+	_sim(m, 16.0)
+	for i in 30:
+		if b.crafts.start(crew, "belfry", yard + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.5):
+			break
+	_sim(m, 4.0)
+	await _film(m, 6.0, 4.0, crew.pos, crew.pos, 40.0, 34.0, "Sechs Pioniere bauen den Belagerungsturm")
+	for i in 40:
+		if not mine.call(["belfry"]).is_empty():
+			break
+		_sim(m, 0.5)
+	var t: Squad = mine.call(["belfry"])[0]
+	m._choose([t])
+	m._send(mid)
+	m._choose([])
+	await _film(m, 4.0, 2.0, t.pos, mid + Vector2(0, 8), 44.0, 40.0, "Tippe auf den Zaun: Er rollt langsam dorthin")
+	for i in 200:
+		if t.path.is_empty():
+			break
+		_sim(m, 0.25)
+	m.cam.swing = -1.45
+	await _film(m, 5.0, 1.0, mid + Vector2(0, -3), mid + Vector2(0, -5), 34.0, 32.0, "Am Zaun klappt die Brücke herunter")
+	for i in 20:
+		if not r.docks.is_empty():
+			break
+		_sim(m, 0.5)
+	m._choose(mine.call(["guard", "spear", "captain"]))
+	m._send(mid + Vector2(0, -(Rampart.OFF + Rampart.MID)))
+	m._choose([])
+	for i in 60:
+		if mine.call(["guard", "spear"]).any(func(s: Squad) -> bool: return s.pos.distance_to(mid) < 9.0):
+			break
+		_sim(m, 0.5)
+	await _film(m, 9.0, 2.0, mid + Vector2(0, -3), mid + Vector2(0, -7), 34.0, 36.0, "Eure Fußtruppen stürmen über die Brücke auf den Laufgang")
+	m.cam.swing = 0.0
+	m._choose(mine.call(["guard", "spear", "captain"]))
+	m._send(r.at + Vector2(8, 4), NAN, "strike")
+	m._choose([])
+	await _film(m, 8.0, 3.0, mid + Vector2(0, -14), r.at + Vector2(6, 8), 46.0, 50.0, "Von oben geht es in den Hof, alle Tore sind noch heil")
+	# Schleuderer im freien Feld, der Rammbock stuende im Bild
+	for s: Squad in mine.call(["ram"]):
+		s.hurt(s.hp + 1.0)
+	m._choose(mine.call(["archer"]))
+	m._send(mid + Vector2(0, -(Rampart.OFF + Rampart.MID)))
+	m._choose([])
+	_sim(m, 25.0)
+	var open := r.at + Vector2(0, 122)
+	for i in 2:
+		b.crafts.spawn.call("slinger", open + Vector2(-9 + 18 * i, -14), 0.0)
+	var shield: Squad = b.crafts.spawn.call("guard", open + Vector2(0, 2), PI)
+	shield.hold = true
+	m.sight.shown.append(Vector3(open.x, open.y, 40.0))
+	await _film(m, 7.0, 1.0, open + Vector2(0, -8), open + Vector2(0, -5), 25.0, 30.0, "Neu bei der Horde: Goblin-Schleuderer mit Steinen")
+	print("FILM Ende ", r.docks.size(), " ", b.squads.map(func(s: Squad) -> String: return "%s%d %d" % [s.kind, s.side, s.men]))
+	var f := FileAccess.open(_dir.path_join("film/schnitt.txt"), FileAccess.WRITE)
+	f.store_string("\n".join(_cut))
 
 
 ## Film von Kapitel 1: Der Testspieler spielt, aufgenommen werden nur die wichtigen Stellen

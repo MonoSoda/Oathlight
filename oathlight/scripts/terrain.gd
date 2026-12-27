@@ -804,6 +804,15 @@ func height(x: float, z: float) -> float:
 		var top := b.deck(Vector2(x, z))
 		if top > -10.0:
 			return top
+	if rampart and not rampart.docks.is_empty():
+		var top := rampart.deck(Vector2(x, z))
+		if top > -10.0:
+			return top
+	return soil(x, z)
+
+
+## Hoehe des Bodens ohne Bruecken und Belagerungstuerme
+func soil(x: float, z: float) -> float:
 	var gx := clampf((x + HALF) / CELL, 0.0, N - 0.001)
 	var gz := clampf((z + HALF) / CELL, 0.0, N - 0.001)
 	var ix := int(gx)

@@ -490,7 +490,7 @@ const LIST: Array[Dictionary] = [
 	},
 	{
 		# Testecke fuer Pfahlzaun, Laufgang, Tor und Reparatur. Steht auf keiner Weltkarte, zu starten mit "--level 11"
-		"kind": "outpost", "symbol": "guard", "seed": 41, "title": "Der Außenposten", "goal": "Erobere den Außenposten und halte ihn",
+		"kind": "outpost", "symbol": "guard", "seed": 41, "title": "Der Außenposten", "belfry": true, "goal": "Erobere den Außenposten und halte ihn",
 		"brief": "", "hint": "", "start": Vector2(0, 62), "river": Vector3(999, 0, 0),
 		"places": {"Wallhof": {"at": Vector2(0, -34), "side": G, "folk": 50.0, "main": true, "camp": true}},
 		"rampart": {
@@ -507,10 +507,10 @@ const LIST: Array[Dictionary] = [
 		"troops": [
 			["captain", Vector2(0, 62)], ["guard", Vector2(-8, 54)], ["guard", Vector2(8, 54)], ["spear", Vector2(0, 50)], ["archer", Vector2(-9, 63)], ["archer", Vector2(9, 63)], ["engineer", Vector2(-6, 71)], ["ram", Vector2(0, 42)],
 			["darkelf", Vector2(-11, -11.46)], ["darkelf", Vector2(12, -11.46)], ["darkelf", Vector2(-21.1, -20)],
-			["goblin", Vector2(0, -19)], ["goblin", Vector2(-13, -28)], ["orc", Vector2(4, -23)], ["goblin", Vector2(-15, 14)],
+			["goblin", Vector2(0, -19)], ["goblin", Vector2(-13, -28)], ["orc", Vector2(4, -23)], ["goblin", Vector2(-15, 14)], ["slinger", Vector2(9, -31)],
 		],
 		"pause": 75.0,
-		"storm": {"kinds": ["goblin", "goblin", "hordram", "orc", "darkelf", "goblin"], "from": [Vector2(0, 84), Vector2(-104, -30)]},
+		"storm": {"kinds": ["goblin", "goblin", "hordram", "orc", "slinger", "goblin"], "from": [Vector2(0, 84), Vector2(-104, -30)]},
 		"raid": {"first": INF, "every": INF, "squads": 0, "cap": 0},
 	},
 	{

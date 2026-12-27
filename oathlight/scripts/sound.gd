@@ -43,16 +43,16 @@ const LIKE := {"aldwin": "waechter", "rauna": "tier", "urshka": "horde", "qarrit
 ## Schritte und Waffen klingen je Truppentyp, nicht je Trupp. Wer hier fehlt: Ruestung und Schwert
 const STEPS := {
 	"orc": "marsch_schwer", "ogre": "marsch_schwer", "urshka": "marsch_schwer", "vharoth": "marsch_schwer", "merrowin": "marsch_schwer",
-	"archer": "marsch_leicht", "hunter": "marsch_leicht", "darkelf": "marsch_leicht", "engineer": "marsch_leicht", "sapper": "marsch_leicht", "healer": "marsch_leicht", "reviver": "marsch_leicht", "sileth": "marsch_leicht", "ysmeth": "marsch_leicht", "goblin": "marsch_leicht", "pikk": "marsch_leicht",
+	"archer": "marsch_leicht", "hunter": "marsch_leicht", "darkelf": "marsch_leicht", "engineer": "marsch_leicht", "sapper": "marsch_leicht", "healer": "marsch_leicht", "reviver": "marsch_leicht", "sileth": "marsch_leicht", "ysmeth": "marsch_leicht", "goblin": "marsch_leicht", "slinger": "marsch_leicht", "pikk": "marsch_leicht",
 	"wolf": "marsch_pfote", "cat": "marsch_pfote", "hare": "marsch_pfote", "rauna": "marsch_pfote", "imp": "marsch_pfote",
-	"rider": "hufe", "herald": "hufe", "wagon": "ruf_wagen", "catapult": "ruf_wagen", "ram": "ruf_wagen", "hordram": "ruf_wagen", "hurler": "ruf_wagen",
+	"rider": "hufe", "herald": "hufe", "wagon": "ruf_wagen", "catapult": "ruf_wagen", "ram": "ruf_wagen", "belfry": "ruf_wagen", "hordram": "ruf_wagen", "hurler": "ruf_wagen",
 }
 const ARMS := {
 	"dwarf": "axt", "orc": "axt", "ogre": "axt", "urshka": "axt", "vharoth": "axt", "odrun": "axt", "spear": "speer",
 	"wolf": "kralle", "cat": "kralle", "hare": "kralle", "rauna": "kralle", "imp": "kralle",
 }
 const WALKS := 2 # so viele Arten von Schritten sind zugleich zu hoeren, die naechsten zuerst
-const AS := {"catapult": "wagen", "ram": "wagen", "wagon": "wagen", "pikk": "engineer", "rauna": "wolf"}
+const AS := {"catapult": "wagen", "ram": "wagen", "belfry": "wagen", "wagon": "wagen", "pikk": "engineer", "rauna": "wolf"}
 
 static var _it: Sound
 

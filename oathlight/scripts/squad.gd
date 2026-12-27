@@ -42,10 +42,12 @@ const KINDS := {
 	"ysmeth": {"name": "Ysmeth Halblicht (Generalin)", "side": EVIL, "men": 1, "cols": 1, "size": 1.15, "hp": 1350.0, "atk": 10.0, "speed": 4.8, "range": 23.0, "shot": 5.0},
 	"darkelf": {"name": "Dunkelelfen-Bogenschützen", "side": EVIL, "men": 14, "cols": 7, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 22.0, "shot": 0.36},
 	"catapult": {"name": "Katapult", "side": GOOD, "men": 1, "cols": 1, "hp": 230.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0, "machine": true},
+	"belfry": {"name": "Belagerungsturm", "side": GOOD, "men": 1, "cols": 1, "hp": 460.0, "atk": 0.0, "speed": 2.8, "range": 0.0, "shot": 0.0, "machine": true},
 	"ram": {"name": "Rammbock", "side": GOOD, "men": 1, "cols": 1, "hp": 380.0, "atk": 6.0, "speed": 3.4, "range": 0.0, "shot": 0.0, "machine": true, "siege": 22.0},
 	"sapper": {"name": "Goblin-Schanzer", "side": EVIL, "men": 18, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.4, "range": 0.0, "shot": 0.0, "shy": true},
 	"hordram": {"name": "Horden-Rammbock", "side": EVIL, "men": 1, "cols": 1, "hp": 320.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0, "machine": true, "siege": 22.0},
 	"hurler": {"name": "Horden-Katapult", "side": EVIL, "men": 1, "cols": 1, "hp": 230.0, "atk": 0.0, "speed": 2.8, "range": 0.0, "shot": 0.0, "machine": true},
+	"slinger": {"name": "Goblin-Schleuderer", "side": EVIL, "men": 22, "cols": 8, "hp": 5.5, "atk": 0.2, "speed": 4.8, "range": 16.0, "shot": 0.15, "load": 1.4, "stones": true},
 	"goblin": {"name": "Goblins", "side": EVIL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
 	"orc": {"name": "Orks", "side": EVIL, "men": 18, "cols": 6, "hp": 13.0, "atk": 0.72, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"undead": {"name": "Untote", "side": EVIL, "men": 24, "cols": 8, "hp": 11.5, "atk": 0.42, "speed": 3.4, "range": 0.0, "shot": 0.0},
@@ -121,6 +123,10 @@ var inside: Village # Anfuehrer in einem Dorf, solange nicht auf der Karte
 var post: Outpost # steht oben auf diesem Turm
 var breach: Gate # dieses fremde Tor versperrt den Weg und wird eingeschlagen
 var beyond := Vector2.ZERO # dorthin wollte er
+var berth := Vector2.INF # Belagerungsturm: sein Platz am Zaun
+var span_t := 0.0 # so weit ist seine Bruecke heruntergeklappt
+var _plank: MeshInstance3D
+var _stairs: MeshInstance3D
 var goal: Outpost # will auf diesen Turm
 var scouting := false # Hasen erkunden auf eigene Faust
 var left: Village # hier hat der Spieler den Anfuehrer herausgeholt, er geht nicht von selbst zurueck
@@ -289,6 +295,14 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 		_sword.custom_aabb = _body.custom_aabb
 		_sword.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_sword)
+	if type == "belfry":
+		_body.custom_aabb = AABB(Vector3(-14, -6, -14), Vector3(28, 24, 28))
+		_plank = MeshInstance3D.new()
+		_plank.mesh = SiegeTower.plank().build(MeshKit.paint_material())
+		add_child(_plank)
+		_stairs = MeshInstance3D.new()
+		_stairs.mesh = SiegeTower.stairs(SiegeTower.HIGH - Rampart.TOP + Castle.GROUND).build(MeshKit.paint_material())
+		add_child(_stairs)
 	add_to_group("squads")
 	_disc_node.multimesh = _discs
 	Looks.sign(_disc_node, Color("ffe08a"), Vector2(0.46, 0.05), 3.0, true, 0.3)
@@ -321,6 +335,7 @@ func order(target: Vector2) -> bool:
 		end_skill()
 	raze = null
 	breach = null
+	berth = Vector2.INF
 	unward()
 	crank = -1
 	craft = {}
@@ -431,7 +446,22 @@ func turn_to(angle: float) -> void:
 
 ## Weg zu einem Ort. Reiter kommen nicht durch den Wald, in Doerfer nur Anfuehrer.
 func way(target: Vector2) -> PackedVector2Array:
-	return terrain.find_path(pos, target, enters(target), mounted())
+	return terrain.rampart.route(self, target, enters(target)) if terrain.rampart else terrain.find_path(pos, target, enters(target), mounted())
+
+
+## Belagerungsturm: faehrt gerade auf den Zaun zu. n zeigt nach innen.
+func moor(at: Vector2, n: Vector2) -> bool:
+	if at == berth:
+		return false
+	order(at - n * 9.0)
+	if path.is_empty() and pos.distance_to(at - n * 9.0) > 4.0:
+		return false
+	path.append(at)
+	marching = true
+	home = at
+	berth = at
+	stand_yaw = atan2(n.x, n.y)
+	return true
 
 
 ## Lebenspunkte, die der Trupp mit den Leuten haben kann, die er noch hat.
@@ -769,6 +799,13 @@ func _slot(i: int) -> Vector2:
 		var side_by := ceili(sqrt(float(_full)))
 		var gap := 4.0 / side_by
 		return pos + Vector2(i % side_by - (side_by - 1) / 2.0, i / side_by - (side_by - 1) / 2.0) * gap
+	var line := terrain.rampart.lane(pos) if terrain.rampart and not stats.has("machine") else {}
+	if not line.is_empty():
+		# Zu zweit nebeneinander durch den Belagerungsturm
+		var n: Vector2 = line["n"]
+		var up := 1.0 if n.dot(Vector2(sin(yaw), cos(yaw))) >= 0.0 else -1.0
+		var far: float = (pos - line["mid"]).dot(n) - up * (i / 2 - (men - 1) / 4.0) * 1.0
+		return line["mid"] + n * minf(far, 13.4) + n.orthogonal() * ((i % 2 - 0.5) * 1.3 if men > 1 else 0.0)
 	var rows := ceili(float(men) / _cols)
 	var row := i / _cols
 	var in_row := _cols if row < rows - 1 else men - row * _cols
@@ -931,7 +968,7 @@ func _gesture(delta: float) -> void:
 
 
 func _place(delta: float) -> void:
-	var ground := terrain.foot(pos.x, pos.y) + (post.lift if post else 0.0)
+	var ground := (terrain.foot(pos.x, pos.y) if kind != "belfry" else terrain.soil(pos.x, pos.y)) + (post.lift if post else 0.0)
 	position = Vector3(pos.x, ground, pos.y)
 	var busy := not path.is_empty() or fighting or fling_t > 0.0 or toil_t > 0.0
 	var rage := 1.0 if fighting or fling_t > 0.0 else (0.75 if toil_t > 0.0 else 0.0)
@@ -946,7 +983,7 @@ func _place(delta: float) -> void:
 	if role >= 0:
 		_gesture(delta)
 		busy = busy or _act != _act_next or _act_far != _act_goal or _act_left < INF
-	var tight := terrain.near_cliff(pos) and post == null
+	var tight := terrain.near_cliff(pos) and post == null and (terrain.rampart == null or terrain.rampart.lane(pos).is_empty()) and kind != "belfry"
 	var perch := _perch() if tight else PackedVector2Array()
 	var mixed: bool = _full > 1 and KGame.varied(stats.get("mesh", kind))
 	for i in men:
@@ -974,7 +1011,7 @@ func _place(delta: float) -> void:
 		_walk[i] = move_toward(_walk[i], speed, 5.0 * delta)
 		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], rest)) > 0.01:
 			busy = true
-		var h := 0.0 if post else terrain.foot(p.x, p.y) - ground
+		var h := 0.0 if post or kind == "belfry" else terrain.foot(p.x, p.y) - ground
 		var s := sin(_yaws[i])
 		var c := cos(_yaws[i])
 		var o := i * FLOATS
@@ -1002,6 +1039,8 @@ func _place(delta: float) -> void:
 			_disc_buf[o + 10] = wide
 			_disc_buf[o + 11] = p.y - pos.y
 	_mm.buffer = _buf
+	if _plank:
+		_swing_bridge()
 	if _sword:
 		_sword.multimesh.mesh = Flame.blade(_mm.mesh == _meshes["hero_blaze"], kind == "vharoth")
 		_sword.multimesh.buffer = _buf
@@ -1018,6 +1057,15 @@ func _place(delta: float) -> void:
 		_banner.position = Vector3(lead.x - pos.x, 0.0 if post else terrain.foot(lead.x, lead.y) - ground, lead.y - pos.y)
 		_banner.rotation.y = yaw
 	_settled = not busy
+
+
+## Bruecke des Belagerungsturms: Sie haengt am Turm und klappt mit span_t herunter.
+func _swing_bridge() -> void:
+	var turn := Basis(Vector3.UP, _yaws[0])
+	var at := Vector3(_men[0].x - pos.x, 0, _men[0].y - pos.y)
+	_plank.transform = Transform3D(turn * Basis(Vector3.RIGHT, -1.45 * (1.0 - smoothstep(0.0, 1.0, span_t))), at + turn * SiegeTower.HINGE)
+	_stairs.transform = Transform3D(turn, at)
+	_stairs.visible = span_t >= 1.0
 
 
 ## Wer brennt, traegt kleine Flammen: hoechstens sechs je Trupp.
@@ -1171,6 +1219,7 @@ static func _make_meshes() -> void:
 
 	_meshes["wagon"] = Machines.wagon().build(mat)
 	_meshes["ram"] = Machines.ram(false).build(mat)
+	_meshes["belfry"] = SiegeTower.build().build(mat)
 	_meshes["hordram"] = Machines.ram(true).build(mat)
 	_meshes["sapper"] = Machines.sapper().build(mat)
 	for horde: bool in [false, true]:

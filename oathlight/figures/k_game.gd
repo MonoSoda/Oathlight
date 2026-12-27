@@ -3,14 +3,14 @@ extends RefCounted
 ## Spielfassung der K-Figuren fuer MultiMesh und soldier.gdshader. Netze sind fertig gebacken, nur dieser Ordner wird gebraucht.
 
 const LIGHT := ["guard", "spear", "hunter", "dwarf", "archer", "hare", "wolf", "cat", "rider", "captain", "hero", "hero_blaze", "healer", "engineer", "frost", "wolf_beast", "sileth", "odrun", "rauna", "rauna_beast", "hero_buch", "hero_sitzt", "pikk"]
-const DARK := ["goblin", "darkelf", "orc", "undead", "imp", "ogre", "ysmeth", "merrowin", "urshka", "qarrith", "vharoth", "vharoth_frei", "glefe"]
+const DARK := ["goblin", "slinger", "darkelf", "orc", "undead", "imp", "ogre", "ysmeth", "merrowin", "urshka", "qarrith", "vharoth", "vharoth_frei", "glefe"]
 const KINDS := LIGHT + DARK
 ## Fein gebaute Truppen: eigenes Netz "_fein" fuer Hoch und Ultra, jeder Mann etwas anders
-const FINE := ["guard", "orc", "spear", "hunter", "dwarf", "archer", "captain", "rider", "healer", "engineer", "frost", "hare", "wolf", "wolf_beast", "cat", "goblin", "darkelf", "undead", "imp", "ogre"]
+const FINE := ["guard", "orc", "spear", "hunter", "dwarf", "archer", "captain", "rider", "healer", "engineer", "frost", "hare", "wolf", "wolf_beast", "cat", "goblin", "slinger", "darkelf", "undead", "imp", "ogre"]
 ## Trupps mit einfacher Fassung "_fern" fuer den Blick von weit oben, gerechnet mit werkzeug/fern.sh
-const FAR := ["guard", "spear", "hunter", "dwarf", "archer", "hare", "wolf", "wolf_beast", "cat", "rider", "engineer", "goblin", "orc", "undead", "imp", "darkelf"]
+const FAR := ["guard", "spear", "hunter", "dwarf", "archer", "hare", "wolf", "wolf_beast", "cat", "rider", "engineer", "goblin", "slinger", "orc", "undead", "imp", "darkelf"]
 ## Neue Einzelfiguren, die es klassisch nie gab: dann springt eine alte ein
-const STAND_IN := {"pikk": "goblin", "hero_buch": "hero", "hero_sitzt": "hero"}
+const STAND_IN := {"pikk": "goblin", "slinger": "goblin", "hero_buch": "hero", "hero_sitzt": "hero"}
 ## Klassische Figuren aus dem Ordner "alt", umschaltbar in den Optionen
 static var classic: bool = Lang.read("figuren_alt", false)
 

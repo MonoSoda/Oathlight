@@ -11,6 +11,7 @@ const LIST := {
 	"tower": {"name": "Schützenturm", "short": "Turm", "icon": "tower", "crew": 0, "time": 12.0, "run": "_tower", "text": "Ein Trupp Bogenschützen kann hinauf und sieht und schießt weiter. Tippe auf die Karte, um den Platz zu wählen."},
 	"catapult": {"name": "Katapult", "icon": "catapult", "crew": 6, "time": 16.0, "run": "_muster", "text": "6 Pioniere bemannen ein Katapult. Es fährt als eigener Trupp und wirft einzelne Felsen oder viele kleine Steine."},
 	"ram": {"name": "Rammbock", "icon": "ram", "crew": 5, "time": 13.0, "run": "_muster", "text": "5 Pioniere schieben einen Rammbock. Er zertrümmert Dörfer der Horde und ihr Kriegsgerät, gegen Fußtruppen ist er schwach."},
+	"belfry": {"name": "Belagerungsturm", "short": "Rollturm", "icon": "belfry", "crew": 6, "time": 22.0, "run": "_muster", "text": "6 Pioniere schieben einen Turm an den Zaun. Dort klappt eine Brücke herunter, und Fußtruppen kommen ohne Tor auf den Laufgang."},
 }
 ## Nur zu haben, solange eine heile Bruecke in der Naehe steht
 const RAZE := {"raze": {"name": "Brücke einreißen", "short": "Einreißen", "icon": "raze", "crew": 0, "time": 999.0, "run": "", "text": "Die Pioniere reißen die Brücke ein. Dann kommt auch die Horde nicht mehr herüber. Aufbauen könnt ihr sie später wieder."}}
@@ -80,7 +81,10 @@ func span(s: Squad) -> Bridge:
 
 ## Was dieser Trupp gerade bauen kann
 func offers(s: Squad) -> Dictionary:
-	return LIST.merged(RAZE) if span(s) else LIST
+	var out := LIST.merged(RAZE) if span(s) else LIST.duplicate()
+	if not battle.terrain.level.get("belfry", false):
+		out.erase("belfry") # nur dort, wo es einen Zaun zu erstuermen gibt
+	return out
 
 
 ## Beginnt den Bau dort, wo der Trupp steht, oder schickt ihn erst zum gewaehlten Ort.
@@ -262,6 +266,8 @@ func drive(s: Squad, delta: float) -> bool:
 	if s.kind == "ram":
 		return false
 	s.fighting = false
+	if s.kind == "belfry":
+		return true # das Andocken regelt Rampart
 	if s.kind == "hordram":
 		if s.path.is_empty() and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:
 			s.repath_t = 1.0

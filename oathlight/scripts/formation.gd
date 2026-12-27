@@ -13,6 +13,7 @@ const KINDS := {
 	"orc": "keil", # Kriegerbande hinter dem Staerksten
 	"undead": "schwarm", # schlurfen ohne Ordnung
 	"imp": "schwarm",
+	"slinger": "haufen",
 	"darkelf": "kette", # versetzte, lockere Schuetzenkette
 }
 # Breite, Tiefe, Platz je Kopf, Unruhe, Blick zur Seite (Bogenmass)

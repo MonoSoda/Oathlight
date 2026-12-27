@@ -7,7 +7,7 @@ const COVER := 12.0 # so weit reicht der Schutz vor Pfeilen
 const MOST := 3
 const LIFT := 5.7 # Hoehe der Plattform
 const HP := 240.0
-const SHOOTERS: Array[String] = ["archer", "hunter", "darkelf"]
+const SHOOTERS: Array[String] = ["archer", "hunter", "darkelf", "slinger"]
 
 var at := Vector2.ZERO
 var strength := 1.0 # 1 heil, 0 niedergebrannt

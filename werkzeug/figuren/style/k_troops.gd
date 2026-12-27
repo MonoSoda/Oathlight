@@ -3,16 +3,16 @@ extends RefCounted
 ## Spielfiguren im Stil K fuer den Handybildschirm: je Truppe eine Leitfarbe und ein uebergrosses Merkmal.
 ## Direkt mit wenigen Dreiecken geformt, keine Nachreduktion. Blick +z, rechte Hand bei -x, Fuesse y = 0.
 
-const SIZE := {slinger_a = 1.0, slinger_b = 1.0, slinger_c = 1.0, guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
+const SIZE := {slinger = 1.0, guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
 	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15, ysmeth = 1.3, sileth = 1.09, odrun = 1.06, merrowin = 1.34,
 	urshka = 1.34, rauna = 1.12, rauna_beast = 1.5, qarrith = 1.3, vharoth = 1.5, vharoth_frei = 1.4, pikk = 1.0, hero_buch = 1.2, hero_sitzt = 1.2, glefe = 1.5}
 ## Leitfarben, auch fuer die Knoepfe
 const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
-	goblin = "8fcf1c", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
+	goblin = "8fcf1c", slinger = "f5b81e", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
 	urshka = "e8e0d0", rauna = "8fa6c8", rauna_beast = "8fa6c8", qarrith = "e0327c", vharoth = "8a6cff"}
 
 ## Diese Truppen gibt es zweimal: schlicht fuer Sparsam und Mittel, dazu "_fein" fuer Hoch und Ultra
-const FINE := ["slinger_a", "slinger_b", "slinger_c", "guard", "orc", "spear", "hunter", "dwarf", "archer", "captain", "rider", "healer", "engineer", "frost", "hare", "wolf", "wolf_beast", "cat", "goblin", "darkelf", "undead", "imp", "ogre"]
+const FINE := ["slinger", "guard", "orc", "spear", "hunter", "dwarf", "archer", "captain", "rider", "healer", "engineer", "frost", "hare", "wolf", "wolf_beast", "cat", "goblin", "darkelf", "undead", "imp", "ogre"]
 
 const WHITE := Color("fbf7ea")
 const GOLD := Color("f2b62c")
@@ -4528,23 +4528,12 @@ func _goblin() -> void:
 
 
 ## Goblin-Schleuderer, drei Entwuerfe: Lederschleuder, Riesenloeffel, Astgabel. Zwei fliegen nach der Wahl hinaus.
-func _slinger_a() -> void:
-	_slinger("a")
-
-
-func _slinger_b() -> void:
-	_slinger("b")
-
-
-func _slinger_c() -> void:
-	_slinger("c")
-
-
-func _slinger(look: String) -> void:
+## Schleuderer: Lederkappe, Schutzbrille, Korb voller Steine, die Schleuder kreist ueber dem Kopf
+func _slinger() -> void:
 	var green := Color("b8f82c")
 	var deep := Color("78bc18")
-	var cloth: Color = {"a": Color("e0402c"), "b": Color("f4e6c4"), "c": Color("f5b81e")}[look]
-	var shade: Color = {"a": Color("8c2030"), "b": Color("3a9ea0"), "c": Color("8a4a1c")}[look]
+	var cloth := Color("f5b81e")
+	var shade := Color("8a4a1c")
 	var stone := Color("a9a6b8")
 	hip = 0.6
 	sho = 1.0
@@ -4553,88 +4542,33 @@ func _slinger(look: String) -> void:
 		limb_leg(s, 0.15, 0.08, green, green, deep, 0.09 if s < 0 else -0.07, 0.27, 0.75, false)
 	mark(CLOTH)
 	up([[0.4, 0.27, 0.24, shade, -0.02, 0.15], [0.64, 0.19, 0.17, cloth, -0.02, 0.03]], seg(8, 12))
-	up([[0.64, 0.18, 0.16, cloth if look != "b" else shade, -0.02], [0.8, 0.195, 0.165, cloth if look != "b" else shade, 0.0], [0.95, 0.215, 0.17, cloth if look != "b" else shade, 0.05], [1.06, 0.15, 0.14, shade, 0.1]], 8)
+	up([[0.64, 0.18, 0.16, cloth, -0.02], [0.8, 0.195, 0.165, cloth, 0.0], [0.95, 0.215, 0.17, cloth, 0.05], [1.06, 0.15, 0.14, shade, 0.1]], 8)
 	mark(SOFT)
 	up([[1.02, 0.12, 0.12, green, 0.09], [1.14, 0.095, 0.095, deep, 0.14]], seg(5, 6))
 	mark()
 	up([[0.64, 0.205, 0.185, LEATHER, -0.02], [0.705, 0.203, 0.183, LEATHER.lightened(0.1), -0.02]], seg(6, 8))
 	var sh := V(-0.23, 0.97, 0.05)
 	var sl := V(0.23, 0.97, 0.05)
-	match look:
-		"a": # Lederschleuder kreist ueber dem Kopf, Steinbeutel an der Seite
-			mark(SOFT)
-			arm_on()
-			var hand := V(-0.48, 1.42, 0.16)
-			limb_arm(-1, sh, V(-0.47, 1.12, 0.04), hand, 0.076, green, green, green, V(0.2, 0.3, 1), 1.05, false)
-			mark()
-			m.tube([hand + V(0, 0, 0.1), hand + V(0, 0.06, -0.06)], [0.03, 0.03], LEATHER, 4)
-			var pocket := V(-0.78, 1.98, -0.42)
-			for q: float in [-0.05, 0.05]:
-				m.tube([hand + V(q * 0.3, 0.05, 0), hand.lerp(pocket, 0.5) + V(q - 0.05, -0.05, 0), pocket + V(q * 1.8, 0, 0)], [0.018, 0.016, 0.018], Color("e0b070"), 3, false)
-			m.ball(pocket, V(0.16, 0.1, 0.13), LEATHER, 6, 3)
-			m.ball(pocket + V(0, 0.06, 0), V(0.115, 0.115, 0.115), stone, 6, 4)
-			off()
-			mark(SOFT)
-			limb_arm(1, sl, V(0.42, 0.84, 0.08), V(0.42, 0.98, 0.36), 0.076, green, green, green, V(0.3, 0.2, 1), 1.05, false)
-			mark()
-			m.ball(V(0.42, 1.07, 0.38), V(0.1, 0.09, 0.1), stone, 6, 4)
-			m.loft([[V(0.25, 0.42, 0.02), 0.08, 0.08, LEATHER], [V(0.27, 0.52, 0.02), 0.14, 0.14, LEATHER], [V(0.25, 0.68, 0.02), 0.1, 0.1, LEATHER.lightened(0.15)]], 6, true, Vector3.BACK, 0, TAU, 0, false)
-			for q: Vector3 in [V(0.21, 0.69, 0.05), V(0.29, 0.7, 0.0), V(0.26, 0.7, 0.09)]:
-				m.ball(q, V(0.055, 0.05, 0.055), stone.lightened(0.1), 5, 3)
-			m.tube([V(0.2, 0.7, 0.15), V(-0.02, 0.86, 0.21), V(-0.2, 1.04, 0.15)], [0.03, 0.03, 0.03], LEATHER, 4, false)
-		"b": # Kelle, laenger als er selbst, darin ein Kloss
-			mark(CLOTH)
-			m._flat([V(-0.14, 0.99, 0.236), V(0.14, 0.99, 0.236), V(0.18, 0.66, 0.2), V(-0.18, 0.66, 0.2)], V(0, 0.1, 1), cloth)
-			mark()
-			m.ball(V(0.07, 0.8, 0.215), V(0.05, 0.04, 0.02), Color("c8502c"), 5, 3)
-			mark(SOFT)
-			arm_on()
-			var a := V(-0.2, 0.62, 0.44)
-			var b := V(-0.6, 1.92, -0.4)
-			var d := (b - a).normalized()
-			limb_arm(-1, sh, V(-0.45, 0.88, 0.02), a.lerp(b, 0.32), 0.076, shade, green, green, d, 1.05, false)
-			mark()
-			m.tube([a, b], [0.035, 0.042], WOOD.lightened(0.1), 5)
-			var out := V(0.1, 0.55, 0.85)
-			out = (out - d * out.dot(d)).normalized()
-			var bowl := b + d * 0.16
-			m.loft([[bowl - out * 0.13, 0.08, 0.09, WOOD], [bowl - out * 0.05, 0.2, 0.24, WOOD.lightened(0.05)], [bowl + out * 0.06, 0.23, 0.28, WOOD.lightened(0.18)], [bowl + out * 0.06, 0.18, 0.22, LEATHER]], 8, false, d, 0, TAU, 0, true)
-			m.ball(bowl + out * 0.12, V(0.16, 0.16, 0.16), stone, 6, 4)
-			off()
-			mark(SOFT)
-			limb_arm(1, sl, V(0.3, 0.76, 0.24), a.lerp(b, 0.08), 0.076, shade, green, green, d, 1.05, false)
-			# Netz mit Kloessen auf dem Ruecken
-			mark(CLOTH)
-			m.loft([[V(0.06, 0.6, -0.24), 0.08, 0.08, Color("b08a52")], [V(0.06, 0.74, -0.29), 0.18, 0.15, Color("b99358")], [V(0.05, 0.94, -0.23), 0.13, 0.11, Color("c8a468")]], 6, true, Vector3.BACK, 0, TAU, 0, false)
-			mark()
-			for q: Vector3 in [V(0.0, 0.97, -0.22), V(0.11, 0.98, -0.25), V(0.05, 1.05, -0.24)]:
-				m.ball(q, V(0.07, 0.065, 0.07), stone.lightened(0.08), 5, 3)
-		"c": # Astgabel, gross wie sein Oberkoerper, das Band gespannt
-			mark(SOFT)
-			var g := V(0.3, 0.98, 0.56)
-			limb_arm(1, sl, V(0.36, 0.92, 0.3), g, 0.076, green, green, green, V(0, 1, 0), 1.05, false)
-			mark()
-			var fork := g + V(0, 0.2, 0.02)
-			m.tube([g - V(0, 0.3, 0), g, fork], [0.045, 0.055, 0.06], WOOD, 5)
-			var tips := []
-			for s: float in [-1.0, 1.0]:
-				var tip := fork + V(s * 0.24, 0.42, 0.02)
-				m.tube([fork, fork + V(s * 0.17, 0.12, 0.01), tip], [0.058, 0.052, 0.04], WOOD.lightened(0.1), 5)
-				m.tube([tip - V(s * 0.01, 0.1, 0), tip - V(0, 0.03, 0)], [0.058, 0.058], cloth, 5)
-				tips.append(tip - V(0, 0.06, 0))
-			mark(SOFT)
-			arm_on()
-			var hand := V(-0.3, 1.2, -0.06)
-			limb_arm(-1, sh, V(-0.5, 1.02, -0.2), hand, 0.076, green, green, green, V(0, 1, 0), 1.05, false)
-			mark()
-			m.ball(hand + V(0.06, 0.02, 0.1), V(0.1, 0.1, 0.1), stone, 6, 4)
-			for tip: Vector3 in tips:
-				m.tube([hand + V(0.05, 0.02, 0.05), tip], [0.022, 0.018], Color("d8505a"), 3, false)
-			off()
-			# Tragekorb voller Steine
-			m.loft([[V(0, 0.55, -0.3), 0.13, 0.11, WOOD], [V(0, 0.75, -0.32), 0.19, 0.15, WOOD.lightened(0.12)], [V(0, 0.98, -0.32), 0.22, 0.17, WOOD], [V(0, 1.02, -0.32), 0.22, 0.17, LEATHER]], 6, true, Vector3.BACK, 0, TAU, 0, true)
-			for q: Vector3 in [V(-0.1, 1.04, -0.28), V(0.1, 1.04, -0.3), V(0, 1.05, -0.4), V(0.01, 1.12, -0.31)]:
-				m.ball(q, V(0.095, 0.085, 0.095), stone.lightened(0.06), 5, 3)
+	mark(SOFT)
+	arm_on()
+	var hand := V(-0.48, 1.42, 0.16)
+	limb_arm(-1, sh, V(-0.47, 1.12, 0.04), hand, 0.076, green, green, green, V(0.2, 0.3, 1), 1.05, false)
+	mark()
+	m.tube([hand + V(0, 0, 0.1), hand + V(0, 0.06, -0.06)], [0.03, 0.03], LEATHER, 4)
+	var pocket := V(-0.78, 1.98, -0.42)
+	for q: float in [-0.05, 0.05]:
+		m.tube([hand + V(q * 0.3, 0.05, 0), hand.lerp(pocket, 0.5) + V(q - 0.05, -0.05, 0), pocket + V(q * 1.8, 0, 0)], [0.018, 0.016, 0.018], Color("e0b070"), 3, false)
+	m.ball(pocket, V(0.16, 0.1, 0.13), LEATHER, 6, 3)
+	m.ball(pocket + V(0, 0.06, 0), V(0.115, 0.115, 0.115), stone, 6, 4)
+	off()
+	mark(SOFT)
+	limb_arm(1, sl, V(0.42, 0.84, 0.08), V(0.42, 0.98, 0.36), 0.076, green, green, green, V(0.3, 0.2, 1), 1.05, false)
+	mark()
+	m.ball(V(0.42, 1.07, 0.38), V(0.1, 0.09, 0.1), stone, 6, 4)
+	# Tragekorb voller Steine
+	m.loft([[V(0, 0.55, -0.3), 0.13, 0.11, WOOD], [V(0, 0.75, -0.32), 0.19, 0.15, WOOD.lightened(0.12)], [V(0, 0.98, -0.32), 0.22, 0.17, WOOD], [V(0, 1.02, -0.32), 0.22, 0.17, LEATHER]], 6, true, Vector3.BACK, 0, TAU, 0, true)
+	for q: Vector3 in [V(-0.1, 1.04, -0.28), V(0.1, 1.04, -0.3), V(0, 1.05, -0.4), V(0.01, 1.12, -0.31)]:
+		m.ball(q, V(0.095, 0.085, 0.095), stone.lightened(0.06), 5, 3)
 	mark(SOFT)
 	var h := V(0, 1.27, 0.2)
 	var r := 0.245
@@ -4646,23 +4580,11 @@ func _slinger(look: String) -> void:
 		m.loft([[a, 0.05, 0.06, green], [a.lerp(b, 0.75), 0.15, 0.035, green], [b.lerp(c, 0.55), 0.09, 0.025, green], [c, 0, 0, deep]], 4, false, Vector3.BACK, 0, TAU, 0, false)
 		m._flat([a.lerp(b, 0.15) + V(0, 0.02, 0.055), a.lerp(b, 0.72) + V(s * 0.02, -0.09, 0.03), b.lerp(c, 0.6) + V(0, 0, 0.03), a.lerp(b, 0.72) + V(-s * 0.02, 0.09, 0.03)], V(s * 0.2, 0.2, 1), Color("e0709a"))
 	mark(CLOTH)
-	match look:
-		"a": # Kopftuch mit flatternden Zipfeln
-			m.loft([[h + V(0, 0.36, 0.0) * r, 1.04 * r, 1.04 * r, shade], [h + V(0, 0.52, 0.0) * r, 1.02 * r, 1.02 * r, cloth], [h + V(0, 0.95, -0.02) * r, 0.62 * r, 0.62 * r, cloth], [h + V(0, 1.12, -0.03) * r, 0, 0, cloth]], 8, true, Vector3.BACK, 0, TAU, 0, false)
-			m.ball(h + V(0, 0.4, -1.08) * r, V(0.06, 0.06, 0.06), shade, 5, 3)
-			for s: float in [-1.0, 1.0]:
-				lock(h + V(s * 0.1, 0.4, -1.1) * r, h + V(s * 0.7, -0.3 + s * 0.2, -2.2) * r, 0.07, cloth, cloth.lightened(0.15))
-		"b": # Kochtopf als Helm
-			m.loft([[h + V(0, 0.38, 0.0) * r, 1.16 * r, 1.16 * r, EDGE.lightened(0.2)], [h + V(0, 0.52, 0.0) * r, 1.06 * r, 1.06 * r, Color("8d8aa6")], [h + V(0, 1.25, -0.04) * r, 1.0 * r, 1.0 * r, Color("a8a5c2")], [h + V(0, 1.27, -0.04) * r, 0, 0, Color("8d8aa6")]], 9, true, Vector3.BACK, 0, TAU, 0, false)
-			m.tube([h + V(0.95, 0.95, -0.1) * r, h + V(2.0, 1.15, -0.3) * r], [0.035, 0.04], LEATHER, 5)
-			for s: float in [-1.0, 1.0]:
-				m.ball(h + V(s * 0.45, 0.78, 0.95) * r, V(0.022, 0.022, 0.02), GOLD, 4, 3)
-		"c": # Lederkappe mit Schutzbrille
-			m.loft([[h + V(0, 0.4, 0.0) * r, 1.03 * r, 1.03 * r, shade], [h + V(0, 0.62, 0.0) * r, 0.98 * r, 0.98 * r, shade.lightened(0.08)], [h + V(0, 1.0, -0.02) * r, 0.55 * r, 0.55 * r, shade.lightened(0.12)], [h + V(0, 1.14, -0.03) * r, 0, 0, shade]], 8, true, Vector3.BACK, 0, TAU, 0, false)
-			m.panel([[h + V(0, 0.48, 0.0) * r, 1.05 * r, 1.05 * r, NIGHT], [h + V(0, 0.68, 0.0) * r, 1.02 * r, 1.02 * r, NIGHT]], 0, TAU, 8, 0.006, false)
-			for s: float in [-1.0, 1.0]:
-				m.disc(h + V(s * 0.42, 0.62, 1.06) * r, V(s * 0.35, 0.3, 1), 0.085, 0.085, GOLD, 8)
-				m.disc(h + V(s * 0.43, 0.63, 1.11) * r, V(s * 0.35, 0.3, 1), 0.058, 0.058, glow(Color("7fe8ff")), 8)
+	m.loft([[h + V(0, 0.4, 0.0) * r, 1.03 * r, 1.03 * r, shade], [h + V(0, 0.62, 0.0) * r, 0.98 * r, 0.98 * r, shade.lightened(0.08)], [h + V(0, 1.0, -0.02) * r, 0.55 * r, 0.55 * r, shade.lightened(0.12)], [h + V(0, 1.14, -0.03) * r, 0, 0, shade]], 8, true, Vector3.BACK, 0, TAU, 0, false)
+	m.panel([[h + V(0, 0.48, 0.0) * r, 1.05 * r, 1.05 * r, NIGHT], [h + V(0, 0.68, 0.0) * r, 1.02 * r, 1.02 * r, NIGHT]], 0, TAU, 8, 0.006, false)
+	for s: float in [-1.0, 1.0]:
+		m.disc(h + V(s * 0.42, 0.62, 1.06) * r, V(s * 0.35, 0.3, 1), 0.085, 0.085, GOLD, 8)
+		m.disc(h + V(s * 0.43, 0.63, 1.11) * r, V(s * 0.35, 0.3, 1), 0.058, 0.058, glow(Color("7fe8ff")), 8)
 	mark()
 
 

@@ -74,6 +74,7 @@ dark g --dark
 wetter1 g --weather --level 1
 wetter2 g --weather --level 2
 zaun g --zaun --level 11
+roll g --rollturm --level 11
 speich11 h --speichern --level 11
 k12 h --karte --level 12
 d12 h --dorf --level 12

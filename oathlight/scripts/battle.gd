@@ -52,6 +52,7 @@ const TOP_FACTOR := 5.0 # mehr Schaden geben alle Vorteile zusammen nie
 var _look_t := 0.0
 var _arrows: Array[Dictionary] = []
 var _arrow_mm := MultiMesh.new()
+var _stone_mm := MultiMesh.new() # Steine der Schleuderer
 var _hot: MultiMeshInstance3D # Flammen an Brandpfeilen
 const SPARKS := 40
 var _bodies: Array[Dictionary] = []
@@ -63,6 +64,14 @@ func setup(t: Terrain) -> void:
 	add_child(crafts)
 	crafts.setup(self)
 	_make_multi(_arrow_mm, _streak(), ARROWS)
+	var rock := MeshKit.new()
+	var pebble := SphereMesh.new()
+	pebble.radius = 0.17
+	pebble.height = 0.3
+	pebble.radial_segments = 6
+	pebble.rings = 2
+	rock.add(pebble, Transform3D(), Color("c9c5d8"))
+	_make_multi(_stone_mm, rock.build(MeshKit.paint_material()), ARROWS)
 	_hot = Flame.crowd(SPARKS, 0.7, 1.0)
 	_hot.custom_aabb = AABB(Vector3(-210, -20, -210), Vector3(420, 90, 420))
 	_hot.multimesh.visible_instance_count = 0
@@ -219,8 +228,8 @@ func _walled(s: Squad, b: Squad) -> bool:
 	if s.within == b.within or s.pos.distance_to(b.pos) <= CONTACT + 0.4:
 		return false
 	if terrain.rampart:
-		# Die Besatzung bleibt drin, Angreifer kommen nur durch ein zerschlagenes Tor
-		return s.side == terrain.rampart.side and not s.forced or not terrain.rampart.breached()
+		# Die Besatzung bleibt drin, Angreifer kommen nur durch ein zerschlagenes Tor oder ueber einen Belagerungsturm
+		return s.side == terrain.rampart.side and not s.forced or not terrain.rampart.opened()
 	return s.side == Squad.GOOD and not s.forced
 
 
@@ -334,6 +343,11 @@ func _tend(s: Squad, delta: float) -> void:
 		s.pace = 1.0
 
 
+## Weg zu einem Ort, den ein Trupp von sich aus geht.
+func trail(s: Squad, to: Vector2) -> PackedVector2Array:
+	return terrain.rampart.route(s, to, false) if terrain.rampart else terrain.find_path(s.pos, to, false, s.mounted())
+
+
 ## Liegt die Burgmauer dazwischen? Dann geht niemand von selbst hinaus.
 func _fenced(s: Squad, p: Vector2) -> bool:
 	return terrain.walled(p) != s.within
@@ -371,6 +385,7 @@ func clear() -> void:
 	_arrows.clear()
 	_bodies.clear()
 	_arrow_mm.visible_instance_count = 0
+	_stone_mm.visible_instance_count = 0
 	_hot.multimesh.visible_instance_count = 0
 	_body_mm.visible_instance_count = 0
 	ambushes = 0
@@ -749,7 +764,7 @@ func _think(s: Squad, delta: float) -> void:
 		s.face(t.pos, delta)
 		s.volley_t -= delta
 		if s.volley_t <= 0.0:
-			s.volley_t = 2.2
+			s.volley_t = float(s.stats.get("load", 2.2))
 			_surprise(s, t)
 			_shoot(s, t)
 			s.combat_t = 2.5
@@ -760,7 +775,7 @@ func _think(s: Squad, delta: float) -> void:
 		s.foe = null # der Schuetze bleibt oben, statt hinterherzulaufen
 	elif s.repath_t <= 0.0:
 		s.repath_t = 0.5
-		s.path = terrain.find_path(s.pos, t.pos, false, s.mounted())
+		s.path = trail(s, t.pos)
 		if s.advance and (s.path.is_empty() or s.path[-1].distance_to(t.pos) > CONTACT + 2.0):
 			# Kommt dort nicht hin, etwa auf einen Felsen: weiter zum Ziel
 			s.snub_t = 4.0
@@ -943,7 +958,7 @@ func _shoot(s: Squad, t: Squad) -> void:
 		_arrows.append({
 			"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (s.post.lift if s.post else 0.0), a.y),
 			"b": Vector3(b.x, terrain.height(b.x, b.y) + 0.8 + (t.post.lift if t.post else 0.0), b.y),
-			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "fire": s.kind == "hunter" and s.skill_t > 0.0 or s.ember_t > 0.0, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
+			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "stone": s.stats.has("stones"), "fire": s.kind == "hunter" and s.skill_t > 0.0 or s.ember_t > 0.0, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
 		})
 
 
@@ -970,17 +985,25 @@ func _fly(delta: float) -> void:
 			elif foe.foe == null and (not foe.marching or foe.advance and foe.snub_t <= 0.0) and not foe.hold and not foe.firm and not foe.warding() and not foe.standing() and is_instance_valid(w["by"]) and w["by"].seen and (float(foe.stats["range"]) <= 0.0 or reaches(foe, w["by"])):
 				foe.foe = w["by"]
 	_arrows = keep
-	_arrow_mm.visible_instance_count = keep.size()
+	var darts := 0
+	var rocks := 0
 	var hot := 0
 	for i in keep.size():
 		var w := keep[i]
 		var q := clampf(w["t"] / w["time"], 0.0, 1.0)
 		var at := _arc(w, q)
+		if w.get("stone", false):
+			_stone_mm.set_instance_transform(rocks, Transform3D(Basis(Vector3(0.6, 0.0, 0.8), w["t"] * 14.0 + i), at))
+			rocks += 1
+			continue
 		var to := _arc(w, q + 0.03) - at
-		_arrow_mm.set_instance_transform(i, Transform3D(Basis.looking_at(to if to.length() > 0.001 else Vector3.FORWARD, Vector3.RIGHT), at))
+		darts += 1
+		_arrow_mm.set_instance_transform(darts - 1, Transform3D(Basis.looking_at(to if to.length() > 0.001 else Vector3.FORWARD, Vector3.RIGHT), at))
 		if w.get("fire", false) and hot < SPARKS:
 			_hot.multimesh.set_instance_transform(hot, Transform3D(Basis(), at - Vector3(0, 0.15, 0)))
 			hot += 1
+	_arrow_mm.visible_instance_count = darts
+	_stone_mm.visible_instance_count = rocks
 	_hot.multimesh.visible_instance_count = hot
 	_body_mm.visible_instance_count = _bodies.size()
 	for i in _bodies.size():
@@ -1010,7 +1033,7 @@ func _separate(delta: float) -> void:
 			var d := b.pos - a.pos
 			if d.length() >= 5.0 and (a.foe == null or a.foe != b.foe or d.length() > CONTACT * 2.0):
 				continue
-			if a.marching or b.marching or a.post or b.post:
+			if a.marching or b.marching or a.post or b.post or _on_tower(a) or _on_tower(b):
 				continue
 			var busy := _busy(a) or _busy(b)
 			if a.side == b.side and busy:
@@ -1032,6 +1055,11 @@ func _separate(delta: float) -> void:
 			if not second and _may(b, b.pos + push):
 				b.pos += push
 				b.wake()
+
+
+## Auf der schmalen Bruecke eines Belagerungsturms schiebt niemand, und der Turm selbst steht fest.
+func _on_tower(s: Squad) -> bool:
+	return terrain.rampart != null and not terrain.rampart.docks.is_empty() and not terrain.rampart.lane(s.pos).is_empty()
 
 
 ## Kaempft gerade oder stuermt auf einen nahen Gegner zu.

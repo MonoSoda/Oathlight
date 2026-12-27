@@ -11,7 +11,7 @@ Ein **Armeespiel** mit einer Geschichte, die berührt. Man führt Trupps, nimmt 
 - **Im Spiel (0.38)** steckt noch die alte Geschichte mit neun Kapiteln.
 - **Freigegeben** ist die neue mit zehn Kapiteln: `plan-neue-geschichte.md`. Sie ersetzt die alte. Bei Widerspruch gilt der neue Plan.
 - **Fertig:** Testecke für Zaun, Laufgang, Tore, Türme und Reparatur (Karte 11, im Spiel nicht wählbar). Zaun, Lager und Tor sind freigegeben.
-- **In Arbeit:** Kapitel 1. Karte, Ablauf und Lattendach der Zauntürme sind freigegeben (Karte 12, im Spiel noch nicht wählbar). Für Belagerungsturm und Schleuderer liegen je drei Entwürfe zur Auswahl vor. Dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
+- **In Arbeit:** Kapitel 1. Karte, Ablauf und Lattendach der Zauntürme sind freigegeben (Karte 12, im Spiel noch nicht wählbar). Belagerungsturm und Goblin-Schleuderer sind gewählt und in der Testecke (Karte 11) gebaut, die Freigabe für Karte 12 steht aus. Dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
 
 ## Das gibt es im Spiel
 
@@ -31,10 +31,10 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 
 ## Entschieden, aber noch nicht gebaut
 
-- Belagerungsturm und fahrbare Großarmbrust als eigene Trupps
+- Fahrbare Großarmbrust als eigener Trupp
 - Neue Fähigkeiten der Verbündeten, Trugbilder, Untote stehen einmal wieder auf
 - Generäle kämpfen mitten in ihrer Leibgarde
-- Neue Goblin-Trupps: Schleuderer, Krötenreiter, Kesselträger, etwas witzig
+- Neue Goblin-Trupps: Krötenreiter, Kesselträger, etwas witzig
 - Zehn klar verschiedene Landschaften, vier Enden
 
 ## Regeln für Karten
@@ -42,6 +42,8 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 - Nicht immer ein freies Dorf am Start. Höchstens ein Drittel der Gegner steht direkt an Dorf oder Burg.
 - Abwechslung: Festungen nur in Kapitel 4, 6 und 10, kleine Außenposten in 1, 3 und 9.
 - Ein Außenposten arbeitet genau wie ein Dorf, sieht aber nicht so aus. Keine Extra-Boni.
+- **Belagerungsturm** (bisher nur Testecke): geschlossener Bretterturm mit blauem Dach. Sechs Pioniere bauen ihn und schieben ihn an ein gerades Stück Zaun. Dort klappt die Brücke herunter, und eigene Fußtruppen kommen ohne Tor auf den Laufgang. Reiter und Geräte nicht, die Horde auch nicht. Langsam und zerstörbar. Fällt er, ist der Weg wieder zu.
+- **Goblin-Schleuderer** (bisher nur Testecke): Lederschleuder über dem Kopf, gelbe Kleidung, Lederkappe, Schutzbrille, Steinkorb. Große Trupps, werfen schnell, weniger Reichweite als Bogenschützen, im Nahkampf schwach.
 - **Türme im Zaun:** Neben jedem Tor und an Ecken stehen feste Türme. Ein Trupp Schützen steigt hinauf und bleibt oben, wie im gebauten Schützenturm. Sie sind nicht zerstörbar und gehören dem, dem das Lager gehört. Oben ein flaches, offenes Lattendach auf vier Pfosten, durch das man die Schützen sieht.
 - Ein Rammbock braucht für ein Tor etwa eine halbe Minute.
 - Beschädigtes heilt nicht von selbst, nur Pioniere reparieren. Gilt bisher nur auf Karten mit Pfahlzaun.

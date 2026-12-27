@@ -234,6 +234,8 @@ static func catapult(k: MeshKit, arm: MeshKit, horde: bool, limb := Vector2.ZERO
 static func engine(what: String, horde: bool) -> MeshKit:
 	if what == "ram":
 		return ram(horde, false)
+	if what == "belfry":
+		return SiegeTower.build(false)
 	var k := MeshKit.new()
 	catapult(k, k, horde)
 	return k

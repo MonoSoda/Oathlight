@@ -1054,7 +1054,9 @@ func _tap_door(g: Gate) -> bool:
 	if chosen.is_empty():
 		hud.hint.text = tr("%s: %d %%") % [tr(g.title), ceili(100.0 * g.hp / g.full)] + " · " + tr("Ein Rammbock bricht es am schnellsten auf. Pioniere können einen bauen.")
 		return true
+	terrain.rampart.aimed = g # nicht ueber einen Belagerungsturm, sondern wirklich an dieses Tor
 	_send(g.at - g.out * 14.0)
+	terrain.rampart.aimed = null
 	if not g.broken:
 		hud.hint.text = tr("Angriff auf das %s! Ein Rammbock ist dabei viel schneller als Schwerter.") % tr(g.title)
 	return true
@@ -1210,7 +1212,7 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 
 
 ## Reihe eines Trupps in der Armee: vorn die Schilde, dann Nahkampf, hinten Schuetzen und Helfer.
-const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "catapult": 2, "herald": 2, "sileth": 2, "odrun": 1, "rauna": 1}
+const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "belfry": 1, "catapult": 2, "herald": 2, "sileth": 2, "odrun": 1, "rauna": 1}
 
 
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
@@ -1275,34 +1277,54 @@ func _free_place(want: Vector2, target: Vector2, taken: Array[Vector2]) -> Vecto
 	return target
 
 
+## Ein Belagerungsturm vor einem fremden Zaun faehrt an den naechsten freien Platz und klappt dort seine Bruecke aus.
+func _roll_up(s: Squad, target: Vector2) -> bool:
+	if s.kind != "belfry" or terrain.rampart == null or terrain.rampart.side == s.side:
+		return false
+	var spot := terrain.rampart.berth(target)
+	if spot.is_empty():
+		if terrain.rampart.inside(target):
+			hud.hint.text = tr("Hier passt der Belagerungsturm nicht an den Zaun. Tippe auf ein gerades Stück ohne Tor und ohne Bäume davor.")
+			return true
+		return false
+	if s.moor(spot[0], spot[1]):
+		Sound.troop("befehl", [s])
+	_mark(spot[0], Color("ffd45c"))
+	hud.hint.text = tr("Der Belagerungsturm fährt an den Zaun und klappt dort seine Brücke herunter.")
+	return true
+
+
 ## Mehrere Trupps marschieren als Armee und stellen sich am Ziel in Reihen auf.
 func _send(target: Vector2, facing := NAN, mode := "") -> void:
+	var band: Array[Squad] = chosen.filter(func(s: Squad) -> bool: return not _roll_up(s, target))
+	if band.is_empty():
+		return
 	if terrain.castle:
 		target = terrain.castle.clear_way(target)
 	if terrain.rampart:
 		target = terrain.rampart.settle(target)
 	var above := terrain.rampart != null and terrain.rampart.on_walk(target)
 	var mid := Vector2.ZERO
-	for s in chosen:
-		mid += s.pos / chosen.size()
+	for s in band:
+		mid += s.pos / band.size()
 	_set_multi(false)
 	var ahead := (target - mid).normalized() if is_nan(facing) else Vector2(sin(facing), cos(facing))
 	if ahead == Vector2.ZERO:
 		ahead = Vector2.DOWN
 	var across := ahead.orthogonal()
 	var field := terrain.outside(target, mid) # in ein Dorf geht nur der Anfuehrer, die anderen warten davor
-	var spots := _lineup(chosen, mid, across)
+	var spots := _lineup(band, mid, across)
 	var slowest := INF
-	for s in chosen:
+	for s in band:
 		slowest = minf(slowest, s._speed)
 	var any := false
 	var taken: Array[Vector2] = []
-	var head := _head(chosen)
+	var head := _head(band)
 	if head:
 		taken.append(target)
-	for s in chosen:
+	for s in band:
 		var spot: Vector2 = target
-		if chosen.size() > 1 and s != head:
+		if band.size() > 1 and s != head:
 			spot = _free_place(field if above else field + across * spots[s].x + ahead * spots[s].y, field, taken)
 			taken.append(spot)
 		var from := s.pos
@@ -1312,22 +1334,22 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 			any = s.charge_on(spot) or any
 			if mode == "patrol" and s.home.distance_to(from) > 6.0:
 				s.beat = PackedVector2Array([from, s.home])
-		if chosen.size() > 1:
+		if band.size() > 1:
 			s.limit = slowest * 1.1
 		if above and is_nan(facing):
 			s.turn_to(terrain.rampart.outlook(spot))
-		elif chosen.size() > 1:
+		elif band.size() > 1:
 			s.turn_to(atan2(ahead.x, ahead.y))
 		elif not is_nan(facing):
 			s.turn_to(facing)
 	if not any:
 		return
-	Sound.troop("angriff" if mode == "strike" else "befehl", chosen)
+	Sound.troop("angriff" if mode == "strike" else "befehl", band)
 	_mark(target, Color("ffd45c") if mode == "" else (Color("ff8a4a") if mode == "strike" else Color("8fe07a")))
 	if mode != "":
 		hud.hint.text = tr("Vorrücken! Unterwegs wird alles angegriffen.") if mode == "strike" else tr("Der Trupp geht Patrouille, bis ein neuer Befehl kommt.")
 		return
-	if terrain.in_forest(target) and chosen.any(func(s: Squad) -> bool: return s.mounted()):
+	if terrain.in_forest(target) and band.any(func(s: Squad) -> bool: return s.mounted()):
 		hud.hint.text = tr("Reiter kommen nicht in den Wald. Sie halten davor.")
 	elif terrain.in_forest(target):
 		hud.hint.text = tr("Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.")
@@ -1335,9 +1357,9 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 		hud.hint.text = tr("Auf den Laufgang! Von oben schießen Schützen weiter, und die Pfähle halten die Hälfte der Pfeile ab.")
 	elif terrain.height(target.x, target.y) > 4.5:
 		hud.hint.text = tr("Von oben siehst und schießt du weiter. Von unten kann man dich nur am Rand sehen und treffen.")
-	elif chosen.size() == 1 and chosen[0].home.distance_to(target if chosen[0].leads() else field) > 2.0:
+	elif band.size() == 1 and band[0].home.distance_to(target if band[0].leads() else field) > 2.0:
 		hud.hint.text = tr("Dort kommt der Trupp nicht hin. Er geht so nah wie möglich heran.")
-	elif chosen.any(func(s: Squad) -> bool: return s.wind > 3.0 and s.pos.distance_to(target) > 30.0):
+	elif band.any(func(s: Squad) -> bool: return s.wind > 3.0 and s.pos.distance_to(target) > 30.0):
 		hud.hint.text = tr("Tippe doppelt auf das Ziel, dann rennt der Trupp.")
 	else:
 		hud.hint.text = ""

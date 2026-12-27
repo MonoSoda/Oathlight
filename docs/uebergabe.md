@@ -6,7 +6,7 @@ Zuerst `ueberblick.md` lesen: Ziel, was es im Spiel gibt, was entschieden und wa
 
 **Gerade in Arbeit:** Kapitel 1 „Das Flusstal“. Karte 12 in `levels.gd` (`"kind": "reclaim"`), Ablauf in `reclaim.gd`, Prüfung `--tal --level 12`, Film mit `--talfilm --level 12`. Karte, Szenen, Hilfe aus Bachweiler, Aldwins Turm, Gegenangriff und Testspieler sind fertig. Zaun und Türme stehen in `rampart.gd`, das Lager in `bivouac.gd`, die Testecke ist Karte 11 (`--zaun`).
 
-**Nächster Schritt:** Der Auftraggeber wählt aus je drei Entwürfen für Belagerungsturm (`siege_tower.gd`) und Goblin-Schleuderer (`_slinger` in `k_troops.gd`), Bilder mit `--entwurf --level 11`. Danach die beiden anderen Entwürfe samt `slinger_*.res` löschen und den gewählten als Trupp einbauen. Bis dahin stehen Dunkelelfen für Schleuderer und normale Goblins für die schnellen Trupps. Karte 12 kommt erst nach ausdrücklicher Zustimmung statt Karte 0 in `Story.PATH` (auch Weltkarte, `Kindling` und alte Spielstände bedenken).
+**Nächster Schritt:** Belagerungsturm (`belfry` in `squad.gd`, Modell `siege_tower.gd`, Andocken und Wegsuche im letzten Teil von `rampart.gd`) und Schleuderer (`slinger`) stehen in der Testecke, Prüfung `--rollturm`, Film `--rollfilm`, beide mit `--level 11`. Der Auftraggeber hat das Video bekommen. Nach dem Ja in Karte 12 einbauen: `"belfry": true` in `levels.gd` und Schleuderer statt der Dunkelelfen. Danach Krötenreiter, bis dahin stehen normale Goblins für die schnellen Trupps. Karte 12 kommt erst nach ausdrücklicher Zustimmung statt Karte 0 in `Story.PATH` (auch Weltkarte, `Kindling` und alte Spielstände bedenken).
 
 ## Ablauf
 

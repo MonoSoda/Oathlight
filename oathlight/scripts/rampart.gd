@@ -36,6 +36,8 @@ var _data := {}
 var _ring := PackedVector2Array()
 var _ramps: Array[Array] = [] # Ort am Zaun, Richtung nach innen
 var _far := 0.0
+var docks: Array[Dictionary] = [] # Belagerungstuerme, deren Bruecke auf dem Zaun liegt
+var aimed: Gate # auf dieses Tor zielt der Spieler gerade, dann geht niemand ueber den Turm
 
 
 func _init(t: Terrain, data: Dictionary) -> void:
@@ -325,6 +327,8 @@ func free_from(n: Outpost) -> Array[Outpost]:
 
 
 func reset(owner: int) -> void:
+	for d in docks.duplicate():
+		_cast_off(d, null)
 	for n in nests:
 		n.crew = null
 	for i in gates.size():
@@ -345,6 +349,11 @@ func claim(owner: int) -> void:
 
 func breached() -> bool:
 	return gates.any(func(g: Gate) -> bool: return g.broken)
+
+
+## Kommen Angreifer hinein, durch ein zerschlagenes Tor oder ueber einen Belagerungsturm?
+func opened() -> bool:
+	return breached() or not docks.is_empty()
 
 
 func near(p: Vector2) -> Gate:
@@ -398,6 +407,7 @@ func bars(s: Squad, to: Vector2) -> bool:
 
 
 func step(delta: float, b: Battle) -> void:
+	_moor(b, delta)
 	for n in nests:
 		if n.crew and n.crew.dead:
 			n.crew = null
@@ -490,3 +500,177 @@ func crew(b: Battle, to: Vector2) -> Squad:
 		if s.kind == "engineer" and not s.dead and s.combat_t <= 0.0 and s.skill_t <= 0.0 and (best == null or s.pos.distance_to(to) < best.pos.distance_to(to)):
 			best = s
 	return best
+
+
+# ---------- Belagerungstuerme ----------
+
+const OFF := 6.0 # so weit vor der Zaunlinie steht die Mitte des Turms
+const LANE := 2.4 # halbe Breite des Wegs durch den Turm, drei Zellen
+const SPAN := 2.5 # so lange klappt die Bruecke
+
+
+## Naechster Platz am Zaun fuer einen Belagerungsturm: [Ort, Richtung nach innen], leer, wenn es keinen gibt.
+func berth(p: Vector2) -> Array:
+	if dist(p) > OFF + 10.0 or dist(p) < -WALK - 3.0:
+		return []
+	var foot := edge(p)
+	for i in 21: # hoechstens 16 Schritte weit
+		var side_step := ceili(i / 2.0) * (1.0 if i % 2 else -1.0) * Terrain.CELL
+		var n: Vector2 = foot[1]
+		n = Vector2(signf(n.x), 0) if absf(n.x) > absf(n.y) else Vector2(0, signf(n.y))
+		if n.dot(foot[1]) < 0.98:
+			return []
+		var q: Vector2 = foot[0] + n.orthogonal() * side_step
+		var mid := _t.cell_pos(_t.cell_of(q)) # genau auf dem Raster, sonst wird der Weg zu schmal
+		q = Vector2(q.x, mid.y) if n.x != 0.0 else Vector2(mid.x, q.y)
+		if _berthed(q, n):
+			return [edge(q)[0] - n * OFF, n]
+	return []
+
+
+func _berthed(q: Vector2, n: Vector2) -> bool:
+	var way := n.orthogonal()
+	for s: float in [-5.0, 0.0, 5.0]: # nicht an einer Ecke
+		var e := edge(q + way * s)
+		if n.dot(e[1]) < 0.98 or (e[0] as Vector2).distance_to(q + way * s) > 1.0:
+			return false
+	for g in gates:
+		if g.out.dot(n) < -0.5 and g.aside(q) < GAP + 4.5:
+			return false
+	if nests.any(func(o: Outpost) -> bool: return o.at.distance_to(q) < 5.6) or docks.any(func(d: Dictionary) -> bool: return d["mid"].distance_to(q - n * OFF) < 9.0):
+		return false
+	var base := _t.height((q - n * OFF).x, (q - n * OFF).y)
+	for z: float in [3.0, 6.0, 9.0, 13.0]:
+		for s: float in [-2.4, 0.0, 2.4]:
+			var p := q - n * z + way * s
+			if not _t.open(p) or _t.in_forest(p) or absf(_t.height(p.x, p.y) - base) > 1.2:
+				return false
+	return _t.open(q + n * MID)
+
+
+## Liegt dieser Ort auf dem Weg durch einen angedockten Turm?
+func lane(p: Vector2, from := -8.0, to := SiegeTower.LAND) -> Dictionary:
+	for d in docks:
+		var off: Vector2 = p - d["mid"]
+		var z := off.dot(d["n"])
+		if z > from and z < to and absf(off.cross(d["n"])) < LANE:
+			return d
+	return {}
+
+
+## Hoehe auf Treppe, Plattform und Bruecke oder -INF daneben.
+func deck(p: Vector2) -> float:
+	var d := lane(p, -2.3)
+	if d.is_empty():
+		return -INF
+	var z: float = (p - d["mid"]).dot(d["n"])
+	var top: float = d["y"] + SiegeTower.HIGH + 0.2
+	if z < 1.4:
+		return lerpf(d["y"], top, (z + 2.3) / 3.7)
+	return lerpf(top, TOP, clampf((z - 6.5) / (SiegeTower.LAND - 6.5), 0.0, 1.0))
+
+
+## Weg fuer einen Trupp. Ueber die Bruecke gehen nur eigene Fusstruppen. Steht ein Turm am Zaun,
+## laufen sie nicht mehr gegen verschlossene Tore, es sei denn, der Spieler will genau dorthin.
+func route(s: Squad, to: Vector2, inner: bool) -> PackedVector2Array:
+	if docks.is_empty():
+		return _t.find_path(s.pos, to, inner, s.mounted())
+	var shut: Array[Vector2i] = []
+	var walks := s.side != side and not s.mounted() and not s.stats.has("machine")
+	if not walks:
+		for d in docks:
+			shut.append_array(d["cells"])
+	elif aimed == null:
+		for g in gates:
+			if not g.broken:
+				for i in range(-6, 7):
+					for k in range(-1, 2):
+						shut.append(_t.cell_of(g.at + g.across * i * 1.5 + g.out * k * 1.5))
+	var was := {}
+	for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
+		for c in shut:
+			if not net.is_point_solid(c):
+				net.set_point_solid(c)
+				was[[net, c]] = true
+	var out := _t.find_path(s.pos, to, inner, s.mounted())
+	for key: Array in was:
+		key[0].set_point_solid(key[1], false)
+	return out
+
+
+## Turm am Zaun: Bruecke klappen, Weg oeffnen. Faehrt er weg, faellt er oder gehoert das Lager euch, ist der Weg wieder zu.
+func _moor(b: Battle, delta: float) -> void:
+	for d in docks.duplicate():
+		if not is_instance_valid(d["tower"]) or d["tower"] not in b.squads and not d["tower"].dead: # nach dem Laden
+			_cast_off(d, null)
+		elif d["tower"].dead:
+			_cast_off(d, b, true)
+			told.emit(tr("Der Belagerungsturm ist zerstört! Der Weg über den Zaun ist wieder zu."))
+	for s in b.squads:
+		if s.kind != "belfry" or s.dead:
+			continue
+		var ready := s.berth != Vector2.INF and s.path.is_empty() and s.pos.distance_to(s.berth) < 1.5 and side != s.side
+		var mine := docks.filter(func(d: Dictionary) -> bool: return d["tower"] == s)
+		if ready:
+			s.pos = s.berth
+			ready = absf(angle_difference(s.yaw, s.stand_yaw)) < 0.03
+		if not ready and not mine.is_empty():
+			_cast_off(mine[0], b)
+		var goal := 1.0 if ready else 0.0
+		if s.span_t != goal:
+			s.span_t = move_toward(s.span_t, goal, delta / SPAN)
+			s.wake()
+			if s.span_t >= 1.0:
+				Sound.play("bruecke", s.pos)
+				told.emit(tr("Die Brücke liegt auf dem Zaun! Fußtruppen kommen jetzt über den Turm auf den Laufgang."))
+		if ready and s.span_t >= 1.0 and mine.is_empty():
+			_dock(s)
+
+
+func _dock(s: Squad) -> void:
+	var n := Vector2(sin(s.stand_yaw), cos(s.stand_yaw)).round()
+	var d := {"tower": s, "mid": s.berth, "n": n, "y": _t.soil(s.berth.x, s.berth.y), "cells": [] as Array[Vector2i], "walls": [], "steep": []}
+	var c := _t.cell_of(s.berth)
+	for z in range(-9, 10):
+		for x in range(-9, 10):
+			var q := c + Vector2i(x, z)
+			var off := _t.cell_pos(q) - s.berth
+			var deep := off.dot(n)
+			var wide := absf(off.cross(n))
+			if wide < LANE and deep > -3.0 and deep < SiegeTower.LAND + 0.8:
+				if _t.grid.is_point_solid(q):
+					d["cells"].append(q)
+				if _t._cliff[q.y * Terrain.N + q.x] & 1:
+					d["steep"].append(q)
+			elif wide < LANE + 1.6 and deep > -2.5 and deep < 4.0 and not _t.grid.is_point_solid(q):
+				d["walls"].append(q)
+	docks.append(d)
+	_open(d, true)
+
+
+func _open(d: Dictionary, on: bool) -> void:
+	for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
+		for q: Vector2i in d["cells"]:
+			net.set_point_solid(q, not on)
+	for net: AStarGrid2D in [_t.grid, _t.outer]:
+		for q: Vector2i in d["walls"]:
+			net.set_point_solid(q, on)
+	for q: Vector2i in d["steep"]:
+		_t._cliff[q.y * Terrain.N + q.x] ^= 1
+
+
+## Loest den Turm vom Zaun. Wer gerade darauf ist, kommt auf der naeheren Seite herunter.
+func _cast_off(d: Dictionary, b: Battle, falls := false) -> void:
+	var on: Array = b.squads.filter(func(s: Squad) -> bool: return not s.dead and s != d["tower"] and lane(s.pos, -2.3) == d) if b else []
+	docks.erase(d)
+	_open(d, false)
+	for s: Squad in on:
+		s.pos = d["mid"] + d["n"] * (OFF + MID if (s.pos - d["mid"]).dot(d["n"]) > OFF else -9.0)
+		for i in s._men.size():
+			s._men[i] = s._slot(i)
+		if falls:
+			s.hurt(s.hp * 0.15)
+	if b:
+		for s in b.squads:
+			if s.side != side and not s.dead and not s.path.is_empty() and s != d["tower"]:
+				s.path = s.way(s.path[-1])
