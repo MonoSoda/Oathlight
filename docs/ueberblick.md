@@ -1,0 +1,56 @@
+# Überblick: Was Oathlight ist und was nicht
+
+Vor jeder Änderung lesen, nach jeder Entscheidung anpassen. Kurz halten. Stand: 27. Dezember 2026.
+
+## Ziel
+
+Ein **Armeespiel** mit einer Geschichte, die berührt. Man führt Trupps, nimmt Dörfer ein, bildet dort Truppen aus und gewinnt durch Aufstellung und Gelände. Truppen entscheiden, nicht Einzelkämpfer. Gespielt wird auf dem Handy, eine Mission dauert etwa 15 Minuten.
+
+## Zwei Stände, nicht verwechseln
+
+- **Im Spiel (0.38)** steckt noch die alte Geschichte mit neun Kapiteln.
+- **Freigegeben** ist die neue mit zehn Kapiteln: `plan-neue-geschichte.md`. Sie ersetzt die alte. Bei Widerspruch gilt der neue Plan.
+- **In Arbeit:** Testecke für Zaun, Laufgang, Tore und Reparatur (Karte 11, im Spiel nicht wählbar). Danach Kapitel 1, dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
+
+## Das gibt es im Spiel
+
+- **Truppen:** Schildträger, Speerträger, Jäger, Reiter, Heiler, Pioniere, Elfen-Bogenschützen, Erwecker, Zwerge, Wölfe, Katzen, Hasen-Späher mit Fuchs und Kauz. Jede hat eine Fähigkeit.
+- **Helden:** Tarin, Sileth, Odrun, Rauna.
+- **Gegner:** Goblins, Goblin-Schanzer, Orks, Dunkelelfen, Untote, Imps, Oger, Rammbock und Katapult der Horde.
+- **Dörfer** mit Bewohnern: Bewohner werden zu Truppen. Das ist die einzige Währung im Feldzug.
+- **Pioniere** bauen frei: Schützenturm, Katapult, Rammbock, Brücken (auch einreißen).
+- **Gelände:** Wald versteckt, Anhöhe schießt weiter, Flüsse mit Furt und Brücke, Wetter, Tag und Nacht.
+- **Wellenmodus** in der Burg, eigenständig. Nur dort gibt es Eidfunken und Eidschmiede.
+
+## Das gibt es nicht
+
+Keine Ausrüstung oder Waffen zum Sammeln, keine Vorräte, kein Geld, keine Rohstoffe, keine Moral. **Entscheidungen dürfen darauf nicht bauen.** Sie ändern nur, was man auf der Karte sieht: Truppen, Dörfer, Bewohner, Verbündete, Wege, Gegner.
+
+Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehören jetzt dem Bund“. Fällt mit dem neuen Kapitel 2 weg.
+
+## Entschieden, aber noch nicht gebaut
+
+- Belagerungsturm und fahrbare Großarmbrust als eigene Trupps
+- Neue Fähigkeiten der Verbündeten, Trugbilder, Untote stehen einmal wieder auf
+- Generäle kämpfen mitten in ihrer Leibgarde
+- Neue Goblin-Trupps: Schleuderer, Krötenreiter, Kesselträger, etwas witzig
+- Zehn klar verschiedene Landschaften, vier Enden
+
+## Regeln für Karten
+
+- Nicht immer ein freies Dorf am Start. Höchstens ein Drittel der Gegner steht direkt an Dorf oder Burg.
+- Abwechslung: Festungen nur in Kapitel 4, 6 und 10, kleine Außenposten in 1, 3 und 9.
+- Ein Außenposten arbeitet genau wie ein Dorf, sieht aber nicht so aus. Keine Extra-Boni.
+- Beschädigtes heilt nicht von selbst, nur Pioniere reparieren. Gilt bisher nur auf Karten mit Pfahlzaun.
+- Entscheidungen sind nie klar gut oder böse, aber es gibt Hinweise.
+
+## Verworfen, nicht wieder vorschlagen
+
+- Ein Rat als Schuldiger. „Jeder dachte, ein anderer geht schon.“
+- Zweikämpfe im leeren Kreis, ein Endgegner allein in leerer Burg
+- Feste Bauplätze auf der Karte, Fallen
+- Fähigkeiten, die nur bei Burgen nützen
+- Kristallwagen (jetzt Flüchtlinge)
+- Risse in Waffen oder Ausrüstung als Folge einer Entscheidung, das Versprechen an Urshka
+- Bäume neben Lava, Schnee im letzten Kapitel
+- Oberfläche: breite Leiste unten, winzige Knöpfe, Pergament- und Römerlook

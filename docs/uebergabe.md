@@ -1,27 +1,26 @@
 # Übergabe
 
-Stand: Version **0.38** (Code 44). Neu sind der gemalte Prolog um Somnar, den Gott der Albträume, mit neuem Schluss der Musik, die Waffen der Hüter (Tarins Schwert, Vharoths violett brennende Glefe), das neue Ende in Kapitel 9 (Vharoth stellt sich Somnar und stirbt, Tarin schließt das Siegel), zwei Endbilder je nach Entscheidungen, angeglichene Texte in allen Kapiteln und neues Verhalten von Fuchs und Kauz. Der Feldzug ist mit neun Kapiteln vollständig. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Prolog, Kapitel 9 und Akku. Offen ist die Frage, ob Somnar nach jedem Sieg am Horizont zu sehen sein und mit jedem Feuer kleiner werden soll.
+Zuerst `ueberblick.md` lesen: Ziel, was es im Spiel gibt, was entschieden und was verworfen ist. Die Arbeitsregeln stehen in `CLAUDE.md`.
 
-**Als Nächstes geplant:** Geschichte und Missionen in einem eigenen Chat prüfen und vielleicht neu schreiben. Dafür zuerst `docs/geschichte-uebergabe.md` lesen.
+**Stand:** Veröffentlicht ist Version **0.38** (Code 44) mit der alten Geschichte. Die neue ist freigegeben und wird Kapitel für Kapitel gebaut.
 
-**Neuer Plan (27. Dezember 2026):** `docs/plan-neue-geschichte.md` fasst den abgesprochenen Umbau von Geschichte, Missionen und Truppen zusammen. Die Geschichte ist freigegeben. Zuerst werden Kapitel 1 und 2 als Test gebaut, geplant in `docs/plan-kapitel-1-2.md`. Die Karten sind noch nicht freigegeben, gebaut ist nichts.
+**Gerade in Arbeit:** die Testecke für Zaun, Laufgang, Tore und Reparatur. Karte 11 in `levels.gd` (`"kind": "outpost"`), Zaun in `rampart.gd`, Lager in `bivouac.gd`, Prüfung `--zaun --level 11`.
 
-## So arbeiten wir
+**Nächster Schritt:** alle Prüfungen auswerten, kurzes Video der Testecke schicken, Rückmeldung abwarten. Dann Kapitel 1 nach `plan-kapitel-1-2.md`.
 
-- Erst planen und mehrere Neuerungen sammeln, dann **eine größere Version** bauen. Keine APK zwischendurch. Wer etwas zeigen will, schickt ein Bild oder ein kurzes Video.
-- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.39“ in `docs/als-naechstes.md` eintragen.
-- Während des Bauens gezielt prüfen, was sich geändert hat. Alle Prüfungen laufen vor jeder Version.
-- Bei Musik, Figuren und Oberflächen kurz zwei bis drei Varianten zeigen. Bei klaren Aufträgen direkt bauen.
+## Ablauf
+
+- Jede Neuerung einzeln sichern (Commit und Push auf den Arbeitszweig) und unter „Gesammelt für 0.39“ in `als-naechstes.md` eintragen.
 - Knöpfe, Tafeln und Schrift (Jersey 15) sind entschieden. Neues folgt diesem Stil.
 
 ## Wo was steht
 
 | Datei | Inhalt |
 |---|---|
-| `docs/als-naechstes.md` | Aufgaben und was in welcher Version kam |
-| `docs/kampagne.md` | beschlossener Rahmen, Folgen der Entscheidungen |
-| `docs/ideen.md` | Ideensammlung mit Geschichte und Figuren. **Bei Widerspruch gelten die beiden Dateien darüber** |
-| `docs/voelker.md` | Völker und Truppen |
+| `docs/plan-neue-geschichte.md` | die freigegebene Geschichte, Missionen und Truppen. Bei Bedarf nur das betroffene Kapitel lesen |
+| `docs/plan-kapitel-1-2.md` | genauer Plan für Kapitel 1 und 2 |
+| `docs/als-naechstes.md` | nur die ersten beiden Abschnitte sind aktuell, darunter steht das lange Archiv der Versionen |
+| `docs/kampagne.md`, `ideen.md`, `voelker.md`, `geschichte-uebergabe.md` | **alter Stand**, nur zum Nachschlagen |
 | `oathlight/scripts/levels.gd` | alle Karten als Zahlen. Die Orte werden mit `GROW` vergrößert |
 | `oathlight/scripts/story.gd` | Reihenfolge, Szenen, Entscheidungen, Folgen |
 | `oathlight/scripts/mission.gd` | Ablauf einer Mission, Sieg und Niederlage |
@@ -30,24 +29,9 @@ Stand: Version **0.38** (Code 44). Neu sind der gemalte Prolog um Somnar, den Go
 
 Nummern in `Levels.LIST` sind nicht die Kapitelnummern: `Story.PATH = [0, 4, 2, 1, 5, 6, 8, 9, 10]`, 3 ist die Wellenburg, 7 die Übung.
 
-## Entschieden für die Heldengruppe
+## Alte Kapitel im Spiel
 
-Vier Generäle, vier Helden, alle Völker des Lichts. Am Ende stehen alle vier gemeinsam gegen Vharoth, das Heer dahinter.
-
-| Kapitel | General | Held |
-|---|---|---|
-| 1 bis 4 | keiner | Tarin (Mensch), von Anfang an |
-| 5, fertig | Ysmeth Halblicht | Sileth (Elfe) |
-| 6, fertig | Merrowin der Zähler | Odrun (Zwergin) |
-| 7, fertig | Urshka Breitnarbe | **Rauna Grauwind** (Wölfin) |
-| 8, fertig | Qarrith, in Vharoths altem Turm | Begleitung nach Wahl |
-| 9, fertig | Vharoth, Endkampf | alle vier |
-
-Jeder Held stärkt Trupps in seiner Nähe, hat eine eigene Fähigkeit und muss in seinem Kapitel überleben. Vharoth verdient am Ende Mitleid.
-
-## Kapitel 9
-
-Der Endkampf steht in `relief.gd` und weicht vom Muster ab: Sileth, Odrun und Rauna führt der Computer (`Relief.leads`), der Spieler steuert Tarin und eigene Trupps. Nur Tarin muss überleben. Prüfungen: `--feste --level 10`, mit `--allein` das zweite Ende. Der Testspieler hilft mit, mit `--faul` hilft er nie. Offen ist, wie es sich auf dem Handy anfühlt: Zahl der Hilferufe, Frist und Härte des letzten Teils sind bisher nur mit dem Testspieler abgestimmt.
+Sie bleiben, bis ihr neues Kapitel fertig ist. Der alte Endkampf steht in `relief.gd` (Prüfungen `--feste --level 10`, mit `--allein` das zweite Ende).
 
 ## Muster für ein Kapitel mit General
 
@@ -93,10 +77,9 @@ bash werkzeug/figuren.sh orc           # Figur neu backen
 - Wie laufen Mittel (Ziel 120) und Ultra auf dem Handy?
 - Kapitel 5: zu dunkel oder zu schwer? Kapitel 6: Der Testspieler gewinnt hier am seltensten, zuletzt drei von vier Spielen.
 - Übung: Kommen auch die anderen Testspieler damit zurecht?
-- Tarin ist Mitte zwanzig und trug Vharoths Hilferuf mit vierzehn, also vor gut zehn Jahren. Soll Vharoth in den ersten Kapiteln schon vorkommen?
 
 ## Später
 
-Zweite Stufe für erfahrene Trupps, Frostmagier, Steinschleuderer, Truppen auf der Burgmauer, Filmszene für den Endboss, Baumeister der Horde, Katapult und Rammbock im Feldzug, höhere Schwierigkeitsgrade.
+Zweite Stufe für erfahrene Trupps, Frostmagier, Truppen auf der Burgmauer im Wellenmodus, Baumeister der Horde, leichtere und höhere Schwierigkeitsgrade.
 
 Abgelehnt: breite Leiste unten, winzige Knöpfe, Pergament- und Römerlook, die zehn Texturpakete.
