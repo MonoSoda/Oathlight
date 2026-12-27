@@ -42,7 +42,7 @@ func setup(t: Terrain, p: Vector2) -> void:
 
 
 ## Turm im Zaun eines Aussenpostens. Beide Netze sind schon fertig gebaut, tall ist die Hoehe der Plattform.
-func rig(t: Terrain, r: Rampart, p: Vector2, below: Vector2, tall: float, shut: MeshKit, open: MeshKit) -> void:
+func rig(t: Terrain, r: Rampart, p: Vector2, below: Vector2, tall: float, roof: MeshKit) -> void:
 	fixed = true
 	fort = r
 	at = p
@@ -50,8 +50,8 @@ func rig(t: Terrain, r: Rampart, p: Vector2, below: Vector2, tall: float, shut: 
 	floor_y = tall
 	lift = tall - t.foot(p.x, p.y)
 	position = Vector3(p.x, 0, p.y)
-	_shut = shut.build(MeshKit.paint_material())
-	_open = open.build(MeshKit.paint_material())
+	_shut = roof.build(MeshKit.paint_material())
+	_open = _shut # durch das Lattendach sieht man die Besatzung ohnehin
 	_node.mesh = _shut
 	add_child(_node)
 

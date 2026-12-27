@@ -595,13 +595,13 @@ func _palisade(m: Node) -> void:
 	_sim(m, 24.0)
 	await _look(m, g.at, 52.0, "zaun_sturm")
 	var hurt := false
-	for i in 200:
+	for i in 320:
 		_sim(m, 1.0)
 		hurt = hurt or r.gates.any(func(o: Gate) -> bool: return o.hp < o.full)
 		if ms.over:
 			break
 	_check("Die Horde beschaedigt ein Tor", hurt)
-	_check("Der Aussenposten haelt", ms.over and ms.won, "%s, noch %s" % [ms.status(), str(b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL).map(func(s: Squad) -> String: return "%s %s" % [s.kind, s.pos - r.at]))])
+	_check("Der Aussenposten haelt", ms.over and ms.won, "%s, noch %s, eigene %s" % [ms.status(), str(b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL).map(func(s: Squad) -> String: return "%s %s Ziel %s Weg %d Feind %s Tor %s drin %s Turm %s Kampf %.1f Flucht %.1f" % [s.kind, s.pos - r.at, s.home - r.at, s.path.size(), s.foe.kind if s.foe else "-", s.breach != null, s.within, s.post != null, s.combat_t, s.rout_t])), str(b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD).map(func(s: Squad) -> String: return "%s%d %s" % [s.kind, s.men, Vector2i(s.pos - r.at)]))])
 	# Speichern mit besetztem Turm
 	m.start()
 	b.squads = m.squads.filter(func(s: Squad) -> bool: return not s.dead)

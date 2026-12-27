@@ -42,7 +42,7 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 - Nicht immer ein freies Dorf am Start. Höchstens ein Drittel der Gegner steht direkt an Dorf oder Burg.
 - Abwechslung: Festungen nur in Kapitel 4, 6 und 10, kleine Außenposten in 1, 3 und 9.
 - Ein Außenposten arbeitet genau wie ein Dorf, sieht aber nicht so aus. Keine Extra-Boni.
-- **Türme im Zaun:** Neben jedem Tor und an Ecken stehen feste Türme. Ein Trupp Schützen steigt hinauf und bleibt oben, wie im gebauten Schützenturm. Sie sind nicht zerstörbar und gehören dem, dem das Lager gehört.
+- **Türme im Zaun:** Neben jedem Tor und an Ecken stehen feste Türme. Ein Trupp Schützen steigt hinauf und bleibt oben, wie im gebauten Schützenturm. Sie sind nicht zerstörbar und gehören dem, dem das Lager gehört. Oben ein flaches, offenes Lattendach auf vier Pfosten, durch das man die Schützen sieht.
 - Ein Rammbock braucht für ein Tor etwa eine halbe Minute.
 - Beschädigtes heilt nicht von selbst, nur Pioniere reparieren. Gilt bisher nur auf Karten mit Pfahlzaun.
 - Entscheidungen sind nie klar gut oder böse, aber es gibt Hinweise.

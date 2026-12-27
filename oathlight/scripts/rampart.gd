@@ -271,24 +271,31 @@ func _tower(kit: MeshKit, mid: Vector2, out: Vector2, tall: float, low_y: float,
 		Castle._slab(kit, q, lerpf(low_y + 0.4, tall, float(i) / steps), Vector3(1.1, 0.13, 0.13), yaw, PALE)
 	var nest := Outpost.new()
 	add_child(nest)
-	nest.rig(_t, self, mid, stair, tall, _hat(tall, false), _hat(tall, true))
+	nest.rig(_t, self, mid, stair, tall, _hat(tall, across, out))
 	nests.append(nest)
 
 
-## Bretterdach eines Turms. Ist er besetzt, bleibt nur der hintere Teil, damit man die Schuetzen sieht.
-func _hat(tall: float, open: bool) -> MeshKit:
+## Flaches Lattendach auf vier Pfosten. Es ist offen, darum sieht man die Schuetzen darunter.
+func _hat(tall: float, across: Vector2, out: Vector2) -> MeshKit:
 	var k := MeshKit.new()
-	var tip := Vector3(0, tall + 5.2, 0)
-	for i in 8:
-		var a := Vector3(sin(i * TAU / 8.0), 0, cos(i * TAU / 8.0)) * 3.9 + Vector3(0, tall + 2.7, 0)
-		var b := Vector3(sin((i + 1) * TAU / 8.0), 0, cos((i + 1) * TAU / 8.0)) * 3.9 + Vector3(0, tall + 2.7, 0)
-		if open and i not in [3, 4]:
-			continue
-		_beam(k, a, b, 0.24, Color("5b3d22"))
-		var c := Color("8c5a34") if i % 2 else Color("7d4f2c")
-		k.panel(tip, b, a, c)
-		k.panel(tip - Vector3(0, 0.06, 0), a, b, c.darkened(0.4))
-	k.cone(tip, 0.26, 0.0, 0.9, 5, PALE)
+	var side := Vector3(across.x, 0, across.y)
+	var ahead := Vector3(out.x, 0, out.y)
+	var mid := Vector3(0, tall + 2.8, 0)
+	for b: float in [-1.0, 1.0]:
+		_beam(k, mid + ahead * b * 1.9 - side * 3.3, mid + ahead * b * 1.9 + side * 3.3, 0.3, BARK)
+		for a: float in [-1.0, 1.0]:
+			var post := mid + ahead * b * 1.9 + side * a * 1.9
+			k.cone(post, 0.3, 0.3, 0.42, 6, ROPE) # Bindung am Pfosten
+			_beam(k, post - Vector3(0, 1.0, 0), post - side * a * 0.95, 0.15, Color("5b3d22"))
+	# Grobe Stangen, jede etwas anders lang und schief
+	for i in 11:
+		var luck := fposmod(sin(i * 12.9 + tall) * 437.5, 1.0)
+		var more := fposmod(sin(i * 7.7 + tall) * 291.3, 1.0)
+		var x := side * ((i - 5) * 0.6 + 0.14 * (luck - 0.5))
+		var skew := side * 0.24 * (more - 0.5)
+		_beam(k, mid + Vector3(0, 0.24, 0) + x - skew - ahead * (2.6 + 0.6 * luck), mid + Vector3(0, 0.24, 0) + x + skew + ahead * (2.6 + 0.6 * more), 0.2, PALE.lerp(PLANK, luck))
+	for b: float in [-1.0, 1.0]:
+		_beam(k, mid + Vector3(0, 0.44, 0) + ahead * b * 1.2 - side * 3.1, mid + Vector3(0, 0.44, 0) + ahead * b * 1.2 + side * 3.1, 0.16, PLANK.darkened(0.15))
 	return k
 
 
