@@ -23,7 +23,7 @@ Der neunte Wächter heißt **Edran**. Seine Frau und seine Tochter Ilva leben un
 
 Unterwegs sieht Brumdar, wie sein eigenes Feuer zu erlöschen droht. Er muss umkehren. Allein können seine Zwerge nicht weiter, denn ohne die Flamme eines Wächters kommt niemand durch Somnars Nacht.
 
-**Seine Schuld ist nicht, dass er umkehrt. Seine Schuld ist, dass er es Edran nie sagt.** Edran bleibt auf seinem Posten und wartet bis zum Morgen. Unten stirbt seine Familie. Tarin will bei ihm bleiben, aber Edran schickt ihn fort und rettet ihm so das Leben.
+**Seine Schuld ist nicht, dass er umkehrt. Seine Schuld ist, dass er es Edran nie sagt.** Edran bleibt auf seinem Posten und wartet bis zum Morgen. Unten stirbt seine Familie. Tarin will bei ihm bleiben, aber Edran schickt ihn fort und rettet ihm so das Leben. Als es hell wird, geht Edran hinunter ins Tal und lässt den Brief in seinem leeren Haus liegen.
 
 Die acht Wächter schämen sich und schwören, zu schweigen. Allen erzählen sie, Edran sei gefallen. Edrans Schmerz verdirbt sein Feuer. Aus ihm wird **Vharoth**.
 
@@ -31,7 +31,7 @@ Die acht Wächter schämen sich und schwören, zu schweigen. Allen erzählen sie
 
 Ein maskierter Fremder geht in einer einzigen Nacht von Turm zu Turm, tötet acht Wächter und löscht ihre Feuer. Alle halten ihn für Somnars obersten Diener.
 
-Zuletzt kommt er zu dem Turm, in dem Tarin bei seinem alten Lehrmeister dient. Der Lehrmeister stirbt. Tarin verschont er, ohne ein Wort der Erklärung.
+Zuletzt kommt er zu dem Turm, in dem Tarin bei seinem alten Lehrmeister Aldwin dient. Aldwin stirbt. Tarin verschont er, ohne ein Wort der Erklärung.
 
 Der Turm ist verloren. Tarin rettet die letzte Flamme auf sein Schwert. Sie hält keine Kette mehr, aber sie ist der einzige Funke, mit dem sich die Türme wieder entzünden lassen.
 
@@ -43,6 +43,17 @@ Zündet Tarin einen Turm an, spricht der tote Wächter noch einmal aus dem Feuer
 
 Die Stimmen sind warmherzig, mürrisch oder lustig. Man gewinnt sie lieb. Sie erzählen auch von ihrem Freund Edran. Fragt Tarin nach dessen letzter Nacht, werden sie still.
 
+| Turm | Wächter | Stimme |
+|---|---|---|
+| 1 | **Aldwin**, Tarins Lehrmeister | warm, geduldig |
+| 2 | **Modda** | mürrisch, bereut, was sie den Goblins antat |
+| 3 | **Korrin** | erzählt gern, meist zu viel |
+| 4 | **Torvald** | ruhig, nimmt Rauna die Schuld ab |
+| 5 | **Maelis** | klug, weicht Fragen aus |
+| 6 | **Brumdar**, Odruns Vater | herzlich, bis der Name Edran fällt |
+| 7 | **Jorunn** | streng, wies im Hungerjahr die Orks ab |
+| 8 | **Wendel** | der nächste Nachbar, sah Hellgrund brennen |
+
 **Weitere Hinweise auf Vharoth:** Er kennt Tarins Namen. Er fragt immer: „Halt, wer da?“ Und Odrun erinnert sich an einen Nachtmarsch, den ihr Vater ohne Erklärung abbrach.
 
 ## 5. Die Figuren
@@ -52,12 +63,12 @@ Die Stimmen sind warmherzig, mürrisch oder lustig. Man gewinnt sie lieb. Sie er
 - **Tarin** trug als Junge den Brief. Er weiß lange nicht, was darin stand.
 - **Pikk**, Häuptling der Goblins. Sein Wächter ließ die Goblins vor der Tür stehen. Er will keine Rache, nur sein Dorf retten.
 - **Rauna**, Wölfin, diente dem Wächter im Hochgebirge. Sie war in der Mordnacht verwandelt und glaubt, sie selbst habe ihn getötet. Erst seine Stimme spricht sie frei.
-- **Sileth**, Elfe, diente der Wächterin des Waldes. Ihre Schwester Ysmeth wollte Edran damals helfen und wurde dafür verstoßen. Sileth schwieg dazu.
+- **Sileth**, Elfe, diente der Wächterin des Waldes. Ihre Schwester Ysmeth wurde in jener Nacht verstoßen, und niemand sagte Sileth, warum. Sie hat nie nachgefragt und schämt sich dafür.
 - **Odrun**, Zwergin, will den Mörder ihres Vaters Brumdar finden. Sie ist damals selbst mitmarschiert.
 
 ### Auf Vharoths Seite
 
-- **Ysmeth**, Dunkelelfe, Sileths verstoßene Schwester.
+- **Ysmeth**, Dunkelelfe, Sileths Schwester. Sie wollte Edran damals helfen und wurde dafür verstoßen.
 - **Merrowin**, einst Dorfschreiber von Hellgrund. Er zählt seit jener Nacht die Toten.
 - **Urshka**, Orkgeneralin. Edran gab ihrem Volk im Hungerjahr als Einziger zu essen.
 - **Qarrith**, Dämon. Er gehört Somnar und passt auf, dass Vharoth nicht weich wird.
@@ -68,7 +79,7 @@ Die Stimmen sind warmherzig, mürrisch oder lustig. Man gewinnt sie lieb. Sie er
 
 **Land:** grüne Wiesen, Sonne, Höfe. **Gegner:** Goblins. **Beginn:** ein freies Dorf, zum Lernen.
 
-Tarin holt den Turm seines Lehrmeisters zurück. Er steht in der Schartenburg, einem kleinen Außenposten hinter einem Holzzaun. Mehrere Wege führen hinein. Dann spricht die erste Stimme. Sie erklärt auch, wie die Feuer funktionieren.
+Tarin holt Aldwins Turm zurück. Er steht in der Schartenburg, einem kleinen Außenposten hinter einem Holzzaun. Mehrere Wege führen hinein. Dann spricht die erste Stimme. Sie erklärt auch, wie die Feuer funktionieren.
 
 ### 2. Krummbach {#k2}
 
@@ -84,7 +95,7 @@ Du kämpfst dich an Land und durch den Sumpf bis zu Pikks Dorf. Er warnt: „Die
 
 **Land:** rote Felsen, Abgründe, Hängebrücken. **Gegner:** Orks. **Beginn:** kein Dorf, nur der Zug.
 
-Wagen voller Flüchtlinge fahren von selbst durch die Schlucht, du machst den Weg frei. Eine Holzsperre muss aufgebrochen werden, und an einer Gabelung wählst du den Weg. Am Ende sind zwei Wagen noch auf der anderen Seite der Brücke.
+Wagen voller Flüchtlinge, darunter viele vom Katzenvolk, fahren von selbst durch die Schlucht, du machst den Weg frei. Eine Holzsperre muss aufgebrochen werden, und an einer Gabelung wählst du den Weg. Am Ende sind zwei Wagen noch auf der anderen Seite der Brücke.
 
 - **Brücke halten:** Mehr Bewohner in Kapitel 4, also mehr Truppen. Aber die Horde kommt auch hinüber und greift dort von zwei Seiten an.
 - **Brücke abreißen:** Die beiden Wagen sind verloren. Dafür kommt der Angriff nur von einer Seite.
@@ -103,7 +114,7 @@ Du verteidigst eine Wacht mit Mauern, Laufgang und Toren. Die geretteten Flücht
 
 **Land:** Nacht, Stämme dick wie Türme, Baumhäuser, leuchtende Pilze. **Gegner:** Dunkelelfen. **Beginn:** im Hinterhalt, das Heer in drei Teile zersprengt.
 
-Erst sammelst du deine Leute, dann jagst du Ysmeths Trupps, die über den ganzen Wald verteilt sind. Sileth schließt sich dir an und bringt die Elfen mit. Nach ihrer Niederlage sagt Ysmeth: „Fragt eure Stimmen, wer damals nicht gekommen ist.“
+Erst sammelst du deine Leute, dann jagst du Ysmeths Trupps, die über den ganzen Wald verteilt sind. Sileth schließt sich dir an und bringt die Elfen mit. Nach ihrer Niederlage sagt Ysmeth: „Fragt eure Stimmen, wer damals nicht gekommen ist.“ Dann geht sie. Im Finale taucht sie noch einmal auf.
 
 ### 6. Die Vulkanstadt {#k6}
 
@@ -115,7 +126,7 @@ Du brichst durch die Steintore und nimmst die Stadt Viertel für Viertel ein. Od
 - **Zu Fuß durchkämpfen:** Länger und verlustreich, aber die Zwerge leben und schicken später ein eigenes Heer.
 - **Hinweis:** Aus einem Schornstein im Viertel steigt Rauch.
 
-Odrun begleitet dich in beiden Fällen. In Merrowins Buch stehen 91 Tote aus einem Ort namens Hellgrund, den keine Karte kennt. Brumdars Stimme will nicht darüber reden.
+Odrun begleitet dich in beiden Fällen, und mit ihr bekommst du Zwergen-Trupps. Hast du die Lava gewählt, vergisst sie es dir nicht. In Merrowins Buch stehen 91 Tote aus einem Ort namens Hellgrund, den keine Karte kennt. Brumdars Stimme will nicht darüber reden.
 
 ### 7. Die Salzebene {#k7}
 
@@ -134,9 +145,9 @@ Danach schickt Vharoth Dämonen gegen ihr Volk, zur Strafe für die Niederlage.
 
 Qarriths Dämonen sind sehr schnell und mischen Trugbilder unter ihre echten Trupps. Du siehst ein riesiges Heer, aber nur ein Teil ist echt.
 
-Im Turm über dem Dorf findet Tarin den alten Brief. Er erinnert sich, dass er ihn trug, und er erkennt Brumdars Handschrift. Jetzt reden auch die Stimmen: **Vharoth ist Edran.**
+Ist Qarrith geschlagen, findet Tarin in einem halb versunkenen Haus den alten Brief. Er erinnert sich, dass er ihn trug, und er erkennt Brumdars Handschrift aus der Vulkanstadt. Dann zündet er den achten Turm an, und Wendel bricht das Schweigen: **Vharoth ist Edran.** Wer den Brief schrieb, weiß nur Tarin.
 
-- **Odrun die Wahrheit sagen:** Sie geht tief getroffen fort. Sie und ihre Zwerge fehlen in Kapitel 9, kommen aber im Finale zurück.
+- **Odrun die Wahrheit sagen:** Sie geht tief getroffen fort. Sie und die Zwergen-Trupps fehlen in Kapitel 9, kommen aber im Finale zurück.
 - **Schweigen:** Sie bleibt an deiner Seite. Im Finale erfährt sie es von Vharoth und zieht mitten in der Schlacht ab.
 
 Versteckt auf der Karte liegt die Laterne von Edrans Tochter Ilva.
@@ -149,7 +160,7 @@ Vor der Feste liegt ein Ring aus Außenposten. Greifst du die Feste zu früh an,
 
 ### 10. Die Feste {#k10}
 
-**Land:** riesige Höfe, violettes Feuer, wachsende Mauern. **Gegner:** Vharoths Garde, die Soldaten der alten Türme. **Beginn:** vor den Mauern.
+**Land:** riesige Höfe, violettes Feuer, wachsende Mauern. **Gegner:** Vharoths Garde, die alte Besatzung seines Turms, mit ihm verdorben. **Beginn:** vor den Mauern.
 
 1. **Äußere Mauer:** drei Tore zur Wahl. Rammen, beschießen oder mit dem Belagerungsturm hinüber.
 2. **Unterer Hof:** Kasernen schicken neue Truppen, bis du sie einnimmst.
@@ -157,11 +168,13 @@ Vor der Feste liegt ein Ring aus Außenposten. Greifst du die Feste zu früh an,
 4. **Burgkern:** Vharoth steht mitten in seiner Garde und macht sie stärker. Ganz innen liegt ein kleiner sonniger Garten mit einem Haus, das einzige Grün in diesem Land. So hat er sein Zuhause in Erinnerung.
 5. **Somnar bricht aus.** Vharoth ist besiegt, und niemand bewacht mehr die Tür.
 
-Da kommen die acht toten Wächter mit ihren Geisterheeren, zehn Jahre zu spät. Vharoth sieht, dass anderen Familien geschieht, was seiner geschah. Er stellt sich gegen Somnar und stirbt dabei. Tarin schließt die Tür. Verziehen ist damit nichts, aber diesmal kam jemand.
+Da kommen die acht toten Wächter mit ihren Geisterheeren, zehn Jahre zu spät. Damals blieben sie in ihren Türmen, um Somnars Schlaf zu bewahren. Jetzt ist er wach, und es gibt nichts mehr, hinter dem sie sich verstecken können. Auch Ysmeth kommt mit ihren Schützen: Sie wollte damals schon helfen.
+
+Vharoth sieht, dass anderen Familien geschieht, was seiner geschah. Er stellt sich gegen Somnar und stirbt dabei. Tarin schließt die Tür, und Somnar sinkt zurück in den Schlaf. Verziehen ist damit nichts, aber diesmal kam jemand.
 
 ## 7. Die vier Enden
 
-Es zählen zwei Dinge. **Wie viele stehen zu dir?** Das können fünf sein: Goblins, Flüchtlinge, das Dorf der Wölfe, Zwerge und Orks. Ab drei sind es viele. Und: **Hast du Odrun die Wahrheit gesagt?**
+Es zählen zwei Dinge. **Wie viele stehen zu dir?** Das können fünf sein: Goblins, Flüchtlinge, das Dorf der Wölfe, Zwerge und Orks. Ab drei sind es viele. Und: **Hast du Odrun die Wahrheit gesagt?** Wer schweigt, verliert die Zwerge im Finale und braucht drei der übrigen vier.
 
 | | Viele stehen zu dir | Wenige stehen zu dir |
 |---|---|---|
@@ -204,7 +217,7 @@ Menschen sind billig und schnell ausgebildet. Verbündete sind stärker, teurer 
 | **Wölfe** (Kapitel 4 oder 7) | Speerträger | besiegen sie einen Trupp, bekommen sie Kraft zurück und stürmen weiter |
 | **Elfen** (Kapitel 5) | Jäger | ihre Pfeile machen Feinde langsamer |
 | **Zwerge** (Kapitel 6) | Schildträger | Feinde in der Nähe greifen zuerst sie an |
-| **Katzen** (nach Kapitel 8) | – | erschaffen Trugbilder, die du selbst steuerst |
+| **Katzen** (Kapitel 3) | – | schleichen ungesehen, nach Kapitel 8 erschaffen sie Trugbilder, die du selbst steuerst |
 
 Mit Sileth kommen auch die Erwecker als stärkere Heiler. Ohne Pikk gibt es später bessere Menschen-Pioniere.
 
@@ -250,9 +263,6 @@ Zweikämpfe im leeren Kreis gibt es nicht mehr. Ein General steht mitten in sein
 
 - Texte, Gespräche, Reparaturregel
 
-## 11. Noch offen
+## 11. Alte Spielstände
 
-1. Was wird aus Ysmeth nach Kapitel 5? Vorschlag: Sie geht und taucht im Finale noch einmal auf.
-2. Ab wann gibt es Katzen? Vorschlag: ab Kapitel 3, Trugbilder können sie erst nach Kapitel 8.
-3. Wie heißen Tarins Lehrmeister und die anderen Wächter?
-4. Was wird aus alten Spielständen? Der Feldzug ändert sich so stark, dass er wohl neu beginnen muss.
+Der Feldzug beginnt mit dem Umbau neu. Der Wellenmodus und seine Bestwerte bleiben erhalten.
