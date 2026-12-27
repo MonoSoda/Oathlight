@@ -179,7 +179,7 @@ func _step_outposts(delta: float) -> void:
 	for s in squads:
 		if s.goal and (not is_instance_valid(s.goal) or not s.goal.fits(s)):
 			s.goal = null
-		elif s.goal and s.pos.distance_to(s.goal.at) < 3.5:
+		elif s.goal and s.pos.distance_to(s.goal.stair()) < 3.5:
 			s.goal.climb(s)
 	for o in outposts:
 		if o.crew and o.crew.dead:
@@ -396,7 +396,7 @@ func step(delta: float) -> void:
 		_look_t = 0.2
 		_look()
 	for s in squads:
-		s.within = terrain.walled(s.pos)
+		s.within = terrain.walled(s.post.foot if s.post and s.post.fixed else s.pos)
 		s.work = ""
 		s.ring = Vector2.INF
 	for s in squads:
@@ -526,11 +526,11 @@ func _step_critters(delta: float) -> void:
 func warn_shots(by: Squad, at: Vector3) -> void:
 	for i in 6:
 		var a := by._men[randi_range(0, by.men - 1)]
-		_arrows.append({"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (Outpost.LIFT if by.post else 0.0), a.y), "b": at + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)), "t": -randf() * 0.2, "time": 0.7, "foe": null, "by": by, "dmg": 0.0})
+		_arrows.append({"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (by.post.lift if by.post else 0.0), a.y), "b": at + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)), "t": -randf() * 0.2, "time": 0.7, "foe": null, "by": by, "dmg": 0.0})
 
 
 func ground(s: Squad) -> float:
-	return terrain.height(s.pos.x, s.pos.y) + (Outpost.LIFT if s.post else 0.0)
+	return terrain.height(s.pos.x, s.pos.y) + (s.post.lift if s.post else 0.0)
 
 
 ## Kann a den Trupp b sehen und beschiessen? Weiter oben nur nah an der Kante, auf einer Rampe oder im Turm.
@@ -651,13 +651,15 @@ func _think(s: Squad, delta: float) -> void:
 	var nd := INF
 	for b in squads:
 		if b.side != s.side and b.seen and not b.dead and s.truce == b.truce and s.truce != Squad.PEACE:
+			if ranged <= 0.0 and b.post and b.post.fixed:
+				continue # an die Besatzung eines Torturms kommen nur Schuetzen heran
 			var d := s.pos.distance_to(b.pos)
 			if ranged > 0.0 and d > CONTACT and not reaches(s, b):
 				continue
 			if d < nd and (ranged > 0.0 or not _walled(s, b)):
 				nd = d
 				near = b
-	if s.foe and (s.foe.dead or not s.foe.seen or (ranged <= 0.0 and _walled(s, s.foe))):
+	if s.foe and (s.foe.dead or not s.foe.seen or (ranged <= 0.0 and (_walled(s, s.foe) or (s.foe.post and s.foe.post.fixed)))):
 		s.foe = null
 	var t := s.foe
 	ranged = range_of(s)
@@ -939,8 +941,8 @@ func _shoot(s: Squad, t: Squad) -> void:
 		var a := s._men[randi_range(0, s.men - 1)]
 		var b := t._men[randi_range(0, t.men - 1)] if t.men > 0 else t.pos
 		_arrows.append({
-			"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (Outpost.LIFT if s.post else 0.0), a.y),
-			"b": Vector3(b.x, terrain.height(b.x, b.y) + 0.8 + (Outpost.LIFT if t.post else 0.0), b.y),
+			"a": Vector3(a.x, terrain.height(a.x, a.y) + 1.5 + (s.post.lift if s.post else 0.0), a.y),
+			"b": Vector3(b.x, terrain.height(b.x, b.y) + 0.8 + (t.post.lift if t.post else 0.0), b.y),
 			"t": -randf() * 0.3, "time": time, "foe": t, "by": s, "fire": s.kind == "hunter" and s.skill_t > 0.0 or s.ember_t > 0.0, "dmg": 2.0 * float(s.stats["shot"]) * 2.2 * PACE * f,
 		})
 

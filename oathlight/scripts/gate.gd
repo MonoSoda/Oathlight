@@ -165,7 +165,7 @@ func step(delta: float, squads: Array[Squad]) -> void:
 	var want := _knock
 	_knock = false
 	for s in squads:
-		if s.dead:
+		if s.dead or s.post:
 			continue
 		var d := depth(s.pos)
 		if absf(d) < 3.4 and aside(s.pos) < Castle.HOLE:

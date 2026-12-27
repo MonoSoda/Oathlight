@@ -7,6 +7,7 @@ const COVER := 12.0 # so weit reicht der Schutz vor Pfeilen
 const MOST := 3
 const LIFT := 5.7 # Hoehe der Plattform
 const HP := 240.0
+const SHOOTERS: Array[String] = ["archer", "hunter", "darkelf"]
 
 var at := Vector2.ZERO
 var strength := 1.0 # 1 heil, 0 niedergebrannt
@@ -16,6 +17,11 @@ var _node := MeshInstance3D.new()
 var _shut: Mesh
 var _open: Mesh # vordere Dachbahnen zurueckgeschlagen, damit man die Besatzung sieht
 var _t := 0.0
+var fixed := false # Turm eines Aussenpostens: gehoert zum Zaun, brennt nicht und zaehlt nicht zu den gebauten
+var lift := LIFT # Plattform ueber dem Boden darunter
+var foot := Vector2.INF # hier steigt man auf einen Turm und wieder herunter
+var floor_y := 0.0 # Hoehe seiner Plattform
+var fort: Rampart
 
 
 func setup(t: Terrain, p: Vector2) -> void:
@@ -35,9 +41,26 @@ func setup(t: Terrain, p: Vector2) -> void:
 	add_child(_fire)
 
 
+## Turm im Zaun eines Aussenpostens. Beide Netze sind schon fertig gebaut, tall ist die Hoehe der Plattform.
+func rig(t: Terrain, r: Rampart, p: Vector2, below: Vector2, tall: float, shut: MeshKit, open: MeshKit) -> void:
+	fixed = true
+	fort = r
+	at = p
+	foot = below
+	floor_y = tall
+	lift = tall - t.foot(p.x, p.y)
+	position = Vector3(p.x, 0, p.y)
+	_shut = shut.build(MeshKit.paint_material())
+	_open = open.build(MeshKit.paint_material())
+	_node.mesh = _shut
+	add_child(_node)
+
+
 func step(delta: float) -> void:
 	_t += delta
 	_node.mesh = _open if crew else _shut
+	if fixed:
+		return
 	_fire.visible = strength < 0.7
 	var size := clampf(1.3 - strength, 0.5, 1.2)
 	_fire.scale = Vector3(size, size, size)
@@ -45,7 +68,14 @@ func step(delta: float) -> void:
 
 ## Nur Schuetzen passen hinauf, und nur ein Trupp.
 func fits(s: Squad) -> bool:
-	return crew == null and s.kind in ["archer", "hunter"] and not s.ally
+	if fixed and s.side != fort.side:
+		return false
+	return crew == null and s.kind in SHOOTERS and not s.ally
+
+
+## Hier faengt der Aufstieg an.
+func stair() -> Vector2:
+	return foot if fixed else at
 
 
 func climb(s: Squad) -> void:

@@ -10,7 +10,8 @@
 
 ## Gesammelt für 0.39
 
-- Testecke Außenposten (in Arbeit, im Spiel nicht wählbar): Pfahlzaun mit Laufgang für Schützen, Tore für beide Seiten, Reparatur nur durch Pioniere, Hammer-Zeichen über Beschädigtem.
+- Türme im Zaun für Schützen: antippen, der Trupp steigt hinauf und bleibt oben, nicht zerstörbar.
+- Testecke Außenposten (im Spiel nicht wählbar): Pfahlzaun mit Laufgang für Schützen, Tore für beide Seiten, Reparatur nur durch Pioniere, Hammer-Zeichen über Beschädigtem.
 
 ## Fertig in 0.38
 

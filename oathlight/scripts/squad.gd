@@ -530,6 +530,9 @@ func standing() -> bool:
 ## Verlaesst den Turm.
 func climb_down() -> void:
 	post.crew = null
+	if post.fixed:
+		pos = post.foot
+		home = pos
 	post = null
 	_settled = false
 
@@ -928,7 +931,7 @@ func _gesture(delta: float) -> void:
 
 
 func _place(delta: float) -> void:
-	var ground := terrain.foot(pos.x, pos.y) + (Outpost.LIFT if post else 0.0)
+	var ground := terrain.foot(pos.x, pos.y) + (post.lift if post else 0.0)
 	position = Vector3(pos.x, ground, pos.y)
 	var busy := not path.is_empty() or fighting or fling_t > 0.0 or toil_t > 0.0
 	var rage := 1.0 if fighting or fling_t > 0.0 else (0.75 if toil_t > 0.0 else 0.0)

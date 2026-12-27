@@ -95,6 +95,11 @@ static func write(slot: String, m: Node) -> bool:
 	return fine and DirAccess.rename_absolute(_file(slot) + ".neu", _file(slot)) == OK
 
 
+## Tortuerme eines Aussenpostens. Sie stehen fest, gesichert wird nur, wer oben ist.
+static func _nests(m: Node) -> Array:
+	return m.terrain.rampart.nests if m.terrain.rampart else []
+
+
 static func _collect(m: Node) -> Dictionary:
 	var battle: Battle = m.battle
 	var squads: Array = m.squads.filter(func(s: Squad) -> bool: return not s.dead)
@@ -102,7 +107,7 @@ static func _collect(m: Node) -> Dictionary:
 	var castle: Castle = m.terrain.castle
 	var gates: Array = m.terrain.gates()
 	var sites: Array = castle.works.sites if castle else []
-	for set: Array in [["s", squads], ["v", m.mission.villages], ["o", battle.outposts], ["c", battle.critters], ["g", gates], ["w", sites]]:
+	for set: Array in [["s", squads], ["v", m.mission.villages], ["o", battle.outposts], ["c", battle.critters], ["g", gates], ["w", sites], ["n", _nests(m)]]:
 		for i in set[1].size():
 			_ids[set[1][i]] = set[0] + str(i)
 	var out := {
@@ -225,6 +230,9 @@ static func apply(m: Node, body: Dictionary) -> void:
 		if keeper:
 			_ids["c%d" % i] = battle.critter(keeper, d["kind"])
 	var castle: Castle = m.terrain.castle
+	for i in _nests(m).size():
+		_ids["n%d" % i] = _nests(m)[i]
+		_nests(m)[i].crew = null
 	for i in m.terrain.gates().size():
 		_ids["g%d" % i] = m.terrain.gates()[i]
 	if castle:
@@ -269,6 +277,9 @@ static func apply(m: Node, body: Dictionary) -> void:
 	if castle:
 		Boons.tidy(mission)
 		castle.restored(battle)
+	for s: Squad in m.squads:
+		if s.post and s.post.fixed:
+			s.post.crew = s
 	if m.terrain.rampart:
 		m.terrain.rampart.claim(m.terrain.rampart.gates[0].side)
 		for g: Gate in m.terrain.rampart.gates:

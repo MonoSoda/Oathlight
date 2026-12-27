@@ -3,7 +3,7 @@ extends Node3D
 ## Aussenposten auf dem Feld: Erdwall mit Pfahlzaun, begehbarem Laufgang, Rampen und Toren.
 ## Er gehoert dem, dem das Lager darin gehoert. Nur dessen Trupps oeffnen die Tore.
 ## In levels.gd: "rampart": {"at", "ring" (Ecken, von at aus), "gates": [[Ort, Richtung nach aussen, Name]],
-## "ramps": [Ort am Zaun], "place": Name des Lagers}. Tore liegen auf geraden Stuecken, die laengs der Achsen laufen.
+## "ramps": [Ort am Zaun], "towers": [Ort am Zaun, Turm fuer Schuetzen], "place": Name des Lagers}. Tore liegen auf geraden Stuecken, die laengs der Achsen laufen.
 
 const TOP := Castle.TOP # Hoehe des Laufgangs
 const POSTS := 1.4 # so dick ist der Pfahlzaun, von der Linie nach innen
@@ -16,6 +16,8 @@ const STRENGTH := 620.0 # Lebenspunkte eines Tors
 const NEAR := 11.0 # so nah am Tor reparieren Pioniere
 const MASONS := 16.0 # Lebenspunkte je Sekunde, die ein voller Pioniertrupp schafft
 const COVER := 0.5 # so viel Schaden durch Pfeile bleibt hinter den Pfaehlen uebrig
+const NEST := 6.9 # Hoehe der Plattform auf den Tuermen am Tor
+const HIGH_NEST := 8.6 # auf den Tuermen mitten im Zaun
 const BARK := Color("6f4a2a")
 const PALE := Color("c79a5e")
 const PLANK := Color("a8794a")
@@ -26,6 +28,7 @@ signal fell(g: Gate)
 
 var side := Squad.EVIL
 var gates: Array[Gate] = []
+var nests: Array[Outpost] = [] # Tuerme fuer Schuetzen: je zwei neben jedem Tor, danach die im Zaun
 var at := Vector2.ZERO
 var place := "" # Name des Lagers darin
 var _t: Terrain
@@ -157,6 +160,10 @@ func build() -> void:
 		g.setup(at + data[0], data[1], data[2])
 		gates.append(g)
 		_door(kit, g)
+	for p: Vector2 in _data.get("towers", []):
+		var spot := edge(at + p)
+		var n: Vector2 = spot[1]
+		_tower(kit, spot[0] + n * 0.4, -n, HIGH_NEST, TOP, spot[0] + n * MID)
 	var m := MeshInstance3D.new()
 	m.mesh = kit.build(MeshKit.paint_material())
 	add_child(m)
@@ -226,25 +233,93 @@ func _ramp(kit: MeshKit, foot: Vector2, n: Vector2) -> void:
 		_beam(kit, Vector3(a.x, TOP + 0.1, a.y), Vector3(b.x, Castle.GROUND + 0.1, b.y), 0.4, Color("5b3d22"))
 
 
-## Zwei Gerueste mit spitzen Daechern neben dem Tor.
+## Zwei Tuerme neben dem Tor. Schuetzen koennen hinauf.
 func _door(kit: MeshKit, g: Gate) -> void:
 	for s: float in [-1.0, 1.0]:
-		var mid := g.at + g.across * s * (Gate.LEAF + 2.1)
-		for a: float in [-1.0, 1.0]:
-			for b: float in [-1.0, 1.0]:
-				var p := mid + g.across * a * 1.5 + g.out * b * 1.7
-				kit.cone(Vector3(p.x, 4.2, p.y), 0.42, 0.34, 8.4, 6, BARK)
-		var yaw := atan2(-g.across.y, g.across.x)
-		Castle._slab(kit, mid, 6.6, Vector3(4.4, 0.4, 4.8), yaw, PLANK)
-		for b: float in [-1.0, 1.0]:
-			Castle._slab(kit, mid + g.out * b * 2.2, 7.0, Vector3(4.4, 0.8, 0.3), yaw, PALE)
-		kit.cone(Vector3(mid.x, 9.6, mid.y), 3.6, 0.0, 2.9, 4, Color("8c5a34"))
+		_tower(kit, g.at + g.across * s * (Gate.LEAF + 2.1), g.out, NEST, Castle.GROUND, g.at + g.across * s * 5.4 - g.out * 5.4)
 	for i in 3:
 		_t.block(g.at + g.across * (GAP + 0.4) - g.out * i * 1.6, 0.9)
 		_t.block(g.at - g.across * (GAP + 0.4) - g.out * i * 1.6, 0.9)
 
 
+## Turm im Zaun, hoeher als der Laufgang: vier Staemme, Plattform mit Bruestung, Leiter zur Hofseite.
+func _tower(kit: MeshKit, mid: Vector2, out: Vector2, tall: float, low_y: float, stair: Vector2) -> void:
+	var across := out.orthogonal()
+	var yaw := atan2(-across.y, across.x)
+	for a: float in [-1.0, 1.0]:
+		for b: float in [-1.0, 1.0]:
+			var p := mid + across * a * 1.9 + out * b * 1.9
+			kit.cone(Vector3(p.x, tall / 2.0, p.y), 0.46, 0.38, tall, 6, BARK)
+			kit.cone(Vector3(p.x, tall + 1.4, p.y), 0.17, 0.15, 2.8, 5, BARK)
+	for i in 5:
+		Castle._slab(kit, mid + out * (i - 2) * 1.0, tall - 0.2, Vector3(5.0, 0.3, 0.96), yaw, PLANK.darkened(0.12 * (i % 2)))
+	for b: float in [-1.0, 1.0]:
+		Castle._slab(kit, mid + out * b * 2.45, tall + 0.1, Vector3(5.0, 0.8, 0.26), yaw, PALE)
+		Castle._slab(kit, mid + across * b * 2.45, tall + 0.1, Vector3(0.26, 0.8, 5.0), yaw, PALE)
+		# Kreuzstreben tragen die Plattform
+		for u: Array in [[out * 1.9 + across * b * 1.9, out * 1.9 - across * b * 1.9], [across * 1.9 * b + out * 1.9, across * 1.9 * b - out * 1.9]]:
+			var p: Vector2 = mid + u[0]
+			var q: Vector2 = mid + u[1]
+			_beam(kit, Vector3(p.x, 1.6, p.y), Vector3(q.x, tall - 0.9, q.y), 0.24, Color("5b3d22"))
+	var low := mid - out * 3.4
+	var high := mid - out * 2.5
+	for a: float in [-0.5, 0.5]:
+		_beam(kit, Vector3((low + across * a).x, low_y, (low + across * a).y), Vector3((high + across * a).x, tall + 0.6, (high + across * a).y), 0.16, Color("5b3d22"))
+	var steps := int((tall - low_y) / 0.7)
+	for i in steps:
+		var q := low.lerp(high, float(i) / steps)
+		Castle._slab(kit, q, lerpf(low_y + 0.4, tall, float(i) / steps), Vector3(1.1, 0.13, 0.13), yaw, PALE)
+	var nest := Outpost.new()
+	add_child(nest)
+	nest.rig(_t, self, mid, stair, tall, _hat(tall, false), _hat(tall, true))
+	nests.append(nest)
+
+
+## Bretterdach eines Turms. Ist er besetzt, bleibt nur der hintere Teil, damit man die Schuetzen sieht.
+func _hat(tall: float, open: bool) -> MeshKit:
+	var k := MeshKit.new()
+	var tip := Vector3(0, tall + 5.2, 0)
+	for i in 8:
+		var a := Vector3(sin(i * TAU / 8.0), 0, cos(i * TAU / 8.0)) * 3.9 + Vector3(0, tall + 2.7, 0)
+		var b := Vector3(sin((i + 1) * TAU / 8.0), 0, cos((i + 1) * TAU / 8.0)) * 3.9 + Vector3(0, tall + 2.7, 0)
+		if open and i not in [3, 4]:
+			continue
+		_beam(k, a, b, 0.24, Color("5b3d22"))
+		var c := Color("8c5a34") if i % 2 else Color("7d4f2c")
+		k.panel(tip, b, a, c)
+		k.panel(tip - Vector3(0, 0.06, 0), a, b, c.darkened(0.4))
+	k.cone(tip, 0.26, 0.0, 0.9, 5, PALE)
+	return k
+
+
+## Freier Torturm des Lichts unter dem Finger oder null. Die Tuerme sind hoch, also zaehlt das Bild, nicht der Boden.
+func nest_under(cam: Camera3D, finger: Vector2) -> Outpost:
+	var best: Outpost = null
+	var close := INF
+	for n in nests:
+		var low := n.position + Vector3(0, 1.6, 0)
+		var top := n.position + Vector3(0, n.floor_y + 3.0, 0)
+		if cam.is_position_behind(low):
+			continue
+		var a := cam.unproject_position(low)
+		var wide := maxf(a.distance_to(cam.unproject_position(low + cam.global_basis.x * 2.9)), 22.0)
+		var d := finger.distance_to(Geometry2D.get_closest_point_to_segment(finger, a, cam.unproject_position(top)))
+		if d < wide and d < close:
+			close = d
+			best = n
+	return best
+
+
+## Freie Tuerme von diesem aus, der naechste zuerst
+func free_from(n: Outpost) -> Array[Outpost]:
+	var out: Array[Outpost] = nests.filter(func(o: Outpost) -> bool: return o.crew == null)
+	out.sort_custom(func(a: Outpost, b: Outpost) -> bool: return a.at.distance_to(n.at) < b.at.distance_to(n.at))
+	return out
+
+
 func reset(owner: int) -> void:
+	for n in nests:
+		n.crew = null
 	for g in gates:
 		g.reset(STRENGTH)
 	claim(owner)
@@ -255,6 +330,9 @@ func claim(owner: int) -> void:
 	side = owner
 	for g in gates:
 		g.side = owner
+	for n in nests:
+		if n.crew and n.crew.side != owner:
+			n.crew.climb_down() # der Hof ist verloren, oben haelt sich niemand
 
 
 func breached() -> bool:
@@ -312,6 +390,10 @@ func bars(s: Squad, to: Vector2) -> bool:
 
 
 func step(delta: float, b: Battle) -> void:
+	for n in nests:
+		if n.crew and n.crew.dead:
+			n.crew = null
+		n.step(delta)
 	for g in gates:
 		g.step(delta, b.squads)
 		_mend(g, b, delta)

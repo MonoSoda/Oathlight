@@ -544,6 +544,35 @@ func _palisade(m: Node) -> void:
 	_check("Beide Schuetzentrupps stehen auf dem Laufgang", bows.all(func(s: Squad) -> bool: return r.on_walk(s.pos) and b.ground(s) > 4.5), str(bows.map(func(s: Squad) -> Vector2: return s.pos - r.at)))
 	_check("Sie schauen nach draussen", bows.all(func(s: Squad) -> bool: return absf(angle_difference(s.yaw, r.outlook(s.pos))) < 0.2))
 	await _look(m, r.at + Vector2(-10, 30), 44.0, "zaun_schuetzen")
+	# Tuerme im Zaun: hinauf, oben bleiben, wieder herunter
+	_check("Zu jedem Turm im Zaun fuehrt ein Weg", r.nests.size() == 7 and r.nests.all(func(n: Outpost) -> bool: return _ends(t, r.at, n.foot)), str(r.nests.filter(func(n: Outpost) -> bool: return not _ends(t, r.at, n.foot)).map(func(n: Outpost) -> Vector2: return n.at - r.at)))
+	m._choose(bows)
+	var up_there := r.nests[0]
+	await _look(m, up_there.at, 46.0, "zaun_turm_frei")
+	m._tap_nest(m.cam.unproject_position(up_there.position + Vector3(0, up_there.floor_y, 0)))
+	_check("Ein Tipp auf den Turm schickt Schuetzen hinauf", bows.all(func(s: Squad) -> bool: return s.goal != null and s.goal.fixed) and bows[0].goal != bows[1].goal)
+	_sim(m, 25.0)
+	_check("Beide Trupps stehen in Tuermen, hoeher als der Laufgang", bows.all(func(s: Squad) -> bool: return s.post != null and s.post.fixed and s.post.crew == s and b.ground(s) > Rampart.TOP + 1.5), str(bows.map(func(s: Squad) -> float: return b.ground(s))))
+	_check("Das Tor bleibt trotz Besatzung zu", g.shut())
+	await _look(m, g.at, 44.0, "zaun_turm_besetzt")
+	m._choose([bows[0]])
+	m._tap_nest(m.cam.unproject_position(r.nests[4].position + Vector3(0, 8, 0)))
+	var beside := r.nests[4].at
+	bows[0].order(r.nests[4].foot)
+	bows[0].goal = r.nests[4]
+	_sim(m, 30.0)
+	_check("Umzug in einen Turm im Zaun", bows[0].post == r.nests[4] and bows[0].pos == beside, str(bows[0].pos - r.at))
+	await _look(m, beside, 46.0, "zaun_turm_ecke")
+	var foe: Squad = m._spawn("goblin", bows[0].pos + (beside - r.at).normalized() * 20.0, 0.0)
+	b.squads = m.squads.filter(func(s: Squad) -> bool: return not s.dead)
+	var had := foe.hp
+	_sim(m, 6.0)
+	_check("Die Besatzung schiesst nach draussen und bleibt oben", foe.hp < had and bows[0].post == r.nests[4])
+	foe.hurt(9999.0)
+	bows[0].order(r.at + Vector2(-18, 29))
+	_sim(m, 12.0)
+	_check("Ein Marschbefehl holt sie herunter", bows[0].post == null and r.nests[4].crew == null and bows[0].pos.distance_to(r.at + Vector2(-18, 29)) < 4.0, str(bows[0].pos - r.at))
+	bows[1].order(r.at + Vector2(-13, 29))
 	_check("Eigene Trupps gehen durch das eigene Tor", _passes(m, men, g))
 	# Aufstellung wie ein aufmerksamer Spieler: Fusstruppen hinter den Toren, ein Schuetzentrupp zur Westseite
 	var foot := b.squads.filter(func(s: Squad) -> bool: return s.kind in ["guard", "spear"])
@@ -569,6 +598,25 @@ func _palisade(m: Node) -> void:
 			break
 	_check("Die Horde beschaedigt ein Tor", hurt)
 	_check("Der Aussenposten haelt", ms.over and ms.won, "%s, noch %s" % [ms.status(), str(b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL).map(func(s: Squad) -> String: return "%s %s" % [s.kind, s.pos - r.at]))])
+	# Speichern mit besetztem Turm
+	m.start()
+	b.squads = m.squads.filter(func(s: Squad) -> bool: return not s.dead)
+	var bow: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "darkelf")[0]
+	bow.order(r.nests[4].foot)
+	bow.goal = r.nests[4]
+	_sim(m, 40.0)
+	_check("Auch die Horde besetzt einen Turm", bow.post == r.nests[4], str(bow.pos - r.at))
+	var kept: Dictionary = SaveGame._collect(m)
+	m.start()
+	_check("Neustart leert die Tuerme", r.nests.all(func(n: Outpost) -> bool: return n.crew == null))
+	SaveGame.apply(m, kept)
+	var who := r.nests[4].crew
+	_check("Besatzung steht nach dem Laden wieder oben", who != null and who.kind == "darkelf" and who.post == r.nests[4] and b.ground(who) > Rampart.TOP + 1.5)
+
+
+func _ends(t: Terrain, a: Vector2, b: Vector2) -> bool:
+	var way := t.find_path(a, b, false)
+	return not way.is_empty() and way[-1].distance_to(b) < 2.0
 
 
 ## Geht hinaus und wieder herein, das Tor schliesst sich danach.

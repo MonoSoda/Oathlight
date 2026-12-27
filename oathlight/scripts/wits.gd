@@ -83,6 +83,8 @@ func _run(s: Squad) -> void:
 func under_fire(s: Squad, by: Squad) -> void:
 	if s.dead or s.side != Squad.EVIL or s.react_t > 0.0 or s.rout_t > 0.0 or s.fighting or s.foe == by or s.stats.has("machine") or s.kind == "sapper":
 		return
+	if by.post and by.post.fixed and float(s.stats["range"]) <= 0.0:
+		return # an den Torturm kommt er nicht heran, der Sturm geht vor
 	if (battle.terrain.castle or battle.terrain.rampart) and by.within != s.within and not (s.within and battle.reaches(s, by) and s.pos.distance_to(by.pos) <= float(s.stats["range"])):
 		return # die Mauer steht dazwischen, der Sturm auf das Tor geht vor
 	s.react_t = 2.5

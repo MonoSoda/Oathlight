@@ -10,7 +10,8 @@ Ein **Armeespiel** mit einer Geschichte, die berührt. Man führt Trupps, nimmt 
 
 - **Im Spiel (0.38)** steckt noch die alte Geschichte mit neun Kapiteln.
 - **Freigegeben** ist die neue mit zehn Kapiteln: `plan-neue-geschichte.md`. Sie ersetzt die alte. Bei Widerspruch gilt der neue Plan.
-- **In Arbeit:** Testecke für Zaun, Laufgang, Tore und Reparatur (Karte 11, im Spiel nicht wählbar). Danach Kapitel 1, dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
+- **Fertig:** Testecke für Zaun, Laufgang, Tore, Türme und Reparatur (Karte 11, im Spiel nicht wählbar). Zaun, Lager und Tor sind freigegeben.
+- **In Arbeit:** Kapitel 1, zuerst Karte und Ablauf mit vorhandenen Trupps, danach Belagerungsturm und Schleuderer mit Varianten. Dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
 
 ## Das gibt es im Spiel
 
@@ -41,6 +42,8 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 - Nicht immer ein freies Dorf am Start. Höchstens ein Drittel der Gegner steht direkt an Dorf oder Burg.
 - Abwechslung: Festungen nur in Kapitel 4, 6 und 10, kleine Außenposten in 1, 3 und 9.
 - Ein Außenposten arbeitet genau wie ein Dorf, sieht aber nicht so aus. Keine Extra-Boni.
+- **Türme im Zaun:** Neben jedem Tor und an Ecken stehen feste Türme. Ein Trupp Schützen steigt hinauf und bleibt oben, wie im gebauten Schützenturm. Sie sind nicht zerstörbar und gehören dem, dem das Lager gehört.
+- Ein Rammbock braucht für ein Tor etwa eine halbe Minute.
 - Beschädigtes heilt nicht von selbst, nur Pioniere reparieren. Gilt bisher nur auf Karten mit Pfahlzaun.
 - Entscheidungen sind nie klar gut oder böse, aber es gibt Hinweise.
 

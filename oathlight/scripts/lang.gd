@@ -4,6 +4,11 @@ extends RefCounted
 
 const FILE := "user://einstellungen.cfg"
 const EN := {
+	"Zaunturm der Horde. Er lässt sich nicht einreißen. Gehört das Lager euch, gehört euch auch der Turm.": "Palisade tower of the Horde. It cannot be torn down. Take the camp and the tower is yours too.",
+	"Zaunturm: Ein Trupp Schützen kann hinauf. Wähle ihn aus und tippe dann auf den Turm.": "Palisade tower: One squad of archers can climb it. Select them, then tap the tower.",
+	"Alle Türme im Zaun sind schon besetzt.": "All towers in the palisade are already manned.",
+	"Die Schützen besetzen den Turm und bleiben oben. Ein Marschbefehl holt sie wieder herunter.": "The archers man the tower and stay up there. A marching order brings them down again.",
+	"Zaunturm": "Palisade tower",
 	"Angriff auf das %s! Ein Rammbock ist dabei viel schneller als Schwerter.": "Attack the %s! A battering ram is much faster than swords.",
 	"Auf den Laufgang! Von oben schießen Schützen weiter, und die Pfähle halten die Hälfte der Pfeile ab.": "Onto the walkway! Archers shoot farther from above, and the stakes stop half of all arrows.",
 	"Das %s ist aufgebrochen! Der Weg hinein ist frei.": "The %s has been broken open! The way in is clear.",

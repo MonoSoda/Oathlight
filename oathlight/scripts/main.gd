@@ -660,7 +660,7 @@ func _in_view(s: Squad) -> bool:
 		return false
 	var screen := get_viewport().get_visible_rect()
 	for m in s._men:
-		var w := Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)
+		var w := Vector3(m.x, terrain.height(m.x, m.y) + (s.post.lift if s.post else 0.0) + 0.9, m.y)
 		if not cam.is_position_behind(w) and screen.has_point(cam.unproject_position(w)):
 			return true
 	return false
@@ -823,7 +823,7 @@ func _finger(at: Vector2, wrong: Callable) -> Squad:
 		if not s.visible or wrong.call(s):
 			continue
 		for m in s._men:
-			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + (Outpost.LIFT if s.post else 0.0) + 0.9, m.y)).distance_to(at)
+			var d := cam.unproject_position(Vector3(m.x, terrain.height(m.x, m.y) + (s.post.lift if s.post else 0.0) + 0.9, m.y)).distance_to(at)
 			if d < reach:
 				reach = d
 				best = s
@@ -979,6 +979,8 @@ func _on_tap(at: Vector2) -> void:
 			builder.visit(site)
 			hud.hint.text = ""
 			return
+	if terrain.rampart and _tap_nest(at):
+		return
 	if terrain.rampart and _tap_door(terrain.rampart.gate_at(q)):
 		return
 	if terrain.castle and _tap_gate(terrain.castle.gate_at(q)):
@@ -1014,6 +1016,32 @@ func _tap_gate(g: Gate) -> bool:
 		hud.hint.text = state + " · " + (tr("Pioniere sind unterwegs, um es zu reparieren.") if g.hp < g.full else tr("Pioniere halten sich hier bereit."))
 	else:
 		hud.hint.text = state + " · " + tr("Das Tor öffnet sich von selbst, wenn du Trupps nach draußen schickst.")
+	return true
+
+
+## Turm im Zaun antippen: Schuetzen steigen hinauf und bleiben oben. Weitere Trupps nehmen die naechsten freien Tuerme.
+func _tap_nest(finger: Vector2) -> bool:
+	var n := terrain.rampart.nest_under(cam, finger)
+	var bows := chosen.filter(func(s: Squad) -> bool: return s.kind in Outpost.SHOOTERS and not s.ally)
+	if n == null or (bows.is_empty() and not chosen.is_empty()):
+		return false
+	if n.fort.side != Squad.GOOD:
+		if chosen.is_empty():
+			hud.hint.text = tr("Zaunturm der Horde. Er lässt sich nicht einreißen. Gehört das Lager euch, gehört euch auch der Turm.")
+		return chosen.is_empty()
+	if bows.is_empty():
+		hud.hint.text = tr("Zaunturm: Ein Trupp Schützen kann hinauf. Wähle ihn aus und tippe dann auf den Turm.")
+		return true
+	var free := terrain.rampart.free_from(n)
+	if free.is_empty():
+		hud.hint.text = tr("Alle Türme im Zaun sind schon besetzt.")
+		return true
+	for i in mini(bows.size(), free.size()):
+		bows[i].order(free[i].foot)
+		bows[i].goal = free[i]
+	Sound.troop("befehl", bows)
+	_mark(free[0].foot, Color("ffd45c"))
+	hud.hint.text = tr("Die Schützen besetzen den Turm und bleiben oben. Ein Marschbefehl holt sie wieder herunter.")
 	return true
 
 
@@ -1469,6 +1497,7 @@ func _process(delta: float) -> void:
 	if terrain.rampart:
 		hud.bars.gates = terrain.rampart.gates
 		hud.map.doors = terrain.rampart.gates
+		hud.bars.nests = terrain.rampart.nests
 	hud.bars.worn = terrain.rampart != null
 	hud.bars.fires = battle.fires
 	hud.map.fires = battle.fires

@@ -13,6 +13,7 @@ var bridges: Array[Bridge] = []
 var fords: Array[Ford] = []
 var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
+var nests: Array[Outpost] = [] # Tuerme im Zaun eines Aussenpostens
 var fires: Array[Brazier] = []
 var hunt: Hunt
 var tally: Tally
@@ -69,6 +70,7 @@ func _draw() -> void:
 			continue
 		_draw_site(s, font)
 	_draw_towers(font)
+	_draw_nests(font)
 	for f in fires:
 		_draw_fire(f, font)
 	if tally:
@@ -351,6 +353,20 @@ func _draw_health(s: Squad, p: Vector2) -> void:
 	if s.kind == "reviver":
 		draw_rect(Rect2(p.x - 26, p.y + 9, 52, 4), Color("171022"))
 		draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * s.glow / Squad.GLOW, 4), Color("8dffc8"))
+
+
+## Sind Schuetzen ausgewaehlt, zeigt ein Pfeil, in welche Tuerme im Zaun sie steigen koennen.
+func _draw_nests(font: Font) -> void:
+	if not squads.any(func(s: Squad) -> bool: return s.selected and s.kind in Outpost.SHOOTERS and s.post == null):
+		return
+	for n in nests:
+		var w := n.position + Vector3(0, n.floor_y + 5.6, 0)
+		if n.crew or n.fort.side != Squad.GOOD or cam.is_position_behind(w):
+			continue
+		var p := cam.unproject_position(w)
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-11, -13), p + Vector2(11, -13), p]), Color("20281a"))
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -11), p + Vector2(8, -11), p + Vector2(0, -2)]), Color("ffd45c"))
+		_text(font, p - Vector2(0, 18), tr("Zaunturm"), 13, Color("fff6dc"))
 
 
 ## Zustand der Schuetzentuerme.

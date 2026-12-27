@@ -498,6 +498,7 @@ const LIST: Array[Dictionary] = [
 			"ring": [Vector2(-26, 34), Vector2(28, 34), Vector2(38, 20), Vector2(36, -20), Vector2(20, -34), Vector2(-20, -34), Vector2(-38, -20), Vector2(-38, 20)],
 			"gates": [[Vector2(0, 34), Vector2(0, 1), "Südtor"], [Vector2(-38, 0), Vector2(-1, 0), "Westtor"]],
 			"ramps": [Vector2(-18, 34), Vector2(20, 34), Vector2(37, 0)],
+			"towers": [Vector2(-33, 26), Vector2(33, 27), Vector2(-29, -27)],
 		},
 		"plateaus": [],
 		"roads": [[Vector2(0, 118), Vector2(0, 62), Vector2(4, 24), Vector2(0, 0), Vector2(0, -12)], [Vector2(-16, -30), Vector2(-34, -30), Vector2(-70, -24), Vector2(-118, -30)]],
