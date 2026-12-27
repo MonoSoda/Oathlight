@@ -543,7 +543,7 @@ func _berthed(q: Vector2, n: Vector2) -> bool:
 	for z: float in [3.0, 6.0, 9.0, 13.0]:
 		for s: float in [-2.4, 0.0, 2.4]:
 			var p := q - n * z + way * s
-			if not _t.open(p) or _t.in_forest(p) or absf(_t.height(p.x, p.y) - base) > 1.2:
+			if not _t.open(p) or z > 5.0 and s == 0.0 and not _t.roomy(p) or _t.in_forest(p) or absf(_t.height(p.x, p.y) - base) > 1.2:
 				return false
 	return _t.open(q + n * MID)
 
@@ -574,7 +574,7 @@ func deck(p: Vector2) -> float:
 ## laufen sie nicht mehr gegen verschlossene Tore, es sei denn, der Spieler will genau dorthin.
 func route(s: Squad, to: Vector2, inner: bool) -> PackedVector2Array:
 	if docks.is_empty():
-		return _t.find_path(s.pos, to, inner, s.mounted())
+		return _t.find_path(s.pos, to, inner, s.mounted(), s.kind == "belfry")
 	var shut: Array[Vector2i] = []
 	var walks := s.side != side and not s.mounted() and not s.stats.has("machine")
 	if not walks:
@@ -587,12 +587,12 @@ func route(s: Squad, to: Vector2, inner: bool) -> PackedVector2Array:
 					for k in range(-1, 2):
 						shut.append(_t.cell_of(g.at + g.across * i * 1.5 + g.out * k * 1.5))
 	var was := {}
-	for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
+	for net in _t.nets():
 		for c in shut:
 			if not net.is_point_solid(c):
 				net.set_point_solid(c)
 				was[[net, c]] = true
-	var out := _t.find_path(s.pos, to, inner, s.mounted())
+	var out := _t.find_path(s.pos, to, inner, s.mounted(), s.kind == "belfry")
 	for key: Array in was:
 		key[0].set_point_solid(key[1], false)
 	return out
@@ -649,10 +649,10 @@ func _dock(s: Squad) -> void:
 
 
 func _open(d: Dictionary, on: bool) -> void:
-	for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
+	for net in _t.nets():
 		for q: Vector2i in d["cells"]:
 			net.set_point_solid(q, not on)
-	for net: AStarGrid2D in [_t.grid, _t.outer]:
+	for net in _t.nets().filter(func(a: AStarGrid2D) -> bool: return a != _t.meadow):
 		for q: Vector2i in d["walls"]:
 			net.set_point_solid(q, on)
 	for q: Vector2i in d["steep"]:

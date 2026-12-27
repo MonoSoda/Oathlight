@@ -756,8 +756,10 @@ func _belfry(m: Node) -> void:
 	var foes := func() -> Array: return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead)
 	m.weather.visible = false
 	var crew: Squad = mine.call("engineer")[0]
-	_check("Die Pioniere koennen ihn bauen", b.crafts.offers(crew).has("belfry") and b.crafts.start(crew, "belfry"), b.crafts.refusal(crew, "belfry"))
-	_sim(m, 30.0)
+	var free: Vector2 = m.terrain.clearing(crew.pos)
+	_check("Neben einem Baum ist kein Bauplatz", m.terrain._loners.any(func(l: Array) -> bool: return b.spot("belfry", l[2] + Vector2(3, 0)).contains("Bäume")))
+	_check("Die Pioniere koennen ihn bauen", b.crafts.offers(crew).has("belfry") and b.crafts.start(crew, "belfry", free), b.crafts.refusal(crew, "belfry", free))
+	_sim(m, 36.0)
 	_check("Der Turm ist fertig", mine.call("belfry").size() == 1)
 	if mine.call("belfry").is_empty():
 		return
@@ -781,14 +783,24 @@ func _belfry(m: Node) -> void:
 	_check("Der Turm bekommt einen Platz am Zaun", t.berth == spot[0], str(t.berth))
 	var foot: Squad = mine.call("guard")[0]
 	var over: Vector2 = spot[0] + spot[1] * (Rampart.OFF + Rampart.MID)
-	for i in 90:
+	var brushed := 0
+	b.crafts.spawn.call("darkelf", r.settle(spot[0] + spot[1] * (Rampart.OFF + Rampart.MID)), 0.0) # beschiesst ihn beim Ankommen
+	for i in 360:
 		if not r.docks.is_empty():
 			break
-		_sim(m, 1.0)
+		if not foes.call().is_empty():
+			t.foe = foes.call()[0] # wie nach einem Treffer
+		_sim(m, 0.25)
+		brushed += int(m.terrain._loners.any(func(l: Array) -> bool: return t.pos.distance_to(l[2]) < 4.0) or m.terrain.in_forest(t.pos))
+	_check("Unterwegs streift er keinen Baum", brushed == 0, "%d mal" % brushed)
 	_check("Der Turm dockt an", r.docks.size() == 1, "%s Ziel %s" % [t.pos, t.berth])
 	if r.docks.is_empty():
 		return
+	_check("Auch unter Beschuss", t.hp < t.stats["hp"], "%.0f" % t.hp)
 	await _look(m, t.pos, 34.0, "belfry_dock")
+	for s in foes.call():
+		s.hurt(s.hp + 1.0)
+	_sim(m, 0.3)
 	m._choose([foot])
 	m._send(over)
 	var high := 0.0

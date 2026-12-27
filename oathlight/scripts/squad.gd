@@ -446,6 +446,8 @@ func turn_to(angle: float) -> void:
 
 ## Weg zu einem Ort. Reiter kommen nicht durch den Wald, in Doerfer nur Anfuehrer.
 func way(target: Vector2) -> PackedVector2Array:
+	if kind == "belfry":
+		target = terrain.clearing(target)
 	return terrain.rampart.route(self, target, enters(target)) if terrain.rampart else terrain.find_path(pos, target, enters(target), mounted())
 
 

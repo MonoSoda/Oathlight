@@ -37,6 +37,7 @@ var heights := PackedFloat32Array()
 var grid := AStarGrid2D.new()
 var outer := AStarGrid2D.new() # wie grid, aber ohne die Doerfer: dort duerfen nur Anfuehrer hinein
 var meadow := AStarGrid2D.new() # wie outer, aber ohne Wald: fuer Reiter
+var broad: AStarGrid2D # wie outer, macht aber einen Bogen um jeden Baum: fuer Belagerungstuerme, nur wo es einen Zaun gibt
 var _peaks: Array[Vector4] = [] # Berggipfel: x, z, Radius, Hoehe
 var looks := {} # Dorf -> besondere Bauweise
 var yards: Array[Vector3] = [] # Doerfer mit Zaun: x, z, Radius
@@ -749,6 +750,8 @@ func block(p: Vector2, radius: float) -> void:
 					outer.set_point_solid(q)
 				if meadow.is_in_boundsv(q):
 					meadow.set_point_solid(q)
+				if broad:
+					broad.set_point_solid(q)
 
 
 ## Wenn alle Doerfer stehen: zweites Wegenetz, das um sie herumfuehrt.
@@ -766,6 +769,58 @@ func seal() -> void:
 				meadow.set_point_solid(c)
 			elif _forest[z * N + x] == 1:
 				meadow.set_point_solid(c)
+	if rampart:
+		_widen()
+
+
+## Alle Wegenetze, fuer Sperren, die jeden betreffen
+func nets() -> Array[AStarGrid2D]:
+	var out: Array[AStarGrid2D] = [grid, outer, meadow]
+	if broad:
+		out.append(broad)
+	return out
+
+
+## Wegenetz fuer hohe, breite Geraete. Nahe an Baeumen kostet jeder Schritt so viel, dass dort nur faehrt, wer schon darin steht.
+func _widen() -> void:
+	broad = AStarGrid2D.new()
+	broad.region = grid.region
+	broad.cell_size = grid.cell_size
+	broad.diagonal_mode = grid.diagonal_mode
+	broad.update()
+	for z in N:
+		for x in N:
+			var c := Vector2i(x, z)
+			if outer.is_point_solid(c):
+				broad.set_point_solid(c)
+			if _forest[z * N + x] == 1:
+				_shy(cell_pos(c), 4.4)
+	for l: Array in _loners:
+		_shy(l[2], 5.2)
+
+
+func _shy(p: Vector2, far: float) -> void:
+	var c := cell_of(p)
+	for z in range(-4, 5):
+		for x in range(-4, 5):
+			var q := c + Vector2i(x, z)
+			if broad.is_in_boundsv(q) and cell_pos(q).distance_to(p) < far:
+				broad.set_point_weight_scale(q, 60.0)
+
+
+## Ist hier genug Platz fuer einen Belagerungsturm, ohne dass er in Baeumen steckt?
+func roomy(p: Vector2) -> bool:
+	var c := cell_of(p)
+	return broad == null or not broad.is_point_solid(c) and broad.get_point_weight_scale(c) < 2.0
+
+
+## Der Ort selbst oder der naechste, an dem kein Baum im Weg ist
+func clearing(p: Vector2) -> Vector2:
+	for i in 400:
+		var q := p + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.6
+		if roomy(q):
+			return q
+	return p
 
 
 ## Das Dorf, in dessen Zaun dieser Ort liegt, sonst Vector3.ZERO.
@@ -888,7 +943,7 @@ func walkable(p: Vector2) -> bool:
 
 ## Weg von a nach b. Ist b unerreichbar, geht es so nah wie moeglich heran.
 ## Nur Anfuehrer duerfen durch Doerfer (inner), alle anderen gehen aussen herum.
-func find_path(a: Vector2, b: Vector2, inner := true, horse := false) -> PackedVector2Array:
+func find_path(a: Vector2, b: Vector2, inner := true, horse := false, wide := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var goal := yard(b)
 	if inner and goal != Vector3.ZERO and a.distance_to(Vector2(goal.x, goal.y)) > goal.z + 7.0:
@@ -904,10 +959,10 @@ func find_path(a: Vector2, b: Vector2, inner := true, horse := false) -> PackedV
 		if yard(a) != Vector3.ZERO:
 			a = outside(a)
 			out.append(a)
-	if open(b, inner, horse) and _clear(a, b, inner, horse):
+	if open(b, inner, horse) and _clear(a, b, inner, horse, wide):
 		out.append(b)
 		return out
-	var cells := (meadow if horse else (grid if inner else outer)).get_id_path(cell_of(a), cell_of(b), true)
+	var cells := (broad if wide else (meadow if horse else (grid if inner else outer))).get_id_path(cell_of(a), cell_of(b), true)
 	if cells.is_empty():
 		return out
 	var pts := PackedVector2Array()
@@ -919,7 +974,7 @@ func find_path(a: Vector2, b: Vector2, inner := true, horse := false) -> PackedV
 	var i := 0
 	while i < pts.size():
 		var k := i
-		while k + 1 < pts.size() and from.distance_to(pts[k + 1]) < 45.0 and _clear(from, pts[k + 1], inner, horse):
+		while k + 1 < pts.size() and from.distance_to(pts[k + 1]) < 45.0 and _clear(from, pts[k + 1], inner, horse, wide):
 			k += 1
 		out.append(pts[k])
 		from = pts[k]
@@ -927,13 +982,15 @@ func find_path(a: Vector2, b: Vector2, inner := true, horse := false) -> PackedV
 	return out
 
 
-func _clear(a: Vector2, b: Vector2, inner := true, horse := false) -> bool:
+func _clear(a: Vector2, b: Vector2, inner := true, horse := false, wide := false) -> bool:
 	var side := (b - a).normalized().orthogonal() * 1.2
 	# Fuehrt der Weg nur an einem Wald vorbei, nicht mitten hindurch abkuerzen
 	var skirt := not in_forest(a) and not in_forest(b)
 	var steps := maxi(1, int(a.distance_to(b) / 0.8))
 	for i in range(1, steps + 1):
 		var p := a.lerp(b, float(i) / steps)
+		if wide and not roomy(p):
+			return false
 		if not open(p, inner, horse) or not open(p + side, inner, horse) or not open(p - side, inner, horse):
 			return false
 		if skirt and in_forest(p):

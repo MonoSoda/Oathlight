@@ -81,7 +81,7 @@ func set_left(v: float) -> void:
 		harm = 0.0
 		stood = 0.0
 	if was != whole():
-		for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
+		for net in _t.nets():
 			for c in _shut:
 				if net.is_in_boundsv(c):
 					net.set_point_solid(c, not whole())

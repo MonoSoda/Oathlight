@@ -267,6 +267,7 @@ func drive(s: Squad, delta: float) -> bool:
 		return false
 	s.fighting = false
 	if s.kind == "belfry":
+		s.foe = null # sonst dreht er sich unter Beschuss nicht zum Zaun
 		return true # das Andocken regelt Rampart
 	if s.kind == "hordram":
 		if s.path.is_empty() and s.repath_t <= 0.0 and s.pos.distance_to(s.home) > 5.0:

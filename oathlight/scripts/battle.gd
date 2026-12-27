@@ -157,6 +157,8 @@ func _site(s: Squad) -> Vector2:
 func spot(what: String, p: Vector2) -> String:
 	if not terrain.walkable(p) or terrain.height(p.x, p.y) <= Terrain.WATER:
 		return tr("Hier ist kein Platz zum Bauen.")
+	if what == "belfry" and not terrain.roomy(p):
+		return tr("Hier stehen Bäume im Weg. Der Belagerungsturm braucht freies Feld.")
 	if what != "tower":
 		if not terrain.open(p) or range(6).any(func(i: int) -> bool: return not terrain.open(p + Vector2.from_angle(i * TAU / 6.0) * 2.5)):
 			return tr("Hier ist es zu eng.")
