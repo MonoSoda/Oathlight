@@ -192,6 +192,8 @@ func _run() -> void:
 		await _palisade_film(m)
 	elif "--zaun" in OS.get_cmdline_user_args():
 		await _palisade(m)
+	elif "--entwurf" in OS.get_cmdline_user_args():
+		await _drafts(m)
 	elif "--talfilm" in OS.get_cmdline_user_args():
 		await _valley_film(m)
 	elif "--tal" in OS.get_cmdline_user_args():
@@ -742,6 +744,47 @@ func _valley(m: Node) -> void:
 	SaveGame.apply(m, bytes_to_var(kept))
 	ms._destroy(ms.fort())
 	_check("Faellt die Burg, ist es verloren", ms.over and not ms.won)
+
+
+## Entwuerfe von Belagerungsturm und Schleuderern am Zaun der Testecke, nur zum Zeigen
+func _drafts(m: Node) -> void:
+	var r: Rampart = m.terrain.rampart
+	m.hud.visible = false
+	m.weather.visible = false
+	for g in r.gates:
+		g.title = ""
+	m.sight.shown = [Vector3(r.at.x, r.at.y + 40.0, 60.0)] as Array[Vector3]
+	for i in 8:
+		m.sight.step(0.25, m.battle, m.mission)
+	var put := func(k: MeshKit, p: Vector2, yaw: float) -> Node3D:
+		var n := MeshInstance3D.new()
+		n.mesh = k.build(MeshKit.paint_material())
+		n.position = Vector3(p.x, m.terrain.height(p.x, p.y), p.y)
+		n.rotation.y = yaw
+		m.add_child(n)
+		return n
+	var foot := r.at + Vector2(-19, 41.3)
+	for n: Node in m.terrain.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm: MultiMesh = (n as MultiMeshInstance3D).multimesh
+		for i in mm.instance_count: # Baeume vor dem Zaun aus dem Bild nehmen
+			var o := mm.get_instance_transform(i).origin
+			if Vector2(o.x, o.z).distance_to(foot + Vector2(-6, 14)) < 26.0:
+				mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -90, 0)))
+	for look: String in SiegeTower.LOOKS:
+		var n: Node3D = put.call(SiegeTower.build(look), foot + Vector2(0, 0.6 if look != "c" else 3.0), PI)
+		m.cam.swing = -0.75
+		await _look(m, foot + Vector2(-1, -3), 36.0, "entwurf_turm_%s" % look)
+		n.queue_free()
+	for look: String in ["a", "b", "c"]:
+		var all := []
+		for i in 24:
+			var k := MeshKit.new()
+			Machines.crew(k, "slinger_%s" % look, Vector3.ZERO)
+			all.append(put.call(k, r.at + Vector2(5.0 + (i % 8 - 3.5) * 1.5 + 0.3 * sin(i * 7.0), 47.0 + (i / 8) * 1.7 + 0.3 * sin(i * 3.0)), 0.25 + 0.2 * sin(i * 5.0)))
+		m.cam.swing = 0.0
+		await _look(m, r.at + Vector2(5, 47), 17.0, "entwurf_schleuderer_%s" % look)
+		for n: Node3D in all:
+			n.queue_free()
 
 
 ## Film von Kapitel 1: Der Testspieler spielt, aufgenommen werden nur die wichtigen Stellen
