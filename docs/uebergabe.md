@@ -4,6 +4,8 @@ Stand: Version **0.38** (Code 44). Neu sind der gemalte Prolog um Somnar, den Go
 
 **Als Nächstes geplant:** Geschichte und Missionen in einem eigenen Chat prüfen und vielleicht neu schreiben. Dafür zuerst `docs/geschichte-uebergabe.md` lesen.
 
+**Neuer Plan (27. Dezember 2026):** `docs/plan-neue-geschichte.md` fasst den abgesprochenen Umbau von Geschichte, Missionen und Truppen zusammen. Die Endfassung ist noch nicht freigegeben, gebaut ist davon nichts.
+
 ## So arbeiten wir
 
 - Erst planen und mehrere Neuerungen sammeln, dann **eine größere Version** bauen. Keine APK zwischendurch. Wer etwas zeigen will, schickt ein Bild oder ein kurzes Video.
