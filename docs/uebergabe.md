@@ -2,6 +2,8 @@
 
 Stand: Version **0.38** (Code 44). Neu sind der gemalte Prolog um Somnar, den Gott der Albträume, mit neuem Schluss der Musik, die Waffen der Hüter (Tarins Schwert, Vharoths violett brennende Glefe), das neue Ende in Kapitel 9 (Vharoth stellt sich Somnar und stirbt, Tarin schließt das Siegel), zwei Endbilder je nach Entscheidungen, angeglichene Texte in allen Kapiteln und neues Verhalten von Fuchs und Kauz. Der Feldzug ist mit neun Kapiteln vollständig. Nächster Schritt: Der Auftraggeber testet auf dem Handy, vor allem Prolog, Kapitel 9 und Akku. Offen ist die Frage, ob Somnar nach jedem Sieg am Horizont zu sehen sein und mit jedem Feuer kleiner werden soll.
 
+**Als Nächstes geplant:** Geschichte und Missionen in einem eigenen Chat prüfen und vielleicht neu schreiben. Dafür zuerst `docs/geschichte-uebergabe.md` lesen.
+
 ## So arbeiten wir
 
 - Erst planen und mehrere Neuerungen sammeln, dann **eine größere Version** bauen. Keine APK zwischendurch. Wer etwas zeigen will, schickt ein Bild oder ein kurzes Video.
