@@ -2,7 +2,7 @@ class_name Rampart
 extends Node3D
 ## Aussenposten auf dem Feld: Erdwall mit Pfahlzaun, begehbarem Laufgang, Rampen und Toren.
 ## Er gehoert dem, dem das Lager darin gehoert. Nur dessen Trupps oeffnen die Tore.
-## In levels.gd: "rampart": {"at", "ring" (Ecken, von at aus), "gates": [[Ort, Richtung nach aussen, Name]],
+## In levels.gd: "rampart": {"at", "ring" (Ecken, von at aus), "gates": [[Ort, Richtung nach aussen, Name, Staerke (freiwillig, sonst 1)]],
 ## "ramps": [Ort am Zaun], "towers": [Ort am Zaun, Turm fuer Schuetzen], "place": Name des Lagers}. Tore liegen auf geraden Stuecken, die laengs der Achsen laufen.
 
 const TOP := Castle.TOP # Hoehe des Laufgangs
@@ -320,8 +320,9 @@ func free_from(n: Outpost) -> Array[Outpost]:
 func reset(owner: int) -> void:
 	for n in nests:
 		n.crew = null
-	for g in gates:
-		g.reset(STRENGTH)
+	for i in gates.size():
+		var g: Array = _data["gates"][i]
+		gates[i].reset(STRENGTH * (g[3] if g.size() > 3 else 1.0))
 	claim(owner)
 
 

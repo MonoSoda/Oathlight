@@ -38,6 +38,7 @@ var hunt: Hunt # nur im Kapitel mit Ysmeth
 var tally: Tally # nur im Kapitel mit Merrowin und Odrun
 var duel: Duel # nur im Kapitel mit Urshka und Rauna
 var moor: Moor # nur im Kapitel mit Qarrith
+var reclaim: Reclaim # nur in Kapitel 1, Aldwins Turm
 var relief: Relief # nur im Endkampf gegen Vharoth
 var mate := "sileth" # gewaehlte Begleitung in Kapitel 8
 var thunder: Thunder # Gewitter auf der Salzebene
@@ -123,6 +124,10 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		add_child(relief)
 		relief.setup(self)
 		battle.fires.assign(relief.fires)
+	if level["kind"] == "reclaim":
+		reclaim = Reclaim.new()
+		add_child(reclaim)
+		reclaim.setup(self)
 	if level["kind"] == "lesson":
 		lesson = Lesson.new()
 		add_child(lesson)
@@ -154,7 +159,7 @@ func start() -> void:
 	_open_doors()
 	picks.clear()
 	if Roster.on and level["kind"] not in ["waves", "lesson", "outpost"]:
-		picks.assign(Roster.picks(Story.PATH.find(Levels.current)))
+		picks.assign(Roster.picks(maxi(Story.PATH.find(Levels.current), 0)))
 	mate = Roster.mate()
 	for g: Array in _troops():
 		var at: Vector2 = g[1]
@@ -187,6 +192,8 @@ func start() -> void:
 		duel.start()
 	if relief:
 		relief.start()
+	if reclaim:
+		reclaim.start()
 	wave = 0
 	phase = ""
 	topic = ""
@@ -459,6 +466,8 @@ func status() -> String:
 		return moor.status()
 	if relief:
 		return relief.status()
+	if reclaim:
+		return reclaim.status()
 	if duel:
 		return duel.status()
 	if level["kind"] == "escort":
@@ -487,6 +496,8 @@ func goals() -> Array:
 		out[-1][0] = moor.aim()
 	if relief and not over:
 		out[-1][0] = relief.aim()
+	if reclaim and not over:
+		out[-1][0] = reclaim.aim()
 	if duel:
 		out[-1][0] = duel.aim()
 	if level["kind"] == "hold":
@@ -906,6 +917,10 @@ func step(delta: float) -> void:
 		relief.step(delta)
 		if over:
 			return
+	if reclaim:
+		reclaim.step(delta)
+		if over:
+			return
 	if duel:
 		thunder.step(delta)
 		duel.step(delta)
@@ -1091,6 +1106,8 @@ func _destroy(v: Village) -> void:
 		finish()
 	elif v == fort() and level["kind"] == "hold":
 		_end(false, tr("Niederlage. Das Lager ist gefallen."))
+	elif v == fort() and reclaim:
+		_end(false, tr("Niederlage. Die Horde hat die Schartenburg zurückgeholt."))
 	elif v == fort() and phase == "guard":
 		_end(false, tr("Niederlage. Der Außenposten ist gefallen."))
 	elif v == fort() and phase == "defend":

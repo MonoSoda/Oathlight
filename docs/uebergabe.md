@@ -4,9 +4,9 @@ Zuerst `ueberblick.md` lesen: Ziel, was es im Spiel gibt, was entschieden und wa
 
 **Stand:** Veröffentlicht ist Version **0.38** (Code 44) mit der alten Geschichte. Die neue ist freigegeben und wird Kapitel für Kapitel gebaut.
 
-**Gerade in Arbeit:** die Testecke für Zaun, Laufgang, Tore und Reparatur. Karte 11 in `levels.gd` (`"kind": "outpost"`), Zaun in `rampart.gd`, Lager in `bivouac.gd`, Prüfung `--zaun --level 11`.
+**Gerade in Arbeit:** Kapitel 1 „Das Flusstal“. Karte 12 in `levels.gd` (`"kind": "reclaim"`), Ablauf in `reclaim.gd`, Prüfung `--tal --level 12`, Film mit `--talfilm --level 12`. Karte, Szenen, Hilfe aus Bachweiler, Aldwins Turm, Gegenangriff und Testspieler sind fertig. Zaun und Türme stehen in `rampart.gd`, das Lager in `bivouac.gd`, die Testecke ist Karte 11 (`--zaun`).
 
-**Nächster Schritt:** Rückmeldung zum Video der Testecke abwarten (alle Prüfungen bestanden, Video mit `--zaunfilm --level 11`). Dann Kapitel 1 nach `plan-kapitel-1-2.md`.
+**Nächster Schritt:** Rückmeldung zum Video von Kapitel 1. Danach Belagerungsturm und Goblin-Schleuderer in je zwei bis drei Varianten zeigen; bis dahin stehen Dunkelelfen für Schleuderer und normale Goblins für die schnellen Trupps. Erst nach der Freigabe Karte 12 statt Karte 0 in `Story.PATH` eintragen (auch Weltkarte, `Kindling` und alte Spielstände bedenken).
 
 ## Ablauf
 

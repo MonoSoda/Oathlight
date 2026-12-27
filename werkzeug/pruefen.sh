@@ -75,6 +75,11 @@ wetter1 g --weather --level 1
 wetter2 g --weather --level 2
 zaun g --zaun --level 11
 speich11 h --speichern --level 11
+k12 h --karte --level 12
+d12 h --dorf --level 12
+f12 g --erzaehlt --level 12
+speich12 h --speichern --level 12
+tal g --tal --level 12
 '
 L=$ALLE; [ "$1" = alles ] || L=$(printf '%s\n' "$@")
 L=$(echo "$L" | sed '/^$/d')

@@ -513,6 +513,62 @@ const LIST: Array[Dictionary] = [
 		"storm": {"kinds": ["goblin", "goblin", "hordram", "orc", "darkelf", "goblin"], "from": [Vector2(0, 84), Vector2(-104, -30)]},
 		"raid": {"first": INF, "every": INF, "squads": 0, "cap": 0},
 	},
+	{
+		# Das neue erste Kapitel nach docs/plan-kapitel-1-2.md. Loest Mission 0 erst ab, wenn es freigegeben ist
+		"kind": "reclaim", "symbol": "guard", "seed": 15, "helper": "Bachweiler",
+		"first": ["Eichenhof"], "title": "Das Flusstal", "goal": "Erobere die Schartenburg und hol Aldwins Turm zurück",
+		"brief": "Goblins haben das Flusstal überrannt und sitzen in der Schartenburg. Mittendrin steht Aldwins Turm, und sein Feuer ist erloschen. Hol ihn zurück und halte ihn.",
+		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Deine Pioniere bauen davor euren Flaggenturm, dann zieht Tarin ein und bildet Truppen aus. In die Burg führen drei Tore. Kleine Steintürme verraten den Schleichweg zum schwächsten.",
+		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045), "bridges": [-69],
+		"places": {
+			"Eichenhof": {"style": "tree", "at": Vector2(-64, 58), "side": N, "folk": 44.0, "beastfolk": true},
+			"Steinkuppe": {"style": "terrace", "at": Vector2(-58, -48), "side": N, "folk": 50.0, "dwarven": true},
+			"Bachweiler": {"style": "lake", "at": Vector2(62, 52), "side": G, "folk": 40.0},
+			"Schartenburg": {"at": Vector2(72, -68), "side": G, "folk": 50.0, "main": true, "camp": true},
+		},
+		"rampart": {
+			"at": Vector2(75, -66), "place": "Schartenburg",
+			"ring": [Vector2(-26, 38), Vector2(24, 38), Vector2(38, 24), Vector2(40, -18), Vector2(22, -42), Vector2(-16, -42), Vector2(-38, -28), Vector2(-38, 24)],
+			"gates": [[Vector2(0, 38), Vector2(0, 1), "Südtor"], [Vector2(-38, -4), Vector2(-1, 0), "Westtor"], [Vector2(3, -42), Vector2(0, -1), "Hinterpforte", 0.45]],
+			"ramps": [Vector2(-18, 38), Vector2(39, 3), Vector2(-27, -35)],
+			"towers": [Vector2(-32, 31), Vector2(31, 31), Vector2(31, -30)],
+		},
+		"beacon": Vector2(20, -18), # Aldwins Turm im Hof
+		"plateaus": [
+			[Vector4(-58, -48, 20, 6.5), [Vector2(0, 1)]],
+			[Vector4(46, 12, 10, 6.0), [Vector2(1, 0), Vector2(-1, 0)]],
+		],
+		"streams": [[Vector2(62, 52), Vector2(48, 66), Vector2(30, 72), Vector2(17, 70)]],
+		"trails": [
+			# Hinter der Bruecke um die Burg herum zur Hinterpforte
+			[Vector2(17, -63), Vector2(27, -86), Vector2(40, -106), Vector2(62, -113), Vector2(77, -110), Vector2(77, -93), Vector2(77, -84)],
+			[Vector2(-30, 36), Vector2(-26, 0), Vector2(-30, -28)],
+		],
+		"roads": [
+			[Vector2(-98, 92), Vector2(-80, 74), Vector2(-64, 58), Vector2(-30, 38), Vector2(0, 34), Vector2(22, 33), Vector2(45, 42), Vector2(62, 52)],
+			[Vector2(62, 52), Vector2(74, 22), Vector2(72, -8), Vector2(75, -30), Vector2(75, -42), Vector2(75, -55)],
+			[Vector2(-64, 58), Vector2(-68, 20), Vector2(-60, -10), Vector2(-58, -40)],
+			[Vector2(-58, -10), Vector2(-32, -30), Vector2(-14, -62), Vector2(-3, -75), Vector2(17, -63), Vector2(34, -70), Vector2(51, -69), Vector2(62, -70)],
+		],
+		"groves": [Vector3(-34, 62, 10), Vector3(-37, 18, 10), Vector3(38, 66, 9), Vector3(35, -40, 11), Vector3(-28, -58, 11), Vector3(96, 0, 12), Vector3(-90, 24, 11), Vector3(-101, -54, 13)],
+		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(10, -114, 14, 5.0), Vector4(118, 30, 14, 5.0)],
+		"troops": [
+			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["spear", Vector2(-88, 93)], ["archer", Vector2(-96, 101)], ["engineer", Vector2(-106, 96)],
+			# Strassensperre an der Furt, Huegel und Hinterhalt im Wald
+			["goblin", Vector2(32, 29)], ["goblin", Vector2(34, 41)], ["darkelf", Vector2(46, 12)], ["goblin", Vector2(38, 60)],
+			# Bachweiler
+			["goblin", Vector2(52, 54)], ["darkelf", Vector2(70, 44)], ["goblin", Vector2(72, 14)],
+			# Weg zur Steinkuppe
+			["goblin", Vector2(-62, 4)], ["darkelf", Vector2(-34, -24)], # der zweite sieht auch den Schleichweg
+			# Bruecke, Wald davor, Schleichweg
+			["goblin", Vector2(30, -68)], ["goblin", Vector2(28, -42)], ["goblin", Vector2(46, -112)],
+			# Strasse zum Suedtor und die Burg: Schuetzen auf dem Zaun, die Schweren im Hof
+			["goblin", Vector2(66, -18)], ["darkelf", Vector2(78, -24)], ["darkelf", Vector2(63.6, -44.9)], ["darkelf", Vector2(96.7, -64.1)], ["goblin", Vector2(66, -58)], ["orc", Vector2(80, -60)],
+		],
+		"pause": 75.0,
+		"storm": {"kinds": ["hordram", "goblin", "goblin", "orc", "orc", "darkelf", "darkelf", "goblin"], "from": [Vector2(118, -26), Vector2(24, -118)]},
+		"raid": {"first": 240.0, "every": 110.0, "squads": 1, "cap": 19},
+	},
 ]
 
 static var current := 0
@@ -612,6 +668,8 @@ static func _grow(raw: Dictionary) -> Dictionary:
 			l["glades"].append(Vector3(at.x, at.y, 17.0))
 	if "dens" in l:
 		l["dens"] = l["dens"].map(func(p: Vector2) -> Vector2: return p * GROW)
+	if "beacon" in l:
+		l["beacon"] += l["rampart"]["at"] # Versatz im Hof, in echten Metern
 	for t: Array in l["troops"] + l.get("friends", []):
 		t[1] *= GROW
 	for g: Dictionary in l.get("gates", []):

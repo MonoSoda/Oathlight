@@ -11,7 +11,7 @@ Ein **Armeespiel** mit einer Geschichte, die berührt. Man führt Trupps, nimmt 
 - **Im Spiel (0.38)** steckt noch die alte Geschichte mit neun Kapiteln.
 - **Freigegeben** ist die neue mit zehn Kapiteln: `plan-neue-geschichte.md`. Sie ersetzt die alte. Bei Widerspruch gilt der neue Plan.
 - **Fertig:** Testecke für Zaun, Laufgang, Tore, Türme und Reparatur (Karte 11, im Spiel nicht wählbar). Zaun, Lager und Tor sind freigegeben.
-- **In Arbeit:** Kapitel 1, zuerst Karte und Ablauf mit vorhandenen Trupps, danach Belagerungsturm und Schleuderer mit Varianten. Dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
+- **In Arbeit:** Kapitel 1. Karte und Ablauf stehen (Karte 12, im Spiel noch nicht wählbar) und warten auf Rückmeldung, danach Belagerungsturm und Schleuderer mit Varianten. Dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
 
 ## Das gibt es im Spiel
 

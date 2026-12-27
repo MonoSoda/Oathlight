@@ -1509,6 +1509,8 @@ func _process(delta: float) -> void:
 	hud.map.moor = mission.moor
 	hud.bars.relief = mission.relief
 	hud.map.relief = mission.relief
+	hud.map.reclaim = mission.reclaim
+	hud.bars.reclaim = mission.reclaim
 	hud._most = mission.most()
 	weather.howl = 1.0 if mission.relief and mission.relief.blowing() else 0.0
 	hud.map.tally = mission.tally

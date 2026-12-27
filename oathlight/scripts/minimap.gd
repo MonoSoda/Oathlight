@@ -17,6 +17,7 @@ var hunt: Hunt
 var tally: Tally
 var duel: Duel
 var moor: Moor
+var reclaim: Reclaim
 var relief: Relief
 var _held := false
 
@@ -96,6 +97,11 @@ func _draw() -> void:
 		draw_circle(_spot(f.at), 3.4, Color("ffa030") if f.lit else Color("6a6880"))
 		if f.lit:
 			draw_circle(_spot(f.at), 1.6, Color("fff2b0"))
+	if reclaim:
+		draw_circle(_spot(reclaim.at), 4.6, Color("20281a"))
+		draw_circle(_spot(reclaim.at), 3.4, Color("ffa030") if reclaim.lit else Color("6a6880"))
+		if reclaim.lit:
+			draw_circle(_spot(reclaim.at), 1.6, Color("fff2b0"))
 	if hunt and is_instance_valid(hunt.boss) and not hunt.boss.dead:
 		# Halbmond an ihrem Versteck
 		var moon := _spot(hunt.place())

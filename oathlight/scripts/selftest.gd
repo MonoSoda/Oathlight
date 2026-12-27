@@ -192,6 +192,10 @@ func _run() -> void:
 		await _palisade_film(m)
 	elif "--zaun" in OS.get_cmdline_user_args():
 		await _palisade(m)
+	elif "--talfilm" in OS.get_cmdline_user_args():
+		await _valley_film(m)
+	elif "--tal" in OS.get_cmdline_user_args():
+		await _valley(m)
 	elif "--erzaehlt" in OS.get_cmdline_user_args():
 		await _told(m)
 	elif "--dorf" in OS.get_cmdline_user_args():
@@ -612,6 +616,202 @@ func _palisade(m: Node) -> void:
 	SaveGame.apply(m, kept)
 	var who := r.nests[4].crew
 	_check("Besatzung steht nach dem Laden wieder oben", who != null and who.kind == "darkelf" and who.post == r.nests[4] and b.ground(who) > Rampart.TOP + 1.5)
+
+
+## Kapitel 1: Burg mit drei Toren, Hilfe aus Bachweiler, Aldwins Feuer, Gegenangriff, Sieg und Niederlage
+func _valley(m: Node) -> void:
+	m.manual = true
+	m.weather.visible = false
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	var t: Terrain = m.terrain
+	var r := t.rampart
+	var q := ms.reclaim
+	var foes := func() -> Array: return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead)
+	var clear := func() -> void:
+		for s: Squad in foes.call():
+			s.hurt(99999.0)
+		_sim(m, 0.2)
+	var claim := func(v: Village, who: int) -> void:
+		v.side = who
+		v.look()
+	var bach: Village = ms.villages.filter(func(v: Village) -> bool: return v.title == "Bachweiler")[0]
+	_sim(m, 0.1)
+	_check("18 Trupps der Horde", foes.call().size() == 18, str(foes.call().size()))
+	_check("Vier Schuetzen- und Fusstrupps in der Burg", foes.call().filter(func(s: Squad) -> bool: return s.within).size() == 4, str(foes.call().filter(func(s: Squad) -> bool: return s.within).map(func(s: Squad) -> String: return s.kind)))
+	var holes := 0
+	for i in 720:
+		var way := Vector2.from_angle(i * TAU / 720.0)
+		var free := true
+		for k in 90:
+			free = free and (not t.grid.is_point_solid(t.cell_of(r.at + way * (30.0 + k * 0.3))))
+		if free and not r.gates.any(func(g: Gate) -> bool: return absf(way.angle_to(g.at - r.at)) < 0.35):
+			holes += 1
+	_check("Der Zaun hat keine Luecken", holes == 0, str(holes))
+	_check("Alle Tuerme sind zu erreichen", r.nests.size() == 9 and r.nests.all(func(n: Outpost) -> bool: return _ends(t, r.at, n.foot)), str(r.nests.filter(func(n: Outpost) -> bool: return not _ends(t, r.at, n.foot)).map(func(n: Outpost) -> Vector2: return n.at - r.at)))
+	_check("Zu Aldwins Turm fuehrt ein Weg", t.find_path(t.start, q.at + Vector2(0, 7), false)[-1].distance_to(q.at) < 9.0)
+	for g in r.gates:
+		var by := t.find_path(g.at + g.out * 20.0, r.at, false)
+		_check("Weg durch " + g.title, not by.is_empty() and g.crossed(g.at + g.out * 20.0, by))
+	_check("Die Hinterpforte ist schwach", r.gates[2].full < r.gates[0].full * 0.5)
+	if DisplayServer.get_name() != "headless":
+		await _look(m, r.at, 105.0, "tal_burg")
+		await _look(m, r.at + Vector2(0, 40), 60.0, "tal_suedtor")
+		await _look(m, r.gates[2].at, 55.0, "tal_pforte")
+		await _look(m, q.at, 45.0, "tal_turm_kalt")
+		await _look(m, Vector2(30, 52), 75.0, "tal_furt")
+		await _look(m, Vector2(22, -103), 75.0, "tal_bruecke")
+	# Hilfe aus Bachweiler
+	r.gates[0].hit(1.0)
+	_sim(m, 0.1)
+	var sent: Array = foes.call().filter(func(s: Squad) -> bool: return s.advance)
+	_check("Bachweiler schickt Hilfe", q.helps == 1 and sent.size() == 2, "%d, %d" % [q.helps, sent.size()])
+	r.gates[0].hit(1.0)
+	_sim(m, 1.0)
+	_check("Nicht zweimal hintereinander", q.helps == 1)
+	m.start()
+	clear.call()
+	claim.call(bach, Squad.GOOD)
+	r.gates[0].hit(1.0)
+	_sim(m, 0.2)
+	_check("Ohne Bachweiler kommt keine Hilfe", q.helps == 0)
+	# Eroberung: ein Tor ist danach immer kaputt, aber nur eines
+	r.gates[2].hit(INF)
+	claim.call(ms.fort(), Squad.GOOD)
+	_sim(m, 0.2)
+	_check("Ist schon ein Tor kaputt, bleibt das Suedtor heil", q.stage == Reclaim.LIGHT and not r.gates[0].broken and r.gates[2].broken)
+	m.start()
+	clear.call()
+	claim.call(ms.fort(), Squad.GOOD)
+	_sim(m, 0.2)
+	_check("Die Goblins reissen das Suedtor ein", q.stage == Reclaim.LIGHT and r.gates[0].broken and not ms.over)
+	_sim(m, 5.0)
+	_check("Ohne Tarin bleibt der Turm kalt", not q.lit and not q._flame.visible)
+	var c := ms.captain()
+	if c.inside:
+		ms.leave(c.inside)
+	_put(c, q.at + Vector2(0, 22))
+	c.order(q.at + Vector2(0, 7))
+	var told := []
+	var ear := func(id: String) -> void: told.append(id)
+	ms.scene.connect(ear)
+	for i in 200:
+		m.advance(0.05)
+		if q.lit:
+			break
+	ms.scene.disconnect(ear)
+	_check("Tarin entzuendet das Feuer, Aldwin spricht", q.lit and q._flame.visible and told == ["aldwin"] and q.stage == Reclaim.MEND, str(told))
+	q._process(3.0)
+	if DisplayServer.get_name() != "headless":
+		await _look(m, q.at, 45.0, "tal_turm_brennt")
+		var shots := Story.scene("aldwin", ms)
+		m.hud.visible = false
+		m.intro.play({}, shots)
+		m.manual = false
+		for i in shots.size():
+			await _wait(1.6)
+			Sound.hush()
+			await _wait(0.1)
+			_check("Text passt %d" % i, m.intro._text.get_line_count() * m.intro._text.get_line_height() <= 92)
+			await _shot("tal_aldwin_%d" % i)
+			m.intro._next()
+		if m.intro.visible:
+			m.intro.finish()
+		await _wait(0.2)
+		m.manual = true
+	# Speichern in der Pause
+	var kept: PackedByteArray = var_to_bytes(SaveGame._collect(m))
+	var rest := q.left
+	m.start()
+	_check("Neustart loescht das Feuer", not q.lit and not q._flame.visible and q.stage == Reclaim.TAKE)
+	SaveGame.apply(m, bytes_to_var(kept))
+	_check("Laden bringt Feuer und Frist zurueck", q.lit and q._flame.visible and q.stage == Reclaim.MEND and is_equal_approx(q.left, rest) and r.gates[0].broken)
+	# Reparieren schafft ein Trupp in der Pause
+	var crew: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer")[0]
+	_put(crew, r.gates[0].bench())
+	_sim(m, q.left - 1.0)
+	_check("Ein Trupp Pioniere wird rechtzeitig fertig", not r.gates[0].broken and r.gates[0].hp > r.gates[0].full * 0.9, "%.0f von %.0f" % [r.gates[0].hp, r.gates[0].full])
+	_sim(m, 1.5)
+	_check("Der Gegenangriff kommt von zwei Seiten", q.stage == Reclaim.GUARD and ms._storm_left() == ms.level["storm"]["kinds"].size(), str(ms._storm_left()))
+	_sim(m, 60.0)
+	_check("Beide Tore werden angegriffen", r.gates[0].hp < r.gates[0].full and r.gates[1].hp < r.gates[1].full, str(r.gates.map(func(g: Gate) -> int: return int(g.hp))))
+	kept = var_to_bytes(SaveGame._collect(m))
+	clear.call()
+	_check("Abgewehrt heisst gewonnen", ms.over and ms.won)
+	m.start()
+	SaveGame.apply(m, bytes_to_var(kept))
+	ms._destroy(ms.fort())
+	_check("Faellt die Burg, ist es verloren", ms.over and not ms.won)
+
+
+## Film von Kapitel 1: Der Testspieler spielt, aufgenommen werden nur die wichtigen Stellen
+func _valley_film(m: Node) -> void:
+	DirAccess.make_dir_recursive_absolute(_dir.path_join("film"))
+	seed(7)
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var r: Rampart = m.terrain.rampart
+	var q := ms.reclaim
+	Hud.metered = false
+	m.manual = true
+	m.weather.visible = false
+	var beat := [0]
+	var play := func() -> void:
+		if beat[0] % 40 == 0 and not ms.over:
+			pilot.command(m, -1, false)
+		beat[0] += 1
+		m.advance(0.05)
+	var until := func(ok: Callable) -> void:
+		for i in 20 * 900:
+			if ms.over or ok.call():
+				break
+			play.call()
+	var shoot := func(secs: float, speed: int, eye: Callable, near: float, far: float, words: String) -> void:
+		var many := int(secs * 20.0)
+		_cut.append("%d|%d|%s" % [_reel, _reel + many, words])
+		var at: Vector2 = eye.call()
+		for i in many:
+			for k in speed:
+				play.call()
+			m.hud.bars.squads = b.squads
+			m.hud.map.squads = b.squads
+			at = at.lerp(eye.call(), 0.06)
+			m.cam.look_to(at)
+			m.cam.dist = lerpf(near, far, smoothstep(0.0, 1.0, float(i) / many))
+			m.hud.hint.text = ""
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg(_dir.path_join("film/%05d.jpg" % _reel), 0.93)
+			_reel += 1
+	var oak: Village = ms.villages[0]
+	await shoot.call(4.0, 1, func() -> Vector2: return m.terrain.start + Vector2(6, -6), 62.0, 74.0, "Kapitel 1: Das Flusstal. Mit fünf Trupps geht es los")
+	until.call(func() -> bool: return oak.progress > 0.2)
+	await shoot.call(4.5, 3, func() -> Vector2: return oak.at.lerp(oak.post, 0.6), 66.0, 58.0, "Eichenhof schließt sich an, hier bildest du Truppen aus")
+	var pals := func(p: Vector2, far: float) -> bool: return b.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.fighting and s.pos.distance_to(p) < far)
+	until.call(func() -> bool: return pals.call(Vector2(33, 36) * Levels.GROW, 32.0))
+	await shoot.call(6.0, 2, func() -> Vector2: return pilot.focus(m), 62.0, 54.0, "An der Furt wartet die Straßensperre")
+	until.call(func() -> bool: return r.gates.any(func(g: Gate) -> bool: return g.harried > 0.0))
+	var hit: Array = r.gates.filter(func(g: Gate) -> bool: return g.harried > 0.0)
+	var g: Gate = hit[0] if not hit.is_empty() else r.gates[1]
+	await shoot.call(6.5, 3, func() -> Vector2: return g.at, 80.0, 60.0, "Die Schartenburg: Angriff auf das " + g.title)
+	until.call(func() -> bool: return pals.call(r.at, 28.0))
+	await shoot.call(6.0, 2, func() -> Vector2: return pilot.focus(m).lerp(r.at, 0.3), 66.0, 58.0, "Der Kampf um den Hof")
+	until.call(func() -> bool: return ms.fort().progress > 0.7)
+	await shoot.call(5.0, 2, func() -> Vector2: return r.gates[0].at + Vector2(0, -4) if q.stage != Reclaim.TAKE else ms.fort().post, 60.0, 58.0, "Erobert! Auf der Flucht reißen die Goblins das Südtor ein")
+	until.call(func() -> bool: return ms.captain() != null and ms.captain().inside == null and ms.captain().pos.distance_to(q.at) < 15.0)
+	await shoot.call(7.0, 1, func() -> Vector2: return q.at + Vector2(0, -2), 46.0, 40.0, "Tarin entzündet Aldwins Feuer, und Aldwin spricht zu ihm")
+	until.call(func() -> bool: return r.gates[0].hp > 60.0 or q.left < 40.0)
+	await shoot.call(4.0, 3, func() -> Vector2: return r.gates[0].at + Vector2(0, -6), 50.0, 46.0, "„Das Tor, Junge! Schick die Pioniere!“")
+	until.call(func() -> bool: return q.left < 8.0)
+	await shoot.call(4.0, 1, func() -> Vector2: return r.nests[0].at, 48.0, 52.0, "Schützen besetzen die Türme im Zaun")
+	until.call(func() -> bool: return r.gates[0].harried > 0.0 and q.stage == Reclaim.GUARD)
+	await shoot.call(8.0, 2, func() -> Vector2: return r.gates[0].at + Vector2(0, 3), 66.0, 56.0, "Der Gegenangriff kommt von zwei Seiten")
+	await shoot.call(7.0, 2, func() -> Vector2: return r.gates[1].at, 66.0, 58.0, "Auch am Westtor musst du halten")
+	until.call(func() -> bool: return false)
+	await shoot.call(4.0, 1, func() -> Vector2: return q.at + Vector2(-8, 2), 52.0, 88.0, "Geschafft: Aldwins Feuer brennt wieder")
+	print("FILM Ende ", ms.over, " ", ms.won, " ", ms.clock)
+	var f := FileAccess.open(_dir.path_join("film/schnitt.txt"), FileAccess.WRITE)
+	f.store_string("\n".join(_cut))
 
 
 func _ends(t: Terrain, a: Vector2, b: Vector2) -> bool:
@@ -1941,7 +2141,7 @@ func _map(m: Node) -> void:
 		if v.towered:
 			var foot := t.find_path(from, v.post + (from - v.post).normalized() * 5.0, false)
 			_check("Turm von " + v.title, v.post.distance_to(v.at) < v.yard + 11.0 and absf(t.height(v.post.x, v.post.y) - t.height(v.at.x, v.at.y)) < 1.7 and not foot.is_empty() and foot[-1].distance_to(v.post) < 8.0, "%.0f vom Zaun, Hoehe %.1f, Dorf %.1f" % [v.post.distance_to(v.at) - v.yard, t.height(v.post.x, v.post.y), t.height(v.at.x, v.at.y)])
-		_check("Tor von " + v.title, t.walkable(ms._gate(v)) and ms._gate(v).distance_to(v.at) > Village.FENCE)
+		_check("Tor von " + v.title, t.walkable(ms._gate(v)) and ms._gate(v).distance_to(v.at) > minf(Village.FENCE, v.yard))
 	for plateau: Array in t.level["plateaus"]:
 		var top := Vector2(plateau[0].x, plateau[0].y)
 		var way := t.find_path(from, top)

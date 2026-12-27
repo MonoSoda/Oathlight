@@ -13,6 +13,7 @@ var bridges: Array[Bridge] = []
 var fords: Array[Ford] = []
 var sites: Array[Works.Site] = []
 var outposts: Array[Outpost] = []
+var reclaim: Reclaim # Kapitel 1: hierhin muss Tarin, solange das Feuer aus ist
 var nests: Array[Outpost] = [] # Tuerme im Zaun eines Aussenpostens
 var fires: Array[Brazier] = []
 var hunt: Hunt
@@ -71,6 +72,8 @@ func _draw() -> void:
 		_draw_site(s, font)
 	_draw_towers(font)
 	_draw_nests(font)
+	if reclaim and reclaim.stage != Reclaim.TAKE and not reclaim.lit:
+		_arrow(font, reclaim.position + Vector3(0, 15.5, 0), tr("Aldwins Turm"))
 	for f in fires:
 		_draw_fire(f, font)
 	if tally:
@@ -363,10 +366,17 @@ func _draw_nests(font: Font) -> void:
 		var w := n.position + Vector3(0, n.floor_y + 5.6, 0)
 		if n.crew or n.fort.side != Squad.GOOD or cam.is_position_behind(w):
 			continue
-		var p := cam.unproject_position(w)
-		draw_colored_polygon(PackedVector2Array([p + Vector2(-11, -13), p + Vector2(11, -13), p]), Color("20281a"))
-		draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -11), p + Vector2(8, -11), p + Vector2(0, -2)]), Color("ffd45c"))
-		_text(font, p - Vector2(0, 18), tr("Zaunturm"), 13, Color("fff6dc"))
+		_arrow(font, w, tr("Zaunturm"))
+
+
+## Gelber Pfeil mit Namen ueber einem Ort
+func _arrow(font: Font, w: Vector3, words: String) -> void:
+	if cam.is_position_behind(w):
+		return
+	var p := cam.unproject_position(w)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-11, -13), p + Vector2(11, -13), p]), Color("20281a"))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -11), p + Vector2(8, -11), p + Vector2(0, -2)]), Color("ffd45c"))
+	_text(font, p - Vector2(0, 18), words, 13, Color("fff6dc"))
 
 
 ## Zustand der Schuetzentuerme.

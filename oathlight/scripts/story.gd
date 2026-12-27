@@ -70,6 +70,7 @@ static func next_step() -> int:
 static func card(level: int) -> Dictionary:
 	return {
 		0: {"chapter": "Erstes Kapitel", "title": "Das Tal am Grauen Fluss", "place": "Westufer, unterhalb von Eichenhof", "time": "Herbst im Jahr 201 des Eids"},
+		12: {"chapter": "Erstes Kapitel", "title": "Das Flusstal", "place": "Am Grauen Fluss, unterhalb von Eichenhof", "time": "Der Morgen nach der Nacht, in der die Feuer erloschen"},
 		4: {"chapter": "Zweites Kapitel", "title": "Krummbach", "place": "Am Krummen Fluss, eine Tagesreise nach Osten", "time": "Sechs Tage später, im Regen"},
 		2: {"chapter": "Drittes Kapitel", "title": "Die Kristallstraße", "place": "Auf dem Weg zum Wachturm", "time": "Spätherbst im Jahr 201 des Eids"},
 		1: {"chapter": "Viertes Kapitel", "title": "Die Wacht am Raureifhügel", "place": "Raureifwacht, am Fuß der Berge", "time": "Die Nacht des ersten Frosts"},
@@ -131,6 +132,18 @@ static func scene(id: String, mission: Mission) -> Array:
 			{"from": Vector4(e.x, e.y - 2, 44, 0.35), "to": Vector4(e.x, e.y, 26, 0.1), "secs": 4.5, "text": "Niemand greift zur Waffe. Vor der größten Hütte steht ein alter Goblin mit einem Hornstab und wartet."},
 			{"from": Vector4(e.x, e.y, 15, -0.2), "to": Vector4(e.x, e.y, 12, 0.0), "secs": 4.0, "who": "pikk", "mood": "brummt", "mien": "zorn", "act": 1, "text": "Na endlich. Ich bin Pikk. Tritt dir die Füße ab, Mensch, wir haben gerade gefegt."},
 			{"from": Vector4(e.x, e.y, 13, 0.15), "to": Vector4(e.x, e.y, 15, 0.0), "secs": 5.0, "who": "pikk", "mien": "zorn", "act": 1, "text": "Als bei uns der Fluss kam, haben wir auch gerufen. Drei Tage lang. Da kam keiner vom Bund. Aber er kam."},
+		]
+	if id == "aldwin":
+		var f := mission.reclaim.at
+		var lead := mission.captain()
+		var t := lead.pos if lead else f + Vector2(0, 9)
+		return [
+			{"from": Vector4(f.x, f.y + 2, 34, 0.35), "to": Vector4(f.x, f.y - 3, 44, 0.1), "secs": 5.0, "text": "Tarin hebt das Schwert an die kalte Schale. Einen Atemzug lang geschieht nichts. Dann springt die Flamme über."},
+			{"from": Vector4(f.x, f.y - 5, 38, 0.1), "to": Vector4(f.x, f.y - 7, 30, -0.05), "who": "aldwin", "text": "Na also. Erst Eile, dann Feuer, dann Nachdenken. In dieser Reihenfolge hast du es bei mir nie gelernt, Tarin."},
+			{"from": Vector4(t.x, t.y, 20, 0.3), "to": Vector4(t.x, t.y, 15, 0.05), "who": "tarin", "mood": "erschrickt", "mien": "staunt", "text": "Aldwin? Ich habe dich fallen sehen."},
+			{"from": Vector4(f.x, f.y - 6, 32, -0.15), "to": Vector4(f.x, f.y - 4, 40, 0.1), "secs": 7.0, "who": "aldwin", "text": "Gefallen bin ich, das stimmt. Aber wer hier Wache hielt, bleibt im Feuer, solange es brennt. Neun Türme gibt es, und acht sind dunkel geworden. Diesen hier hast du zurück."},
+			{"from": Vector4(f.x, f.y - 4, 40, 0.1), "to": Vector4(f.x, f.y - 2, 54, 0.25), "secs": 7.0, "who": "aldwin", "text": "Unter ihnen schläft etwas, das nicht aufwachen darf. Darum musst du sie alle wieder anzünden, einen nach dem anderen. Nur deine Flamme kann das."},
+			{"from": Vector4(t.x, t.y, 16, -0.2), "to": Vector4(t.x, t.y, 19, 0.0), "secs": 4.5, "who": "aldwin", "text": "Aber erst einmal hörst du auf mich. Sie kommen zurück, von zwei Seiten. Das Tor, Junge! Schick die Pioniere!"},
 		]
 	var p := mission.hunt.boss.pos if mission.hunt else (mission.tally.boss.pos if mission.tally else (mission.moor.tower() if mission.moor else (mission.relief.throne() if mission.relief else mission.duel.ring())))
 	var c := mission.captain()
@@ -384,6 +397,18 @@ static func _credits(folk: Array) -> Array:
 ## from und to: Ort, Abstand und Schwenk der Kamera. Mit follow ist der Ort der Abstand zum ersten Darsteller.
 static func _tale(level: int) -> Array:
 	match level:
+		12:
+			return [
+				{"from": [Vector2(75, -40), 78.0, 0.45], "to": [Vector2(76, -52), 60.0, 0.15], "text": "Der Fremde trug eine Maske und ging in einer einzigen Nacht von Turm zu Turm. Wo er gewesen war, brannte kein Feuer mehr."},
+				{"from": ["start", 22.0, 0.35], "to": ["start", 18.0, 0.1], "text": "In Aldwins Turm diente Tarin Wehrfeld. Aldwin ist tot. Geblieben ist eine Flamme, und sie brennt an Tarins Schwert."},
+				{"follow": true, "from": [Vector2(0, -6), 36.0, -0.5], "to": [Vector2(0, -6), 30.0, -0.15],
+					"cast": [{"kind": "goblin", "at": Vector2(74, 4), "way": [Vector2(74, 20), Vector2(66, 40)]}, {"kind": "orc", "at": Vector2(73, -3), "way": [Vector2(73.5, 14), Vector2(72, 28)]}],
+					"text": "Noch vor dem Morgen kamen die Goblins. Zuerst über die Straße, dann in die Häuser."},
+				{"from": ["Bachweiler", 46.0, 0.35], "to": ["Bachweiler", 52.0, 0.0], "mark": "Bachweiler", "foe": true, "text": "Bachweiler gehört ihnen jetzt. Wer die Burg angreift, bekommt es von dort mit Verstärkung zu tun."},
+				{"from": ["Schartenburg", 58.0, -0.4], "to": ["Schartenburg", 76.0, -0.1], "mark": "Schartenburg", "foe": true, "text": "Mitten in der Schartenburg steht Aldwins Turm. Ein Zaun umgibt sie, mit einem Tor im Süden, einem im Westen und einer schwachen Pforte, von der kaum jemand weiß."},
+				{"from": ["Eichenhof", 50.0, 0.3], "to": ["Eichenhof", 42.0, 0.05], "mark": "Eichenhof", "text": "Eichenhof hat noch keine Seite gewählt. Baut euren Flaggenturm vor dem Dorf, dann stehen seine Leute zu euch."},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mien": "zorn", "act": 7, "text": "Er hat mir beigebracht, wie man ein Feuer hütet. Dann holen wir es ihm zurück."},
+			]
 		0:
 			return [
 				{"from": [Vector2(-20, 34), 74.0, 0.45], "to": [Vector2(12, 32), 58.0, 0.2], "text": "Zweihundert Jahre lang brannten die Eidfeuer über dem Tal am Grauen Fluss. Dann erloschen sie in einer einzigen Nacht. Nur an Tarins Schwert brennt noch eine Flamme."},

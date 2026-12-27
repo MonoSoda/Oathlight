@@ -32,14 +32,14 @@ const LEAD := 0.2 # Sekunden, bevor der Text einlaeuft
 const BEAT := 0.066 # Abstand der Textton-Pieps, gleichmaessig wie ein Uhrwerk
 # Tempo in Zeichen je Sekunde. Der Erzaehler ruft nie, er hat nur den Textton.
 const WHO := {
-	"horde": 16.0, "chronik": 17.0, "zwerg": 18.5, "tarin": 19.0, "soldat": 21.0, "elf": 18.5, "sileth": 18.5, "ysmeth": 17.0, "odrun": 19.5, "merrowin": 15.0, "pikk": 22.0, "tier": 21.5, "rauna": 18.0, "urshka": 16.0, "qarrith": 20.0, "vharoth": 13.0, "waechter": 14.5,
+	"horde": 16.0, "chronik": 17.0, "aldwin": 15.5, "zwerg": 18.5, "tarin": 19.0, "soldat": 21.0, "elf": 18.5, "sileth": 18.5, "ysmeth": 17.0, "odrun": 19.5, "merrowin": 15.0, "pikk": 22.0, "tier": 21.5, "rauna": 18.0, "urshka": 16.0, "qarrith": 20.0, "vharoth": 13.0, "waechter": 14.5,
 }
 # Trupps: Stimme und Tonhoehe. Woelfe, Raubkatzen und Wagen haben nur ihr Geraeusch.
 const CALLS := {
 	"guard": ["soldat", 1.0], "spear": ["soldat", 1.06], "hunter": ["soldat", 0.96], "rider": ["soldat", 1.04], "engineer": ["soldat", 1.08], "officer": ["soldat", 0.93], "herald": ["soldat", 1.04], "captain": ["tarin", 1.0],
 	"rauna": ["tier", 0.85], "sileth": ["sileth", 1.0], "odrun": ["zwerg", 1.06], "dwarf": ["zwerg", 1.0], "archer": ["elf", 1.0], "healer": ["elf", 0.95], "reviver": ["elf", 1.05], "hare": ["tier", 1.0], "pikk": ["pikk", 1.0],
 }
-const LIKE := {"rauna": "tier", "urshka": "horde", "qarrith": "elf", "vharoth": "horde", "waechter": "tarin"} # leihen sich eine vorhandene Stimme
+const LIKE := {"aldwin": "waechter", "rauna": "tier", "urshka": "horde", "qarrith": "elf", "vharoth": "horde", "waechter": "tarin"} # leihen sich eine vorhandene Stimme
 ## Schritte und Waffen klingen je Truppentyp, nicht je Trupp. Wer hier fehlt: Ruestung und Schwert
 const STEPS := {
 	"orc": "marsch_schwer", "ogre": "marsch_schwer", "urshka": "marsch_schwer", "vharoth": "marsch_schwer", "merrowin": "marsch_schwer",

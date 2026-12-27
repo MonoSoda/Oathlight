@@ -14,6 +14,7 @@ const LEAVE := 1.5 # so lange gleitet die Kamera am Ende ins Spiel
 const WHO := {
 	"chronik": ["Aus der Eidchronik", ""],
 	"tarin": ["Tarin Wehrfeld (Hauptmann)", "tarin"],
+	"aldwin": ["Aldwin (Stimme im Feuer)", ""],
 	"soldat": ["Bote des Bundes", "soldat"],
 	"bote": ["Falk (Bote)", "falk"],
 	"tier": ["Fennik Langspur (Späher)", "fennik"],

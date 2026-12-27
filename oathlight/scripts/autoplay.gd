@@ -287,7 +287,7 @@ func army(b: Battle) -> Array:
 func command(m: Node, trial: int, never: bool) -> void:
 	var ms: Mission = m.mission
 	var b: Battle = m.battle
-	var kind: String = ms.level["kind"]
+	var kind: String = "capture" if ms.reclaim else ms.level["kind"]
 	if trial < 0:
 		_raise_flag(m, b)
 	var army := army(b)
@@ -328,6 +328,9 @@ func command(m: Node, trial: int, never: bool) -> void:
 	if trial < 0:
 		_span(m, b, own)
 	if c == null:
+		return
+	if ms.reclaim and ms.reclaim.stage != Reclaim.TAKE:
+		_reclaim_bot(m, army, c)
 		return
 	if ms.phase == "defend" or (trial < 0 and kind in ["hold", "escort"]):
 		_guard(m, c)
@@ -816,4 +819,42 @@ func _guard(m: Node, c: Squad, only: Array = []) -> void:
 				continue
 		var spot := to + Vector2.from_angle(i * 2.4) * (3.0 + i)
 		if s.foe == null and s.combat_t <= 0.0 and s.home.distance_to(to) > 16.0 and m.terrain.walkable(spot):
+			s.order(spot)
+
+
+## Kapitel 1 nach der Eroberung: Tarin an den Turm, Pioniere ans Tor, Schuetzen in die Zauntuerme, der Rest hinter die Tore.
+func _reclaim_bot(m: Node, army: Array, c: Squad) -> void:
+	var ms: Mission = m.mission
+	var q := ms.reclaim
+	var r: Rampart = m.terrain.rampart
+	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
+		print("  tal %d s: Stufe %d, Feuer %s, noch %d s, Angreifer %d, Armee %d, Tore %s, Turm %.2f, Tarin %d" % [ms.clock, q.stage, q.lit, q.left, ms._storm_left(), army.size(), r.gates.map(func(g: Gate) -> int: return int(g.hp)), q.keep().damage, c.hp])
+	if not q.lit:
+		if c.inside:
+			ms.leave(c.inside)
+		var to := q.at + Vector2(0, 7)
+		if c.home.distance_to(to) > 3.0:
+			c.order(to)
+	elif c.inside == null and c.home.distance_to(q.keep().at) > 2.0:
+		c.order(q.keep().at)
+	var sore: Array = r.gates.filter(func(g: Gate) -> bool: return g.hp < g.full)
+	var i := 0
+	for s: Squad in army:
+		if s.foe != null or s.combat_t > 0.0 or s.post != null:
+			continue
+		if s.kind == "engineer":
+			if not sore.is_empty() and s.home.distance_to(sore[0].bench()) > 6.0 and s.path.is_empty():
+				s.order(sore[0].bench())
+			continue
+		if s.kind in Outpost.SHOOTERS:
+			if s.goal == null:
+				for n: Outpost in r.nests.slice(0, 4):
+					if n.crew == null and not army.any(func(o: Squad) -> bool: return o.goal == n) and s.order(n.foot):
+						s.goal = n
+						break
+			continue
+		var g := r.gates[i % 2]
+		var spot := g.at - g.out * (16.0 + 5.0 * (i / 6)) + g.across * (float(i / 2 % 3) - 1.0) * 7.0
+		i += 1
+		if s.home.distance_to(spot) > 12.0 and m.terrain.walkable(spot):
 			s.order(spot)
