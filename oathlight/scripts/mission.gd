@@ -1058,7 +1058,7 @@ func _sally(v: Village) -> void:
 	v.sally_t = SALLY
 	Sound.play("horde_ruf", v.at, 1.3)
 	v.folk -= 24.0
-	var s: Squad = spawn.call(horde_kind(_raids, _raids), _free_spot(v), 0.0)
+	var s: Squad = spawn.call(_folk(horde_kind(_raids, _raids)), _free_spot(v), 0.0)
 	s.home = v.post
 	s.go(v.post)
 	news.emit(tr("Die Besatzung von %s macht einen Ausfall, um ihren Turm zu retten!") % tr(v.title))
@@ -1307,6 +1307,11 @@ static func horde_kind(i: int, age: int) -> String:
 	return folk[(i - i / 3 + age) % clampi(age, 1, folk.size())]
 
 
+## Im Flusstal gibt es nur Goblins und Orks, dort schiessen die Schleuderer.
+func _folk(kind: String) -> String:
+	return "slinger" if kind == "darkelf" and level["kind"] == "reclaim" else kind
+
+
 func _launch() -> void:
 	phase = "fight"
 	lit = true
@@ -1438,7 +1443,7 @@ func _raise_wave() -> void:
 	for v in villages:
 		if v.side != Squad.EVIL or fresh >= want or squads_of(Squad.EVIL) >= level["raid"]["cap"]:
 			continue
-		var kind := horde_kind(_raids + fresh, _raids)
+		var kind := _folk(horde_kind(_raids + fresh, _raids))
 		if v.folk < 24.0:
 			continue
 		v.folk -= 24.0

@@ -658,6 +658,33 @@ func _valley(m: Node) -> void:
 		var by := t.find_path(g.at + g.out * 20.0, r.at, false)
 		_check("Weg durch " + g.title, not by.is_empty() and g.crossed(g.at + g.out * 20.0, by))
 	_check("Die Hinterpforte ist schwach", r.gates[2].full < r.gates[0].full * 0.5)
+	# Belagerungsturm und Geraet
+	var smiths: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD)[0]
+	_check("Belagerungsturm im Angebot", b.crafts.offers(smiths).has("belfry"))
+	_check("Keine Dunkelelfen im Tal", foes.call().all(func(s: Squad) -> bool: return s.kind != "darkelf") and foes.call().any(func(s: Squad) -> bool: return s.kind == "slinger"))
+	var roller: Squad = b.crafts.spawn.call("belfry", t.clearing(t.start), 0.0)
+	var sites := {}
+	for i in 90:
+		var spot := r.berth(r.at + Vector2.from_angle(i * TAU / 90.0) * 45.0)
+		if not spot.is_empty() and spot[1] not in sites:
+			var by := roller.way(spot[0] - spot[1] * 9.0)
+			if not by.is_empty() and by[-1].distance_to(spot[0] - spot[1] * 9.0) < 5.0:
+				sites[spot[1]] = spot[0]
+	_check("Platz fuer den Belagerungsturm an mindestens zwei Seiten", sites.size() >= 2, str(sites))
+	for spot: Vector2 in sites.values():
+		await _look(m, spot, 60.0, "tal_platz_%d" % sites.values().find(spot))
+	_check("Belagerungsturm meidet Baeume", _brushes(t, roller) == 0, "%d von 40 Wegen" % _brushes(t, roller))
+	roller.hurt(roller.hp + 1.0)
+	var pusher: Squad = b.crafts.spawn.call("hordram", t.clearing(t.start), 0.0)
+	for i in 200:
+		var glade := t.clearing(Vector2.from_angle(i * 2.4) * sqrt(i) * 11.0)
+		if t.pocket(glade) and t.linked(pusher.pos, glade):
+			var stop := t.halt(pusher.pos, glade)
+			_check("Vor einer zugewachsenen Lichtung haelt er", t.roomy(stop) and not t.pocket(stop), "%s %s" % [glade, stop])
+			break
+	_check("Rammbock meidet Baeume", _brushes(t, pusher) == 0, "%d von 40 Wegen" % _brushes(t, pusher))
+	pusher.hurt(pusher.hp + 1.0)
+	_sim(m, 0.1)
 	if DisplayServer.get_name() != "headless":
 		await _look(m, r.at, 105.0, "tal_burg")
 		await _look(m, r.at + Vector2(0, 40), 60.0, "tal_suedtor")
@@ -854,6 +881,29 @@ func _belfry(m: Node) -> void:
 	_check("Die Schleuderer werfen Steine", stones > 5 and g2.hp < was, "%d Steine, %.0f -> %.0f" % [stones, was, g2.hp])
 	_check("Weniger Reichweite als die Elfen", b.range_of(sl) < float(Squad.KINDS["archer"]["range"]))
 	await _look(m, sl.pos, 22.0, "belfry_steine")
+
+
+## Auf wie vielen von 40 zufaelligen Wegen steckt dieses Geraet in einem Baum?
+func _brushes(t: Terrain, s: Squad) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var was := s.pos
+	var bad := 0
+	for i in 40:
+		s.pos = t.clearing(Vector2(rng.randf_range(-150, 150), rng.randf_range(-150, 150)))
+		if t.pocket(s.pos):
+			continue
+		var way := s.way(t.halt(s.pos, Vector2(rng.randf_range(-150, 150), rng.randf_range(-150, 150))))
+		var from := s.pos
+		var hits := false
+		for p in way:
+			for k in 30:
+				var q := from.lerp(p, k / 29.0)
+				hits = hits or t.in_forest(q) or t._loners.any(func(l: Array) -> bool: return q.distance_to(l[2]) < 3.4)
+			from = p
+		bad += int(hits)
+	s.pos = was
+	return bad
 
 
 func _crosses(r: Rampart, way: PackedVector2Array) -> bool:

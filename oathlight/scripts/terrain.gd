@@ -37,7 +37,7 @@ var heights := PackedFloat32Array()
 var grid := AStarGrid2D.new()
 var outer := AStarGrid2D.new() # wie grid, aber ohne die Doerfer: dort duerfen nur Anfuehrer hinein
 var meadow := AStarGrid2D.new() # wie outer, aber ohne Wald: fuer Reiter
-var broad: AStarGrid2D # wie outer, macht aber einen Bogen um jeden Baum: fuer Belagerungstuerme, nur wo es einen Zaun gibt
+var broad: AStarGrid2D # wie outer, macht aber einen Bogen um jeden Baum: fuer alles fahrbare Geraet
 var _peaks: Array[Vector4] = [] # Berggipfel: x, z, Radius, Hoehe
 var looks := {} # Dorf -> besondere Bauweise
 var yards: Array[Vector3] = [] # Doerfer mit Zaun: x, z, Radius
@@ -769,8 +769,7 @@ func seal() -> void:
 				meadow.set_point_solid(c)
 			elif _forest[z * N + x] == 1:
 				meadow.set_point_solid(c)
-	if rampart:
-		_widen()
+	_widen()
 
 
 ## Alle Wegenetze, fuer Sperren, die jeden betreffen
@@ -794,7 +793,14 @@ func _widen() -> void:
 			if outer.is_point_solid(c):
 				broad.set_point_solid(c)
 			if _forest[z * N + x] == 1:
-				_shy(cell_pos(c), 4.4)
+				var rim := false # nur der Waldrand wirkt nach draussen
+				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var o := c + d
+					rim = rim or o.x >= 0 and o.y >= 0 and o.x < N and o.y < N and _forest[o.y * N + o.x] == 0
+				if rim:
+					_shy(cell_pos(c), 4.4)
+				else:
+					broad.set_point_weight_scale(c, 60.0)
 	for l: Array in _loners:
 		_shy(l[2], 5.2)
 
@@ -805,13 +811,48 @@ func _shy(p: Vector2, far: float) -> void:
 		for x in range(-4, 5):
 			var q := c + Vector2i(x, z)
 			if broad.is_in_boundsv(q) and cell_pos(q).distance_to(p) < far:
-				broad.set_point_weight_scale(q, 60.0)
+				# in Engstellen lieber dicht vorbei als mitten durch
+				var cost := 60.0 if cell_pos(q).distance_to(p) < far - 1.4 else 10.0
+				broad.set_point_weight_scale(q, maxf(cost, broad.get_point_weight_scale(q)))
 
 
 ## Ist hier genug Platz fuer einen Belagerungsturm, ohne dass er in Baeumen steckt?
 func roomy(p: Vector2) -> bool:
 	var c := cell_of(p)
 	return broad == null or not broad.is_point_solid(c) and broad.get_point_weight_scale(c) < 2.0
+
+
+## Kleine Lichtung, die rundum zugewachsen ist: Dorthin kommt kein Geraet, ohne Baeume zu streifen.
+func pocket(p: Vector2) -> bool:
+	var todo: Array[Vector2i] = [cell_of(p)]
+	var seen := {todo[0]: true}
+	while not todo.is_empty():
+		if seen.size() > 1500:
+			return false
+		var c: Vector2i = todo.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var q := c + d
+			if q not in seen and broad.is_in_boundsv(q) and not broad.is_point_solid(q) and broad.get_point_weight_scale(q) < 2.0:
+				seen[q] = true
+				todo.append(q)
+	return true
+
+
+## Ziel fuer ein Geraet: Liegt es im Wald oder auf einer zugewachsenen Lichtung, haelt es davor.
+func halt(from: Vector2, to: Vector2) -> Vector2:
+	to = clearing(to)
+	if not roomy(from) or not pocket(to):
+		return to
+	var at := from
+	for p in find_path(from, to, false, false, true):
+		var steps := maxi(1, int(at.distance_to(p)))
+		var last := at
+		for i in range(1, steps + 1):
+			var q := last.lerp(p, float(i) / steps)
+			if not roomy(q):
+				return at
+			at = q
+	return to
 
 
 ## Der Ort selbst oder der naechste, an dem kein Baum im Weg ist

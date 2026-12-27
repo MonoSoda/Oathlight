@@ -347,7 +347,7 @@ func _tend(s: Squad, delta: float) -> void:
 
 ## Weg zu einem Ort, den ein Trupp von sich aus geht.
 func trail(s: Squad, to: Vector2) -> PackedVector2Array:
-	return terrain.rampart.route(s, to, false) if terrain.rampart else terrain.find_path(s.pos, to, false, s.mounted())
+	return terrain.rampart.route(s, to, false) if terrain.rampart else terrain.find_path(s.pos, to, false, s.mounted(), s.bulky())
 
 
 ## Liegt die Burgmauer dazwischen? Dann geht niemand von selbst hinaus.

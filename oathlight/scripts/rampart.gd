@@ -574,7 +574,7 @@ func deck(p: Vector2) -> float:
 ## laufen sie nicht mehr gegen verschlossene Tore, es sei denn, der Spieler will genau dorthin.
 func route(s: Squad, to: Vector2, inner: bool) -> PackedVector2Array:
 	if docks.is_empty():
-		return _t.find_path(s.pos, to, inner, s.mounted(), s.kind == "belfry")
+		return _t.find_path(s.pos, to, inner, s.mounted(), s.bulky())
 	var shut: Array[Vector2i] = []
 	var walks := s.side != side and not s.mounted() and not s.stats.has("machine")
 	if not walks:
@@ -592,7 +592,7 @@ func route(s: Squad, to: Vector2, inner: bool) -> PackedVector2Array:
 			if not net.is_point_solid(c):
 				net.set_point_solid(c)
 				was[[net, c]] = true
-	var out := _t.find_path(s.pos, to, inner, s.mounted(), s.kind == "belfry")
+	var out := _t.find_path(s.pos, to, inner, s.mounted(), s.bulky())
 	for key: Array in was:
 		key[0].set_point_solid(key[1], false)
 	return out

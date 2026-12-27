@@ -305,7 +305,7 @@ func _bar(on: bool) -> void:
 	if not on:
 		return
 	var mid := t.cell_of(mouth())
-	for net: AStarGrid2D in [t.grid, t.outer, t.meadow]:
+	for net in t.nets():
 		for z in range(-4, 5):
 			for x in range(-9, 10):
 				var c := mid + Vector2i(x, z)

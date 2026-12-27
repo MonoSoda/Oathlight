@@ -1327,6 +1327,8 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 		if band.size() > 1 and s != head:
 			spot = _free_place(field if above else field + across * spots[s].x + ahead * spots[s].y, field, taken)
 			taken.append(spot)
+		if s.bulky():
+			spot = terrain.halt(s.pos, spot)
 		var from := s.pos
 		if mode == "":
 			any = s.order(spot) or any

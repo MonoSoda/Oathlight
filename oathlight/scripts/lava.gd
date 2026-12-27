@@ -91,7 +91,7 @@ func _gate(a: Arm, shut: bool) -> void:
 
 
 func _solid(c: Vector2i, on: bool) -> void:
-	for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
+	for net in _t.nets():
 		if net.is_in_boundsv(c):
 			net.set_point_solid(c, on)
 

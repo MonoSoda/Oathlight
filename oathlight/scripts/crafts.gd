@@ -282,7 +282,7 @@ func drive(s: Squad, delta: float) -> bool:
 	if s.side == Squad.GOOD and s.foe and s.pos.distance_to(s.foe.pos) > REACH and not battle._walled(s, s.foe):
 		if s.repath_t <= 0.0:
 			s.repath_t = 0.5
-			s.path = battle.terrain.find_path(s.pos, s.foe.pos, false)
+			s.path = battle.trail(s, s.foe.pos)
 			s.chasing = true
 		return true
 	if s.chasing:

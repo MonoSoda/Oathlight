@@ -83,7 +83,7 @@ func widen(on: bool) -> void:
 		s.open = on
 		s.node.visible = on
 		for q in s.cells:
-			for net: AStarGrid2D in [_t.grid, _t.outer, _t.meadow]:
+			for net in _t.nets():
 				if net.is_in_boundsv(q):
 					net.set_point_solid(q, on)
 

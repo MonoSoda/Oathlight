@@ -385,7 +385,7 @@ func _close() -> void:
 		return
 	var mid := t.cell_of(tower())
 	var n := ceili(_r / Terrain.CELL)
-	for net: AStarGrid2D in [t.grid, t.outer, t.meadow]:
+	for net in t.nets():
 		for z in range(-n, n + 1):
 			for x in range(-n, n + 1):
 				var c := mid + Vector2i(x, z)

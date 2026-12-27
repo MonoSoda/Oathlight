@@ -448,7 +448,7 @@ func turn_to(angle: float) -> void:
 func way(target: Vector2) -> PackedVector2Array:
 	if kind == "belfry":
 		target = terrain.clearing(target)
-	return terrain.rampart.route(self, target, enters(target)) if terrain.rampart else terrain.find_path(pos, target, enters(target), mounted())
+	return terrain.rampart.route(self, target, enters(target)) if terrain.rampart else terrain.find_path(pos, target, enters(target), mounted(), bulky())
 
 
 ## Belagerungsturm: faehrt gerade auf den Zaun zu. n zeigt nach innen.
@@ -531,6 +531,11 @@ static func _aura(blaze := false, silver := false) -> MeshInstance3D:
 
 
 ## Reitertrupps kommen nicht in den Wald. Falk ist allein unterwegs und findet auch dort einen Weg.
+## Fahrbares Geraet macht einen Bogen um jeden Baum.
+func bulky() -> bool:
+	return stats.has("machine")
+
+
 func mounted() -> bool:
 	return kind == "rider"
 
