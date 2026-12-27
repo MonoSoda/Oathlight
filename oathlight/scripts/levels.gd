@@ -555,18 +555,18 @@ const LIST: Array[Dictionary] = [
 		"troops": [
 			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["spear", Vector2(-88, 93)], ["archer", Vector2(-96, 101)], ["engineer", Vector2(-106, 96)],
 			# Strassensperre an der Furt, Huegel und Hinterhalt im Wald
-			["goblin", Vector2(32, 29)], ["goblin", Vector2(34, 41)], ["slinger", Vector2(46, 12)], ["goblin", Vector2(38, 60)],
+			["goblin", Vector2(32, 29)], ["goblin", Vector2(34, 41)], ["slinger", Vector2(46, 12)], ["toad", Vector2(38, 60)],
 			# Bachweiler
-			["goblin", Vector2(52, 54)], ["slinger", Vector2(70, 44)], ["goblin", Vector2(72, 14)],
+			["goblin", Vector2(52, 54)], ["slinger", Vector2(70, 44)], ["toad", Vector2(72, 14)],
 			# Weg zur Steinkuppe
 			["goblin", Vector2(-62, 4)], ["slinger", Vector2(-34, -24)], # der zweite sieht auch den Schleichweg
 			# Bruecke, Wald davor, Schleichweg
 			["goblin", Vector2(30, -68)], ["goblin", Vector2(28, -42)], ["goblin", Vector2(46, -112)],
 			# Strasse zum Suedtor und die Burg: Schuetzen auf dem Zaun, die Schweren im Hof
-			["goblin", Vector2(66, -18)], ["slinger", Vector2(78, -24)], ["slinger", Vector2(63.6, -44.9)], ["slinger", Vector2(96.7, -64.1)], ["goblin", Vector2(66, -58)], ["orc", Vector2(80, -60)],
+			["toad", Vector2(66, -18)], ["slinger", Vector2(78, -24)], ["slinger", Vector2(63.6, -44.9)], ["slinger", Vector2(96.7, -64.1)], ["goblin", Vector2(66, -58)], ["orc", Vector2(80, -60)],
 		],
 		"pause": 75.0,
-		"storm": {"kinds": ["hordram", "goblin", "goblin", "orc", "orc", "slinger", "slinger", "goblin"], "from": [Vector2(118, -26), Vector2(24, -118)]},
+		"storm": {"kinds": ["hordram", "goblin", "toad", "orc", "orc", "slinger", "slinger", "goblin"], "from": [Vector2(118, -26), Vector2(24, -118)]},
 		"raid": {"first": 240.0, "every": 110.0, "squads": 1, "cap": 19},
 	},
 ]

@@ -12,7 +12,7 @@
 
 - Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit drei Toren, Bachweiler hilft der Burg, Aldwins Turm und Szene, Reparaturpause, Gegenangriff von zwei Seiten.
 - Belagerungsturm der Pioniere und Goblin-Schleuderer mit Steinen, beide im neuen Kapitel 1.
-- Krötenreiter (bisher nur in der Testecke).
+- Krötenreiter im neuen Kapitel 1.
 - Belagerungsturm, Rammbock und Katapult fahren um Bäume herum.
 - Türme im Zaun für Schützen: antippen, der Trupp steigt hinauf und bleibt oben, nicht zerstörbar.
 - Testecke Außenposten (im Spiel nicht wählbar): Pfahlzaun mit Laufgang für Schützen, Tore für beide Seiten, Reparatur nur durch Pioniere, Hammer-Zeichen über Beschädigtem.

@@ -812,10 +812,12 @@ func _factor(a: Squad, b: Squad) -> float:
 	if a.kind == "spear":
 		if a.skill_t > 0.0:
 			f *= 1.5
-		if b.kind == "toad" or b.stats["men"] == 1 and not b.stats.has("machine"):
+		if b.kind == "toad":
+			f *= 1.5
+		elif b.stats["men"] == 1 and not b.stats.has("machine"):
 			f *= 2.0
 	elif a.kind == "toad" and b.kind == "spear":
-		f *= 0.6
+		f *= 0.8
 	return minf(f * _spirit(a), TOP_FACTOR) * Crafts.versus(a, b) * _ledger(a, b)
 
 
