@@ -186,11 +186,11 @@ func _step_outposts(delta: float) -> void:
 			o.crew = null
 		if o.crew:
 			# Eine Besatzung haelt den Turm, bis Feinde ihn niederbrennen
-			if nearby(o.at, 9.0, Squad.EVIL) == 0:
+			if nearby(o.at, 9.0, Squad.EVIL) == 0 and _tended(o):
 				o.strength = minf(o.strength + delta / 40.0, 1.0)
 		elif nearby(o.at, 7.0, Squad.EVIL) > 0 and nearby(o.at, 10.0, Squad.GOOD) == 0:
 			o.strength -= delta / 7.0
-		else:
+		elif _tended(o):
 			o.strength = minf(o.strength + delta / 20.0, 1.0)
 		o.step(delta)
 		if o.strength <= 0.0:
@@ -200,11 +200,28 @@ func _step_outposts(delta: float) -> void:
 	outposts = outposts.filter(func(o: Outpost) -> bool: return o.strength > 0.0)
 
 
+## Wo es Aussenposten gibt, flicken nur Pioniere. Auf den alten Karten heilt alles von selbst.
+func _tended(o: Outpost) -> bool:
+	if terrain.rampart == null:
+		return true
+	for s in squads:
+		if s.kind == "engineer" and not s.dead and s.path.is_empty() and s.combat_t <= 0.0 and s.craft.is_empty() and s.pos.distance_to(o.at) < 9.0:
+			if o.strength < 1.0:
+				s.work = "repariert"
+			return true
+	return false
+
+
 ## Trennt die Burgmauer die beiden? Dann laeuft niemand von selbst hinaus.
 func _walled(s: Squad, b: Squad) -> bool:
 	if terrain.lava and s.pos.distance_to(b.pos) > CONTACT and not terrain.linked(s.pos, b.pos):
 		return true # dazwischen fliesst Lava
-	return s.side == Squad.GOOD and not s.forced and s.within != b.within and s.pos.distance_to(b.pos) > CONTACT + 0.4
+	if s.within == b.within or s.pos.distance_to(b.pos) <= CONTACT + 0.4:
+		return false
+	if terrain.rampart:
+		# Die Besatzung bleibt drin, Angreifer kommen nur durch ein zerschlagenes Tor
+		return s.side == terrain.rampart.side and not s.forced or not terrain.rampart.breached()
+	return s.side == Squad.GOOD and not s.forced
 
 
 ## Der Turm brennt nieder: Die Schuetzen springen hinunter, sind ueberrumpelt und laufen davon.
@@ -319,7 +336,7 @@ func _tend(s: Squad, delta: float) -> void:
 
 ## Liegt die Burgmauer dazwischen? Dann geht niemand von selbst hinaus.
 func _fenced(s: Squad, p: Vector2) -> bool:
-	return terrain.castle != null and terrain.castle.inside(p) != s.within
+	return terrain.walled(p) != s.within
 
 
 func add(s: Squad) -> void:
@@ -379,7 +396,7 @@ func step(delta: float) -> void:
 		_look_t = 0.2
 		_look()
 	for s in squads:
-		s.within = terrain.castle != null and terrain.castle.inside(s.pos)
+		s.within = terrain.walled(s.pos)
 		s.work = ""
 		s.ring = Vector2.INF
 	for s in squads:
@@ -539,7 +556,7 @@ func _look() -> void:
 			if a.side == b.side or (b.seen and not b.faint):
 				continue
 			var far := a.pos.distance_to(b.pos)
-			if (b.within and b.side == Squad.EVIL) or far < _sight(a, b):
+			if (b.within and b.side == Squad.EVIL and terrain.castle) or far < _sight(a, b):
 				b.faint = a.vigil and far > GLIMPSE # der Posten kaempft, der Spieler sieht nur seinen Lichtkreis
 				b.seen = true
 				if b.hidden and _shares_wood(a, b):
@@ -906,6 +923,8 @@ func _shoot(s: Squad, t: Squad) -> void:
 	var f := 2.0 if s.ambush_t > 0.0 else 1.0
 	if t.post:
 		f *= 0.5 # Bruestung
+	elif terrain.rampart and terrain.rampart.on_walk(t.pos) and not terrain.rampart.inside(s.pos):
+		f *= Rampart.COVER
 	f = minf(f * _spirit(s), TOP_FACTOR) * _ledger(s, t)
 	if terrain.in_forest(t.pos):
 		f *= 0.5

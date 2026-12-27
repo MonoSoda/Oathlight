@@ -22,6 +22,8 @@ var harried := 0.0 # vor Kurzem beschaedigt
 var pits := 0 # Fallgruben, die noch bereitliegen
 var casks := 0 # Oelfaesser auf der Mauer
 var volley_t := 0.0 # naechste Salve der Turmwachen
+var side := Squad.GOOD # wem das Tor gehorcht
+var rustic := false # aus Holz statt mit Wappen, fuer Aussenposten
 var _knock := false # ein eigener Trupp steht davor
 var _leaves: Array[Node3D] = []
 var _cracks: Array[MeshInstance3D] = []
@@ -39,24 +41,27 @@ func setup(p: Vector2, dir: Vector2, text: String) -> void:
 	position = Vector3(p.x, Castle.GROUND, p.y)
 	rotation.y = atan2(out.x, out.y) # -Z zeigt in den Hof
 	var iron := Color("4b4f5e")
-	for side: float in [-1.0, 1.0]:
+	for wing: float in [-1.0, 1.0]:
 		var kit := MeshKit.new()
 		var slit := MeshKit.new()
 		for i in 6:
-			kit.box(Vector3(-side * (0.55 + i * 1.12), 1.95 + 0.12 * (i % 2), 0), Vector3(1.08, 3.9 + 0.24 * (i % 2), 0.5), Color("8a5a30") if i % 2 else Color("75491f"))
+			kit.box(Vector3(-wing * (0.55 + i * 1.12), 1.95 + 0.12 * (i % 2), 0), Vector3(1.08, 3.9 + 0.24 * (i % 2), 0.5), Color("8a5a30") if i % 2 else Color("75491f"))
 		for y: float in [0.8, 2.9]:
-			kit.box(Vector3(-side * LEAF / 2.0, y, 0), Vector3(LEAF, 0.42, 0.72), iron)
+			kit.box(Vector3(-wing * LEAF / 2.0, y, 0), Vector3(LEAF, 0.42, 0.72), iron)
 			for i in 5:
-				kit.box(Vector3(-side * (0.8 + i * 1.3), y, 0), Vector3(0.24, 0.24, 0.9), Color("a8acba"))
-		# Halbes Wappen, geschlossen ergeben beide Fluegel ein ganzes
-		kit.box(Vector3(-side * (LEAF - 0.75), 1.85, 0), Vector3(1.5, 1.5, 0.66), Castle.GOLD)
-		kit.box(Vector3(-side * (LEAF - 0.45), 1.85, 0), Vector3(0.9, 0.9, 0.78), Castle.BLUE)
+				kit.box(Vector3(-wing * (0.8 + i * 1.3), y, 0), Vector3(0.24, 0.24, 0.9), Color("a8acba"))
+		if rustic:
+			Rampart._beam(kit, Vector3(-wing * 0.6, 0.9, 0.35), Vector3(-wing * (LEAF - 0.6), 2.9, 0.35), 0.4, Color("5b3d22"))
+		else:
+			# Halbes Wappen, geschlossen ergeben beide Fluegel ein ganzes
+			kit.box(Vector3(-wing * (LEAF - 0.75), 1.85, 0), Vector3(1.5, 1.5, 0.66), Castle.GOLD)
+			kit.box(Vector3(-wing * (LEAF - 0.45), 1.85, 0), Vector3(0.9, 0.9, 0.78), Castle.BLUE)
 		for i in 5:
 			var gash := BoxMesh.new()
 			gash.size = Vector3(0.26, 1.5 + 0.3 * (i % 3), 0.62)
-			slit.add(gash, Transform3D(Basis(Vector3.BACK, 0.6 * sin(i * 2.4)), Vector3(-side * (0.9 + i * 1.1), 1.4 + 0.5 * (i % 3), 0)), Color("1d1420"))
+			slit.add(gash, Transform3D(Basis(Vector3.BACK, 0.6 * sin(i * 2.4)), Vector3(-wing * (0.9 + i * 1.1), 1.4 + 0.5 * (i % 3), 0)), Color("1d1420"))
 		var hinge := Node3D.new()
-		hinge.position = Vector3(side * LEAF, 0, -1.2)
+		hinge.position = Vector3(wing * LEAF, 0, -1.2)
 		add_child(hinge)
 		hinge.add_child(_mesh(kit))
 		_cracks.append(_mesh(slit))
@@ -149,9 +154,9 @@ func bars(s: Squad, to: Vector2) -> bool:
 		return false
 	var d := depth(to)
 	var was := depth(s.pos)
-	if absf(d) >= (STAND if was > 0.0 and s.side == Squad.EVIL else 3.0) or absf(d) >= absf(was):
+	if absf(d) >= (STAND if was > 0.0 and s.side != side else 3.0) or absf(d) >= absf(was):
 		return false
-	if s.side == Squad.GOOD:
+	if s.side == side:
 		_knock = true
 	return true
 
@@ -164,8 +169,8 @@ func step(delta: float, squads: Array[Squad]) -> void:
 			continue
 		var d := depth(s.pos)
 		if absf(d) < 3.4 and aside(s.pos) < Castle.HOLE:
-			want = want or open > 0.3 or s.side == Squad.GOOD # nicht auf Trupps im Durchgang schliessen
-		elif s.side == Squad.GOOD and not s.path.is_empty() and s.pos.distance_to(at) < 16.0:
+			want = want or open > 0.3 or s.side == side # nicht auf Trupps im Durchgang schliessen
+		elif s.side == side and not s.path.is_empty() and s.pos.distance_to(at) < 16.0:
 			want = want or crossed(s.pos, s.path) or (open > 0.0 and absf(d) < 7.5 and aside(s.pos) < Castle.HOLE)
 	open = move_toward(open, 1.0 if want else 0.0, delta * (1.1 if want else 0.8))
 	_shake = maxf(_shake - delta * 2.5, 0.0)
@@ -177,9 +182,9 @@ func step(delta: float, squads: Array[Squad]) -> void:
 func _look() -> void:
 	var swing := smoothstep(0.0, 1.0, open) * 1.7
 	for i in 2:
-		var side := -1.0 if i == 0 else 1.0
+		var wing := -1.0 if i == 0 else 1.0
 		_leaves[i].visible = not broken
-		_leaves[i].rotation.y = -side * (swing + 0.07 * _shake * sin(_shake * 26.0))
+		_leaves[i].rotation.y = -wing * (swing + 0.07 * _shake * sin(_shake * 26.0))
 		_cracks[i].visible = hp < full * 0.55
 	_wreck.visible = broken
 	_flames.visible = pitch > 0.0

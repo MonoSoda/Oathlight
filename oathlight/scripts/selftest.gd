@@ -188,6 +188,8 @@ func _run() -> void:
 	_rim(m)
 	if "--karte" in OS.get_cmdline_user_args():
 		_map(m)
+	elif "--zaun" in OS.get_cmdline_user_args():
+		await _palisade(m)
 	elif "--erzaehlt" in OS.get_cmdline_user_args():
 		await _told(m)
 	elif "--dorf" in OS.get_cmdline_user_args():
@@ -335,6 +337,139 @@ func _sim(m: Node, secs: float) -> void:
 		m.advance(0.05)
 	m.hud.bars.squads = m.battle.squads
 	m.hud.map.squads = m.battle.squads
+
+
+## Aussenposten: Laufgang, Tor aufbrechen, einnehmen, reparieren, verteidigen
+func _palisade(m: Node) -> void:
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	var t: Terrain = m.terrain
+	var r := t.rampart
+	m.manual = true
+	m.weather.visible = false
+	await _look(m, r.at, 95.0, "zaun_ganz")
+	await _look(m, r.gates[0].at, 48.0, "zaun_tor")
+	var holes := 0
+	for i in 720:
+		var way := Vector2.from_angle(i * TAU / 720.0)
+		var free := true
+		for k in 90:
+			free = free and (not t.grid.is_point_solid(t.cell_of(r.at + way * (30.0 + k * 0.3))))
+		if free and not r.gates.any(func(g: Gate) -> bool: return (r.at + way * 34.0).distance_to(g.at) < 13.0):
+			holes += 1
+	_check("Der Zaun hat keine Luecken", holes == 0, str(holes))
+	_check("Laufgang ist hoch und begehbar", t.height(-18, r.at.y + 34 - 4.8) > 4.5 and t.walkable(Vector2(-18, r.at.y + 34 - 4.8)))
+	var up := t.find_path(r.at + Vector2(12, 20), r.settle(r.at + Vector2(28, 26)), false)
+	_check("Vom Hof fuehrt eine Rampe hinauf", not up.is_empty() and up[-1].distance_to(r.settle(r.at + Vector2(28, 26))) < 2.0, str(up))
+	_sim(m, 0.1)
+	var foes := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and s.within)
+	_check("Besatzung steht drin, Schuetzen oben", foes.size() == 6 and foes.filter(func(s: Squad) -> bool: return b.ground(s) > 4.5).size() == 3, str(foes.map(func(s: Squad) -> String: return "%s %.1f" % [s.kind, b.ground(s)])))
+	# Ohne Rammbock gegen das Tor
+	var g := r.gates[0]
+	var men: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "guard")[0]
+	var ram: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "ram")[0]
+	for s in b.squads.filter(func(o: Squad) -> bool: return o.side == Squad.EVIL):
+		s.truce = Squad.PEACE
+	m._choose([men])
+	m._tap_door(g)
+	_sim(m, 32.0)
+	_check("Schildtraeger schlagen auf das Tor ein", men.breach == g and g.hp < g.full, "%.0f von %.0f, Tiefe %.1f" % [g.hp, g.full, g.depth(men.pos)])
+	_check("Niemand kommt durch das geschlossene Tor", not men.within)
+	var slow := g.hp
+	_sim(m, 5.0)
+	slow -= g.hp
+	m._choose([ram])
+	m._tap_door(g)
+	_sim(m, 26.0)
+	var was := g.hp
+	_sim(m, 5.0)
+	_check("Rammbock ist viel schneller", was - g.hp > slow * 2.5, "%.0f statt %.0f in 5 s" % [was - g.hp, slow])
+	await _look(m, g.at, 44.0, "zaun_ramme")
+	for i in 60:
+		if g.broken:
+			break
+		_sim(m, 1.0)
+	_check("Das Tor bricht", g.broken)
+	_sim(m, 12.0)
+	_check("Danach geht es von selbst hinein", men.within and ram.within, "%s %s" % [men.pos, ram.pos])
+	await _look(m, g.at, 48.0, "zaun_bruch")
+	# Einnehmen
+	for s in b.squads.filter(func(o: Squad) -> bool: return o.side == Squad.EVIL):
+		s.hurt(s.hp + 1.0)
+	_sim(m, 0.5)
+	_check("Ein Tor heilt nicht von selbst", g.broken and g.hp <= 0.0)
+	var v := ms.fort()
+	for s in b.squads:
+		if s.kind in ["guard", "spear", "ram"] and s.side == Squad.GOOD:
+			m._choose([s])
+			m._tap_village(v)
+	for i in 120:
+		if v.side == Village.NONE:
+			break
+		_sim(m, 1.0)
+	_check("Der Turm der Horde faellt", v.side == Village.NONE)
+	var crew: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer")[0]
+	m._choose([crew])
+	m._send(v.post)
+	for i in 90:
+		if v.side == Squad.GOOD:
+			break
+		_sim(m, 1.0)
+	_check("Das Lager gehoert dem Bund, die Tore auch", v.side == Squad.GOOD and r.side == Squad.GOOD and ms.phase == "mend", "%s %s" % [v.side, ms.phase])
+	# Reparieren und Schuetzen hinauf
+	var bows := b.squads.filter(func(s: Squad) -> bool: return s.kind == "archer")
+	m._choose(bows)
+	m._send(r.at + Vector2(-15, 32))
+	ms.timer = 130.0 # die Pruefung braucht laenger als ein Spieler
+	m._choose([])
+	m._tap_gate(g)
+	_sim(m, 8.0)
+	await _look(m, g.at, 44.0, "zaun_flicken")
+	for i in 60:
+		if g.hp >= g.full:
+			break
+		_sim(m, 1.0)
+	_check("Pioniere machen das Tor wieder heil", g.hp >= g.full and not g.broken, "noch %.0f s bis zum Angriff" % ms.timer)
+	_sim(m, 6.0)
+	_check("Beide Schuetzentrupps stehen auf dem Laufgang", bows.all(func(s: Squad) -> bool: return r.on_walk(s.pos) and b.ground(s) > 4.5), str(bows.map(func(s: Squad) -> Vector2: return s.pos - r.at)))
+	_check("Sie schauen nach draussen", bows.all(func(s: Squad) -> bool: return absf(angle_difference(s.yaw, r.outlook(s.pos))) < 0.2))
+	await _look(m, r.at + Vector2(-10, 30), 44.0, "zaun_schuetzen")
+	_check("Eigene Trupps gehen durch das eigene Tor", _passes(m, men, g))
+	# Aufstellung wie ein aufmerksamer Spieler: Fusstruppen hinter den Toren, ein Schuetzentrupp zur Westseite
+	var foot := b.squads.filter(func(s: Squad) -> bool: return s.kind in ["guard", "spear"])
+	for i in foot.size():
+		m._choose([foot[i]])
+		m._send(r.at + [Vector2(3, 18), Vector2(-24, 1), Vector2(-22, -8)][i])
+	m._choose([bows[1]])
+	m._send(r.at + Vector2(-34, 13))
+	m._choose(b.squads.filter(func(s: Squad) -> bool: return s.kind in ["captain", "healer", "hare"]))
+	m._send(r.at + Vector2(-14, 12))
+	for i in 90:
+		if ms.phase == "guard" or ms.over:
+			break
+		_sim(m, 1.0)
+	_check("Der Gegenangriff kommt", ms.phase == "guard" and ms._storm_left() == 6)
+	_sim(m, 24.0)
+	await _look(m, g.at, 52.0, "zaun_sturm")
+	var hurt := false
+	for i in 200:
+		_sim(m, 1.0)
+		hurt = hurt or r.gates.any(func(o: Gate) -> bool: return o.hp < o.full)
+		if ms.over:
+			break
+	_check("Die Horde beschaedigt ein Tor", hurt)
+	_check("Der Aussenposten haelt", ms.over and ms.won, "%s, noch %s" % [ms.status(), str(b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL).map(func(s: Squad) -> String: return "%s %s" % [s.kind, s.pos - r.at]))])
+
+
+## Geht hinaus und wieder herein, das Tor schliesst sich danach.
+func _passes(m: Node, s: Squad, g: Gate) -> bool:
+	m._choose([s])
+	m._send(g.at + g.out * 16.0)
+	_sim(m, 16.0)
+	var out := not s.within
+	m._send(g.at - g.out * 14.0)
+	_sim(m, 16.0)
+	return out and s.within and g.shut()
 
 
 ## Kapitel 5: Nacht, Feuerschalen und die Jagd auf Ysmeth

@@ -4,6 +4,22 @@ extends RefCounted
 
 const FILE := "user://einstellungen.cfg"
 const EN := {
+	"Angriff auf das %s! Ein Rammbock ist dabei viel schneller als Schwerter.": "Attack the %s! A battering ram is much faster than swords.",
+	"Auf den Laufgang! Von oben schießen Schützen weiter, und die Pfähle halten die Hälfte der Pfeile ab.": "Onto the walkway! Archers shoot farther from above, and the stakes stop half of all arrows.",
+	"Das %s ist aufgebrochen! Der Weg hinein ist frei.": "The %s has been broken open! The way in is clear.",
+	"Das %s ist wieder ganz heil.": "The %s is fully repaired.",
+	"Das %s ist zerschlagen! Haltet die Lücke.": "The %s is smashed! Hold the gap.",
+	"Das %s steht wieder und lässt sich schließen.": "The %s stands again and can be closed.",
+	"Das Lager gehört euch! Die Horde kommt zurück: Repariert das Tor und schickt Schützen auf den Laufgang.": "The camp is yours! The Horde is coming back: repair the gate and send archers onto the walkway.",
+	"Die Horde greift an! Haltet den Zaun.": "The Horde attacks! Hold the palisade.",
+	"Ein Rammbock bricht es am schnellsten auf. Pioniere können einen bauen.": "A battering ram breaks it open fastest. Engineers can build one.",
+	"Gegenangriff in %d s": "Counterattack in %d s",
+	"Niederlage. Der Außenposten ist gefallen.": "Defeat. The outpost has fallen.",
+	"Noch %d Angreifer": "%d attackers left",
+	"Sieg! Der Außenposten hält.": "Victory! The outpost holds.",
+	"Der Außenposten": "The Outpost",
+	"Erobere den Außenposten und halte ihn": "Capture the outpost and hold it",
+	"Wallhof": "Rampart Yard",
 	"Aus dem Wald heraus trifft der erste Schlag besonders hart. Lauert dem Feind dort auf.": "The first strike out of a forest hits especially hard. Lie in wait for the enemy there.",
 	"Jedes eroberte Dorf gibt dir Platz für drei weitere Trupps.": "Every village you take gives you room for three more squads.",
 	"Erst wenn die Leiste rot ist, fallen Leute. Zieh den Trupp vorher zurück.": "Soldiers only fall once the bar is red. Pull the squad back before that.",

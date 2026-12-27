@@ -20,6 +20,7 @@ var dwarven := false # Bauweise der Zwerge
 var beastfolk := false # Dorf der Tiermenschen
 var horde := false # von der Horde erbaut
 var style := "" # besondere Bauweise, siehe VillageLook
+var camp := false # Lager in einem Aussenposten, siehe Bivouac
 var main := false # um dieses Dorf dreht sich die Mission
 var damage := 0.0: set = _set_damage # verlorener Anteil der Lebenspunkte, senkt Nachwuchs und Ausbildung
 var full := 500.0 # Lebenspunkte
@@ -68,7 +69,9 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	position = Vector3(at.x, t.height(at.x, at.y), at.y)
 	var fort: bool = data.get("fort", false)
 	full = 900.0 if fort else 500.0
-	yard = (FENCE_FORT if fort else FENCE) + 4.0
+	camp = data.get("camp", false)
+	var reach := Bivouac.REACH if camp else (FENCE_FORT if fort else FENCE)
+	yard = reach + (1.6 if camp else 4.0)
 	t.yards.append(Vector3(at.x, at.y, yard))
 	_cloth.shader = load("res://scripts/cloth.gdshader")
 	var kit := MeshKit.new()
@@ -77,7 +80,12 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 	_hut_kits.assign([MeshKit.new(), MeshKit.new()])
 	var look_of := VillageLook.new(self, kit, flags) if style != "" else null
 	var armory: Barracks = Barracks.new(self, kit, flags) if t.castle else null # in der Burg steht kein Dorf
-	if armory:
+	var tents := Bivouac.new(self, kit, flags) if camp else null
+	if tents:
+		hall_at = at + Vector2(Bivouac.HALL.x, Bivouac.HALL.z)
+		tents.build()
+		_make_seat(tents)
+	elif armory:
 		hall_at = at + Vector2(Barracks.HALL.x, Barracks.HALL.z)
 		armory.build()
 		_make_seat(armory)
@@ -87,7 +95,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 		_fence(kit, flags, FENCE_FORT if fort else FENCE, fort)
 		_houses(kit, 14.0 if fort else 9.8, fort)
 		_square(kit)
-	if armory == null:
+	if armory == null and tents == null:
 		_hall(kit, flags, fort, look_of)
 	kit.box(Vector3(0, 3.5, 0), Vector3(0.16, 7.0, 0.16), Color("6b4d31"))
 	for i in 8: # in Streifen, damit das Tuch wehen kann (UV.x = 1)
@@ -120,7 +128,7 @@ func setup(t: Terrain, text: String, data: Dictionary) -> void:
 			_roofs.append(_mast.position + q)
 	_make_fire()
 	var loop := TorusMesh.new()
-	loop.inner_radius = (FENCE_FORT if fort else FENCE) + 1.4
+	loop.inner_radius = reach + 1.4
 	loop.outer_radius = loop.inner_radius + 0.7
 	loop.rings = 48
 	loop.ring_segments = 4
@@ -547,7 +555,7 @@ func _hall(kit: MeshKit, flags: MeshKit, fort: bool, look_of: VillageLook = null
 	_light_seat(glow)
 
 
-func _make_seat(armory: Barracks) -> void:
+func _make_seat(armory: RefCounted) -> void:
 	var glow := MeshKit.new()
 	armory.seat(glow)
 	_light_seat(glow)

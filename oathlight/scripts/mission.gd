@@ -87,6 +87,8 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 	if terrain.castle:
 		terrain.castle.works.told.connect(func(text: String) -> void: news.emit(text))
 	battle.crafts.hit.connect(_batter)
+	if terrain.rampart:
+		terrain.rampart.told.connect(func(text: String) -> void: news.emit(text))
 	battle.crafts.told.connect(func(text: String) -> void: news.emit(text))
 	level = Levels.now()
 	for title: String in level["places"]:
@@ -151,7 +153,7 @@ func start() -> void:
 		v.flicker(0.0)
 	_open_doors()
 	picks.clear()
-	if Roster.on and level["kind"] not in ["waves", "lesson"]:
+	if Roster.on and level["kind"] not in ["waves", "lesson", "outpost"]:
 		picks.assign(Roster.picks(Story.PATH.find(Levels.current)))
 	mate = Roster.mate()
 	for g: Array in _troops():
@@ -193,13 +195,15 @@ func start() -> void:
 	battle.ward = 80.0 if terrain.castle else 34.0
 	if terrain.castle:
 		terrain.castle.reset(1.0 + 0.25 * Forge.level("gates"))
+	if terrain.rampart:
+		terrain.rampart.reset(_keep_of(terrain.rampart).side)
 	if level["kind"] == "waves":
 		_ways = level["gates"].duplicate()
 		_ways.shuffle()
 		_prepare(40.0)
 		_bless()
 	_stormed = false
-	_storm_t = level["storm"]["at"] if "storm" in level else INF
+	_storm_t = level["storm"].get("at", INF) if "storm" in level else INF
 	_help_t = INF
 	wagons.clear()
 	if level["kind"] == "escort" and Story.choice("pikk") == "vertrieben":
@@ -434,6 +438,10 @@ func status() -> String:
 	if level["kind"] == "hold":
 		var left := maxi(0, ceili(level["time"] - clock))
 		return tr("Noch %d:%02d") % [left / 60, left % 60]
+	if level["kind"] == "outpost":
+		if phase == "mend":
+			return tr("Gegenangriff in %d s") % ceili(timer)
+		return tr("Noch %d Angreifer") % _storm_left() if phase == "guard" else ""
 	if level["kind"] == "waves":
 		if phase == "fight":
 			return tr("Welle %d: noch %d Trupps") % [wave + 1, squads_of(Squad.EVIL)]
@@ -799,7 +807,7 @@ func _beside(p: Vector2, near := Vector2.INF) -> Vector2:
 func _free_near(p: Vector2) -> Vector2:
 	for i in 60:
 		var q := p + Vector2.from_angle(i * 2.4) * sqrt(i) * 2.6
-		if terrain.open(q) and (terrain.castle == null or terrain.castle.fits(q, p)) and not battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and (s.pos if s.path.is_empty() else s.path[-1]).distance_to(q) < 7.0):
+		if terrain.open(q) and terrain.fits(q, p) and not battle.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and (s.pos if s.path.is_empty() else s.path[-1]).distance_to(q) < 7.0):
 			return q
 	return p
 
@@ -853,6 +861,13 @@ func step(delta: float) -> void:
 		_waves(delta)
 		if over or phase == "boon":
 			return
+	if terrain.rampart:
+		var held := _keep_of(terrain.rampart)
+		if held.side != Village.NONE and held.side != terrain.rampart.side:
+			terrain.rampart.claim(held.side)
+		terrain.rampart.step(delta, battle)
+		if level["kind"] == "outpost":
+			_outpost(delta)
 	battle.chief = captain()
 	var pal: Squad = null if relief else friend()
 	battle.muse = pal if pal and pal.kind == "sileth" else null
@@ -971,12 +986,39 @@ func _burn(v: Village, delta: float) -> void:
 			_destroy(v)
 	elif v.damage > 0.0:
 		var crew := battle.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead and not s.fighting and s.pos.distance_to(goal) < reach).size()
-		v.damage = maxf(v.damage - delta * (1.0 / 150.0 + crew / 14.0), 0.0)
+		v.damage = maxf(v.damage - delta * ((0.0 if terrain.rampart else 1.0 / 150.0) + crew / 14.0), 0.0)
 	v.flicker(clock)
+
+
+## Das Lager hinter diesem Pfahlzaun.
+func _keep_of(r: Rampart) -> Village:
+	for v in villages:
+		if v.title == r.place:
+			return v
+	return fort()
+
+
+## Testecke: Nach der Eroberung bleibt Zeit zum Reparieren, dann kommt der Gegenangriff.
+func _outpost(delta: float) -> void:
+	var v := _keep_of(terrain.rampart)
+	if phase == "" and v.side == Squad.GOOD:
+		phase = "mend"
+		timer = level["pause"]
+		news.emit(tr("Das Lager gehört euch! Die Horde kommt zurück: Repariert das Tor und schickt Schützen auf den Laufgang."))
+	elif phase == "mend":
+		timer -= delta
+		if timer <= 0.0:
+			phase = "guard"
+			_storm(level["storm"]["kinds"], level["storm"]["from"])
+			news.emit(tr("Die Horde greift an! Haltet den Zaun."))
+	elif phase == "guard" and _storm_left() == 0:
+		_end(true, tr("Sieg! Der Außenposten hält."))
 
 
 ## Ein Felsen der eigenen Katapulte trifft einen Turm der Horde.
 func _batter(p: Vector2, force: float) -> void:
+	if terrain.rampart:
+		terrain.rampart.smash(p, Squad.GOOD, force)
 	for v in villages:
 		if v.side != Squad.EVIL or v.ruined() or p.distance_to(v.post) > 5.0 or v.post not in battle.targets:
 			continue
@@ -1049,6 +1091,8 @@ func _destroy(v: Village) -> void:
 		finish()
 	elif v == fort() and level["kind"] == "hold":
 		_end(false, tr("Niederlage. Das Lager ist gefallen."))
+	elif v == fort() and phase == "guard":
+		_end(false, tr("Niederlage. Der Außenposten ist gefallen."))
 	elif v == fort() and phase == "defend":
 		_end(false, tr("Niederlage. Krummbach ist gefallen."))
 	else:

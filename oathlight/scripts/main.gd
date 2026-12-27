@@ -860,7 +860,7 @@ func _protect(at: Vector2) -> void:
 			if absf(d.dot(b.along)) < Bridge.LONG + 3.0 and absf(d.dot(b.along.orthogonal())) < Bridge.WIDE + 1.5:
 				spot = b.at
 				name = tr("Brücke")
-		var g: Gate = terrain.castle.gate_at(q) if terrain.castle else null
+		var g: Gate = terrain.castle.gate_at(q) if terrain.castle else (terrain.rampart.gate_at(q) if terrain.rampart else null)
 		if g:
 			spot = g.at
 			name = tr(g.title)
@@ -979,6 +979,8 @@ func _on_tap(at: Vector2) -> void:
 			builder.visit(site)
 			hud.hint.text = ""
 			return
+	if terrain.rampart and _tap_door(terrain.rampart.gate_at(q)):
+		return
 	if terrain.castle and _tap_gate(terrain.castle.gate_at(q)):
 		return
 	if _tap_bowl(q):
@@ -1003,7 +1005,7 @@ func _tap_gate(g: Gate) -> bool:
 	if not chosen.is_empty() and hands.is_empty():
 		return false
 	var state := tr("%s: %d %%") % [tr(g.title), ceili(100.0 * g.hp / g.full)]
-	var crew: Squad = hands[0] if not hands.is_empty() else terrain.castle.crew(battle, g.at)
+	var crew: Squad = hands[0] if not hands.is_empty() else (terrain.castle.crew(battle, g.at) if terrain.castle else terrain.rampart.crew(battle, g.at))
 	if crew == null:
 		hud.hint.text = state + " · " + tr("Bilde Pioniere aus, um Tore zu reparieren.")
 	elif g.hp < g.full or not hands.is_empty():
@@ -1012,6 +1014,21 @@ func _tap_gate(g: Gate) -> bool:
 		hud.hint.text = state + " · " + (tr("Pioniere sind unterwegs, um es zu reparieren.") if g.hp < g.full else tr("Pioniere halten sich hier bereit."))
 	else:
 		hud.hint.text = state + " · " + tr("Das Tor öffnet sich von selbst, wenn du Trupps nach draußen schickst.")
+	return true
+
+
+## Tor eines Aussenpostens: Das eigene reparieren Pioniere, auf ein fremdes schlagen die Trupps ein.
+func _tap_door(g: Gate) -> bool:
+	if g == null:
+		return false
+	if g.side == Squad.GOOD:
+		return _tap_gate(g)
+	if chosen.is_empty():
+		hud.hint.text = tr("%s: %d %%") % [tr(g.title), ceili(100.0 * g.hp / g.full)] + " · " + tr("Ein Rammbock bricht es am schnellsten auf. Pioniere können einen bauen.")
+		return true
+	_send(g.at - g.out * 14.0)
+	if not g.broken:
+		hud.hint.text = tr("Angriff auf das %s! Ein Rammbock ist dabei viel schneller als Schwerter.") % tr(g.title)
 	return true
 
 
@@ -1225,7 +1242,7 @@ func _lineup(list: Array[Squad], mid: Vector2, across: Vector2) -> Dictionary:
 func _free_place(want: Vector2, target: Vector2, taken: Array[Vector2]) -> Vector2:
 	for i in 80:
 		var p := want + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.8
-		if terrain.open(p) and (terrain.castle == null or terrain.castle.fits(p, target)) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
+		if terrain.open(p) and terrain.fits(p, target) and not taken.any(func(q: Vector2) -> bool: return q.distance_to(p) < 5.5):
 			return p
 	return target
 
@@ -1234,6 +1251,9 @@ func _free_place(want: Vector2, target: Vector2, taken: Array[Vector2]) -> Vecto
 func _send(target: Vector2, facing := NAN, mode := "") -> void:
 	if terrain.castle:
 		target = terrain.castle.clear_way(target)
+	if terrain.rampart:
+		target = terrain.rampart.settle(target)
+	var above := terrain.rampart != null and terrain.rampart.on_walk(target)
 	var mid := Vector2.ZERO
 	for s in chosen:
 		mid += s.pos / chosen.size()
@@ -1255,7 +1275,7 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 	for s in chosen:
 		var spot: Vector2 = target
 		if chosen.size() > 1 and s != head:
-			spot = _free_place(field + across * spots[s].x + ahead * spots[s].y, field, taken)
+			spot = _free_place(field if above else field + across * spots[s].x + ahead * spots[s].y, field, taken)
 			taken.append(spot)
 		var from := s.pos
 		if mode == "":
@@ -1266,6 +1286,9 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 				s.beat = PackedVector2Array([from, s.home])
 		if chosen.size() > 1:
 			s.limit = slowest * 1.1
+		if above and is_nan(facing):
+			s.turn_to(terrain.rampart.outlook(spot))
+		elif chosen.size() > 1:
 			s.turn_to(atan2(ahead.x, ahead.y))
 		elif not is_nan(facing):
 			s.turn_to(facing)
@@ -1280,6 +1303,8 @@ func _send(target: Vector2, facing := NAN, mode := "") -> void:
 		hud.hint.text = tr("Reiter kommen nicht in den Wald. Sie halten davor.")
 	elif terrain.in_forest(target):
 		hud.hint.text = tr("Im Wald ist der Trupp langsamer, aber versteckt. Rot heißt: Der Feind sieht ihn nicht.")
+	elif above:
+		hud.hint.text = tr("Auf den Laufgang! Von oben schießen Schützen weiter, und die Pfähle halten die Hälfte der Pfeile ab.")
 	elif terrain.height(target.x, target.y) > 4.5:
 		hud.hint.text = tr("Von oben siehst und schießt du weiter. Von unten kann man dich nur am Rand sehen und treffen.")
 	elif chosen.size() == 1 and chosen[0].home.distance_to(target if chosen[0].leads() else field) > 2.0:
@@ -1441,6 +1466,10 @@ func _process(delta: float) -> void:
 		hud.bars.gates = terrain.castle.gates
 		hud.bars.sites = terrain.castle.works.sites
 		hud.map.doors = terrain.castle.gates
+	if terrain.rampart:
+		hud.bars.gates = terrain.rampart.gates
+		hud.map.doors = terrain.rampart.gates
+	hud.bars.worn = terrain.rampart != null
 	hud.bars.fires = battle.fires
 	hud.map.fires = battle.fires
 	hud.bars.hunt = mission.hunt

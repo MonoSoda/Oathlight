@@ -119,6 +119,8 @@ var pace := 1.0
 var limit := INF # Marschtempo, damit eine Armee zusammenbleibt
 var inside: Village # Anfuehrer in einem Dorf, solange nicht auf der Karte
 var post: Outpost # steht oben auf diesem Turm
+var breach: Gate # dieses fremde Tor versperrt den Weg und wird eingeschlagen
+var beyond := Vector2.ZERO # dorthin wollte er
 var goal: Outpost # will auf diesen Turm
 var scouting := false # Hasen erkunden auf eigene Faust
 var left: Village # hier hat der Spieler den Anfuehrer herausgeholt, er geht nicht von selbst zurueck
@@ -318,6 +320,7 @@ func order(target: Vector2) -> bool:
 	if skill_t > 0.0 and standing():
 		end_skill()
 	raze = null
+	breach = null
 	unward()
 	crank = -1
 	craft = {}

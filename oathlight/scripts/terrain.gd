@@ -56,6 +56,7 @@ var _worn := PackedFloat32Array() # wie _road, aber mit Ausbuchtungen und Plaetz
 var _loners: Array = [] # frei stehende Baeume: [MultiMesh, Nummer, Ort, Deckkraft]
 var _noise := FastNoiseLite.new()
 var castle: Castle # nur im Wellenmodus
+var rampart: Rampart # Aussenposten mit Pfahlzaun
 var bridges: Array[Bridge] = []
 var fords: Array[Ford] = []
 var _lands: Array = [] # Bodenstuecke: [MeshInstance3D, Netz im Original]
@@ -106,6 +107,9 @@ func build() -> void:
 	if level.get("castle", false):
 		castle = Castle.new(self)
 		add_child(castle)
+	if level.has("rampart"):
+		rampart = Rampart.new(self, level["rampart"])
+		add_child(rampart)
 	_lay_fields()
 	_noise.seed = level["seed"]
 	_noise.frequency = 0.03
@@ -159,6 +163,8 @@ func build() -> void:
 		_build_salt()
 	if castle:
 		castle.build()
+	if rampart:
+		rampart.build()
 	for z: float in level.get("bridges", []):
 		var b := Bridge.new()
 		add_child(b)
@@ -393,6 +399,8 @@ func _mark_cliffs() -> void:
 					_cliff[z * N + x] |= 2
 	if castle:
 		castle.mark(_cliff)
+	if rampart:
+		rampart.mark(_cliff)
 	for z in N:
 		for x in N:
 			if _cliff[z * N + x] & 1:
@@ -530,6 +538,8 @@ func _shape(x: float, z: float, to_road: float) -> float:
 		h = lerpf(Lava.FLOOR, h, smoothstep(4.6, 9.5, lava_dist(p)))
 	for plateau: Array in level["plateaus"]:
 		h = lerpf(h, plateau[0].w, _lift(p, plateau))
+	if rampart:
+		h = rampart.height(p, h)
 	return (castle.height(p, h, to_road) if castle else h) + wall(p, to_road)
 
 
@@ -691,7 +701,7 @@ func _lift(p: Vector2, plateau: Array) -> float:
 
 
 func on_plateau(p: Vector2, margin := 0.0) -> bool:
-	if castle and castle.dist(p) < 12.0 + margin:
+	if (castle and castle.dist(p) < 12.0 + margin) or (rampart and rampart.dist(p) < 8.0 + margin):
 		return true
 	for plateau: Array in level["plateaus"]:
 		var d := p - Vector2(plateau[0].x, plateau[0].y)
@@ -845,7 +855,22 @@ func in_fog(p: Vector2) -> bool:
 
 ## Haelt etwas diesen Trupp auf dem naechsten Schritt auf: ein geschlossenes Tor?
 func bars(s: Squad, to: Vector2) -> bool:
-	return castle != null and castle.bars(s, to)
+	return (castle != null and castle.bars(s, to)) or (rampart != null and rampart.bars(s, to))
+
+
+## Alle Tore der Karte, in Burg oder Aussenposten.
+func gates() -> Array[Gate]:
+	return castle.gates if castle else (rampart.gates if rampart else ([] as Array[Gate]))
+
+
+## Liegt dieser Ort hinter Burgmauer oder Pfahlzaun?
+func walled(p: Vector2) -> bool:
+	return (castle != null and castle.inside(p)) or (rampart != null and rampart.inside(p))
+
+
+## Darf ein Trupp mit diesem Ziel hier stehen, soweit es um Mauern geht?
+func fits(p: Vector2, target: Vector2) -> bool:
+	return (castle == null or castle.fits(p, target)) and (rampart == null or rampart.fits(p, target))
 
 
 func walkable(p: Vector2) -> bool:
@@ -1256,6 +1281,8 @@ func _tint(a: Vector3, b: Vector3, c: Vector3, road: bool) -> Color:
 		col = Color("bda878") if p.y > -1.3 else Color("6d7a5c")
 	if castle:
 		col = castle.tint(p, col, road)
+	if rampart:
+		col = rampart.tint(p, col, up)
 	if ash and p.y < -0.12:
 		col = Color("3a3038")
 	return col.darkened(speck * 0.09)
@@ -1393,7 +1420,7 @@ func _build_greens() -> void:
 		var skip := patch < -0.05 and rng.randf() < 0.75
 		if salt and (patch < 0.1 or rng.randf() < 0.8):
 			continue # nur ein paar zaehe Halme
-		if skip or h < -0.2 or near_road(p, 3.9) or _in_field(p) or is_cliff(p) or (castle and castle.bare(p)):
+		if skip or h < -0.2 or near_road(p, 3.9) or _in_field(p) or is_cliff(p) or (castle and castle.bare(p)) or (rampart and rampart.bare(p)):
 			continue
 		if places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 16.0):
 			continue
@@ -1515,7 +1542,7 @@ func _scatter(chunks: Dictionary, rng: RandomNumberGenerator, w: float) -> void:
 		var h := height(p.x, p.y)
 		var c := cell_of(p)
 		var way := _worn[c.y * (N + 1) + c.x]
-		if way < 4.8 or h < WATER - 0.45 or (ash and h < 0.1) or _in_field(p) or is_cliff(p) or in_forest(p) or (castle and (castle.bare(p) or absf(castle.dist(p)) < 6.0)) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
+		if way < 4.8 or h < WATER - 0.45 or (ash and h < 0.1) or _in_field(p) or is_cliff(p) or in_forest(p) or (rampart and rampart.bare(p)) or (castle and (castle.bare(p) or absf(castle.dist(p)) < 6.0)) or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 21.0):
 			continue
 		var what := -1
 		var clump := _noise.get_noise_2d(p.x * 5.0 - 200.0, p.y * 5.0)
@@ -1568,7 +1595,7 @@ func _plan_forest() -> void:
 			bare = bare or level.get("dens", []).any(func(v: Vector2) -> bool: return p.distance_to(v) < 10.0 or p.distance_to(v + Vector2(0, 9)) < 9.0) or level.get("bowls", {}).values().any(func(v: Vector2) -> bool: return p.distance_to(v) < 7.0)
 			bare = bare or level.get("camps", []).any(func(v: Vector2) -> bool: return p.distance_to(v) < 14.0 or p.distance_to(v + Vector2(0, 15)) < 13.0) # Lager der Verbuendeten, auch vom Vorspann aus zu sehen
 			bare = bare or level.get("glades", []).any(func(g: Vector3) -> bool: return p.distance_to(Vector2(g.x, g.y)) < g.z) or lava_dist(p) < 8.0
-			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)):
+			if bare or places.any(func(v: Vector2) -> bool: return p.distance_to(v) < 18.0) or (castle and castle.inside(p)) or (rampart and rampart.dist(p) < 12.0):
 				never[i] = 1
 				continue
 			if height(p.x, p.y) < 0.1 or grid.is_point_solid(Vector2i(x, z)):

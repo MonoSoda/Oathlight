@@ -488,7 +488,30 @@ const LIST: Array[Dictionary] = [
 		],
 		"raid": {"first": 150.0, "every": 130.0, "squads": 1, "cap": 22},
 	},
-
+	{
+		# Testecke fuer Pfahlzaun, Laufgang, Tor und Reparatur. Steht auf keiner Weltkarte, zu starten mit "--level 11"
+		"kind": "outpost", "symbol": "guard", "seed": 41, "title": "Der Außenposten", "goal": "Erobere den Außenposten und halte ihn",
+		"brief": "", "hint": "", "start": Vector2(0, 62), "river": Vector3(999, 0, 0),
+		"places": {"Wallhof": {"at": Vector2(0, -34), "side": G, "folk": 50.0, "main": true, "camp": true}},
+		"rampart": {
+			"at": Vector2(0, -30), "place": "Wallhof",
+			"ring": [Vector2(-26, 34), Vector2(28, 34), Vector2(38, 20), Vector2(36, -20), Vector2(20, -34), Vector2(-20, -34), Vector2(-38, -20), Vector2(-38, 20)],
+			"gates": [[Vector2(0, 34), Vector2(0, 1), "Südtor"], [Vector2(-38, 0), Vector2(-1, 0), "Westtor"]],
+			"ramps": [Vector2(-18, 34), Vector2(20, 34), Vector2(37, 0)],
+		},
+		"plateaus": [],
+		"roads": [[Vector2(0, 118), Vector2(0, 62), Vector2(4, 24), Vector2(0, 0), Vector2(0, -12)], [Vector2(-16, -30), Vector2(-34, -30), Vector2(-70, -24), Vector2(-118, -30)]],
+		"groves": [Vector3(-32, 34, 13), Vector3(36, 30, 13), Vector3(56, -20, 14), Vector3(-60, 4, 12), Vector3(-50, -70, 14), Vector3(30, -84, 14), Vector3(-90, 60, 14), Vector3(90, 60, 14)],
+		"hills": [Vector4(-100, 50, 22, 6.0), Vector4(98, 30, 20, 6.0), Vector4(70, -96, 22, 6.0), Vector4(-70, -110, 20, 5.0)],
+		"troops": [
+			["captain", Vector2(0, 62)], ["guard", Vector2(-8, 54)], ["guard", Vector2(8, 54)], ["spear", Vector2(0, 50)], ["archer", Vector2(-9, 63)], ["archer", Vector2(9, 63)], ["engineer", Vector2(-6, 71)], ["ram", Vector2(0, 42)],
+			["darkelf", Vector2(-11, -11.46)], ["darkelf", Vector2(12, -11.46)], ["darkelf", Vector2(-21.1, -20)],
+			["goblin", Vector2(0, -19)], ["goblin", Vector2(-13, -28)], ["orc", Vector2(4, -23)], ["goblin", Vector2(-15, 14)],
+		],
+		"pause": 75.0,
+		"storm": {"kinds": ["goblin", "goblin", "hordram", "orc", "darkelf", "goblin"], "from": [Vector2(0, 84), Vector2(-104, -30)]},
+		"raid": {"first": INF, "every": INF, "squads": 0, "cap": 0},
+	},
 ]
 
 static var current := 0
@@ -522,6 +545,8 @@ static func _grow(raw: Dictionary) -> Dictionary:
 	l["river"] = Vector3(raw["river"].x * GROW, raw["river"].y * GROW, raw["river"].z / GROW)
 	for place: Dictionary in l["places"].values():
 		place["at"] *= GROW
+	if "rampart" in l:
+		l["rampart"]["at"] *= GROW # der Zaun selbst behaelt seine Masse
 	for p: Array in l["plateaus"]:
 		var v: Vector4 = p[0]
 		var r := v.z * 1.3

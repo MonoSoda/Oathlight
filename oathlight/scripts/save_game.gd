@@ -10,12 +10,12 @@ const AUTO := "auto" # wird beim Verlassen der App geschrieben
 # Was sich aus dem Aufbau ergibt oder nur der Darstellung dient
 const SKIP := {
 	"Squad": ["_buf", "_disc_buf", "selected", "kind", "_settled", "_crouch"],
-	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants", "_towers", "_look", "_huts", "_hut_kits"],
+	"Village": ["_posts", "_roofs", "_flames", "_shine", "title", "at", "yard", "position", "_grown", "post", "towered", "_pennants", "_towers", "_look", "_huts", "_hut_kits", "camp"],
 	"Outpost": ["at", "_t"],
 	"Critter": ["kind", "_wings"],
 	"Mission": ["level", "villages", "hunt", "tally", "duel", "thunder", "moor", "relief"],
 	"Relief": ["mission", "fires", "_shut", "_gate", "_rings", "_flame", "_t"],
-	"Gate": ["at", "out", "across", "title", "_leaves", "_cracks", "_wreck", "_pool", "_flames", "_shake"],
+	"Gate": ["at", "out", "across", "title", "_leaves", "_cracks", "_wreck", "_pool", "_flames", "_shake", "rustic"],
 	"Hunt": ["mission", "bowls", "_puff"],
 	"Duel": ["mission", "_sign", "_fill"],
 	"Moor": ["mission", "lamps", "_banks", "_dark", "_veil", "_sign", "_shut", "_r", "_puff", "_wisps"],
@@ -100,7 +100,7 @@ static func _collect(m: Node) -> Dictionary:
 	var squads: Array = m.squads.filter(func(s: Squad) -> bool: return not s.dead)
 	_ids = {}
 	var castle: Castle = m.terrain.castle
-	var gates: Array = castle.gates if castle else []
+	var gates: Array = m.terrain.gates()
 	var sites: Array = castle.works.sites if castle else []
 	for set: Array in [["s", squads], ["v", m.mission.villages], ["o", battle.outposts], ["c", battle.critters], ["g", gates], ["w", sites]]:
 		for i in set[1].size():
@@ -225,9 +225,9 @@ static func apply(m: Node, body: Dictionary) -> void:
 		if keeper:
 			_ids["c%d" % i] = battle.critter(keeper, d["kind"])
 	var castle: Castle = m.terrain.castle
+	for i in m.terrain.gates().size():
+		_ids["g%d" % i] = m.terrain.gates()[i]
 	if castle:
-		for i in castle.gates.size():
-			_ids["g%d" % i] = castle.gates[i]
 		for i in castle.works.sites.size():
 			_ids["w%d" % i] = castle.works.sites[i]
 		castle.works.reset()
@@ -269,6 +269,10 @@ static func apply(m: Node, body: Dictionary) -> void:
 	if castle:
 		Boons.tidy(mission)
 		castle.restored(battle)
+	if m.terrain.rampart:
+		m.terrain.rampart.claim(m.terrain.rampart.gates[0].side)
+		for g: Gate in m.terrain.rampart.gates:
+			g._look()
 	for i in mini(body.get("bridges", []).size(), m.terrain.bridges.size()):
 		m.terrain.bridges[i].set_left(body["bridges"][i])
 		if body.has("spans"):

@@ -8,6 +8,7 @@ var mission_fort: Village # Krummbach vor dem Gespraech: dort wird nicht gebaut
 var villages: Array[Village] = []
 var critters: Array[Critter] = []
 var gates: Array[Gate] = []
+var worn := false # hier flicken nur Pioniere, Beschaedigtes traegt einen Hammer
 var bridges: Array[Bridge] = []
 var fords: Array[Ford] = []
 var sites: Array[Works.Site] = []
@@ -74,6 +75,8 @@ func _draw() -> void:
 		_draw_forge(font)
 	if moor:
 		_draw_moor(font)
+	if worn:
+		_draw_hammers()
 	if paused:
 		_draw_orders()
 	_draw_boss(font)
@@ -532,6 +535,31 @@ func _draw_bridge(b: Bridge, font: Font) -> void:
 	if b.share() > 0.0:
 		draw_rect(Rect2(p.x - 37, p.y + 5, 74, 8), Color("20281acc"))
 		draw_rect(Rect2(p.x - 36, p.y + 6, 72.0 * b.share(), 6), Color("ffd45c"))
+
+
+## Ein Hammer ueber allem, was Pioniere reparieren koennen.
+func _draw_hammers() -> void:
+	var spots: Array[Vector3] = []
+	for g in gates:
+		if g.side == Squad.GOOD and g.hp < g.full:
+			spots.append(g.position + Vector3(0, 9.4, 0))
+	for o in outposts:
+		if o.strength < 0.99:
+			spots.append(o.position + Vector3(0, 12.0, 0))
+	for v in villages:
+		if v.side == Squad.GOOD and v.damage > 0.01 and v.towered:
+			spots.append(v.position + v._mast.position + Vector3(0, 17.5, 0))
+	for b in bridges:
+		if not b.whole():
+			spots.append(b.position + Vector3(0, 7.5, 0))
+	for w in spots:
+		if cam.is_position_behind(w):
+			continue
+		var p := cam.unproject_position(w) + Vector2(0, 2.0 * sin(Time.get_ticks_msec() / 260.0))
+		draw_circle(p, 17.0, Color("20281acc"))
+		draw_circle(p, 15.0, Color("ffd45c"))
+		draw_line(p + Vector2(-7, 9), p + Vector2(4, -4), Color("6b4326"), 4.0)
+		draw_line(p + Vector2(-2, -9), p + Vector2(9, 2), Color("3c4152"), 8.0)
 
 
 ## Lebensleiste eines beschaedigten Tores.
