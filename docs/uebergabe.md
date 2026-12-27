@@ -6,7 +6,7 @@ Zuerst `ueberblick.md` lesen: Ziel, was es im Spiel gibt, was entschieden und wa
 
 **Gerade in Arbeit:** die Testecke für Zaun, Laufgang, Tore und Reparatur. Karte 11 in `levels.gd` (`"kind": "outpost"`), Zaun in `rampart.gd`, Lager in `bivouac.gd`, Prüfung `--zaun --level 11`.
 
-**Nächster Schritt:** alle Prüfungen auswerten, kurzes Video der Testecke schicken, Rückmeldung abwarten. Dann Kapitel 1 nach `plan-kapitel-1-2.md`.
+**Nächster Schritt:** Rückmeldung zum Video der Testecke abwarten (alle Prüfungen bestanden, Video mit `--zaunfilm --level 11`). Dann Kapitel 1 nach `plan-kapitel-1-2.md`.
 
 ## Ablauf
 

@@ -188,6 +188,8 @@ func _run() -> void:
 	_rim(m)
 	if "--karte" in OS.get_cmdline_user_args():
 		_map(m)
+	elif "--zaunfilm" in OS.get_cmdline_user_args():
+		await _palisade_film(m)
 	elif "--zaun" in OS.get_cmdline_user_args():
 		await _palisade(m)
 	elif "--erzaehlt" in OS.get_cmdline_user_args():
@@ -337,6 +339,114 @@ func _sim(m: Node, secs: float) -> void:
 		m.advance(0.05)
 	m.hud.bars.squads = m.battle.squads
 	m.hud.map.squads = m.battle.squads
+
+
+## Kurzer Film der Testecke: Einzelbilder nach _dir/film, daraus macht ffmpeg ein Video
+var _reel := 0
+var _cut := []
+
+
+func _film(m: Node, secs: float, speed: float, from: Vector2, to: Vector2, near: float, far: float, words: String) -> void:
+	var many := int(secs * 20.0)
+	_cut.append("%d|%d|%s" % [_reel, _reel + many, words])
+	for i in many:
+		for k in int(speed):
+			m.advance(0.05)
+		m.hud.bars.squads = m.battle.squads
+		m.hud.map.squads = m.battle.squads
+		var part := smoothstep(0.0, 1.0, float(i) / many)
+		m.cam.look_to(from.lerp(to, part))
+		m.cam.dist = lerpf(near, far, part)
+		m.hud.hint.text = ""
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(_dir.path_join("film/%05d.jpg" % _reel), 0.93)
+		_reel += 1
+
+
+func _palisade_film(m: Node) -> void:
+	DirAccess.make_dir_recursive_absolute(_dir.path_join("film"))
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	var r: Rampart = m.terrain.rampart
+	var g := r.gates[0]
+	var west := r.gates[1]
+	var v := ms.fort()
+	Hud.metered = false
+	m.manual = true
+	m.weather.visible = false
+	var of := func(kinds: Array) -> Array: return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind in kinds)
+	var send := func(kinds: Array, to: Vector2) -> void:
+		m._choose(of.call(kinds))
+		m._send(to)
+		m._choose([])
+	# Anmarsch: Schuetzen und Fusstruppen bis vor das Tor
+	send.call(["guard", "spear"], g.at + Vector2(0, 26))
+	send.call(["archer", "captain", "engineer"], g.at + Vector2(0, 34))
+	_sim(m, 16.0)
+	await _film(m, 5.0, 2.0, g.at + Vector2(0, 14), g.at + Vector2(0, 2), 74.0, 62.0, "Der Außenposten der Horde: Schützen stehen oben auf dem Zaun")
+	m._choose(of.call(["ram"]))
+	m._tap_door(g)
+	m._choose([])
+	send.call(["archer"], g.at + Vector2(-4, 15))
+	await _film(m, 6.0, 4.0, g.at + Vector2(0, 2), g.at + Vector2(0, 2), 62.0, 50.0, "Der Rammbock bricht das Tor auf")
+	for i in 90:
+		if g.broken:
+			break
+		await _film(m, 0.5, 4.0, g.at + Vector2(0, 2), g.at + Vector2(0, 2), 50.0, 50.0, "Der Rammbock bricht das Tor auf")
+	send.call(["guard", "spear", "captain"], r.at + Vector2(0, 8))
+	await _film(m, 7.0, 2.0, g.at + Vector2(0, 2), r.at + Vector2(0, 10), 50.0, 56.0, "Das Tor ist offen, der Kampf geht im Hof weiter")
+	# Den Rest der Eroberung ueberspringen
+	for i in 200:
+		var foes := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and s.within)
+		if foes.is_empty():
+			break
+		for s: Squad in of.call(["guard", "spear", "captain", "archer"]):
+			if s.foe == null and not s.fighting and s.path.is_empty():
+				m._choose([s])
+				m._send(foes[0].pos)
+		m._choose([])
+		_sim(m, 1.0)
+	print("FILM Hof leer ", b.squads.map(func(s: Squad) -> String: return "%s%d %d" % [s.kind, s.side, s.men]))
+	m._choose(of.call(["guard", "spear", "ram"]))
+	m._tap_village(v)
+	m._choose([])
+	for i in 150:
+		if v.side == Village.NONE:
+			break
+		_sim(m, 1.0)
+	send.call(["engineer"], v.post)
+	for i in 90:
+		if v.side == Squad.GOOD:
+			break
+		_sim(m, 1.0)
+	print("FILM Lager ", v.side, " ", ms.phase)
+	ms.timer = 200.0
+	send.call(["engineer"], g.at - g.out * 20.0)
+	_sim(m, 14.0)
+	m._tap_gate(g)
+	await _film(m, 4.0, 2.0, r.at + Vector2(0, 0), g.at + Vector2(0, -2), 66.0, 46.0, "Erobert! Ein Hammer zeigt, was kaputt ist")
+	for i in 60:
+		if g.hp >= g.full:
+			break
+		await _film(m, 0.5, 6.0, g.at + Vector2(0, -2), g.at + Vector2(0, -2), 46.0, 46.0, "Nur Pioniere können das Tor reparieren")
+	send.call(["archer"], r.at + Vector2(-13, 32))
+	await _film(m, 6.0, 4.0, g.at + Vector2(-8, -6), g.at + Vector2(-10, -4), 46.0, 44.0, "Eigene Schützen steigen auf den Zaun")
+	_sim(m, 14.0)
+	var foot: Array = of.call(["guard", "spear"])
+	for i in foot.size():
+		m._choose([foot[i]])
+		m._send(r.at + [Vector2(2, 16), Vector2(-24, 1), Vector2(-22, -8)][i])
+	send.call(["captain", "healer"], r.at + Vector2(-10, 12))
+	_sim(m, 12.0)
+	ms.timer = 0.05
+	_sim(m, 24.0)
+	await _film(m, 6.0, 4.0, west.at, west.at, 58.0, 54.0, "Gegenangriff! Jetzt schlägt die Horde auf euer Tor ein")
+	await _film(m, 9.0, 4.0, g.at + Vector2(-4, 6), g.at + Vector2(-4, 4), 58.0, 50.0, "Von oben schießen, unten das Tor halten")
+	await _film(m, 6.0, 4.0, west.at + Vector2(8, 0), west.at + Vector2(12, 0), 56.0, 56.0, "Bricht ein Tor, haltet ihr die Lücke")
+	print("FILM Ende ", ms.status(), " ", ms.over, " ", ms.won)
+	var f := FileAccess.open(_dir.path_join("film/schnitt.txt"), FileAccess.WRITE)
+	f.store_string("\n".join(_cut))
 
 
 ## Aussenposten: Laufgang, Tor aufbrechen, einnehmen, reparieren, verteidigen

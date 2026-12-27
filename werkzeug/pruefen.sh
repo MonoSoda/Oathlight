@@ -73,6 +73,8 @@ touch g --touch
 dark g --dark
 wetter1 g --weather --level 1
 wetter2 g --weather --level 2
+zaun g --zaun --level 11
+speich11 h --speichern --level 11
 '
 L=$ALLE; [ "$1" = alles ] || L=$(printf '%s\n' "$@")
 L=$(echo "$L" | sed '/^$/d')
