@@ -104,21 +104,24 @@ func _index(p: Vector2) -> int:
 
 ## Weg von allen bekannten Feinden.
 func _run(s: Squad) -> void:
-	var best := Vector2.INF
-	var score := -INF
 	for far: float in [26.0, 14.0]:
+		var list: Array[Vector3] = [] # Wert, Ort
 		for i in 16:
 			var p := s.pos + Vector2.from_angle(i * TAU / 16.0) * far
 			var half := s.pos.lerp(p, 0.5)
 			if battle.terrain.open(p) and battle.terrain.open(half):
-				var v := minf(_gap(p), 60.0) + 0.6 * minf(_gap(half), 60.0)
-				if v > score:
-					score = v
-					best = p
-		if best != Vector2.INF:
-			break
-	if best != Vector2.INF:
-		_walk(s, battle.terrain.find_path(s.pos, best, false))
+				list.append(Vector3(minf(_gap(p), 60.0) + 0.6 * minf(_gap(half), 60.0), p.x, p.y))
+		list.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x > b.x)
+		for spot in list:
+			var way := battle.terrain.find_path(s.pos, Vector2(spot.y, spot.z), false)
+			if not way.is_empty() and not _barred(s.pos, way):
+				_walk(s, way)
+				return
+
+
+## Fuehrt der Weg durch ein Tor der Horde? Dort kommt ein Spaeher nicht durch.
+func _barred(from: Vector2, way: PackedVector2Array) -> bool:
+	return battle.terrain.gates().any(func(g: Gate) -> bool: return g.side == Squad.EVIL and not g.broken and g.crossed(from, way))
 
 
 ## Das naechste lohnende Ziel, zu dem ein sicherer Weg fuehrt.
@@ -137,7 +140,7 @@ func _seek(s: Squad) -> void:
 	for k in mini(4, list.size()):
 		var i := int(list[k].y)
 		var way := _way(s.pos, _middle(i))
-		if not way.is_empty() and way[-1].distance_to(_middle(i)) < 6.0 and not Array(way).any(func(p: Vector2) -> bool: return _gap(p) < ALARM + 1.0):
+		if not way.is_empty() and way[-1].distance_to(_middle(i)) < 6.0 and not _barred(s.pos, way) and not Array(way).any(func(p: Vector2) -> bool: return _gap(p) < ALARM + 1.0):
 			_walk(s, way)
 			return
 		_last[i] = maxf(_last[i], _clock - 180.0) # gerade nicht sicher zu erreichen

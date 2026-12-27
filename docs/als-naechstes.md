@@ -8,15 +8,12 @@
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
-## Gemeldet, noch nicht entschieden
-
-- Erkundende Hasen bleiben am Kartenrand manchmal stehen, wenn sie die Horde kommen sehen, und sterben (alter Fehler, 3 von 16 Läufen, `roam.gd` `_run`: findet dort keinen Fluchtweg). Davon schlägt in `--dorf --level 12` gelegentlich „Hasen ueberleben die Erkundung“ oder „Hasen kommen weit herum“ an.
-
 ## Gesammelt für 0.39
 
 - Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit drei Toren, Bachweiler hilft der Burg, Aldwins Turm und Szene, Reparaturpause, Gegenangriff von zwei Seiten.
 - Belagerungsturm der Pioniere und Goblin-Schleuderer mit Steinen, beide im neuen Kapitel 1.
 - Krötenreiter im neuen Kapitel 1.
+- Erkundende Hasen meiden geschlossene Tore der Horde (vorher griffen sie das Tor der Schartenburg allein an und starben). In der ersten Test-APK noch nicht enthalten.
 - Belagerungsturm, Rammbock und Katapult fahren um Bäume herum.
 - Türme im Zaun für Schützen: antippen, der Trupp steigt hinauf und bleibt oben, nicht zerstörbar.
 - Testecke Außenposten (im Spiel nicht wählbar): Pfahlzaun mit Laufgang für Schützen, Tore für beide Seiten, Reparatur nur durch Pioniere, Hammer-Zeichen über Beschädigtem.

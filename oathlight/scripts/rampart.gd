@@ -399,7 +399,7 @@ func fits(p: Vector2, target: Vector2) -> bool:
 func bars(s: Squad, to: Vector2) -> bool:
 	for g in gates:
 		if g.bars(s, to):
-			if s.side != side and s.breach == null:
+			if s.side != side and s.breach == null and not s.scouting: # Spaeher legen sich nicht mit Toren an
 				s.breach = g
 				s.beyond = s.path[-1] if not s.path.is_empty() else s.home
 			return true

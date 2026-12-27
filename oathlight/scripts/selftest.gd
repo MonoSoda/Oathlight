@@ -2306,11 +2306,13 @@ func _claims(m: Node) -> void:
 	_check("Hasen ziehen los", hare.scouting)
 	var full := hare.men * float(hare.stats["hp"])
 	var trail := 0.0
+	var stormed := false
 	var fields := {}
 	var near := INF
 	var last := hare.pos
 	for i in 240:
 		_sim(m, 1.0)
+		stormed = stormed or hare.breach != null
 		if hare.dead:
 			break
 		trail += hare.pos.distance_to(last)
@@ -2319,6 +2321,9 @@ func _claims(m: Node) -> void:
 		for e: Squad in b.squads:
 			if e.side == Squad.EVIL and not e.dead:
 				near = minf(near, e.pos.distance_to(hare.pos))
+	_check("Hasen greifen kein Tor an", not stormed)
+	for g in m.terrain.gates():
+		_check("Hasen meiden das Tor " + g.title, g.side != Squad.EVIL or b.roam._barred(g.at + g.out * 9.0, PackedVector2Array([g.at - g.out * 9.0])))
 	_check("Hasen ueberleben die Erkundung", not hare.dead and hare.men == 1, "naechster Feind %.1f" % near)
 	_check("Hasen kommen weit herum", fields.size() >= 25 and trail > 700.0, "%d Felder, %d m" % [fields.size(), trail])
 	if not hare.dead:
