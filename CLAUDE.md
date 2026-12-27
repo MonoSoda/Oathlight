@@ -15,7 +15,7 @@ Original-Echtzeit-Taktikspiel für Android, Godot 4.8 (gl_compatibility), Spiel 
 9. Fragen mit Auswahl und Empfehlung stellen. Abweichungen vom Wunsch vorher ansprechen.
 10. Fehler: Was ist los, woran liegt es, was wird getan? Vermutungen kennzeichnen.
 11. Kurz antworten, nichts wiederholen. PDFs nur auf Wunsch neu erstellen.
-12. Ist ein Thema fertig: Stand sichern, neuen Chat empfehlen, fertigen Startsatz mitgeben.
+12. **Von selbst an den Chatwechsel erinnern**, der Nutzer merkt es nicht. Anlässe: ein Thema oder Kapitel ist fertig, das Thema wechselt, der Verlauf wurde zusammengefasst oder ist sehr lang. Dann am Ende der Antwort in ein bis zwei Sätzen: dass ein Wechsel jetzt gut wäre und warum (der ganze Verlauf wird immer wieder mitgelesen, das kostet Tokens, und alte Details gehen verloren). Vorher den Stand sichern und einen fertigen Startsatz zum Kopieren mitgeben. Mitten in einer Arbeit nur den passenden Zeitpunkt nennen. Nicht in jeder Antwort wiederholen.
 
 ## Feste Grenzen
 
