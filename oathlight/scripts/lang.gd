@@ -1010,6 +1010,7 @@ const EN := {
 	"Rollturm": "Siege Tower",
 	"Hier stehen Bäume im Weg. Der Belagerungsturm braucht freies Feld.": "Trees are in the way here. The siege tower needs open ground.",
 	"Goblin-Schleuderer": "Goblin Slingers",
+	"Krötenreiter": "Toad Riders",
 	"6 Pioniere schieben einen Turm an den Zaun. Dort klappt eine Brücke herunter, und Fußtruppen kommen ohne Tor auf den Laufgang.": "6 pioneers push a tower up to the palisade. A bridge drops there, and foot troops reach the walkway without a gate.",
 	"Der Belagerungsturm fährt an den Zaun und klappt dort seine Brücke herunter.": "The siege tower rolls up to the palisade and drops its bridge there.",
 	"Hier passt der Belagerungsturm nicht an den Zaun. Tippe auf ein gerades Stück ohne Tor und ohne Bäume davor.": "The siege tower doesn't fit against the palisade here. Tap a straight stretch with no gate and no trees in front.",

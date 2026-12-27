@@ -48,6 +48,7 @@ const KINDS := {
 	"hordram": {"name": "Horden-Rammbock", "side": EVIL, "men": 1, "cols": 1, "hp": 320.0, "atk": 0.0, "speed": 3.0, "range": 0.0, "shot": 0.0, "machine": true, "siege": 22.0},
 	"hurler": {"name": "Horden-Katapult", "side": EVIL, "men": 1, "cols": 1, "hp": 230.0, "atk": 0.0, "speed": 2.8, "range": 0.0, "shot": 0.0, "machine": true},
 	"slinger": {"name": "Goblin-Schleuderer", "side": EVIL, "men": 22, "cols": 8, "hp": 5.5, "atk": 0.2, "speed": 4.8, "range": 16.0, "shot": 0.15, "load": 1.4, "stones": true},
+	"toad": {"name": "Krötenreiter", "side": EVIL, "men": 10, "cols": 5, "hp": 15.0, "atk": 1.2, "speed": 8.0, "range": 0.0, "shot": 0.0, "gap": 2.5},
 	"goblin": {"name": "Goblins", "side": EVIL, "men": 24, "cols": 8, "hp": 10.0, "atk": 0.55, "speed": 4.6, "range": 0.0, "shot": 0.0},
 	"orc": {"name": "Orks", "side": EVIL, "men": 18, "cols": 6, "hp": 13.0, "atk": 0.72, "speed": 4.2, "range": 0.0, "shot": 0.0},
 	"undead": {"name": "Untote", "side": EVIL, "men": 24, "cols": 8, "hp": 11.5, "atk": 0.42, "speed": 3.4, "range": 0.0, "shot": 0.0},
@@ -974,6 +975,9 @@ func _gesture(delta: float) -> void:
 		_act = _act_next
 
 
+var _hop := 0.0 # Takt der Kroeten
+
+
 func _place(delta: float) -> void:
 	var ground := (terrain.foot(pos.x, pos.y) if kind != "belfry" else terrain.soil(pos.x, pos.y)) + (post.lift if post else 0.0)
 	position = Vector3(pos.x, ground, pos.y)
@@ -986,6 +990,7 @@ func _place(delta: float) -> void:
 	_crouch = move_toward(_crouch, low, 2.5 * delta) if delta > 0.0 else low
 	if _crouch != low:
 		busy = true
+	_hop = fposmod(_hop + delta * 5.0, TAU)
 	var role := star()
 	if role >= 0:
 		_gesture(delta)
@@ -1019,6 +1024,8 @@ func _place(delta: float) -> void:
 		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], rest)) > 0.01:
 			busy = true
 		var h := 0.0 if post or kind == "belfry" else terrain.foot(p.x, p.y) - ground
+		if kind == "toad": # jede huepft in ihrem eigenen Takt
+			h += absf(sin(_hop + _phase[i] * 7.0)) * 0.75 * minf(_walk[i], 1.0)
 		var s := sin(_yaws[i])
 		var c := cos(_yaws[i])
 		var o := i * FLOATS

@@ -3,16 +3,16 @@ extends RefCounted
 ## Spielfiguren im Stil K fuer den Handybildschirm: je Truppe eine Leitfarbe und ein uebergrosses Merkmal.
 ## Direkt mit wenigen Dreiecken geformt, keine Nachreduktion. Blick +z, rechte Hand bei -x, Fuesse y = 0.
 
-const SIZE := {toad_a = 1.0, toad_b = 1.0, toad_c = 1.0, slinger = 1.0, guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
+const SIZE := {toad = 1.0, slinger = 1.0, guard = 1.0, spear = 1.0, hunter = 1.02, dwarf = 0.92, archer = 1.09, hare = 0.98, wolf = 1.06, cat = 1.0, rider = 1.0, captain = 1.5, hero = 1.2, hero_blaze = 1.2, healer = 1.04, engineer = 1.0, frost = 1.04, wolf_beast = 1.4,
 	goblin = 1.0, darkelf = 1.08, orc = 1.2, undead = 1.0, imp = 0.92, ogre = 2.15, ysmeth = 1.3, sileth = 1.09, odrun = 1.06, merrowin = 1.34,
 	urshka = 1.34, rauna = 1.12, rauna_beast = 1.5, qarrith = 1.3, vharoth = 1.5, vharoth_frei = 1.4, pikk = 1.0, hero_buch = 1.2, hero_sitzt = 1.2, glefe = 1.5}
 ## Leitfarben, auch fuer die Knoepfe
 const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
-	goblin = "8fcf1c", slinger = "f5b81e", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
+	goblin = "8fcf1c", toad = "8a4ac8", slinger = "f5b81e", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
 	urshka = "e8e0d0", rauna = "8fa6c8", rauna_beast = "8fa6c8", qarrith = "e0327c", vharoth = "8a6cff"}
 
 ## Diese Truppen gibt es zweimal: schlicht fuer Sparsam und Mittel, dazu "_fein" fuer Hoch und Ultra
-const FINE := ["slinger", "guard", "orc", "spear", "hunter", "dwarf", "archer", "captain", "rider", "healer", "engineer", "frost", "hare", "wolf", "wolf_beast", "cat", "goblin", "darkelf", "undead", "imp", "ogre"]
+const FINE := ["toad", "slinger", "guard", "orc", "spear", "hunter", "dwarf", "archer", "captain", "rider", "healer", "engineer", "frost", "hare", "wolf", "wolf_beast", "cat", "goblin", "darkelf", "undead", "imp", "ogre"]
 
 const WHITE := Color("fbf7ea")
 const GOLD := Color("f2b62c")
@@ -4588,10 +4588,10 @@ func _slinger() -> void:
 	mark()
 
 
-## Entwuerfe der Kroetenreiter: a warzige Sumpfkroete mit Lanze, b schlanker Springer mit Wurfspiess, c dicke Kroete mit Fliege an der Angel
-func _toad(big: Vector3, skin: Color, belly: Color, spot: Color, eye: Color, stalk: float, sac: float) -> void:
+## Koerper der Reitkroete. Die Hinterbeine stossen sich beim Huepfen gemeinsam ab.
+func _frog(big: Vector3, skin: Color, belly: Color, spot: Color, eye: Color, stalk: float, sac: float) -> void:
 	hip = 0.6
-	sho = 1.4
+	sho = 1.66
 	var at := func(x: float, y: float, z: float) -> Vector3: return V(x, y, z) * big
 	mark(FUR)
 	var list := []
@@ -4602,18 +4602,21 @@ func _toad(big: Vector3, skin: Color, belly: Color, spot: Color, eye: Color, sta
 		m.ball(at.call(0, 0.4, 0.72), V(0.42, 0.27, 0.36) * sac, belly.lightened(0.15), 8, 4)
 	for s: float in [-1.0, 1.0]:
 		# Sprungbein: dicker Schenkel, Unterschenkel, Schwimmfuss
-		if sac > 0.0:
-			m.dome(at.call(s * 0.6, 0.42, -0.42), V(0.2, 0.3, 0.44), skin.darkened(0.08), 7, 4, Basis(Vector3.RIGHT, -0.35), -PI / 2)
-			var heel: Vector3 = at.call(s * 0.78, 0.09, -0.62)
-			m.tube([at.call(s * 0.68, 0.36, -0.14), heel], [0.14, 0.09], skin.darkened(0.12), 6)
-			m.tube([heel, at.call(s * 0.8, 0.06, -0.24)], [0.095, 0.075], skin.darkened(0.05), 6)
+		k.limb = Vector2(0.75, hip)
+		m.dome(at.call(s * 0.6, 0.42, -0.42), V(0.2, 0.3, 0.44), skin.darkened(0.08), 7, 4, Basis(Vector3.RIGHT, -0.35), -PI / 2)
+		var heel: Vector3 = at.call(s * 0.78, 0.09, -0.62)
+		m.tube([at.call(s * 0.68, 0.36, -0.14), heel], [0.14, 0.09], skin.darkened(0.12), 6)
+		m.tube([heel, at.call(s * 0.8, 0.06, -0.24)], [0.095, 0.075], skin.darkened(0.05), 6)
+		k.limb = Vector2(-0.55, hip)
 		m.tube([at.call(s * 0.5, 0.56, 0.52), at.call(s * 0.74, 0.36, 0.5), at.call(s * 0.68, 0.06, 0.66)], [0.16, 0.12, 0.085], skin.darkened(0.05), 5)
 		for f: Vector3 in [at.call(s * 0.78, 0.0, -0.3), at.call(s * 0.68, 0.0, 0.64)]:
 			var g := f + V(0, 0.07, 0)
+			k.limb = Vector2(0.75 if f.z < 0.0 else -0.55, hip)
 			for t in 3:
 				var a0 := (t - 1.5) * 0.55 + s * 0.35
 				var a1 := (t - 0.5) * 0.55 + s * 0.35
 				m._flat([g, f + V(sin(a0) * 0.36, 0.05, cos(a0) * 0.36), f + V(sin((a0 + a1) / 2) * 0.27, 0.04, cos((a0 + a1) / 2) * 0.27), f + V(sin(a1) * 0.36, 0.05, cos(a1) * 0.36)], Vector3.UP, spot if t == 1 else skin.lightened(0.1))
+		off()
 		# Glubschaugen
 		var e: Vector3 = at.call(s * 0.33, 0.98, 0.66) + V(0, stalk, 0)
 		m.ball(e, V(0.2, 0.19, 0.2), skin, 7, 4)
@@ -4686,83 +4689,10 @@ func _reins(big: Vector3, hand: Vector3, col: Color) -> void:
 		m.tube([V(s * 0.6, 0.58, 0.62) * big, hand], [0.022, 0.022], col, 3, false)
 
 
-## Warzige Sumpfkroete, Reiter in Rot mit Topfhelm und Lanze samt Wimpel
-func _toad_a() -> void:
-	var big := V(1.0, 1.0, 1.0)
-	_toad(big, Color("a8683a"), Color("f0d08a"), Color("ff9a3c"), Color("ffc21a"), 0.05, 1.0)
-	_warts(big, Color("d98a4a"), [[-0.9, -0.1, 0.09], [-1.2, 0.3, 0.07], [0.8, -0.3, 0.1], [1.2, 0.15, 0.08], [0.5, -0.62, 0.08], [-0.5, -0.6, 0.1], [-1.35, -0.2, 0.08], [1.4, -0.1, 0.06]])
-	var red := Color("e0303c")
-	mark(CLOTH)
-	for s: float in [-1.0, 1.0]:
-		both([V(0, 1.21, -0.42), V(0, 1.23, 0.34), V(s * 0.56, 0.94, 0.3), V(s * 0.68, 0.6, 0.24), V(s * 0.7, 0.48, -0.04), V(s * 0.68, 0.6, -0.34), V(s * 0.56, 0.94, -0.38)], V(s, 1, 0).normalized(), red, red.darkened(0.4))
-	var at := V(0, 1.2, -0.05)
-	var h := _jockey(at, red, Color("7a1830"))
-	mark(METAL)
-	m.loft([[h + V(0, 0.07, 0), 0.265, 0.265, IRON], [h + V(0, 0.13, 0), 0.265, 0.265, EDGE], [h + V(0, 0.3, -0.01), 0.18, 0.18, EDGE], [h + V(0, 0.36, -0.01), 0, 0, EDGE]], 8, true, Vector3.BACK, 0, TAU, 0, false)
-	m.spike(h + V(0, 0.33, -0.01), h + V(0, 0.55, -0.03), 0.06, red, 5)
-	mark(SOFT)
-	var a := at + V(-0.46, 0.0, -0.55)
-	var b := at + V(-0.5, 1.0, 1.75)
-	var d := (b - a).normalized()
-	_jarm(at, -1, V(-0.46, 0.3, -0.05), V(-0.48, 0.33, 0.22), d)
-	_jarm(at, 1, V(0.44, 0.24, 0.05), V(0.2, 0.2, 0.36), V(1, 0, 0))
-	mark()
-	m.tube([a, b], [0.045, 0.035], WOOD, 5)
-	leaf(b, d, 0.36, 0.1, STEEL, Vector3.UP)
-	both([b - d * 0.06, b - d * 0.5, b - d * 0.56 + V(-0.3, -0.42, -0.1), b - d * 0.36 + V(-0.2, -0.3, -0.05), b - d * 0.14 + V(-0.26, -0.44, -0.05)], V(-0.7, 0.6, 0.2).normalized(), red, red.darkened(0.2))
-	_reins(big, at + V(0.2, 0.2, 0.36), LEATHER)
-
-
-## Schlanker, bunter Springer mit langen Beinen, Reiter geduckt mit Wurfspiessen und Blattkappe
-func _toad_b() -> void:
-	var big := V(0.78, 0.86, 1.12)
-	var blue := Color("18b8d8")
-	_toad(big, blue, Color("ff8a2a"), Color("ff8a2a"), Color("ff3c28"), 0.12, 0.0)
-	mark()
-	for q: Array in [[-0.7, 0.3, 0.13], [0.9, 0.2, 0.11], [-1.1, -0.2, 0.12], [0.7, -0.62, 0.12], [-0.4, -0.66, 0.1], [1.25, -0.25, 0.13], [0.35, 0.55, 0.09]]:
-		var o := _hide(big, q[0], q[1])
-		var n := (_hide(big, q[0] + 0.1, q[1]) - _hide(big, q[0] - 0.1, q[1])).cross(_hide(big, q[0], q[1] + 0.1) - _hide(big, q[0], q[1] - 0.1)).normalized()
-		n = n if n.dot(o - V(0, 0.6, o.z)) > 0.0 else -n
-		var p := [o + n * 0.02]
-		for i in 8:
-			var w := TAU * i / 7.0
-			var e := _hide(big, q[0] + sin(w) * (q[2] as float) * 1.6, clampf(q[1] + cos(w) * q[2], -0.9, 0.9))
-			p.append(e + n * 0.02)
-		m._flat(p, n, NIGHT)
-	for s: float in [-1.0, 1.0]: # lange Sprungbeine ragen ueber den Ruecken
-		var knee := V(s * 0.74, 1.12, -0.5)
-		m.tube([V(s * 0.42, 0.45, -0.75), knee], [0.17, 0.11], blue, 6)
-		m.ball(knee, V(0.12, 0.12, 0.12), Color("ff8a2a"), 6, 4)
-		m.tube([knee, V(s * 0.78, 0.1, -0.72)], [0.1, 0.075], [Color("ff8a2a"), blue], 6)
-		m.tube([V(s * 0.78, 0.09, -0.74), V(s * 0.62, 0.05, -0.33)], [0.085, 0.06], blue, 6)
-	var pink := Color("f0408c")
-	var at := V(0, 1.06, -0.12)
-	var h := _jockey(at, pink, Color("8a1c58"))
-	mark(SOFT)
-	var leafy := Color("2f9a3a")
-	for i in 5: # Kappe aus Schilfblaettern
-		var w := (i - 2) * 0.55
-		m.loft([[h + V(0, 0.2, 0.1), 0.05, 0.03, leafy], [h + V(sin(w) * 0.2, 0.34, -0.06), 0.12, 0.03, leafy], [h + V(sin(w) * 0.5, 0.3 + 0.16 * cos(w), -0.5), 0, 0, Color("8fe04a")]], 4, false, Vector3.UP, 0, TAU, 0, false)
-	m.panel([[h + V(0, 0.09, 0), 0.258, 0.258, pink], [h + V(0, 0.16, 0), 0.25, 0.25, pink]], 0, TAU, 8, 0.006, false)
-	var hand := V(-0.5, 0.78, -0.05)
-	var d := V(0.05, 0.12, 1).normalized()
-	_jarm(at, -1, V(-0.52, 0.5, -0.1), hand, d)
-	_jarm(at, 1, V(0.42, 0.24, 0.1), V(0.18, 0.18, 0.42), V(1, 0, 0))
-	mark()
-	m.tube([at + hand - d * 0.75, at + hand + d * 0.85], [0.035, 0.03], WOOD, 5)
-	leaf(at + hand + d * 0.83, d, 0.32, 0.1, BONE, Vector3.UP)
-	m.loft([[at + V(0.1, 0.12, -0.26), 0.09, 0.09, LEATHER], [at + V(0.16, 0.55, -0.34), 0.12, 0.12, LEATHER.lightened(0.1)]], 6, false)
-	for i in 3:
-		var f := at + V(0.1 + 0.06 * i, 0.5, -0.34 - 0.03 * (i % 2))
-		m.tube([f, f + V(0.1, 0.5, -0.14)], [0.025, 0.025], WOOD, 4)
-		leaf(f + V(0.1, 0.48, -0.14), V(0.2, 0.95, -0.25).normalized(), 0.22, 0.07, BONE)
-	_reins(big, at + V(0.18, 0.18, 0.42), Color("e0b070"))
-
-
 ## Kugelrunde Kroete mit herausgestreckter Zunge jagt der Fliege an der Angel nach, hinten sitzt ein zweiter Goblin mit Keule
-func _toad_c() -> void:
+func _toad() -> void:
 	var big := V(1.22, 1.08, 1.08)
-	_toad(big, Color("8a4ac8"), Color("f4c8e0"), Color("ffd23c"), Color("ffe04a"), 0.06, 1.25)
+	_frog(big, Color("8a4ac8"), Color("f4c8e0"), Color("ffd23c"), Color("ffe04a"), 0.06, 1.25)
 	_warts(big, Color("c07af0"), [[-1.0, 0.2, 0.1], [1.05, 0.1, 0.12], [-1.25, -0.35, 0.1], [1.2, -0.45, 0.09], [0.0, -0.78, 0.09]])
 	mark()
 	m.tube([V(0.05, 0.54, 1.12), V(0.08, 0.56, 1.42), V(0.1, 0.72, 1.6)], [0.1, 0.09, 0.12], Color("ff5a7a"), 5)
@@ -4790,15 +4720,19 @@ func _toad_c() -> void:
 	var back := V(0, 1.2, -0.48)
 	_jockey(back, Color("7a3ab0"), NIGHT)
 	mark(SOFT)
+	arm_on()
 	var up_hand := V(-0.5, 0.86, 0.0)
 	var c := V(-0.25, 1, -0.2).normalized()
 	_jarm(back, -1, V(-0.5, 0.56, -0.02), up_hand, c)
-	_jarm(back, 1, V(0.46, 0.3, 0.0), V(0.36, 0.3, 0.3), V(1, 0, 0))
 	mark()
 	m.tube([back + up_hand - c * 0.16, back + up_hand + c * 0.3, back + up_hand + c * 0.75], [0.04, 0.06, 0.13], WOOD, 6)
 	for i in 4:
 		var w := i * TAU / 4.0
 		m.spike(back + up_hand + c * 0.62 + V(cos(w) * 0.09, 0, sin(w) * 0.09), back + up_hand + c * 0.64 + V(cos(w) * 0.24, 0.02, sin(w) * 0.24), 0.035, BONE, 4)
+	off()
+	mark(SOFT)
+	_jarm(back, 1, V(0.46, 0.3, 0.0), V(0.36, 0.3, 0.3), V(1, 0, 0))
+	mark()
 
 
 ## Pikk, Haeuptling von Krummbach: Flickenmantel, Knochenkette, Hornstab mit Gloeckchen, Trommel an der Seite

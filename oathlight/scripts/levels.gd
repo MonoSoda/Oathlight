@@ -510,7 +510,7 @@ const LIST: Array[Dictionary] = [
 			["goblin", Vector2(0, -19)], ["goblin", Vector2(-13, -28)], ["orc", Vector2(4, -23)], ["goblin", Vector2(-15, 14)], ["slinger", Vector2(9, -31)],
 		],
 		"pause": 75.0,
-		"storm": {"kinds": ["goblin", "goblin", "hordram", "orc", "slinger", "goblin"], "from": [Vector2(0, 84), Vector2(-104, -30)]},
+		"storm": {"kinds": ["goblin", "toad", "hordram", "orc", "slinger", "goblin"], "from": [Vector2(0, 84), Vector2(-104, -30)]},
 		"raid": {"first": INF, "every": INF, "squads": 0, "cap": 0},
 	},
 	{

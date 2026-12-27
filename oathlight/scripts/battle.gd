@@ -37,6 +37,7 @@ var lairs: Array[Vector2] = [] # Tuerme der Hordendoerfer, dorthin fliehen ihre 
 var eye := Vector3.INF # Kamera, um verdeckte Trupps anzudeuten
 var chief: Squad # der Hauptmann, auch wenn er in einem Dorf ist
 var roam := Roam.new() # Hasen auf eigene Faust
+const HOP_AT := 28.0 # so weit sehen sich Kroetenreiter nach Beute um
 var wits := Wits.new() # Selbsterhaltung der Horde
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
 var fires: Array[Brazier] = [] # Feuerschalen
@@ -666,6 +667,7 @@ func _think(s: Squad, delta: float) -> void:
 	var ranged: float = s.stats["range"]
 	var near: Squad = null
 	var nd := INF
+	var best := INF
 	for b in squads:
 		if b.side != s.side and b.seen and not b.dead and s.truce == b.truce and s.truce != Squad.PEACE:
 			if ranged <= 0.0 and b.post and b.post.fixed:
@@ -673,7 +675,10 @@ func _think(s: Squad, delta: float) -> void:
 			var d := s.pos.distance_to(b.pos)
 			if ranged > 0.0 and d > CONTACT and not reaches(s, b):
 				continue
-			if d < nd and (ranged > 0.0 or not _walled(s, b)):
+			# Kroetenreiter reiten lieber an den Schilden vorbei zu den Schuetzen
+			var worth := d * 0.4 if s.kind == "toad" and float(b.stats["range"]) > 0.0 and d > CONTACT and d < HOP_AT else d
+			if worth < best and (ranged > 0.0 or not _walled(s, b)):
+				best = worth
 				nd = d
 				near = b
 	if s.foe and (s.foe.dead or not s.foe.seen or (ranged <= 0.0 and (_walled(s, s.foe) or (s.foe.post and s.foe.post.fixed)))):
@@ -707,6 +712,8 @@ func _think(s: Squad, delta: float) -> void:
 			reach = 28.0 if s.chasing and terrain.castle else 22.0
 		elif ranged > 0.0:
 			reach = ranged
+		if s.kind == "toad" and not s.standing() and not s.hold:
+			reach = maxf(reach, HOP_AT)
 		if t == null and nd < reach:
 			t = near
 		elif nd < CONTACT:
@@ -805,8 +812,10 @@ func _factor(a: Squad, b: Squad) -> float:
 	if a.kind == "spear":
 		if a.skill_t > 0.0:
 			f *= 1.5
-		if b.stats["men"] == 1 and not b.stats.has("machine"):
+		if b.kind == "toad" or b.stats["men"] == 1 and not b.stats.has("machine"):
 			f *= 2.0
+	elif a.kind == "toad" and b.kind == "spear":
+		f *= 0.6
 	return minf(f * _spirit(a), TOP_FACTOR) * Crafts.versus(a, b) * _ledger(a, b)
 
 

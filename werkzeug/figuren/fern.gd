@@ -1,7 +1,7 @@
 extends SceneTree
 ## Zwischenschritt fuer die Fernfassung der Trupps, aufgerufen von fern.sh:
 ## raus <Ordner>: Netze als JSON, rein <Ordner>: vereinfachte Netze als name_fern.res nach oathlight/figures/game
-const KINDS := ["guard", "spear", "hunter", "dwarf", "archer", "hare", "wolf", "wolf_beast", "cat", "rider", "engineer", "goblin", "slinger", "orc", "undead", "imp", "darkelf"]
+const KINDS := ["guard", "spear", "hunter", "dwarf", "archer", "hare", "wolf", "wolf_beast", "cat", "rider", "engineer", "goblin", "slinger", "toad", "orc", "undead", "imp", "darkelf"]
 
 
 func _init() -> void:

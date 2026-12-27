@@ -66,7 +66,7 @@ Bei der Flucht reißen die Goblins ein Tor ein, egal auf welchem Weg du hereinko
 
 ### Die Nacht
 
-Die Horde kommt in drei Angriffen, jeder stärker als der vorige. Erst über einen Steg, zuletzt über alle. Deine Pioniere können einen Steg einreißen und so eine Seite sperren. Krötenreiter kommen trotzdem durchs Wasser.
+Die Horde kommt in drei Angriffen, jeder stärker als der vorige. Erst über einen Steg, zuletzt über alle. Deine Pioniere können einen Steg einreißen und so eine Seite sperren. Auch die Krötenreiter brauchen einen Steg.
 
 **Gegner:** 15 Trupps am Tag, nur 5 davon an Orten. Nachts kommen neue dazu.
 
@@ -78,7 +78,7 @@ Heute gibt es nur einen einfachen Goblin-Trupp. Für den Test kommen drei dazu, 
 
 - **Front:** die Goblins, die es schon gibt
 - **Schützen:** Schleuderer, kurze Reichweite, dafür viele
-- **Schnelle:** Krötenreiter auf großen Sumpfkröten, kommen als Einzige durch tiefes Wasser
+- **Schnelle:** Krötenreiter auf großen lila Kröten, jagen am liebsten die Schützen und sind schwach gegen Speere. Durch tiefes Wasser kommen sie nicht
 - **Schwere:** Kesselträger, gepanzert mit Kochtöpfen und Türen als Schild
 
 ## Was für den Test gebaut wird

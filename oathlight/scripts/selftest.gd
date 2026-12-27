@@ -192,6 +192,10 @@ func _run() -> void:
 		await _palisade_film(m)
 	elif "--zaun" in OS.get_cmdline_user_args():
 		await _palisade(m)
+	elif "--kroeten" in OS.get_cmdline_user_args():
+		await _toads(m)
+	elif "--kroetenfilm" in OS.get_cmdline_user_args():
+		await _toad_film(m)
 	elif "--rollfilm" in OS.get_cmdline_user_args():
 		await _belfry_film(m)
 	elif "--rollturm" in OS.get_cmdline_user_args():
@@ -998,6 +1002,121 @@ func _belfry_film(m: Node) -> void:
 	m.sight.shown.append(Vector3(open.x, open.y, 40.0))
 	await _film(m, 7.0, 1.0, open + Vector2(0, -8), open + Vector2(0, -5), 25.0, 30.0, "Neu bei der Horde: Goblin-Schleuderer mit Steinen")
 	print("FILM Ende ", r.docks.size(), " ", b.squads.map(func(s: Squad) -> String: return "%s%d %d" % [s.kind, s.side, s.men]))
+	var f := FileAccess.open(_dir.path_join("film/schnitt.txt"), FileAccess.WRITE)
+	f.store_string("\n".join(_cut))
+
+
+## Freies Feld fuer die Kroetenreiter, alle anderen sind weg
+func _toad_field(m: Node) -> Vector2:
+	Hud.metered = false
+	m.manual = true
+	m.weather.visible = false
+	for s: Squad in m.battle.squads.duplicate():
+		if s.kind != "captain":
+			s.hurt(s.hp + 1.0)
+	_sim(m, 0.2)
+	var open: Vector2 = m.terrain.rampart.at + Vector2(0, 118)
+	m.battle.chief.pos = open + Vector2(-34, 24)
+	m.battle.chief.home = m.battle.chief.pos
+	return open
+
+
+func _raise_at(m: Node, kind: String, at: Vector2, yaw := 0.0) -> Squad:
+	var s: Squad = m.battle.crafts.spawn.call(kind, at, yaw)
+	s.home = at
+	return s
+
+
+func _toads(m: Node) -> void:
+	var b: Battle = m.battle
+	var open := _toad_field(m)
+	var race := {}
+	for kind: String in ["toad", "goblin"]:
+		var s := _raise_at(m, kind, open + Vector2(0, -24))
+		s.go(open + Vector2(0, 16))
+		_sim(m, 3.0)
+		race[kind] = s.pos.distance_to(open + Vector2(0, -24))
+		s.hurt(s.hp + 1.0)
+		_sim(m, 0.2)
+	_check("Viel schneller als Goblins", race["toad"] > race["goblin"] * 1.5, str(race))
+	# Schilde vorn, Schuetzen dahinter
+	var shield := _raise_at(m, "guard", open + Vector2(-7, 0), PI)
+	var bow := _raise_at(m, "archer", open + Vector2(9, 8), PI)
+	var toad := _raise_at(m, "toad", open + Vector2(0, -13))
+	var was := bow.hp
+	_sim(m, 6.0)
+	_check("Sie jagen die Schuetzen, nicht die Schilde", bow.fighting and toad.fighting and toad.pos.distance_to(bow.pos) < toad.pos.distance_to(shield.pos), "%s %s %s" % [toad.pos, bow.pos, shield.pos])
+	_check("Sie kommen bei den Schuetzen an", bow.hp < was - 5.0, "%.0f -> %.0f" % [was, bow.hp])
+	for s: Squad in [shield, bow, toad]:
+		if not s.dead:
+			s.hurt(s.hp + 1.0)
+	_sim(m, 0.2)
+	# Schuetzen zu weit weg: dann eben die Schilde
+	shield = _raise_at(m, "guard", open + Vector2(-2, 0), PI)
+	bow = _raise_at(m, "archer", open + Vector2(4, 22), PI)
+	toad = _raise_at(m, "toad", open + Vector2(-2, -20))
+	_sim(m, 4.0)
+	_check("Sie stehen nicht untaetig herum", toad.pos.distance_to(open + Vector2(-2, -20)) > 4.0, str(toad.pos))
+	for s: Squad in [shield, bow, toad]:
+		if not s.dead:
+			s.hurt(s.hp + 1.0)
+	_sim(m, 0.2)
+	var left := {}
+	for kind: String in ["spear", "dwarf", "archer"]:
+		var mine := _raise_at(m, kind, open + Vector2(0, 2), PI)
+		var foe := _raise_at(m, "toad", open + Vector2(0, -5))
+		for i in 240:
+			_sim(m, 0.25)
+			if mine.dead or foe.dead:
+				break
+		left[kind] = mine.strength() - foe.strength()
+		for s: Squad in [mine, foe]:
+			if not s.dead:
+				s.hurt(s.hp + 1.0)
+		_sim(m, 0.2)
+	_check("Speertraeger stoppen sie leicht", left["spear"] > 0.5 and left["spear"] > left["dwarf"], str(left))
+	_check("Schuetzen allein verlieren", left["archer"] < 0.0, str(left))
+	# Tiefes Wasser: dieselben Wege wie jeder andere Trupp
+	toad = _raise_at(m, "toad", open)
+	_check("Kein eigener Weg durchs Wasser", not toad.mounted() and toad.way(m.terrain.rampart.at) == _as_kind(toad, "goblin", m.terrain.rampart.at))
+	await _look(m, open, 24.0, "kroeten")
+
+
+func _as_kind(s: Squad, kind: String, to: Vector2) -> PackedVector2Array:
+	var was := s.kind
+	s.kind = kind
+	var way := s.way(to)
+	s.kind = was
+	return way
+
+
+func _toad_film(m: Node) -> void:
+	DirAccess.make_dir_recursive_absolute(_dir.path_join("film"))
+	var open := _toad_field(m)
+	m.battle.chief.pos = open + Vector2(-60, 40)
+	m.battle.chief.home = m.battle.chief.pos
+	m.sight.shown = [Vector3(open.x, open.y, 60.0)] as Array[Vector3]
+	var a := _raise_at(m, "toad", open + Vector2(-4, -42))
+	var c := _raise_at(m, "toad", open + Vector2(5, -50))
+	var hare := _raise_at(m, "hare", open + Vector2(0, -26))
+	hare.go(open + Vector2(0, 40))
+	await _film(m, 6.5, 1.0, open + Vector2(0, -29), open + Vector2(0, 12), 28.0, 28.0, "Neu bei der Horde: Krötenreiter, fast so schnell wie deine Reiter")
+	for s: Squad in [a, c, hare]:
+		if not s.dead:
+			s.hurt(s.hp + 1.0)
+	_sim(m, 6.0)
+	var shield := _raise_at(m, "guard", open + Vector2(-13, 0), PI)
+	var bow := _raise_at(m, "archer", open + Vector2(8, 7), PI)
+	a = _raise_at(m, "toad", open + Vector2(3, -19))
+	await _film(m, 8.0, 1.0, open + Vector2(0, -5), open + Vector2(3, 3), 34.0, 30.0, "Sie reiten an den Schilden vorbei und jagen deine Schützen")
+	for s: Squad in [shield, bow, a]:
+		if not s.dead:
+			s.hurt(s.hp + 1.0)
+	_sim(m, 6.0)
+	_raise_at(m, "spear", open + Vector2(-3, 4), PI)
+	bow = _raise_at(m, "archer", open + Vector2(-3, 14), PI)
+	a = _raise_at(m, "toad", open + Vector2(-3, -16))
+	await _film(m, 9.0, 1.0, open + Vector2(-2, -4), open + Vector2(-2, 3), 28.0, 28.0, "Speerträger davor stoppen sie")
 	var f := FileAccess.open(_dir.path_join("film/schnitt.txt"), FileAccess.WRITE)
 	f.store_string("\n".join(_cut))
 

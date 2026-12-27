@@ -14,6 +14,7 @@ const KINDS := {
 	"undead": "schwarm", # schlurfen ohne Ordnung
 	"imp": "schwarm",
 	"slinger": "haufen",
+	"toad": "haufen",
 	"darkelf": "kette", # versetzte, lockere Schuetzenkette
 }
 # Breite, Tiefe, Platz je Kopf, Unruhe, Blick zur Seite (Bogenmass)

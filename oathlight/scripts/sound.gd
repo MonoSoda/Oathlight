@@ -44,7 +44,7 @@ const LIKE := {"aldwin": "waechter", "rauna": "tier", "urshka": "horde", "qarrit
 const STEPS := {
 	"orc": "marsch_schwer", "ogre": "marsch_schwer", "urshka": "marsch_schwer", "vharoth": "marsch_schwer", "merrowin": "marsch_schwer",
 	"archer": "marsch_leicht", "hunter": "marsch_leicht", "darkelf": "marsch_leicht", "engineer": "marsch_leicht", "sapper": "marsch_leicht", "healer": "marsch_leicht", "reviver": "marsch_leicht", "sileth": "marsch_leicht", "ysmeth": "marsch_leicht", "goblin": "marsch_leicht", "slinger": "marsch_leicht", "pikk": "marsch_leicht",
-	"wolf": "marsch_pfote", "cat": "marsch_pfote", "hare": "marsch_pfote", "rauna": "marsch_pfote", "imp": "marsch_pfote",
+	"wolf": "marsch_pfote", "cat": "marsch_pfote", "hare": "marsch_pfote", "rauna": "marsch_pfote", "imp": "marsch_pfote", "toad": "marsch_pfote",
 	"rider": "hufe", "herald": "hufe", "wagon": "ruf_wagen", "catapult": "ruf_wagen", "ram": "ruf_wagen", "belfry": "ruf_wagen", "hordram": "ruf_wagen", "hurler": "ruf_wagen",
 }
 const ARMS := {
