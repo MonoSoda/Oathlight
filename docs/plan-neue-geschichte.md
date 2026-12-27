@@ -1,6 +1,6 @@
 # Oathlight: der neue Plan
 
-Geschichte, Missionen und Truppen. Stand: 27. Dezember 2026. Das ist reine Planung, am Spiel ist noch nichts geändert.
+Geschichte, Missionen und Truppen. Stand: 27. Dezember 2026. Geschichte freigegeben, am Spiel ist noch nichts geändert. Zuerst werden Kapitel 1 und 2 als Test gebaut.
 
 **Der Kern in einem Satz:** Ein gebrochenes Versprechen, über das alle schwiegen, hat Vharoth erschaffen. Du entscheidest, ob Tarin denselben Fehler macht.
 
@@ -29,9 +29,9 @@ Die acht Wächter schämen sich und schwören, zu schweigen. Allen erzählen sie
 
 ## 3. Der Prolog
 
-Ein maskierter Fremder geht in einer einzigen Nacht von Turm zu Turm, tötet acht Wächter und löscht ihre Feuer. Alle halten ihn für Somnars obersten Diener.
+Ein maskierter Fremder geht in einer einzigen Nacht von Turm zu Turm, tötet sieben Wächter und löscht ihre Feuer. Alle halten ihn für Somnars obersten Diener.
 
-Zuletzt kommt er zu dem Turm, in dem Tarin bei seinem alten Lehrmeister Aldwin dient. Aldwin stirbt. Tarin verschont er, ohne ein Wort der Erklärung.
+Der achte ist Aldwin, bei dem Tarin dient. Aldwin stirbt. Der Fremde hebt die Waffe gegen Tarin, sieht dessen alte Botentasche und lässt sie sinken. Er sagt nur: „Geh, Junge.“ In Kapitel 8 zeigt der Rückblick, dass Edran vor zehn Jahren genau dasselbe sagte.
 
 Der Turm ist verloren. Tarin rettet die letzte Flamme auf sein Schwert. Sie hält keine Kette mehr, aber sie ist der einzige Funke, mit dem sich die Türme wieder entzünden lassen.
 
@@ -41,7 +41,7 @@ Der Prolog verrät nicht, wer Vharoth war. Die gemalten Bilder von Edran und sei
 
 Zündet Tarin einen Turm an, spricht der tote Wächter noch einmal aus dem Feuer. Sein Geist hält die Kette, bis alles vorbei ist. Danach braucht jeder Turm eine neue lebende Wache. Darum geht es im Ende.
 
-Die Stimmen sind warmherzig, mürrisch oder lustig. Man gewinnt sie lieb. Sie erzählen auch von ihrem Freund Edran. Fragt Tarin nach dessen letzter Nacht, werden sie still.
+Die Stimmen sind warmherzig, mürrisch oder lustig. Man gewinnt sie lieb. Sie erzählen auch von ihrem Freund Edran. Fragt Tarin nach dessen Tod, sagen alle **denselben Satz, Wort für Wort**: „Er fiel tapfer, und niemand hätte es verhindern können.“ Irgendwann merkt man, dass er abgesprochen ist.
 
 | Turm | Wächter | Stimme |
 |---|---|---|
@@ -64,7 +64,7 @@ Die Stimmen sind warmherzig, mürrisch oder lustig. Man gewinnt sie lieb. Sie er
 - **Pikk**, Häuptling der Goblins. Sein Wächter ließ die Goblins vor der Tür stehen. Er will keine Rache, nur sein Dorf retten.
 - **Rauna**, Wölfin, diente dem Wächter im Hochgebirge. Sie war in der Mordnacht verwandelt und glaubt, sie selbst habe ihn getötet. Erst seine Stimme spricht sie frei.
 - **Sileth**, Elfe, diente der Wächterin des Waldes. Ihre Schwester Ysmeth wurde in jener Nacht verstoßen, und niemand sagte Sileth, warum. Sie hat nie nachgefragt und schämt sich dafür.
-- **Odrun**, Zwergin, will den Mörder ihres Vaters Brumdar finden. Sie ist damals selbst mitmarschiert.
+- **Odrun**, Zwergin, will den Mörder ihres Vaters Brumdar stellen. Am Ende muss sie begreifen, dass ihr Vater ihn mit erschaffen hat. Sie ist damals selbst mitmarschiert.
 
 ### Auf Vharoths Seite
 
@@ -79,7 +79,7 @@ Die Stimmen sind warmherzig, mürrisch oder lustig. Man gewinnt sie lieb. Sie er
 
 **Land:** grüne Wiesen, Sonne, Höfe. **Gegner:** Goblins. **Beginn:** ein freies Dorf, zum Lernen.
 
-Tarin holt Aldwins Turm zurück. Er steht in der Schartenburg, einem kleinen Außenposten hinter einem Holzzaun. Mehrere Wege führen hinein. Dann spricht die erste Stimme. Sie erklärt auch, wie die Feuer funktionieren.
+Tarin holt Aldwins Turm zurück. Er steht in der Schartenburg, einem kleinen Außenposten hinter einem Holzzaun. Mehrere Wege führen hinein. Er zündet das Feuer sofort an, und Aldwins Stimme spricht. Dann kommt der Gegenangriff, und das Tor muss vorher repariert werden. Aldwin erklärt auch, wie die Feuer funktionieren.
 
 ### 2. Krummbach {#k2}
 
@@ -89,7 +89,7 @@ Du kämpfst dich an Land und durch den Sumpf bis zu Pikks Dorf. Er warnt: „Die
 
 - **Du glaubst ihm:** Seine Goblins verteidigen das Dorf mit dir. Danach hast du Goblin-Schanzer.
 - **Du glaubst ihm nicht:** Die Goblins müssen gehen. Du bekommst das Dorf sofort und bildest dort Truppen aus, kämpfst aber ohne sie.
-- **Hinweis:** Unterwegs bewachen Hordentrupps gefangene Goblins. Sie waren also nicht freiwillig dort.
+- **Hinweis:** Nach dem Beschuss, wenn es ruhig ist, trifft man auf dem Hauptweg einen Hordentrupp mit gefesselten Goblins. Einer sagt nur: „Wir wollten nicht mit.“ Der Späher traut ihm nicht.
 
 ### 3. Die Herbstschlucht {#k3}
 
@@ -122,17 +122,17 @@ Erst sammelst du deine Leute, dann jagst du Ysmeths Trupps, die über den ganzen
 
 Du brichst durch die Steintore und nimmst die Stadt Viertel für Viertel ein. Odrun wird befreit. Im unteren Viertel steht ein großer Teil von Merrowins Heer dicht gedrängt.
 
-- **Lava hineinlenken:** Dieser Teil des Heeres ist weg und der Weg frei. Aber dort waren noch Zwerge eingeschlossen.
+- **Lava hineinlenken:** Dieser Teil des Heeres ist weg und der Weg frei. Aber dort waren noch Zwerge eingeschlossen, und die Orte im Viertel sind zerstört. Dort kannst du keine Truppen mehr ausbilden.
 - **Zu Fuß durchkämpfen:** Länger und verlustreich, aber die Zwerge leben und schicken später ein eigenes Heer.
 - **Hinweis:** Aus einem Schornstein im Viertel steigt Rauch.
 
-Odrun begleitet dich in beiden Fällen, und mit ihr bekommst du Zwergen-Trupps. Hast du die Lava gewählt, vergisst sie es dir nicht. In Merrowins Buch stehen 91 Tote aus einem Ort namens Hellgrund, den keine Karte kennt. Brumdars Stimme will nicht darüber reden.
+Odrun begleitet dich in beiden Fällen, und mit ihr bekommst du Zwergen-Trupps. Hast du die Lava gewählt, vergisst sie es dir nicht. In Merrowins Buch stehen 91 Tote aus einem Ort namens Hellgrund, den keine Karte kennt. Bei einem steht: „Ilva, mit der Laterne.“ Brumdars Stimme will nicht darüber reden.
 
 ### 7. Die Salzebene {#k7}
 
 **Land:** weiß und leer, Gewitter, Schiffswracks aus einem alten Meer. **Gegner:** Urshkas beste Orks. **Beginn:** zwei Lager, dazwischen das Schlachtfeld.
 
-Mehrere Feldschlachten, jede größer als die letzte. In den Pausen stellst du dein Heer neu auf. Mit jedem Sieg rückst du vor. Verlierst du eine Schlacht, rückt Urshka vor. Vorbei ist es erst, wenn dein Lager fällt. In der größten Schlacht kämpft Urshka selbst mit.
+Drei Feldschlachten, jede größer als die letzte. In den Pausen stellst du dein Heer neu auf. Mit jedem Sieg rückst du vor. Verlierst du, rückt Urshka vor, und ein Teil deiner Gefallenen kommt zurück. Du darfst höchstens zweimal zurückfallen, danach fällt dein Lager. In der letzten Schlacht kämpft Urshka selbst mit.
 
 Danach schickt Vharoth Dämonen gegen ihr Volk, zur Strafe für die Niederlage.
 
@@ -143,14 +143,14 @@ Danach schickt Vharoth Dämonen gegen ihr Volk, zur Strafe für die Niederlage.
 
 **Land:** graues Wasser, Dächer und ein Kirchturm ragen heraus, Stille. **Gegner:** Dämonen. **Beginn:** kleine Truppe, kein Nachschub.
 
-Qarriths Dämonen sind sehr schnell und mischen Trugbilder unter ihre echten Trupps. Du siehst ein riesiges Heer, aber nur ein Teil ist echt.
+Qarriths Dämonen sind sehr schnell und mischen Trugbilder unter ihre echten Trupps. Du siehst ein riesiges Heer, aber nur ein Teil ist echt. Trugbilder schlagen **keine Wellen im Wasser**. Neue Trupps gibt es nicht, aber an trockenen Stellen erholen sich deine Leute.
 
 Ist Qarrith geschlagen, findet Tarin in einem halb versunkenen Haus den alten Brief. Er erinnert sich, dass er ihn trug, und er erkennt Brumdars Handschrift aus der Vulkanstadt. Dann zündet er den achten Turm an, und Wendel bricht das Schweigen: **Vharoth ist Edran.** Wer den Brief schrieb, weiß nur Tarin.
 
 - **Odrun die Wahrheit sagen:** Sie geht tief getroffen fort. Sie und die Zwergen-Trupps fehlen in Kapitel 9, kommen aber im Finale zurück.
 - **Schweigen:** Sie bleibt an deiner Seite. Im Finale erfährt sie es von Vharoth und zieht mitten in der Schlacht ab.
 
-Versteckt auf der Karte liegt die Laterne von Edrans Tochter Ilva.
+Unter Wasser schimmert ein kleines goldenes Licht. Es ist die Laterne von Edrans Tochter Ilva.
 
 ### 9. Das verdorbene Land {#k9}
 
@@ -164,7 +164,7 @@ Vor der Feste liegt ein Ring aus Außenposten. Greifst du die Feste zu früh an,
 
 1. **Äußere Mauer:** drei Tore zur Wahl. Rammen, beschießen oder mit dem Belagerungsturm hinüber.
 2. **Unterer Hof:** Kasernen schicken neue Truppen, bis du sie einnimmst.
-3. **Innere Mauer:** Violette Feuer lassen eingerissene Mauern nachwachsen. Lösche sie, dann hört es auf.
+3. **Innere Mauer:** Violette Feuer lassen eingerissene Mauern nachwachsen. Ein Leuchten zeigt, welches Feuer zu welcher Mauer gehört. Tarin oder ein Trupp stellt sich daneben und zündet es golden an, dann hört es auf.
 4. **Burgkern:** Vharoth steht mitten in seiner Garde und macht sie stärker. Ganz innen liegt ein kleiner sonniger Garten mit einem Haus, das einzige Grün in diesem Land. So hat er sein Zuhause in Erinnerung.
 5. **Somnar bricht aus.** Vharoth ist besiegt, und niemand bewacht mehr die Tür.
 
@@ -186,7 +186,7 @@ Es zählen zwei Dinge. **Wie viele stehen zu dir?** Das können fünf sein: Gobl
 - **Der nächste Vharoth:** Tarins Flamme wird violett. Er fragt ins Dunkle: „Halt, wer da?“
 - **Die Ablösung (geheim):** viele Völker, die Wahrheit und Ilvas Laterne. Edran und die acht Toten übernehmen die Wache für immer. Die Lebenden sind frei.
 
-Das Spiel sagt nie, dass eine Wahl gezählt hat.
+Das Spiel sagt nie, dass eine Wahl gezählt hat. Man sieht es aber: Zwischen den Kapiteln zeigt eine Szene euer Lager. Wer zu dir steht, sitzt am Feuer. Wer fehlt, hinterlässt einen leeren Platz.
 
 ## 8. Regeln für alle Karten
 
@@ -266,3 +266,7 @@ Zweikämpfe im leeren Kreis gibt es nicht mehr. Ein General steht mitten in sein
 ## 11. Alte Spielstände
 
 Der Feldzug beginnt mit dem Umbau neu. Der Wellenmodus und seine Bestwerte bleiben erhalten.
+
+## 12. Reihenfolge beim Bauen
+
+Zuerst nur Kapitel 1 und 2, als spielbarer Test auf dem Handy. Die genaue Planung steht in `plan-kapitel-1-2.md`. Erst wenn das Spaß macht, folgen die übrigen acht.
