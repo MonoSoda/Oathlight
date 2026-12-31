@@ -17,6 +17,9 @@
 - Ohne Bachweiler soll die Burg schwerer sein, eingenommene Dörfer sollen sich lohnen.
 - Ziel „Zuerst: Eichenhof einnehmen“ streichen, es hat keine Folge.
 
+- Mehr echte Hinterhalte. Rund um Bachweiler (Furt, Hügel) ist das schon ansatzweise da und gefällt, soll deutlich mehr werden.
+- Die Schützen auf dem Hügel erreichen die Furt nicht, obwohl der Plan das vorsieht: Schleuderer treffen von oben rund 21 m weit, die Furt ist rund 50 m entfernt, die Straßensperre 35 m.
+
 **Gegner**
 - Wer über den Belagerungsturm hineinkommt, wird von der Horde draußen nicht angegriffen. Ursache: `battle.gd` `_walled` hält die Besitzer des Zauns auf ihrer Seite.
 - Belagerungsturm und Rammböcke sollen im Umkreis bevorzugt angegriffen werden, nicht auf der ganzen Karte.
