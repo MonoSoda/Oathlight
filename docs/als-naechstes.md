@@ -8,6 +8,27 @@
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
+## Rückmeldung zur ersten Test-APK (31.12.2026, noch nicht gebaut)
+
+**Kapitel 1 (Karte 12)**
+- Insgesamt zu leicht. Steinkuppe (oben links) hat keine echte Verteidigung.
+- Gegenangriff auf die Burg zu leicht und beginnt zu früh (75 s nach dem Feuer): mehr Zeit zum Ausbilden und Aufstellen.
+- Nur noch zwei Tore: Südtor (Richtung Bachweiler) und Westtor (Richtung Steinkuppe). Folge: Hinterpforte weg, Schleichweg klären.
+- Ohne Bachweiler soll die Burg schwerer sein, eingenommene Dörfer sollen sich lohnen.
+- Ziel „Zuerst: Eichenhof einnehmen“ streichen, es hat keine Folge.
+
+**Gegner**
+- Wer über den Belagerungsturm hineinkommt, wird von der Horde draußen nicht angegriffen. Ursache: `battle.gd` `_walled` hält die Besitzer des Zauns auf ihrer Seite.
+- Belagerungsturm und Rammböcke sollen im Umkreis bevorzugt angegriffen werden, nicht auf der ganzen Karte.
+- Lieber fordernde Gegner, die man strategisch angreifen muss, als mit Masse zu überrollen.
+- Automodus überrollt nur mit Masse und kommt mit den Toren schlecht zurecht.
+
+**Bedienung und Bild**
+- Aufstellung mehrerer Trupps: höchstens 3 bis 4 nebeneinander, soll auf den Bildschirm passen. Ursache: `main.gd` `_lineup` macht je Truppenart eine Reihe ohne Grenze.
+- Krötenreiter heben sich farblich kaum ab.
+- Belagerungsturm, Rammbock usw. drehen sich im Stand hin und her, auch mit ausgeklappter Brücke.
+- Bildrate auf Ultra bricht ein, wenn die Armee voll ist (Bild: 27 FPS bei 17 von 18 Trupps, 40 FPS bei 8 von 12).
+
 ## Gesammelt für 0.39
 
 - Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit drei Toren, Bachweiler hilft der Burg, Aldwins Turm und Szene, Reparaturpause, Gegenangriff von zwei Seiten.
