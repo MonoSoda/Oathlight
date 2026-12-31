@@ -17,6 +17,8 @@
 - Ohne Bachweiler soll die Burg schwerer sein, eingenommene Dörfer sollen sich lohnen.
 - Ziel „Zuerst: Eichenhof einnehmen“ streichen, es hat keine Folge.
 
+- Mit einer großen Truppe lässt sich fast alles schnell überrennen, vor allem deshalb zu leicht. Der Belagerungsturm lässt sich gut steuern.
+- Aldwins Feuer soll der Abschluss sein und nur nach der Eroberung gehen (geprüft: ist so, Prüfung in `--tal`). Idee: als Aktion, wenn Tarin in der Nähe ist, statt von selbst. Offen: Feuer vor oder nach dem Gegenangriff.
 - Mehr echte Hinterhalte. Rund um Bachweiler (Furt, Hügel) ist das schon ansatzweise da und gefällt, soll deutlich mehr werden.
 - Die Schützen auf dem Hügel erreichen die Furt nicht, obwohl der Plan das vorsieht: Schleuderer treffen von oben rund 21 m weit, die Furt ist rund 50 m entfernt, die Straßensperre 35 m.
 

@@ -710,6 +710,24 @@ func _valley(m: Node) -> void:
 	r.gates[0].hit(1.0)
 	_sim(m, 0.2)
 	_check("Ohne Bachweiler kommt keine Hilfe", q.helps == 0)
+	# Aldwins Feuer erst nach der Eroberung, und nicht neben Feinden
+	var lamp := ms.captain()
+	if lamp.inside:
+		ms.leave(lamp.inside)
+	for i in 8:
+		_put(lamp, q.at + Vector2(0, 7))
+		_sim(m, 1.0)
+	_check("Vor der Eroberung laesst sich das Feuer nicht anzuenden", not q.lit and q.stage == Reclaim.TAKE and lamp.pos.distance_to(q.at) < Reclaim.NEAR, "%s, %.1f m" % [q.lit, lamp.pos.distance_to(q.at)])
+	claim.call(ms.fort(), Squad.GOOD)
+	var guard := _raise_at(m, "goblin", q.at + Vector2(0, 14))
+	_sim(m, 0.1)
+	_check("Neben Feinden geht es auch danach nicht", not q.lit and q.stage == Reclaim.LIGHT)
+	guard.hurt(guard.hp + 1.0)
+	_sim(m, 0.5)
+	_check("Burg erobert, Tarin da, kein Feind: Es brennt", q.lit)
+	m.start()
+	clear.call()
+	claim.call(bach, Squad.GOOD)
 	# Eroberung: ein Tor ist danach immer kaputt, aber nur eines
 	r.gates[2].hit(INF)
 	claim.call(ms.fort(), Squad.GOOD)
