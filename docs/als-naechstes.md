@@ -12,7 +12,7 @@
 
 **Entschieden (31.12.2026):**
 - Reihenfolge: 1. Aufstellung, Gegner am Belagerungsturm, Drehen im Stand, Krötenfarbe (Varianten zeigen). 2. Bildrate bei voller Armee messen und beheben. 3. Kapitel 1 schwerer. 4. Automodus lernt Tore und Belagerungsturm, dann neue Test-APK.
-- Schritt 1 ist gebaut (höchstens vier nebeneinander, Horde eilt in ihren Hof zurück, Fahrzeuge stehen still). Es fehlt nur die Wahl der Krötenfarbe: A Rosa, B Schwarz-Gelb, C Weiß mit roten Warzen (`_toad_a` bis `_toad_c` in `k_troops.gd`).
+- Schritt 1 ist gebaut (höchstens vier nebeneinander, Horde eilt in ihren Hof zurück, Fahrzeuge stehen still, Kröten rosa).
 - Aldwins Feuer: Knopf „Feuer entzünden“, nur nach der Eroberung und wenn Tarin am Turm steht. Er löst den Gegenangriff aus, vorher hat man beliebig viel Zeit. Keine feste Frist mehr.
 - Drei Hinterhalte mit kleinem Vorzeichen (z. B. auffliegende Vögel), Hasen decken sie auf: hinter der Furt aus dem Wald (dazu Hügel mit Schützen nah genug an die Furt), Krötenreiter am Weg zur Steinkuppe, beide Seiten der Straße zum Südtor.
 - Nur Süd- und Westtor. Der Schleichweg endet hinter der Burg an einem Zaunstück, an das der Belagerungsturm passt.
@@ -48,7 +48,7 @@
 
 - Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit drei Toren, Bachweiler hilft der Burg, Aldwins Turm und Szene, Reparaturpause, Gegenangriff von zwei Seiten.
 - Belagerungsturm der Pioniere und Goblin-Schleuderer mit Steinen, beide im neuen Kapitel 1.
-- Krötenreiter im neuen Kapitel 1.
+- Krötenreiter im neuen Kapitel 1, rosa.
 - Erkundende Hasen meiden geschlossene Tore der Horde (vorher griffen sie das Tor der Schartenburg allein an und starben). In der ersten Test-APK noch nicht enthalten.
 - Belagerungsturm, Rammbock und Katapult fahren um Bäume herum.
 - Türme im Zaun für Schützen: antippen, der Trupp steigt hinauf und bleibt oben, nicht zerstörbar.

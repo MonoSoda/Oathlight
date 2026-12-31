@@ -8,7 +8,7 @@ const SIZE := {toad = 1.0, slinger = 1.0, guard = 1.0, spear = 1.0, hunter = 1.0
 	urshka = 1.34, rauna = 1.12, rauna_beast = 1.5, qarrith = 1.3, vharoth = 1.5, vharoth_frei = 1.4, pikk = 1.0, hero_buch = 1.2, hero_sitzt = 1.2, glefe = 1.5}
 ## Leitfarben, auch fuer die Knoepfe
 const LEAD := {guard = "2456e0", spear = "2fa8e6", hunter = "8f9a2a", dwarf = "f07a1a", archer = "17a548", hare = "f7c81c", wolf = "8f9bb0", cat = "0b8f98", rider = "4f8df5", captain = "d9a21c", hero = "d8343c", hero_blaze = "d8343c", healer = "f0709c", engineer = "8a5a30", frost = "62cdf5", wolf_beast = "5b6680",
-	goblin = "8fcf1c", toad = "8a4ac8", slinger = "f5b81e", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
+	goblin = "8fcf1c", toad = "ff5fa8", slinger = "f5b81e", darkelf = "6a22b8", orc = "b83a20", undead = "2fd8c8", imp = "ff6a14", ogre = "b88a98", ysmeth = "3a4fc0", odrun = "ff8a2a", merrowin = "18b8a8",
 	urshka = "e8e0d0", rauna = "8fa6c8", rauna_beast = "8fa6c8", qarrith = "e0327c", vharoth = "8a6cff"}
 
 ## Diese Truppen gibt es zweimal: schlicht fuer Sparsam und Mittel, dazu "_fein" fuer Hoch und Ultra
@@ -4690,10 +4690,10 @@ func _reins(big: Vector3, hand: Vector3, col: Color) -> void:
 
 
 ## Kugelrunde Kroete mit herausgestreckter Zunge jagt der Fliege an der Angel nach, hinten sitzt ein zweiter Goblin mit Keule
-func _toad(skin := Color("8a4ac8"), belly := Color("f4c8e0"), feet := Color("ffd23c"), eye := Color("ffe04a"), wart := Color("c07af0")) -> void:
+func _toad() -> void:
 	var big := V(1.22, 1.08, 1.08)
-	_frog(big, skin, belly, feet, eye, 0.06, 1.25)
-	_warts(big, wart, [[-1.0, 0.2, 0.1], [1.05, 0.1, 0.12], [-1.25, -0.35, 0.1], [1.2, -0.45, 0.09], [0.0, -0.78, 0.09]])
+	_frog(big, Color("ff5fa8"), Color("fff0f4"), WHITE, Color("ffe04a"), 0.06, 1.25)
+	_warts(big, Color("ffd0e4"), [[-1.0, 0.2, 0.1], [1.05, 0.1, 0.12], [-1.25, -0.35, 0.1], [1.2, -0.45, 0.09], [0.0, -0.78, 0.09]])
 	mark()
 	m.tube([V(0.05, 0.54, 1.12), V(0.08, 0.56, 1.42), V(0.1, 0.72, 1.6)], [0.1, 0.09, 0.12], Color("ff5a7a"), 5)
 	var orange := Color("ff7a1c")
@@ -4733,18 +4733,6 @@ func _toad(skin := Color("8a4ac8"), belly := Color("f4c8e0"), feet := Color("ffd
 	mark(SOFT)
 	_jarm(back, 1, V(0.46, 0.3, 0.0), V(0.36, 0.3, 0.3), V(1, 0, 0))
 	mark()
-
-
-func _toad_a() -> void:
-	_toad(Color("ff5fa8"), Color("fff0f4"), Color("ffffff"), Color("ffe04a"), Color("ffd0e4"))
-
-
-func _toad_b() -> void:
-	_toad(Color("26242e"), Color("ffd21c"), Color("ffd21c"), Color("ff5a2a"), Color("ffd21c"))
-
-
-func _toad_c() -> void:
-	_toad(Color("f4ead2"), Color("ffffff"), Color("e8382c"), Color("ffb01c"), Color("e8382c"))
 
 
 ## Pikk, Haeuptling von Krummbach: Flickenmantel, Knochenkette, Hornstab mit Gloeckchen, Trommel an der Seite
