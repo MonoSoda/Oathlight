@@ -36,6 +36,8 @@ var _data := {}
 var _ring := PackedVector2Array()
 var _ramps: Array[Array] = [] # Ort am Zaun, Richtung nach innen
 var _far := 0.0
+const RECALL := 75.0 # so weit draussen hoert die Horde, dass jemand in ihrem Hof ist
+var _recall_t := 0.0
 var docks: Array[Dictionary] = [] # Belagerungstuerme, deren Bruecke auf dem Zaun liegt
 var aimed: Gate # auf dieses Tor zielt der Spieler gerade, dann geht niemand ueber den Turm
 
@@ -408,6 +410,10 @@ func bars(s: Squad, to: Vector2) -> bool:
 
 func step(delta: float, b: Battle) -> void:
 	_moor(b, delta)
+	_recall_t -= delta
+	if _recall_t <= 0.0:
+		_recall_t = 1.5
+		_recall(b)
 	for n in nests:
 		if n.crew and n.crew.dead:
 			n.crew = null
@@ -461,6 +467,26 @@ func _crash(g: Gate) -> void:
 
 
 ## Nach dem Durchbruch nicht alle auf denselben Fleck
+## Eindringlinge im Hof: Die Trupps der Horde vor dem Zaun eilen durch ihre Tore zurueck. Der Spieler befiehlt selbst.
+func _recall(b: Battle) -> void:
+	if side != Squad.EVIL:
+		return
+	var inmates := b.squads.filter(func(s: Squad) -> bool: return s.side != side and not s.dead and not s.hidden and inside(s.pos))
+	if inmates.is_empty():
+		return
+	for s in b.squads:
+		if s.side != side or s.dead or s.post or s.fighting or s.advance or s.standing() or s.rout_t > 0.0 or s.stats.has("machine") or s.stats.has("shy"):
+			continue
+		if inside(s.pos) or s.pos.distance_to(at) > RECALL + _far:
+			continue
+		var prey: Squad = inmates[0]
+		for e: Squad in inmates:
+			if e.pos.distance_to(s.pos) < prey.pos.distance_to(s.pos):
+				prey = e
+		if s.foe == null or s.foe.pos.distance_to(s.pos) > 15.0:
+			s.charge_on(prey.pos)
+
+
 func _spread(b: Battle, s: Squad) -> Vector2:
 	for i in 40:
 		var p := s.beyond + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.9

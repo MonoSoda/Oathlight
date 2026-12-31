@@ -1215,6 +1215,9 @@ func _on_aim(from: Vector2, to: Vector2, done: bool) -> void:
 const RANKS := {"guard": 0, "spear": 0, "hunter": 2, "dwarf": 0, "rider": 0, "wolf": 1, "cat": 1, "hare": 1, "captain": 1, "officer": 1, "archer": 2, "healer": 2, "reviver": 2, "engineer": 2, "ram": 1, "belfry": 1, "catapult": 2, "herald": 2, "sileth": 2, "odrun": 1, "rauna": 1}
 
 
+const ABREAST := 4 # so viele Trupps stehen hoechstens nebeneinander, dann passt die Armee ins Bild
+
+
 ## Wer in der Mitte der Armee geht und genau am Ziel ankommt.
 func _head(list: Array[Squad]) -> Squad:
 	var c := mission.captain()
@@ -1228,43 +1231,58 @@ func _head(list: Array[Squad]) -> Squad:
 
 ## Plaetze einer Armee am Ziel: Trupp -> Versatz (quer, nach vorn).
 func _lineup(list: Array[Squad], mid: Vector2, across: Vector2) -> Dictionary:
-	var spots := {}
-	var ranks: Array = [[], [], []]
+	var kinds: Array = [[], [], []]
 	for s in list:
-		ranks[RANKS.get(s.kind, 1)].append(s)
-	ranks = ranks.filter(func(r: Array) -> bool: return not r.is_empty())
+		kinds[RANKS.get(s.kind, 1)].append(s)
 	var c := _head(list)
-	var home_row := 0
-	for i in ranks.size():
-		if c in ranks[i]:
+	var rows: Array = []
+	for all: Array in kinds:
+		if all.is_empty():
+			continue
+		all.sort_custom(func(a: Squad, b: Squad) -> bool: return (a.pos - mid).dot(across) < (b.pos - mid).dot(across))
+		var part: Array = []
+		for i in ceili(all.size() / float(ABREAST)):
+			part.append([])
+		# Der Hauptmann kommt in die vorderste Reihe seiner Art. Reiter werden zuerst verteilt, damit sie vorn die Flanken decken
+		if c in all:
+			part[0].append(c)
+		var riders := all.filter(func(s: Squad) -> bool: return s != c and s.kind == "rider")
+		var others := all.filter(func(s: Squad) -> bool: return s != c and s.kind != "rider")
+		var room := ceili(all.size() / float(part.size()))
+		var flanks: Array = []
+		for r: Array in part:
+			var two := riders.slice(0, mini(2, room - r.size()))
+			riders = riders.slice(two.size())
+			flanks.append(two)
+		var k := 0
+		for s: Squad in others + riders:
+			# Reihum, so bleibt links, wer links steht
+			while part[k % part.size()].size() + flanks[k % part.size()].size() >= room:
+				k += 1
+			part[k % part.size()].append(s)
+			k += 1
+		for r in part.size():
+			for n: int in flanks[r].size():
+				if n % 2:
+					part[r].push_front(flanks[r][n])
+				else:
+					part[r].push_back(flanks[r][n])
+		rows.append_array(part)
+	var home_row := rows.size() / 2
+	for i in rows.size():
+		if c in rows[i]:
 			home_row = i
-	if c == null:
-		home_row = ranks.size() / 2
-	for i in ranks.size():
-		var row: Array = ranks[i]
-		row.sort_custom(func(a: Squad, b: Squad) -> bool: return (a.pos - mid).dot(across) < (b.pos - mid).dot(across))
-		# Reiter decken die Flanken
-		var riders := row.filter(func(s: Squad) -> bool: return s.kind == "rider")
-		row = row.filter(func(s: Squad) -> bool: return s.kind != "rider")
-		for n in riders.size():
-			if n % 2:
-				row.push_front(riders[n])
-			else:
-				row.push_back(riders[n])
+	var spots := {}
+	for i in rows.size():
+		var row: Array = rows[i]
+		var middle := (row.size() - 1) / 2.0
 		if c in row:
 			# Der Hauptmann geht genau ans Ziel, damit er das Dorf einnehmen kann
 			row.erase(c)
-			spots[c] = Vector2.ZERO
-			if row.size() % 2:
-				row.insert(row.size() / 2 + 1, null)
-			else:
-				row.insert(row.size() / 2, null)
+			row.insert(row.size() / 2, c)
+			middle = row.find(c)
 		for n in row.size():
-			if row[n]:
-				var side := n - (row.size() - 1) / 2.0
-				if null in row:
-					side = n - row.find(null)
-				spots[row[n]] = Vector2(side * 10.5, (home_row - i) * 7.0)
+			spots[row[n]] = Vector2((n - middle) * 10.5, (home_row - i) * 7.0)
 	return spots
 
 

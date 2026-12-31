@@ -799,6 +799,48 @@ func _valley(m: Node) -> void:
 
 ## Belagerungsturm und Schleuderer in der Testecke: bauen, andocken, stuermen, verlieren, laden
 func _belfry(m: Node) -> void:
+	await _siege(m)
+	_homecoming(m)
+
+
+func _homecoming(m: Node) -> void:
+	m.start()
+	var r: Rampart = m.terrain.rampart
+	for s: Squad in m.battle.squads:
+		if s.side == Squad.EVIL:
+			s.hurt(s.hp + 1.0)
+	_sim(m, 0.2)
+	# Wer draussen steht, kommt zurueck, wenn jemand im Hof ist
+	var late := _raise_at(m, "orc", m.terrain.clearing(r.gates[0].at + r.gates[0].out * 45.0))
+	var foot: Squad = _raise_at(m, "guard", r.at)
+	for i in 80:
+		_sim(m, 0.5)
+		if r.inside(late.pos):
+			break
+	_check("Die Horde draussen eilt in ihren Hof zurueck", r.inside(late.pos), "%s, dein Trupp %s" % [late.pos, foot.pos])
+	if not late.dead:
+		late.hurt(late.hp + 1.0)
+	_sim(m, 0.2)
+	# Aufstellung: nie mehr als vier nebeneinander, keiner doppelt
+	var crowd: Array[Squad] = []
+	for kind: String in ["hunter", "hunter", "hunter", "hunter", "hunter", "hunter", "hunter", "hunter", "hunter", "spear", "spear", "guard", "dwarf", "rider", "rider", "rider", "healer", "officer"]:
+		crowd.append(_raise_at(m, kind, m.terrain.start + Vector2(crowd.size() * 6.0 - 50.0, 0)))
+	for size: int in [2, 5, 9, 18]:
+		var part: Array[Squad] = crowd.slice(0, size)
+		var plan: Dictionary = m._lineup(part, m.terrain.start, Vector2.RIGHT)
+		var lines := {}
+		for q: Vector2 in plan.values():
+			lines[q.y] = lines.get(q.y, 0) + 1
+		var spots := {}
+		for q: Vector2 in plan.values():
+			spots[q] = true
+		_check("Hoechstens vier nebeneinander bei %d" % size, plan.size() == size and spots.size() == size and lines.values().max() <= 4, str(lines))
+	for s in crowd:
+		s.hurt(s.hp + 1.0)
+	_sim(m, 0.2)
+
+
+func _siege(m: Node) -> void:
 	var b: Battle = m.battle
 	var r: Rampart = m.terrain.rampart
 	var mine := func(kind: String) -> Array: return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.kind == kind and not s.dead)

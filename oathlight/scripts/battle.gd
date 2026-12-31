@@ -232,7 +232,9 @@ func _walled(s: Squad, b: Squad) -> bool:
 		return false
 	if terrain.rampart:
 		# Die Besatzung bleibt drin, Angreifer kommen nur durch ein zerschlagenes Tor oder ueber einen Belagerungsturm
-		return s.side == terrain.rampart.side and not s.forced or not terrain.rampart.opened()
+		if s.side == terrain.rampart.side:
+			return s.within and not s.forced # wer draussen ist, darf durch das eigene Tor zurueck und Eindringlinge angreifen
+		return not terrain.rampart.opened()
 	return s.side == Squad.GOOD and not s.forced
 
 

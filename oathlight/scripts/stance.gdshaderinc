@@ -204,7 +204,7 @@ vec3 stance_of(vec3 v, vec2 uv, vec2 uv2, vec4 custom, float t) {
 	float spin = 0.0;
 	float sway = 0.0;
 	float hop = 0.0;
-	if (calm > 0.5) {
+	if (calm > 0.5 && custom.x > -0.5) { // Fahrzeuge (unter null) stehen still
 		float turn = t * 0.10 + fract(custom.x * 7.313) * 5.0;
 		float part = fract(turn) / 0.32; // von zehn Sekunden gut drei
 		if (part < 1.0) {

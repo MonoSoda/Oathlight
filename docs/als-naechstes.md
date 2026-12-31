@@ -10,6 +10,16 @@
 
 ## Rückmeldung zur ersten Test-APK (31.12.2026, noch nicht gebaut)
 
+**Entschieden (31.12.2026):**
+- Reihenfolge: 1. Aufstellung, Gegner am Belagerungsturm, Drehen im Stand, Krötenfarbe (Varianten zeigen). 2. Bildrate bei voller Armee messen und beheben. 3. Kapitel 1 schwerer. 4. Automodus lernt Tore und Belagerungsturm, dann neue Test-APK.
+- Schritt 1 ist gebaut (höchstens vier nebeneinander, Horde eilt in ihren Hof zurück, Fahrzeuge stehen still). Es fehlt nur die Wahl der Krötenfarbe: A Rosa, B Schwarz-Gelb, C Weiß mit roten Warzen (`_toad_a` bis `_toad_c` in `k_troops.gd`).
+- Aldwins Feuer: Knopf „Feuer entzünden“, nur nach der Eroberung und wenn Tarin am Turm steht. Er löst den Gegenangriff aus, vorher hat man beliebig viel Zeit. Keine feste Frist mehr.
+- Drei Hinterhalte mit kleinem Vorzeichen (z. B. auffliegende Vögel), Hasen decken sie auf: hinter der Furt aus dem Wald (dazu Hügel mit Schützen nah genug an die Furt), Krötenreiter am Weg zur Steinkuppe, beide Seiten der Straße zum Südtor.
+- Nur Süd- und Westtor. Der Schleichweg endet hinter der Burg an einem Zaunstück, an das der Belagerungsturm passt.
+- Bachweiler schickt der Burg laufend Nachschub und stellt zusätzliche Schützen auf den Zaun, solange es der Horde gehört.
+- Steinkuppe wird verteidigt. Gehört sie dem Spieler, kommt der Gegenangriff nur von einer Seite.
+- Ziel „Zuerst: Eichenhof einnehmen“ fällt weg.
+
 **Kapitel 1 (Karte 12)**
 - Insgesamt zu leicht. Steinkuppe (oben links) hat keine echte Verteidigung.
 - Gegenangriff auf die Burg zu leicht und beginnt zu früh (75 s nach dem Feuer): mehr Zeit zum Ausbilden und Aufstellen.
@@ -43,6 +53,10 @@
 - Belagerungsturm, Rammbock und Katapult fahren um Bäume herum.
 - Türme im Zaun für Schützen: antippen, der Trupp steigt hinauf und bleibt oben, nicht zerstörbar.
 - Testecke Außenposten (im Spiel nicht wählbar): Pfahlzaun mit Laufgang für Schützen, Tore für beide Seiten, Reparatur nur durch Pioniere, Hammer-Zeichen über Beschädigtem.
+
+- Aufstellung: höchstens vier Trupps nebeneinander, weitere dahinter, gilt in allen Kapiteln.
+- Ist jemand im Hof der Horde, eilen ihre Trupps von draußen durch die eigenen Tore zurück.
+- Rammbock, Katapult, Belagerungsturm und Wagen drehen sich im Stand nicht mehr.
 
 ## Fertig in 0.38
 

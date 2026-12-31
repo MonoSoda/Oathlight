@@ -984,6 +984,7 @@ func _place(delta: float) -> void:
 	var busy := not path.is_empty() or fighting or fling_t > 0.0 or toil_t > 0.0
 	var rage := 1.0 if fighting or fling_t > 0.0 else (0.75 if toil_t > 0.0 else 0.0)
 	var wide := 4.2 if stats.has("machine") else 1.0
+	var wheeled := kind == "wagon" or stats.has("machine")
 	var low := 1.0 if hidden else 0.0
 	if kneeling():
 		low = 1.5
@@ -1040,7 +1041,7 @@ func _place(delta: float) -> void:
 		_buf[o + 11] = p.y - pos.y
 		for k in 4:
 			_buf[o + 12 + k] = 1.0
-		_buf[o + 16] = _phase[i] if role < 0 else 8.0 + _act + 0.96 * _act_far
+		_buf[o + 16] = (_phase[i] if not wheeled else -1.0 - _phase[i]) if role < 0 else 8.0 + _act + 0.96 * _act_far
 		_buf[o + 17] = _walk[i] if role < 0 else 2.0 * role + _walk[i]
 		_buf[o + 18] = rage
 		_buf[o + 19] = _crouch

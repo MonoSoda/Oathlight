@@ -4690,10 +4690,10 @@ func _reins(big: Vector3, hand: Vector3, col: Color) -> void:
 
 
 ## Kugelrunde Kroete mit herausgestreckter Zunge jagt der Fliege an der Angel nach, hinten sitzt ein zweiter Goblin mit Keule
-func _toad() -> void:
+func _toad(skin := Color("8a4ac8"), belly := Color("f4c8e0"), feet := Color("ffd23c"), eye := Color("ffe04a"), wart := Color("c07af0")) -> void:
 	var big := V(1.22, 1.08, 1.08)
-	_frog(big, Color("8a4ac8"), Color("f4c8e0"), Color("ffd23c"), Color("ffe04a"), 0.06, 1.25)
-	_warts(big, Color("c07af0"), [[-1.0, 0.2, 0.1], [1.05, 0.1, 0.12], [-1.25, -0.35, 0.1], [1.2, -0.45, 0.09], [0.0, -0.78, 0.09]])
+	_frog(big, skin, belly, feet, eye, 0.06, 1.25)
+	_warts(big, wart, [[-1.0, 0.2, 0.1], [1.05, 0.1, 0.12], [-1.25, -0.35, 0.1], [1.2, -0.45, 0.09], [0.0, -0.78, 0.09]])
 	mark()
 	m.tube([V(0.05, 0.54, 1.12), V(0.08, 0.56, 1.42), V(0.1, 0.72, 1.6)], [0.1, 0.09, 0.12], Color("ff5a7a"), 5)
 	var orange := Color("ff7a1c")
@@ -4733,6 +4733,18 @@ func _toad() -> void:
 	mark(SOFT)
 	_jarm(back, 1, V(0.46, 0.3, 0.0), V(0.36, 0.3, 0.3), V(1, 0, 0))
 	mark()
+
+
+func _toad_a() -> void:
+	_toad(Color("ff5fa8"), Color("fff0f4"), Color("ffffff"), Color("ffe04a"), Color("ffd0e4"))
+
+
+func _toad_b() -> void:
+	_toad(Color("26242e"), Color("ffd21c"), Color("ffd21c"), Color("ff5a2a"), Color("ffd21c"))
+
+
+func _toad_c() -> void:
+	_toad(Color("f4ead2"), Color("ffffff"), Color("e8382c"), Color("ffb01c"), Color("e8382c"))
 
 
 ## Pikk, Haeuptling von Krummbach: Flickenmantel, Knochenkette, Hornstab mit Gloeckchen, Trommel an der Seite
