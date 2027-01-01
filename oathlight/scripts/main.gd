@@ -27,6 +27,7 @@ var intro := Intro.new() # Kamerafahrt mit Erzaehlung vor der Mission
 var prologue := Prologue.new()
 var builder := Builder.new() # Bauauswahl der Pioniere
 var chosen: Array[Squad] = []
+var _by_all := false # mit "Alle" ausgewaehlt
 var pilot := Autoplay.new() # Automodus
 var manual := false # im Selbsttest wird von Hand weitergerechnet
 var _marker := MeshInstance3D.new()
@@ -250,9 +251,14 @@ func _ready() -> void:
 		pixels.on = on
 		hud.choice.pixel = on)
 	hud.all_squads.connect(func() -> void:
-		var whole: bool = mission.level["kind"] == "waves" # in der Burg gilt es fuer die ganze Besatzung
-		var list := battle.squads.filter(_mine if whole else _in_view)
+		if undoes():
+			_choose([]) # noch einmal tippen hebt die Auswahl wieder auf
+			hud.hint.text = tr("Auswahl aufgehoben.")
+			return
+		var whole: bool = mission.level["kind"] == "waves"
+		var list := _everyone()
 		_choose(list)
+		_by_all = not chosen.is_empty()
 		if whole:
 			hud.hint.text = tr("Alle %d Trupps ausgewählt.") % list.size()
 			return
@@ -629,7 +635,18 @@ func _recruit(kind: String) -> void:
 		hud.hint.text = tr("%s: in Ausbildung, fertig in %d Sekunden.") % [tr(Squad.KINDS[kind]["name"]), int(Mission.TRAIN[kind])]
 
 
+## Wen der Knopf "Alle" gerade meint. In der Burg gilt er fuer die ganze Besatzung.
+func _everyone() -> Array:
+	return battle.squads.filter(_mine if mission.level["kind"] == "waves" else _in_view)
+
+
+## Hebt "Alle" die Auswahl auf? Ja, wenn sie von ihm stammt und gerade niemand Neues dazukaeme.
+func undoes() -> bool:
+	return _by_all and not chosen.is_empty() and _everyone().all(func(s: Squad) -> bool: return s in chosen or s.inside != null)
+
+
 func _choose(list: Array) -> void:
+	_by_all = false
 	for s in chosen:
 		s.selected = false
 	chosen.assign(list.filter(func(s: Squad) -> bool: return s.inside == null))
@@ -775,7 +792,7 @@ func _aim(kind: String) -> void:
 	if aiming == "fox" and again:
 		hud.hint.text = tr("Tippe auf das neue Ziel für den Fuchs. Noch einmal auf sein Zeichen ruft ihn zurück.")
 	elif aiming == "fox":
-		hud.hint.text = tr("Tippe auf den Ort, den der Fuchs durchsuchen soll. Er wittert auch Versteckte und bleibt dort, solange seine Kraft reicht.")
+		hud.hint.text = tr("Tippe auf den Ort, den der Fuchs durchsuchen soll. Er wittert auch Versteckte und bleibt dort, bis du ihn weiterschickst oder zurückrufst.")
 	elif aiming == "owl":
 		hud.hint.text = tr("Tippe auf den Ort, den der Kauz überfliegen soll. Er kreist dreimal und kommt zurück. Unter Bäume und in Nebel sieht er nicht.")
 	else:
@@ -936,8 +953,14 @@ func _on_tap(at: Vector2) -> void:
 		_mark(best.pos, Color("ff6a4a"))
 		hud.hint.text = tr("Angriff!")
 		return
+	if best and best.vigil and mission.reclaim and mission.reclaim.plight.pinned(best):
+		hud.hint.text = tr("%s sind umzingelt. Vertreibt zuerst die Goblins rundherum, dann können sie mitkommen.") % tr(best.stats["name"])
+		return
 	if best and best.vigil:
 		hud.hint.text = tr("%s bewachen diesen Weg. Schick Tarin, einen Unterhauptmann oder den Boten zu ihnen, dann folgen sie dir.") % tr(best.stats["name"])
+		return
+	if best and best.ally and mission.reclaim and mission.reclaim.plight.leads(best):
+		hud.hint.text = tr("%s kämpfen noch für sich. Besiege die Goblins, dann schließen sie sich dir an.") % tr(best.stats["name"])
 		return
 	if best and best.ally:
 		hud.hint.text = tr("%s kämpfen für sich. Sie folgen Tarin und helfen, wo Feinde sind.") % tr(best.stats["name"])
@@ -1568,6 +1591,8 @@ func _process(delta: float) -> void:
 			hud.hint.text = tr(c.told)
 			c.told = ""
 	hud.horn.visible = mission.phase == "build"
+	if Engine.get_process_frames() % 10 == 0: # jedes Bild waere verschwendet
+		hud.all_button.caption = "Abwählen" if undoes() else "Alle"
 	hud.fire.visible = mission.reclaim != null and not mission.over and mission.reclaim.ready_to_light()
 	hud.light.visible = mission.phase == "fight" and Forge.level("light") > 0
 	hud.light.disabled = not mission.lit

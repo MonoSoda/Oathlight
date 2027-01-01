@@ -157,7 +157,7 @@ func _draw() -> void:
 		elif s.shaken_t > 0.0:
 			note = tr("überrumpelt")
 		elif s.vigil:
-			note = tr("bewacht den Weg")
+			note = tr("umzingelt") if reclaim and reclaim.plight.pinned(s) else tr("bewacht den Weg")
 		elif s.hidden:
 			note = tr("versteckt")
 		elif s.post:
@@ -349,10 +349,10 @@ func _draw_health(s: Squad, p: Vector2) -> void:
 		var x := box.position.x + 52.0 * s.men / s._full
 		draw_rect(Rect2(x, box.position.y, box.end.x - x, 6), Color("4a4458"))
 	if s.side == Squad.GOOD and s.wind < Squad.WIND - 0.2:
-		# Puste: gelb beim Rennen, blass solange sie zurueckkommt
+		# Puste: gelb beim Rennen, blass solange sie zurueckkommt, gruen bei einem Unterhauptmann
 		var low := p.y + (15 if s.kind == "reviver" else 9)
 		draw_rect(Rect2(p.x - 27, low - 1, 54, 5), Color("171022"))
-		draw_rect(Rect2(p.x - 26, low, 52.0 * s.wind / Squad.WIND, 3), Color("ffd45c") if s.running else Color("c9d6f2"))
+		draw_rect(Rect2(p.x - 26, low, 52.0 * s.wind / Squad.WIND, 3), Color("7df0a0") if s.spurred else (Color("ffd45c") if s.running else Color("c9d6f2")))
 	if s.kind == "reviver":
 		draw_rect(Rect2(p.x - 26, p.y + 9, 52, 4), Color("171022"))
 		draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * s.glow / Squad.GLOW, 4), Color("8dffc8"))
@@ -557,7 +557,7 @@ func _draw_bridge(b: Bridge, font: Font) -> void:
 		draw_rect(Rect2(p.x - 37, p.y + 5, 74, 8), Color("20281acc"))
 		draw_rect(Rect2(p.x - 36, p.y + 6, 72.0 * (1.0 - b.harm), 6), Color("ff9a4a"))
 		return
-	_text(font, p, tr("Eingestürzte Brücke") if b.share() <= 0.0 else tr("Brücke · %d %%") % int(b.share() * 100.0), 13, Color("ffe08a"))
+	_text(font, p, tr("Eingestürzte Brücke") if b.share() <= 0.0 else tr("Brücke · %d %%") % int(b.share() * 100.0), 13, Color("fff6dc"))
 	if b.share() > 0.0:
 		draw_rect(Rect2(p.x - 37, p.y + 5, 74, 8), Color("20281acc"))
 		draw_rect(Rect2(p.x - 36, p.y + 6, 72.0 * b.share(), 6), Color("ffd45c"))
@@ -581,11 +581,12 @@ func _draw_hammers() -> void:
 	for w in spots:
 		if cam.is_position_behind(w):
 			continue
-		var p := cam.unproject_position(w) + Vector2(0, 2.0 * sin(Time.get_ticks_msec() / 260.0))
-		draw_circle(p, 17.0, Color("20281acc"))
-		draw_circle(p, 15.0, Color("ffd45c"))
-		draw_line(p + Vector2(-7, 9), p + Vector2(4, -4), Color("6b4326"), 4.0)
-		draw_line(p + Vector2(-2, -9), p + Vector2(9, 2), Color("3c4152"), 8.0)
+		var p := cam.unproject_position(w)
+		# Nur der Hammer mit dunklem Umriss, damit er nicht vom Geschehen ablenkt
+		for pen: Array in [[Color("171022c0"), 3.0], [Color.TRANSPARENT, 0.0]]:
+			var rim: float = pen[1]
+			draw_line(p + Vector2(-6, 8), p + Vector2(3, -3), pen[0] if rim > 0.0 else Color("b07c4c"), 3.0 + rim)
+			draw_line(p + Vector2(-2, -8) - Vector2(rim, rim) * 0.35, p + Vector2(8, 2) + Vector2(rim, rim) * 0.35, pen[0] if rim > 0.0 else Color("c9cedb"), 6.0 + rim)
 
 
 ## Lebensleiste eines beschaedigten Tores.

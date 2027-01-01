@@ -14,7 +14,7 @@ Stand: 27. Dezember 2026. Entwurf zum Freigeben, gebaut ist noch nichts. Alle Me
 
 ### Ablauf
 
-1. **Eichenhof.** Das freie Dorf liegt gleich am Weg. Hier bildest du deine ersten Truppen aus.
+1. **Eichenhof.** Goblins greifen das Dorf an, Speerträger und Pioniere halten es noch. Hilfst du rechtzeitig, schließen sie sich dir an, und du bildest hier deine ersten Truppen aus. Kommst du zu spät, musst du das Dorf erst zurückholen.
 2. **Die Furt.** Der direkte Weg über den Fluss. Am anderen Ufer steht eine Straßensperre.
 3. **Der Hügel.** Schützen beschießen von dort die Furt. Wer sie zuerst ausschaltet, hat es leichter. Im Wald daneben lauert ein Hinterhalt und greift an, wenn du halb drüben bist. Zwei weitere warten am Weg zur Steinkuppe und an der Straße zum Südtor. Auffliegende Vögel verraten sie, Hasen decken sie auf.
 4. **Das Südtor.** Der offene Weg in die Burg, mit dem Rammbock.
@@ -30,6 +30,7 @@ Bei der Flucht reißen die Goblins ein Tor ein, egal auf welchem Weg du hereinko
 
 - Greifst du die Burg an, solange **Bachweiler** dem Feind gehört, kommen von dort immer wieder Trupps, und zusätzliche Schützen stehen auf dem Zaun.
 - Nimmst du Bachweiler zuerst, wird die Burg leichter, und du hast ein Dorf mehr.
+- In der Ecke hinter Bachweiler sind **Zwerge** umzingelt. Befreist du sie, holt Falk sie zu dir.
 - **Steinkuppe** ist freiwillig. Dorf und Weg sind bewacht. Gehört es dir, kommt der Gegenangriff nur von Süden.
 
 **Gegner:** rund 30 Trupps.

@@ -23,7 +23,7 @@ const BODIES := 160
 
 const BLAZE := 9.0 # so weit greift die Eidflamme auf Feinde ueber
 const MEND := 15.0 # Reichweite der Heiler
-const SEEK := 38.0 # so weit gehen sie von selbst zu Verwundeten
+const SEEK := 62.0 # so weit gehen sie von selbst zu Verwundeten
 var targets: Array[Vector2] = [] # Tuerme der Horde, auf die Katapulte von selbst werfen duerfen
 var crafts := Crafts.new() # freies Bauen der Pioniere
 var outposts: Array[Outpost] = []
@@ -35,6 +35,7 @@ var boons := {} # nur im Wellenmodus gefuellt
 var posts: Array[Vector2] = [] # eigene Doerfer halten Ausschau
 var lairs: Array[Vector2] = [] # Tuerme der Hordendoerfer, dorthin fliehen ihre Trupps
 var eye := Vector3.INF # Kamera, um verdeckte Trupps anzudeuten
+var _officers: Array[Squad] = [] # draussen auf dem Feld, jedes Bild neu
 var chief: Squad # der Hauptmann, auch wenn er in einem Dorf ist
 var roam := Roam.new() # Hasen auf eigene Faust
 const GEAR_AT := 26.0 # so weit sieht sich die Horde nach Rammboecken, Tuermen und Katapulten um
@@ -263,10 +264,10 @@ func _mend(s: Squad, delta: float) -> void:
 		if s.skill_t > 0.0:
 			b.heal(2.2 * delta)
 			b.mend_t = 0.4
-		elif s.combat_t <= 0.0 and s.path.is_empty() and (weakest == null or b.health() < weakest.health()):
+		elif s.combat_t <= 0.0 and (weakest == null or b.health() < weakest.health()):
 			weakest = b
 	if weakest:
-		weakest.heal((2.0 if weakest.combat_t > 0.0 else 5.0) * delta)
+		weakest.heal((2.0 if weakest.combat_t > 0.0 else 5.0) * (1.0 if s.path.is_empty() else 0.6) * delta) # im Gehen etwas langsamer
 		weakest.mend_t = 0.4
 
 
@@ -298,10 +299,10 @@ func _hurts(s: Squad, b: Squad) -> bool:
 
 
 ## Heiler und Erwecker suchen sich in der Naehe selbst Verwundete und weichen Feinden aus.
-## Befehle des Spielers gehen vor, und wer lauern soll, bleibt stehen.
+## Befehle des Spielers gehen vor, und wer lauern soll, bleibt stehen. Wer beschuetzt, versorgt alle rund um seinen Schuetzling.
 func _tend(s: Squad, delta: float) -> void:
 	s.tend_t -= delta
-	if s.tend_t > 0.0 or s.hold or s.firm or s.warding() or s.standing() or not (s.tending or s.path.is_empty()):
+	if s.tend_t > 0.0 or s.hold or s.firm or s.standing() or not (s.tending or s.path.is_empty()):
 		return
 	s.tend_t = 0.7
 	var threat: Squad = null
@@ -325,7 +326,7 @@ func _tend(s: Squad, delta: float) -> void:
 	var score := INF
 	for b in squads:
 		var d := b.pos.distance_to(s.pos)
-		if d > SEEK or not _hurts(s, b) or _fenced(s, b.pos) or (s.kind == "reviver" and b.combat_t > 0.0):
+		if d > SEEK or (s.warding() and b.pos.distance_to(s.ward_at) > SEEK * 0.5) or not _hurts(s, b) or not _reach(s, b.pos) or (s.kind == "reviver" and b.combat_t > 0.0):
 			continue
 		var rank := (b.strength() if s.kind == "reviver" else b.health()) + d / 60.0 + (0.4 if b.combat_t > 0.0 else 0.0)
 		if rank < score:
@@ -352,6 +353,23 @@ func _tend(s: Squad, delta: float) -> void:
 ## Weg zu einem Ort, den ein Trupp von sich aus geht.
 func trail(s: Squad, to: Vector2) -> PackedVector2Array:
 	return terrain.rampart.route(s, to, false) if terrain.rampart else terrain.find_path(s.pos, to, false, s.mounted(), s.bulky())
+
+
+## Durch ein offenes Tor gehen Heiler mit, aussen um den Zaun herum laufen sie nicht.
+func _reach(s: Squad, p: Vector2) -> bool:
+	if not _fenced(s, p):
+		return true
+	if terrain.rampart == null:
+		return false
+	var by := s.way(p)
+	if by.is_empty() or by[-1].distance_to(p) > 6.0:
+		return false
+	if terrain.rampart.side != s.side and terrain.rampart.gates.any(func(g: Gate) -> bool: return not g.broken and g.crossed(s.pos, by)):
+		return false # vor einem fremden, geschlossenen Tor
+	var far := s.pos.distance_to(by[0])
+	for i in range(1, by.size()):
+		far += by[i - 1].distance_to(by[i])
+	return far < SEEK * 1.5
 
 
 ## Liegt die Burgmauer dazwischen? Dann geht niemand von selbst hinaus.
@@ -416,7 +434,10 @@ func step(delta: float) -> void:
 	if _look_t <= 0.0:
 		_look_t = 0.2
 		_look()
+	_officers.clear()
 	for s in squads:
+		if s.kind == "officer" and not s.dead and s.inside == null:
+			_officers.append(s)
 		s.within = terrain.walled(s.post.foot if s.post and s.post.fixed else s.pos)
 		s.work = ""
 		s.ring = Vector2.INF
@@ -602,6 +623,7 @@ func _look() -> void:
 
 func _think(s: Squad, delta: float) -> void:
 	s.led = s.side == Squad.GOOD and s.kind != "captain" and is_instance_valid(chief) and not chief.dead and chief.inside == null and chief.pos.distance_to(s.pos) < Squad.LEAD
+	s.spurred = s.side == Squad.GOOD and s.kind != "officer" and not s.ally and _officers.any(func(o: Squad) -> bool: return o.pos.distance_to(s.pos) < Squad.LEAD)
 	if s.kind in Squad.HEROES and s.combat_t <= 0.0:
 		s.heal(1.5 * delta) # erholt sich nach dem Kampf langsam
 	s.combat_t -= delta
@@ -872,6 +894,8 @@ func _stay_by(s: Squad) -> void:
 		return
 	if s.ward:
 		s.ward_at = s.ward.pos
+	if s.kind in ["healer", "reviver"] and (s.tending or squads.any(func(b: Squad) -> bool: return _hurts(s, b) and b.combat_t <= 0.0 and b.pos.distance_to(s.pos) < MEND)):
+		return # erst die Verwundeten, dann zurueck auf seinen Platz
 	if s.foe and not s.foe.dead:
 		if s.foe.pos.distance_to(s.ward_at) < _alarm(s) + 7.0 or (s.ward and s.foe.foe == s.ward) or s.pos.distance_to(s.foe.pos) < maxf(range_of(s), CONTACT):
 			return

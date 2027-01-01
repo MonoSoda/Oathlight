@@ -42,6 +42,10 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 - Nicht immer ein freies Dorf am Start. Höchstens ein Drittel der Gegner steht direkt an Dorf oder Burg.
 - Abwechslung: Festungen nur in Kapitel 4, 6 und 10, kleine Außenposten in 1, 3 und 9.
 - Ein Außenposten arbeitet genau wie ein Dorf, sieht aber nicht so aus. Keine Extra-Boni.
+- **Anfang von Kapitel 1:** Tarin startet klein mit Falk, Schildträgern und Bogenschützen und rettet die Verbündeten in Eichenhof. Kommt er zu spät, geht es schwerer weiter, verloren ist die Mission nicht. Falk bleibt dabei und kann Verbündete abholen, zum Beispiel die umzingelten Zwerge hinter Bachweiler.
+- **Unterhauptmann:** Trupps in seiner Nähe rennen doppelt so lange und erholen sich doppelt so schnell.
+- **Kartenrand:** dichte Nebelwand, keine gespiegelte Landschaft.
+- **Zeichen auf der Karte** bleiben unauffällig, der Hammer ohne gelben Kreis. „Alle“ noch einmal tippen hebt die Auswahl auf.
 - **Belagerungsturm** (Kapitel 1 und Testecke): geschlossener Bretterturm mit blauem Dach. Sechs Pioniere bauen ihn und schieben ihn an ein gerades Stück Zaun. Dort klappt die Brücke herunter, und eigene Fußtruppen kommen ohne Tor auf den Laufgang. Reiter und Geräte nicht, die Horde auch nicht. Langsam und zerstörbar, wird nur auf freiem Feld gebaut. Fällt er, ist der Weg wieder zu.
 - **Fahrbares Gerät und Bäume:** Belagerungsturm, Rammbock und Katapult fahren in allen Kapiteln um Bäume herum. Vor Wald und zugewachsenen Lichtungen halten sie an. Nur wo es keinen anderen Weg gibt, streifen sie einen Baum.
 - **Krötenreiter** (Kapitel 1 und Testecke): dicke rosa Kröte läuft einer Fliege an der Angel hinterher, vorn lenkt ein Goblin mit Anglerhut, hinten sitzt einer mit Keule. Zehn Kröten je Trupp, fast so schnell wie Reiter, jagen am liebsten die Schützen, halten wenig aus. Speerträger treffen sie anderthalbmal so hart (doppelt war zu stark, das galt nur gegen Kröten, sonst bleiben Speerträger unverändert). Durch tiefes Wasser kommen sie nicht, auch nicht in Kapitel 2 (ausdrücklich abgelehnt).

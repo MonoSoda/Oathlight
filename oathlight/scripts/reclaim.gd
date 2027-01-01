@@ -23,6 +23,7 @@ var help_t := 0.0
 var told := false # der Hinweis auf den Knopf kam schon
 var gone := false # die Schuetzen aus Bachweiler sind abgezogen
 var lurk := Lurk.new()
+var plight := Plight.new()
 var _flame: Flame
 var _grown := 0.0
 
@@ -46,6 +47,9 @@ func setup(of: Mission) -> void:
 	lurk.setup(mission)
 	lurk.top_level = true
 	add_child(lurk)
+	plight.setup(mission)
+	plight.top_level = true
+	add_child(plight)
 
 
 ## Einzelne Baeume, die Rammbock und Belagerungsturm den Weg zur Burg versperren, weichen.
@@ -78,6 +82,7 @@ func start() -> void:
 	told = false
 	gone = false
 	lurk.start()
+	plight.start()
 	# Schuetzen aus Bachweiler auf freien Zauntuermen, am liebsten ueber den Toren
 	var r := mission.terrain.rampart
 	var free := r.nests.filter(func(n: Outpost) -> bool: return n.crew == null and not mission.battle.squads.any(func(s: Squad) -> bool: return s.pos.distance_to(n.at) < 9.0))
@@ -109,6 +114,7 @@ func _process(delta: float) -> void:
 
 func step(delta: float) -> void:
 	lurk.step(delta)
+	plight.step(delta)
 	help_t = maxf(help_t - delta, 0.0)
 	_lend()
 	if stage in [TAKE, LIGHT]:

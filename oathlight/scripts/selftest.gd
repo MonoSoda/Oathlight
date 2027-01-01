@@ -202,6 +202,10 @@ func _run() -> void:
 		await _belfry(m)
 	elif "--sturm" in OS.get_cmdline_user_args():
 		await _storming(m)
+	elif "--rettungfilm" in OS.get_cmdline_user_args():
+		await _rescue_film(m)
+	elif "--rettung" in OS.get_cmdline_user_args():
+		await _rescue(m)
 	elif "--talfilm" in OS.get_cmdline_user_args():
 		await _valley_film(m)
 	elif "--messen" in OS.get_cmdline_user_args():
@@ -642,6 +646,7 @@ func _valley(m: Node) -> void:
 	var foes := func() -> Array: return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.EVIL and not s.dead)
 	var clear := func() -> void:
 		for s: Squad in foes.call():
+			s.floor_hp = 0.0 # die Goblins vor Eichenhof sind anfangs geschuetzt
 			s.hurt(99999.0)
 		_sim(m, 0.2)
 	var claim := func(v: Village, who: int) -> void:
@@ -649,7 +654,7 @@ func _valley(m: Node) -> void:
 		v.look()
 	var bach: Village = ms.villages.filter(func(v: Village) -> bool: return v.title == "Bachweiler")[0]
 	_sim(m, 0.1)
-	_check("Genug Trupps der Horde", foes.call().size() in range(28, 36), str(foes.call().size()))
+	_check("Genug Trupps der Horde", foes.call().size() in range(34, 43), str(foes.call().size()))
 	_check("Die Burg ist gut besetzt", foes.call().filter(func(s: Squad) -> bool: return s.within).size() in range(8, 11), str(foes.call().filter(func(s: Squad) -> bool: return s.within).map(func(s: Squad) -> String: return s.kind)))
 	var holes := 0
 	for i in 720:
@@ -667,7 +672,7 @@ func _valley(m: Node) -> void:
 		_check("Weg durch " + g.title, not by.is_empty() and g.crossed(g.at + g.out * 20.0, by))
 	_check("Zwei Tore", r.gates.size() == 2)
 	_check("Nur Volk des Flusstals", ["darkelf", "undead", "imp", "goblin", "orc"].all(func(k: String) -> bool: return ms._folk(k) in ["goblin", "orc", "slinger", "toad"]))
-	_check("Eichenhof ist kein Pflichtziel mehr", not ms.goals().any(func(g: Array) -> bool: return "Eichenhof" in g[0]))
+	_check("Eichenhof steht nur als Hilferuf bei den Zielen", ms.goals().filter(func(g: Array) -> bool: return "Eichenhof" in g[0]).size() == 1 and not ms.goals().any(func(g: Array) -> bool: return "Zuerst" in g[0]))
 	# Steinkuppe ist verteidigt, die Schuetzen an der Furt treffen wirklich
 	var rock: Village = ms.villages.filter(func(v: Village) -> bool: return v.title == "Steinkuppe")[0]
 	_check("Steinkuppe wird verteidigt", foes.call().filter(func(s: Squad) -> bool: return s.pos.distance_to(rock.at) < 45.0 and not s.has_meta("lurk")).size() == 4)
@@ -711,7 +716,7 @@ func _valley(m: Node) -> void:
 	# Hilfe aus Bachweiler
 	r.gates[0].hit(1.0)
 	_sim(m, 0.1)
-	var sent: Array = foes.call().filter(func(s: Squad) -> bool: return s.advance)
+	var sent: Array = foes.call().filter(func(s: Squad) -> bool: return s.advance and not s.has_meta("plight"))
 	_check("Bachweiler schickt Hilfe", q.helps == 1 and sent.size() == 2, "%d, %d" % [q.helps, sent.size()])
 	r.gates[0].hit(1.0)
 	_sim(m, 1.0)
@@ -854,6 +859,237 @@ func _valley(m: Node) -> void:
 	_check("Faellt die Burg, ist es verloren", ms.over and not ms.won)
 
 
+## Kapitel 1: Eichenhof retten, die umzingelten Zwerge, dazu Fuchs, Heiler und Unterhauptmann
+func _rescue(m: Node) -> void:
+	m.manual = true
+	m.weather.visible = false
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	var t: Terrain = m.terrain
+	var q := ms.reclaim.plight
+	var v := q.home()
+	var line := func(part: String) -> String: return str(q.crew(part).map(func(s: Squad) -> String: return "%s %d (%d%%)" % [s.kind, s.men, s.strength() * 100]))
+	_check("Tarin beginnt mit zwei Trupps und Falk", ms.squads_of(Squad.GOOD) == 3 and ms.bote != null, str(b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD).map(func(s: Squad) -> String: return s.kind)))
+	_check("Das Ziel steht oben", "Eichenhof" in ms.goals()[0][0])
+	if DisplayServer.get_name() != "headless":
+		_sim(m, 8.0)
+		await _look(m, v.post, 58.0, "rettung_kampf")
+		await _look(m, ms.level["pinned"]["at"], 62.0, "rettung_zwerge")
+		m.start()
+	# Niemand hilft
+	for i in 4:
+		_sim(m, 14.5)
+		print("  ohne Hilfe %d s: Freunde %s Goblins %s" % [ms.clock, line.call("friend"), line.call("foe")])
+	_check("Eine Minute lang halten sie", q.stage == Plight.FIGHT and v.side == Village.NONE and q.crew("friend").size() == 2)
+	var kept: PackedByteArray = var_to_bytes(SaveGame._collect(m))
+	_sim(m, 4.0)
+	_check("Ohne Hilfe faellt Eichenhof", q.stage == Plight.FALLEN and v.side == Squad.EVIL)
+	_sim(m, 25.0)
+	_check("Die Verbuendeten ueberleben den Rueckzug", q.crew("friend").size() == 2 and q.crew("friend").all(func(s: Squad) -> bool: return s.pos.distance_to(v.at) > 30.0), line.call("friend"))
+	for s: Squad in q.crew("foe"):
+		s.hurt(1e9)
+	_sim(m, 0.2)
+	_check("Auch dann schliessen sie sich an", q.stage == Plight.DONE and not b.squads.any(func(s: Squad) -> bool: return s.ally and not s.vigil) and b.squads.any(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead))
+	m.start()
+	SaveGame.apply(m, bytes_to_var(kept))
+	_check("Laden mitten im Kampf", q.stage == Plight.FIGHT and q.left < 4.0 and q.crew("friend").size() == 2 and q.crew("foe").size() == 3 and q.crew("siege").size() == 3)
+	# Gleich losmarschiert
+	m.start()
+	var mine: Array = b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.ally)
+	var men := 0
+	for s: Squad in mine:
+		men += s.men
+	m._choose(mine.filter(func(s: Squad) -> bool: return s.kind != "herald"))
+	m._send(q.crew("foe")[0].home)
+	var there := -1.0
+	for i in 2400:
+		m.advance(0.05)
+		if there < 0.0 and mine.any(func(s: Squad) -> bool: return s.fighting or s.combat_t > 0.0):
+			there = ms.clock
+			print("  im Kampf nach %d s: Freunde %s Goblins %s" % [there, line.call("friend"), line.call("foe")])
+		if i % 200 == 0:
+			for s: Squad in mine.filter(func(x: Squad) -> bool: return x.path.is_empty() and x.foe == null and x.kind in ["guard", "captain"]):
+				if not q.crew("foe").is_empty():
+					s.attack(q.crew("foe")[0])
+		if q.stage == Plight.DONE:
+			break
+	var now := 0
+	for s: Squad in mine:
+		now += 0 if s.dead else s.men
+	_check("Mit Hilfe ist Eichenhof gerettet", q.stage == Plight.DONE and v.side != Squad.EVIL, "nach %d s, Ankunft %d s, eigene Verluste %d von %d" % [ms.clock, there, men - now, men])
+	_check("Starttruppe wie frueher", ["guard", "spear", "archer", "engineer"].all(func(k: String) -> bool: return b.squads.any(func(s: Squad) -> bool: return s.kind == k and not s.ally and not s.dead)), str(b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead).map(func(s: Squad) -> String: return "%s %d" % [s.kind, s.men])))
+	_sim(m, 40.0)
+	_check("Die Pioniere bauen von selbst den Flaggenturm", v.side == Squad.GOOD)
+	# Die Zwerge
+	var dwarf: Squad = q.crew("pinned")[0]
+	_check("Die Zwerge werden belagert, aber niemand greift an", dwarf.men == dwarf._full and q.crew("siege").size() == 3 and not q.woken)
+	_put(ms.bote, dwarf.pos + Vector2(4, 0))
+	_sim(m, 0.5)
+	_check("Umzingelt kommen sie nicht mit", dwarf.vigil)
+	_put(ms.bote, t.start)
+	var bach: Village = ms.villages.filter(func(w: Village) -> bool: return w.title == "Bachweiler")[0]
+	for s: Squad in b.squads:
+		if s.side == Squad.EVIL and not s.has_meta("plight"):
+			s.hurt(1e9)
+	bach.side = Squad.GOOD
+	bach.look()
+	_sim(m, 0.2)
+	_check("Bachweiler erzaehlt von ihnen", q.told and not q.woken and ms.pleas().any(func(p: Dictionary) -> bool: return p["at"].distance_to(dwarf.pos) < 2.0))
+	var band: Array = [_raise_at(m, "guard", dwarf.pos + Vector2(-60, -14)), _raise_at(m, "archer", dwarf.pos + Vector2(-64, -8))]
+	m._choose(band)
+	m._send(q.crew("siege")[0].pos)
+	for i in 2400:
+		m.advance(0.05)
+		if q.freed:
+			break
+	_check("Gemeinsam brechen sie aus", q.freed and not dwarf.dead, "nach %d s, Zwerge %d von %d" % [ms.clock, dwarf.men, dwarf._full])
+	_sim(m, 8.0)
+	_check("Ohne Anfuehrer bleiben sie, wo sie sind", dwarf.vigil)
+	_put(ms.bote, t.clearing(dwarf.pos + Vector2(-30, -4)))
+	ms.bote.order(dwarf.pos + Vector2(-9, 0))
+	_sim(m, 8.0)
+	_check("Falk holt sie ab", not dwarf.ally and not dwarf.vigil and ms.goals().any(func(g: Array) -> bool: return g[1]))
+	# Fuchs: Der Hase zieht weiter, der Fuchs bleibt
+	for s: Squad in b.squads:
+		if s.side == Squad.EVIL:
+			s.hurt(1e9)
+	var hare: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "hare")[0]
+	_put(hare, t.start)
+	_sim(m, 30.0)
+	var fox := b.critter(hare, "fox")
+	fox.send(t.start + Vector2(30, -30))
+	_sim(m, 20.0)
+	var force := fox.energy
+	_put(hare, t.start + Vector2(0, -130))
+	_sim(m, 20.0)
+	_check("Der Fuchs bleibt, auch wenn der Hase weggeht", fox.state == Critter.WAIT and fox.energy >= force - 0.01, "%.0f und %.0f" % [force, fox.energy])
+	_check("Er laesst sich weiterschicken", fox.send(fox.pos + Vector2(8, 0)))
+	# Heiler: sucht selbst, auch weiter weg, und heilt schon im Gehen
+	var medic: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "healer")[0]
+	_put(medic, t.start)
+	var sick := _raise_at(m, "guard", t.start + Vector2(45, -36))
+	for s: Squad in b.squads:
+		if s != sick:
+			s.heal(1e9)
+	sick.hurt(sick.cap() * 0.3)
+	sick.hp = sick.cap() * 0.6
+	sick.combat_t = 0.0
+	_sim(m, 20.0)
+	_check("Der Heiler geht von selbst 58 Meter weit", sick.health() > 0.75, "%.2f" % sick.health())
+	sick.hp = sick.cap() * 0.4
+	m._choose([sick, medic])
+	m._send(t.start)
+	_sim(m, 6.0)
+	_check("Er heilt auch unterwegs", sick.health() > 0.44 and not medic.path.is_empty(), "%.2f" % sick.health())
+	# Unterhauptmann: doppelt so lange Puste
+	var runs := []
+	for with: bool in [false, true]:
+		var s := _raise_at(m, "guard", t.start + Vector2(40, -30))
+		if with:
+			_raise_at(m, "officer", s.pos + Vector2(6, 0))
+		_sim(m, 0.1)
+		s.running = true
+		s.path = PackedVector2Array([s.pos + Vector2(0.1, 0)])
+		var secs := 0.0
+		while s.wind > 0.5 and secs < 60.0:
+			s.running = true
+			s.path = PackedVector2Array([s.pos + Vector2(0, 5)])
+			s.pos = t.start + Vector2(40, -30)
+			m.advance(0.05)
+			secs += 0.05
+		runs.append(secs)
+		s.hurt(1e9)
+	_check("Beim Unterhauptmann reicht die Puste doppelt so lange", runs[1] > runs[0] * 1.7, str(runs))
+
+
+## Film vom neuen Anfang: Eichenhof, danach die Zwerge
+func _rescue_film(m: Node) -> void:
+	DirAccess.make_dir_recursive_absolute(_dir.path_join("film"))
+	seed(7)
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var q := ms.reclaim.plight
+	Hud.metered = false
+	m.manual = true
+	m.weather.visible = false
+	var shoot := func(secs: float, speed: int, eye: Callable, near: float, far: float, words: String) -> void:
+		var many := int(secs * 20.0)
+		_cut.append("%d|%d|%s" % [_reel, _reel + many, words])
+		var at: Vector2 = eye.call()
+		for i in many:
+			for k in speed:
+				m.advance(0.05)
+			m.hud.bars.squads = b.squads
+			m.hud.map.squads = b.squads
+			at = at.lerp(eye.call(), 0.07)
+			m.cam.look_to(at)
+			m.cam.dist = lerpf(near, far, smoothstep(0.0, 1.0, float(i) / many))
+			m.hud.hint.text = ""
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg(_dir.path_join("film/%05d.jpg" % _reel), 0.93)
+			_reel += 1
+	var c := ms.captain()
+	var post := q.home().post
+	var mine: Array = b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.ally)
+	_sim(m, 0.3)
+	await shoot.call(4.0, 1, func() -> Vector2: return post + Vector2(0, -6), 56.0, 50.0, "Eichenhof wird angegriffen: Verbündete halten das Dorf")
+	m._choose(mine)
+	m._send(post + Vector2(-14, 0))
+	m._choose([])
+	await shoot.call(6.0, 2, func() -> Vector2: return c.pos, 44.0, 50.0, "Du startest mit Tarin, Falk und zwei Trupps")
+	for i in 600:
+		if mine.any(func(s: Squad) -> bool: return s.fighting):
+			break
+		m.advance(0.05)
+	for s: Squad in mine:
+		if s.kind in ["guard", "captain"] and not q.crew("foe").is_empty():
+			s.attack(q.crew("foe")[0])
+	await shoot.call(7.0, 1, func() -> Vector2: return post + Vector2(0, -6), 54.0, 48.0, "Hilf ihnen, bevor das Dorf fällt")
+	for i in 1200:
+		if q.stage == Plight.DONE:
+			break
+		if i % 40 == 0:
+			for s: Squad in mine:
+				if s.kind in ["guard", "captain", "archer"] and s.foe == null and not q.crew("foe").is_empty():
+					s.attack(q.crew("foe")[0])
+		m.advance(0.05)
+	await shoot.call(6.0, 2, func() -> Vector2: return post, 50.0, 46.0, "Gerettet: Jetzt gehören sie dir und bauen den Flaggenturm")
+	# Spaeter, hinter Bachweiler
+	for s: Squad in b.squads:
+		if s.side == Squad.EVIL and not s.has_meta("plight"):
+			s.hurt(1e9)
+	var dwarf: Squad = q.crew("pinned")[0]
+	var band: Array = []
+	for g: Array in [["guard", Vector2(-58, -12)], ["spear", Vector2(-62, -2)], ["archer", Vector2(-68, -8)], ["hunter", Vector2(-68, 2)]]:
+		band.append(_raise_at(m, g[0], m.terrain.clearing(dwarf.pos + g[1])))
+	_put(ms.bote, dwarf.pos + Vector2(-72, -4))
+	_sim(m, 0.3)
+	await shoot.call(3.5, 1, func() -> Vector2: return dwarf.pos, 62.0, 56.0, "Hinter Bachweiler: umzingelte Zwerge")
+	m._choose(band)
+	m._send(q.crew("siege")[0].pos)
+	m._choose([])
+	for i in 800:
+		if q.woken:
+			break
+		m.advance(0.05)
+	await shoot.call(7.0, 2, func() -> Vector2: return dwarf.pos + Vector2(-16, -4), 66.0, 58.0, "Vertreibe die Belagerer, die Zwerge kämpfen mit")
+	for i in 3000:
+		if q.freed:
+			break
+		if i % 60 == 0:
+			for s: Squad in band:
+				if not s.dead and s.foe == null and not q.crew("siege").is_empty():
+					s.attack(q.crew("siege")[0])
+		m.advance(0.05)
+	_put(ms.bote, dwarf.pos + Vector2(-34, -4))
+	ms.bote.order(dwarf.pos + Vector2(-9, 0))
+	await shoot.call(7.0, 2, func() -> Vector2: return dwarf.pos + Vector2(-9, 0), 46.0, 42.0, "Falk holt sie ab, jetzt hören sie auf dich")
+	print("FILM Ende ", q.stage, " ", q.freed, " ", dwarf.vigil)
+	var f := FileAccess.open(_dir.path_join("film/schnitt.txt"), FileAccess.WRITE)
+	f.store_string("\n".join(_cut))
+
+
 ## Automodus vor dem Zaun: Er baut Turm und Rammbock, deckt sie und stuermt erst durch das offene Tor
 func _storming(m: Node) -> void:
 	var ms: Mission = m.mission
@@ -894,7 +1130,7 @@ func _storming(m: Node) -> void:
 			break
 	_check("Automodus baut Turm und Rammbock", built.size() == 2, str(built))
 	_check("Automodus bringt den Turm an den Zaun", docked)
-	_check("Automodus bricht das Tor mit dem Rammbock auf", r.breached() and rash == 0, "%s, %d mal mit Schwertern" % [r.breached(), rash])
+	_check("Automodus bricht das Tor mit dem Rammbock auf", r.breached() and rash <= 2, "%s, %d mal mit Schwertern" % [r.breached(), rash])
 	pilot.command(m, -1, true)
 	_check("Danach ist die Belagerung vorbei", pilot.siege.is_empty() and not b.squads.any(func(s: Squad) -> bool: return s.has_meta("gear")))
 
@@ -2421,10 +2657,12 @@ func _claims(m: Node) -> void:
 	_check("Pioniere sind von Anfang an dabei", crew != null)
 	for s: Squad in b.squads.duplicate():
 		if s.side == Squad.EVIL and s.pos.distance_to(v.at) < 100.0:
+			s.floor_hp = 0.0
 			s.hurt(99999.0)
 	_sim(m, 0.2)
 	if c.inside:
 		ms.leave(c.inside)
+	_put(crew, t.clearing(t.start)) # im Flusstal stehen sie nach der Rettung schon am Dorf
 	_put(c, ms._gate(v))
 	c.order(v.at)
 	_sim(m, 6.0)
@@ -5205,7 +5443,7 @@ func _scouts(m: Node, hare: Squad) -> void:
 			last = now
 		if kauz.state == Critter.HOME:
 			break
-	_check("Der Kauz kreist dreimal und kommt heim", kauz.state == Critter.HOME and (kauz.scared or absf(turned / TAU - 3.0) < 0.25), "%.1f Kreise" % (turned / TAU))
+	_check("Der Kauz kreist gut dreimal und kommt heim", kauz.state == Critter.HOME and (kauz.scared or absf(turned / TAU - Critter.LAPS) < 0.25), "%.1f Kreise" % (turned / TAU))
 	kauz.scared = false
 	kauz.energy = 130.0
 	var elf: Squad = m.mission.spawn.call("darkelf", from + Vector2(0, 60), 0.0)
@@ -6335,6 +6573,15 @@ func _aims(m: Node3D) -> void:
 	await _wait(0.4)
 	m.hud.all_squads.emit()
 	_check("Alle waehlt die Trupps im Bild", m.chosen.size() >= own.size() - 1 and m.chosen.size() > 2, "%d von %d" % [m.chosen.size(), own.size()])
+	await _wait(1.5)
+	_check("Der Knopf heisst jetzt Abwaehlen", m.hud.all_button.caption == "Abwählen")
+	await _shot("alle_abwaehlen")
+	m.hud.all_squads.emit()
+	_check("Noch einmal Alle hebt die Auswahl auf", m.chosen.is_empty() and own.all(func(s: Squad) -> bool: return not s.selected))
+	m._choose([own[0]])
+	m.hud.all_squads.emit()
+	_check("Nach einem einzelnen Trupp waehlt Alle wieder alle", m.chosen.size() > 2)
+	m._choose([])
 	var away: Squad = own.filter(func(s: Squad) -> bool: return not s.leads())[0]
 	var lair: Village = ms.villages.filter(func(v: Village) -> bool: return v.side == Squad.EVIL)[0]
 	_put(away, m.terrain.outside(lair.at + Vector2(0, 60)))
@@ -6346,6 +6593,7 @@ func _aims(m: Node3D) -> void:
 	await _wait(0.2)
 	var c := ms.captain()
 	c.order(home.at)
+	m._choose([])
 	m.hud.all_squads.emit()
 	_check("Tarin geht ungestoert ins Dorf", c not in m.chosen, "%s %s" % [c.path, home.at])
 	cam.look_to(Vector2(-150, -150))

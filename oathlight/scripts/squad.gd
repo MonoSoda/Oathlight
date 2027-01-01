@@ -196,6 +196,7 @@ var toil_t := 0.0 # hantiert gerade mit Hammer und Saege
 var work := "" # was die Pioniere gerade tun, fuer die Anzeige
 var skill_t := 0.0 # so lange wirkt die Faehigkeit noch
 var skill_wait := 0.0
+var spurred := false # ein Unterhauptmann ist nah: Die Puste reicht doppelt so lange
 var led := false # steht im Eidfeuer des Hauptmanns
 var halo: MeshInstance3D # Ring am Boden unter den Helden
 var _wave: MeshInstance3D # Ring, der sich bei der Eidflamme ausbreitet
@@ -895,7 +896,10 @@ func step(delta: float) -> void:
 		_settled = false
 	if running and (wind <= 0.0 or fighting or path.is_empty() and foe == null):
 		running = false
-	wind = clampf(wind + (-delta if running else delta * (0.36 if path.is_empty() and not fighting else 0.15)), 0.0, WIND)
+	var rate := -1.0 if running else (0.36 if path.is_empty() and not fighting else 0.15)
+	if spurred:
+		rate *= 0.5 if running else 2.0
+	wind = clampf(wind + rate * delta, 0.0, WIND)
 	# Wegpunkte, an denen der Trupp schon vorbeigeschoben wurde, nicht noch einmal anlaufen
 	while path.size() > 1 and pos.distance_to(path[1]) < path[0].distance_to(path[1]) and terrain.open((pos + path[1]) / 2.0, enters(path[-1])):
 		path.remove_at(0)

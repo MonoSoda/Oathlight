@@ -1,10 +1,12 @@
 class_name Outland
 extends Node3D
-## Land hinter dem Kartenrand: Boden, Fluesse und Waelder laufen gespiegelt weiter und versinken im Dunst.
-## Betreten kann man es nicht.
+## Land hinter dem Kartenrand: Auf dem Felswall steht noch ein Baumsaum, gleich dahinter beginnt eine dichte Nebelwand.
+## Sie folgt den runden Ecken des Spielfelds. Betreten kann man das Land nicht.
 
 const FAR := 56.0 # so weit reicht der Boden
-const WOODS := 27.0 # so weit stehen Baeume
+const MIST := [[6.0, 0.0], [9.5, 0.55], [13.0, 0.96], [18.0, 1.0], [46.0, 1.0], [700.0, 1.0]] # Abstand zum Spielfeld und Dichte
+const WOODS := 27.0 # aus diesem Streifen am Rand nimmt der Saum seine Baeume
+const BANK := 4.0 # Hoehe der Nebelwand
 const STEPS: Array[float] = [-1.6, 0.0, 4.0, 9.0, 15.0, 22.0, 30.0, 42.0, FAR]
 const EVEN := 21 # Felder je Seite
 
@@ -53,21 +55,34 @@ func _strip(side: int, ground: Material) -> void:
 	add_child(node)
 
 
-## Dunst: beginnt kurz hinter dem Rand und wird zur Farbe des Hintergrunds
+## Nebelwand: beginnt auf dem Felswall und geht weiter draussen in die Farbe des Hintergrunds ueber
 func _veil() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := [[5.0, 0.0], [13.0, 0.45], [25.0, 0.88], [42.0, 1.0], [700.0, 1.0]]
-	for r in rings.size() - 1:
-		for side in 4:
-			var turn := side * PI / 2.0
-			var a: float = Terrain.HALF + rings[r][0]
-			var b: float = Terrain.HALF + rings[r + 1][0]
-			var pts := [[Vector2(-a, a), rings[r][1]], [Vector2(a, a), rings[r][1]], [Vector2(b, b), rings[r + 1][1]], [Vector2(-b, b), rings[r + 1][1]]]
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				var p: Vector2 = pts[k][0].rotated(turn)
-				tool.set_color(Color(1, 1, 1, pts[k][1]))
-				tool.add_vertex(Vector3(p.x, 0.0, p.y))
+	var turns := 192
+	var rows: Array[PackedVector2Array] = []
+	for ring: Array in MIST:
+		var row := PackedVector2Array()
+		for i in turns:
+			var way := Vector2.from_angle((i + 0.5) * TAU / turns)
+			var near := Terrain.RIM - Terrain.ROUND
+			var far := 2000.0
+			for k in 24:
+				var mid := (near + far) / 2.0
+				if _t.beyond(way * mid) < ring[0]:
+					near = mid
+				else:
+					far = mid
+			row.append(way * near)
+		rows.append(row)
+	for r in MIST.size() - 1:
+		for i in turns:
+			var n := (i + 1) % turns
+			for c: Array in [[r, i], [r, n], [r + 1, n], [r, i], [r + 1, n], [r + 1, i]]:
+				var p: Vector2 = rows[c[0]][c[1]]
+				tool.set_color(Color(1, 1, 1, MIST[c[0]][1]))
+				tool.set_uv(Vector2(MIST[c[0]][0], 0.0))
+				tool.add_vertex(Vector3(p.x, BANK, p.y))
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/outland.gdshader")
 	mat.render_priority = 90
@@ -78,21 +93,9 @@ func _veil() -> void:
 	add_child(node)
 
 
-## Waelder am Rand spiegeln sich nach draussen. trees: [Transform3D, Farbe, Baumart]
+## Der Baumsaum auf dem Felswall. trees: [Transform3D, Farbe, Baumart]
 func plant(trees: Array, meshes: Array) -> Array:
 	var heaps := {}
-	for tree: Array in trees:
-		var o: Vector3 = tree[0].origin
-		for axis in 2:
-			if Terrain.HALF - absf(o[axis * 2]) > WOODS:
-				continue
-			var spot := o
-			spot[axis * 2] = signf(o[axis * 2]) * (Terrain.SIZE - absf(o[axis * 2]))
-			spot.y += _t.wall(Vector2(spot.x, spot.z)) - _t.wall(Vector2(o.x, o.z))
-			if _t.beyond(Vector2(spot.x, spot.z)) < 12.0:
-				continue # hier steht der Saum
-			var key := Vector3i(axis * 2 + int(o[axis * 2] > 0.0), int((o[2 - axis * 2] + Terrain.HALF) / Terrain.SIZE * 4.0), tree[2])
-			heaps.get_or_add(key, []).append([Transform3D(tree[0].basis, spot), tree[1]])
 	_seam(trees, heaps)
 	var out := []
 	for key: Vector3i in heaps:

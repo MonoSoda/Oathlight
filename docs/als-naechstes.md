@@ -8,6 +8,17 @@
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
+## Rückmeldung zur zweiten Test-APK (01.01.2027, gebaut)
+
+- **Neuer Anfang in Kapitel 1** (`plight.gd`): Tarin startet mit Falk, Schildträgern und Bogenschützen. Speerträger und Pioniere halten Eichenhof gegen drei Goblin-Trupps, gesteuert vom Computer. Sie halten 60 s allein durch und werden dabei schwächer. Nach der Rettung gehören sie dem Spieler. Zu spät: Eichenhof fällt an die Horde, die Verbündeten weichen zurück und kommen nach dem Sieg über die Goblins dazu. Die Mission ist dadurch nicht verloren.
+- **Umzingelte Zwerge** in der Ecke hinter Bachweiler, freiwillig. Erst die Belagerer vertreiben, dann holt Falk oder ein Anführer sie ab.
+- **Falk** bleibt in Kapitel 1 dabei.
+- **Unterhauptmann:** Bei Trupps in seiner Nähe (18 m) reicht die Puste doppelt so lange und kommt doppelt so schnell zurück. Gilt in allen Kapiteln.
+- **Fuchs** wird nicht müde, wenn der Hase weggeht. **Kauz** kreist gut zwei Sekunden länger.
+- **Heiler und Erwecker** suchen Verwundete bis 62 m weit (vorher 38), Heiler heilen auch im Gehen.
+- **Kartenrand:** Nebelwand statt gespiegelter Landschaft, in allen Kapiteln.
+- **Hammer-Zeichen** ohne gelben Kreis. **Knopf „Alle“** hebt beim zweiten Tippen die Auswahl wieder auf.
+
 ## Rückmeldung zur ersten Test-APK (31.12.2026, Schritt 1 bis 4 gebaut)
 
 **Entschieden (31.12.2026):**
@@ -50,6 +61,7 @@
 ## Gesammelt für 0.39
 
 - Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit zwei Toren, Schleichweg hinter die Burg, drei Hinterhalte, Steinkuppe verteidigt, Bachweiler hilft der Burg, Knopf für Aldwins Feuer, Gegenangriff von einer oder zwei Seiten.
+- Alles aus „Rückmeldung zur zweiten Test-APK“ (Prüfung `--rettung --level 12`).
 - Automodus greift Zäune mit Belagerungsturm und Rammbock an (Prüfung `--sturm --level 12`).
 - Hinterhalte (`lurk.gd`): auffliegende Vögel warnen, Späher decken sie auf.
 - Die Horde greift Belagerungsgerät in ihrer Nähe zuerst an, in allen Kapiteln.

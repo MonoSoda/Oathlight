@@ -518,7 +518,7 @@ const LIST: Array[Dictionary] = [
 		"kind": "reclaim", "symbol": "guard", "seed": 15, "helper": "Bachweiler",
 		"title": "Das Flusstal", "belfry": true, "goal": "Erobere die Schartenburg und hol Aldwins Turm zurück",
 		"brief": "Goblins haben das Flusstal überrannt und sitzen in der Schartenburg. Mittendrin steht Aldwins Turm, und sein Feuer ist erloschen. Hol ihn zurück und halte ihn.",
-		"hint": "Tippe auf „Alle“ und dann auf das Dorf Eichenhof im Nordosten. Deine Pioniere bauen davor euren Flaggenturm, dann zieht Tarin ein und bildet Truppen aus. Kleine Steintürme verraten einen Schleichweg hinter die Burg. Achte auf auffliegende Vögel.",
+		"hint": "Eichenhof wird angegriffen! Tippe auf „Alle“ und dann auf die Goblins hinter dem Dorf im Nordosten. Gerettete Verbündete schließen sich dir an.",
 		"start": Vector2(-98, 92), "river": Vector3(8, 14, 0.045), "bridges": [-69],
 		"places": {
 			"Eichenhof": {"style": "tree", "at": Vector2(-64, 58), "side": N, "folk": 44.0, "beastfolk": true},
@@ -543,6 +543,7 @@ const LIST: Array[Dictionary] = [
 			# Hinter der Bruecke um die Burg herum bis vor den Nordzaun, dort passt ein Belagerungsturm
 			[Vector2(17, -63), Vector2(27, -86), Vector2(40, -106), Vector2(62, -113), Vector2(77, -110), Vector2(77, -102)],
 			[Vector2(-30, 36), Vector2(-26, 0), Vector2(-30, -28)],
+			[Vector2(72, 42), Vector2(84, 54), Vector2(92, 66), Vector2(95, 74)],
 		],
 		"roads": [
 			[Vector2(-98, 92), Vector2(-80, 74), Vector2(-64, 58), Vector2(-30, 38), Vector2(0, 34), Vector2(22, 33), Vector2(45, 42), Vector2(62, 52)],
@@ -553,7 +554,7 @@ const LIST: Array[Dictionary] = [
 		"groves": [Vector3(-34, 62, 10), Vector3(-37, 18, 10), Vector3(36, 52, 9), Vector3(38, 66, 9), Vector3(35, -40, 11), Vector3(-28, -58, 11), Vector3(96, 0, 12), Vector3(-90, 24, 11), Vector3(-101, -54, 13)],
 		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(10, -114, 14, 5.0), Vector4(118, 30, 14, 5.0)],
 		"troops": [
-			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["spear", Vector2(-88, 93)], ["archer", Vector2(-96, 101)], ["engineer", Vector2(-106, 96)],
+			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)], ["herald", Vector2(-94.2, 90.6)],
 			# Strassensperre an der Furt, Huegel und Hinterhalt im Wald
 			["goblin", Vector2(34, 33)], ["goblin", Vector2(34, 41)], ["slinger", Vector2(30.5, 25.0)], ["slinger", Vector2(27.6, 22.6)],
 			# Bachweiler
@@ -566,6 +567,12 @@ const LIST: Array[Dictionary] = [
 			# Strasse zum Suedtor und die Burg: Schuetzen auf dem Zaun, die Schweren im Hof
 			["slinger", Vector2(78, -24)], ["slinger", Vector2(63.6, -44.9)], ["slinger", Vector2(96.7, -64.1)], ["goblin", Vector2(66, -58)], ["orc", Vector2(80, -60)], ["hurler", Vector2(83, -54)],
 		],
+		# Eichenhof wird angegriffen. Versatz zum Turmplatz in Metern: seitlich und nach vorn
+		"plight": {"place": "Eichenhof", "hold": 60.0, "friends": [["spear", Vector2(0, 5)], ["engineer", Vector2(-9, -2)]],
+			"foes": [["goblin", Vector2(-9, 19)], ["goblin", Vector2(9, 19)], ["orc", Vector2(0, 27)]]},
+		# In der Ecke hinter Bachweiler haben sich Zwerge verschanzt, rundherum warten Goblins
+		"friends": [["dwarf", Vector2(96, 79)]],
+		"pinned": {"at": Vector2(96, 79), "teller": "Bachweiler", "foes": [["goblin", Vector2(-22, -10)], ["orc", Vector2(-4, -24)], ["slinger", Vector2(-20, 14)]]},
 		# Hinterhalte: Mitte und Umkreis des Wegs, noetige Trupps, dazu wer im Wald wartet (siehe Lurk)
 		"lurk": [
 			{"at": Vector2(31, 38), "far": 17.0, "need": 3, "troops": [["orc", Vector2(34, 49)], ["toad", Vector2(39, 52)]]},
@@ -683,6 +690,9 @@ static func _grow(raw: Dictionary) -> Dictionary:
 		l["dens"] = l["dens"].map(func(p: Vector2) -> Vector2: return p * GROW)
 	if "beacon" in l:
 		l["beacon"] += l["rampart"]["at"] # Versatz im Hof, in echten Metern
+	if "pinned" in l:
+		l["pinned"]["at"] *= GROW
+		l["glades"] = [Vector3(l["pinned"]["at"].x, l["pinned"]["at"].y, 24.0)]
 	for t: Array in l["troops"] + l.get("friends", []):
 		t[1] *= GROW
 	for g: Dictionary in l.get("gates", []):

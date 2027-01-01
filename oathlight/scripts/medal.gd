@@ -69,6 +69,8 @@ func _set_who(to: String) -> void:
 
 
 func _set_caption(to: String) -> void:
+	if caption == to:
+		return
 	caption = to
 	queue_redraw()
 

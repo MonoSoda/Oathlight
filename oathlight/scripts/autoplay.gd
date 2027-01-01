@@ -861,6 +861,9 @@ func _assault(m: Node, army: Array, next: Village, ready: bool) -> bool:
 				r.aimed = gate
 				s.order(gate.at - gate.out * 14.0)
 				r.aimed = null
+	for s: Squad in army:
+		if s.breach != null:
+			s.order(siege["camp"]) # einem Goblin bis ans Tor nachgelaufen
 	_cover(m, army, gate, towers)
 	return true
 

@@ -360,7 +360,7 @@ func _lead_allies() -> void:
 			if far > LEASH or (far > 3.0 and not busy and s.path.is_empty()):
 				s.order(s.spot)
 			continue
-		if relief and s.ally and not s.dead and relief.leads(s):
+		if (relief and s.ally and not s.dead and relief.leads(s)) or (reclaim and reclaim.plight.leads(s)):
 			continue
 		if not s.ally or s.dead or s.foe or s.combat_t > 0.0:
 			continue
@@ -381,7 +381,7 @@ func _lead_allies() -> void:
 ## Ein Anfuehrer oder der Bote erreicht einen Posten: Ab jetzt hoert der Trupp auf den Spieler.
 func _gather() -> void:
 	for s in battle.squads:
-		if not s.vigil or s.dead:
+		if not s.vigil or s.dead or (reclaim and reclaim.plight.pinned(s)):
 			continue
 		for a in battle.squads:
 			if a.side == Squad.GOOD and a.calls() and not a.dead and a.pos.distance_to(s.pos) < HAIL:
@@ -419,6 +419,8 @@ func pleas() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if relief and not relief.beacon().is_empty():
 		out.append(relief.beacon())
+	if reclaim:
+		out.append_array(reclaim.plight.pleas())
 	for s in battle.squads:
 		if s.vigil and not s.dead and s.siege_t <= WARNING:
 			out.append({"at": s.pos, "name": s.stats["name"]})
@@ -498,6 +500,8 @@ func goals() -> Array:
 		out[-1][0] = relief.aim()
 	if reclaim and not over:
 		out[-1][0] = reclaim.aim()
+		if reclaim.plight.stage != Plight.DONE:
+			out.push_front([reclaim.plight.aim(), false])
 	if duel:
 		out[-1][0] = duel.aim()
 	if level["kind"] == "hold":

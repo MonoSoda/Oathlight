@@ -1,8 +1,9 @@
 class_name Critter
 extends Node3D
 ## Spaehtier des Hasenvolks. Der Fuchs durchsucht den Wald, der Kauz ueberfliegt die Karte.
-## Die Ausdauer sinkt mit der Entfernung zum Spaeher. Der Fuchs bleibt am Ziel, laesst sich weiterschicken und kehrt um, wenn die Kraft ausgeht,
-## der Kauz kreist dreimal und fliegt heim. Zurueck sind beide schneller als jeder Trupp.
+## Die Ausdauer sinkt mit dem Weg, den das Tier sich selbst entfernt. Zieht der Spaeher weiter, kostet das nichts.
+## Der Fuchs bleibt am Ziel, bis man ihn weiterschickt oder ruft, und kehrt nur um, wenn ihm unterwegs die Kraft ausgeht.
+## Der Kauz kreist gut dreimal und fliegt heim. Zurueck sind beide schneller als jeder Trupp.
 
 enum { HOME, OUT, WAIT, BACK }
 
@@ -13,7 +14,7 @@ const KINDS := {
 const READY := 0.4 # ab diesem Anteil Ausdauer zieht das Tier wieder los
 const NOSE := 14.0 # so weit wittert der Fuchs Versteckte
 const SCARE := 6.0 # so nah darf der Fuchs an Feinde heran
-const LAPS := 3 # Kreise des Kauzes
+const LAPS := 3.5 # Kreise des Kauzes
 const CIRCLE := 9.0
 const SHOT := 22.0 # so weit treffen feindliche Schuetzen den Kauz
 
@@ -29,6 +30,7 @@ var _target := Vector2.ZERO
 var _path := PackedVector2Array()
 var _repath_t := 0.0
 var _back_t := 0.0
+var _anchor := Vector2.ZERO # von hier aus zaehlt die Entfernung
 var _round := 0.0 # schon geflogener Winkel
 var _from := 0.0
 var _aimed := 0.0
@@ -74,6 +76,7 @@ func send(to: Vector2) -> bool:
 	_aimed = 0.0
 	if state == HOME:
 		pos = keeper.pos
+		_anchor = pos
 	_target = to
 	_path = terrain.find_path(pos, to) if kind == "fox" else PackedVector2Array([to - (to - pos).limit_length(CIRCLE)])
 	state = OUT
@@ -113,8 +116,6 @@ func step(delta: float, battle: Battle) -> void:
 			pos = pos.move_toward(_target + Vector2.from_angle(_from + _round) * CIRCLE, data["speed"] * 1.3 * delta)
 			if _round >= TAU * LAPS:
 				turn_back()
-		elif energy <= 0.0: # auch wenn der Spaeher zu weit weggezogen ist
-			_tire()
 	else:
 		_repath_t -= delta
 		if _repath_t <= 0.0:
@@ -127,8 +128,10 @@ func step(delta: float, battle: Battle) -> void:
 			state = HOME
 			energy = 0.0 if scared else float(data["range"])
 			return
-	# Je weiter weg vom Spaeher, desto leerer
-	energy = maxf(data["range"] - _away(), 0.0)
+	# Kommt der Spaeher naeher, schoepft das Tier neue Kraft. Geht er weiter weg, aendert das nichts
+	if _away() < pos.distance_to(_anchor):
+		_anchor = keeper.pos
+	energy = maxf(data["range"] - pos.distance_to(_anchor), 0.0)
 	if state != BACK:
 		_danger(delta, battle)
 	_pose(from)

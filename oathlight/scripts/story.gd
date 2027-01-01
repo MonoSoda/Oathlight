@@ -406,8 +406,12 @@ static func _tale(level: int) -> Array:
 					"text": "Noch vor dem Morgen kamen die Goblins. Zuerst über die Straße, dann in die Häuser."},
 				{"from": ["Bachweiler", 46.0, 0.35], "to": ["Bachweiler", 52.0, 0.0], "mark": "Bachweiler", "foe": true, "text": "Bachweiler gehört ihnen jetzt. Wer die Burg angreift, bekommt es von dort mit Verstärkung zu tun."},
 				{"from": ["Schartenburg", 58.0, -0.4], "to": ["Schartenburg", 76.0, -0.1], "mark": "Schartenburg", "foe": true, "text": "Mitten in der Schartenburg steht Aldwins Turm. Ein Zaun umgibt sie, mit einem Tor im Süden und einem im Westen. Wer den Schleichweg findet, kommt ungesehen dahinter."},
-				{"from": ["Eichenhof", 50.0, 0.3], "to": ["Eichenhof", 42.0, 0.05], "mark": "Eichenhof", "text": "Eichenhof hat noch keine Seite gewählt. Baut euren Flaggenturm vor dem Dorf, dann stehen seine Leute zu euch."},
-				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mien": "zorn", "act": 7, "text": "Er hat mir beigebracht, wie man ein Feuer hütet. Dann holen wir es ihm zurück."},
+				{"from": ["Eichenhof", 50.0, 0.3], "to": ["Eichenhof", 42.0, 0.05], "mark": "Eichenhof", "text": "Nur Eichenhof wehrt sich noch. Eine Handvoll Speerträger und Pioniere steht dort zwischen den Goblins und den Häusern."},
+				{"follow": true, "from": [Vector2(-1, 0), 20.0, 2.5], "to": [Vector2(-3, 0), 27.0, 2.9],
+					"cast": [{"kind": "herald", "at": Vector2(-75, 69), "way": [Vector2(-80, 74), Vector2(-84.5, 86.5), Vector2(-94.2, 90.6)], "look": "start", "pace": 1.0, "stay": true}],
+					"text": "An diesem Morgen schicken sie den Boten Falk los. Er soll jemanden finden, der noch kämpft."},
+				{"from": ["start", 40.0, -0.2], "to": ["start", 34.0, 0.0], "who": "bote", "mien": "staunt", "text": "Hauptmann Tarin! Die Goblins stürmen Eichenhof! Unsere Leute halten nicht mehr lange durch, kommt schnell!"},
+				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mien": "zorn", "act": 7, "text": "Aldwin hat mir beigebracht, wie man ein Feuer hütet. Heute geht keines mehr aus. Mir nach!"},
 			]
 		0:
 			return [
