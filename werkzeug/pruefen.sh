@@ -82,6 +82,8 @@ d12 h --dorf --level 12
 f12 g --erzaehlt --level 12
 speich12 h --speichern --level 12
 tal g --tal --level 12
+sturm h --sturm --level 12
+auto12 h --automodus --level 12
 '
 L=$ALLE; [ "$1" = alles ] || L=$(printf '%s\n' "$@")
 L=$(echo "$L" | sed '/^$/d')

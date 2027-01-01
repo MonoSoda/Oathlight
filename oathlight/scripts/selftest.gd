@@ -200,6 +200,8 @@ func _run() -> void:
 		await _belfry_film(m)
 	elif "--rollturm" in OS.get_cmdline_user_args():
 		await _belfry(m)
+	elif "--sturm" in OS.get_cmdline_user_args():
+		await _storming(m)
 	elif "--talfilm" in OS.get_cmdline_user_args():
 		await _valley_film(m)
 	elif "--messen" in OS.get_cmdline_user_args():
@@ -850,6 +852,51 @@ func _valley(m: Node) -> void:
 	SaveGame.apply(m, bytes_to_var(kept))
 	ms._destroy(ms.fort())
 	_check("Faellt die Burg, ist es verloren", ms.over and not ms.won)
+
+
+## Automodus vor dem Zaun: Er baut Turm und Rammbock, deckt sie und stuermt erst durch das offene Tor
+func _storming(m: Node) -> void:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var r: Rampart = m.terrain.rampart
+	m.weather.visible = false
+	ms._raid_t = INF
+	for v in ms.villages:
+		if not v.main:
+			v.side = Squad.GOOD
+			v.look()
+	for s: Squad in b.squads:
+		if s.side == Squad.EVIL and not s.within:
+			s.hurt(1e9)
+	_sim(m, 0.2)
+	var camp := r.gates[0].at + r.gates[0].out * 60.0
+	var i := 0
+	for kind: String in ["guard", "guard", "spear", "spear", "guard", "hunter", "hunter", "hunter", "archer", "archer", "healer", "engineer", "guard", "spear"]:
+		_raise_at(m, kind, m.terrain.clearing(camp + Vector2((i % 5 - 2) * 9.0, i / 5 * 8.0)), PI)
+		i += 1
+	pilot.fresh()
+	pilot.hop = camp
+	var rash := 0
+	var built := {}
+	var docked := false
+	for k in 130:
+		pilot.command(m, -1, true)
+		_sim(m, 2.0)
+		for s: Squad in b.squads:
+			if s.side == Squad.GOOD and s.kind in ["belfry", "ram"]:
+				built[s.kind] = true
+			rash += int(s.side == Squad.GOOD and s.breach != null and not s.stats.has("machine"))
+		if not docked and not r.docks.is_empty():
+			docked = true
+			if DisplayServer.get_name() != "headless":
+				await _look(m, r.docks[0]["mid"], 70.0, "sturm_turm")
+		if r.breached():
+			break
+	_check("Automodus baut Turm und Rammbock", built.size() == 2, str(built))
+	_check("Automodus bringt den Turm an den Zaun", docked)
+	_check("Automodus bricht das Tor mit dem Rammbock auf", r.breached() and rash == 0, "%s, %d mal mit Schwertern" % [r.breached(), rash])
+	pilot.command(m, -1, true)
+	_check("Danach ist die Belagerung vorbei", pilot.siege.is_empty() and not b.squads.any(func(s: Squad) -> bool: return s.has_meta("gear")))
 
 
 ## Hinterhalte: still, Voegel, Ausbruch, Spaeher, Speichern

@@ -24,6 +24,7 @@ var stem_t := 0.0
 var storming := false
 var _calm_from := -1.0 # Kapitel 1: seit wann er in der eroberten Burg aufruestet
 var taken := {} # Doerfer, die er schon einmal hatte
+var siege := {} # laufende Belagerung: Lager, Bauplatz, Tor, Platz am Zaun, Beginn
 var beat := 0.0
 var seen_t := -1.0 # Missionszeit beim letzten Mal
 var talk_t := 0.0
@@ -59,6 +60,8 @@ func fresh() -> void:
 	stem_t = 0.0
 	taken = {}
 	storming = false
+	siege = {}
+	_calm_from = -1.0
 
 
 ## Jedes Bild aus main.gd. running: Die Schlacht laeuft und kein Fenster ist offen.
@@ -232,7 +235,7 @@ func _span(m: Node, b: Battle, own: Array) -> void:
 	for br: Bridge in m.terrain.bridges:
 		if br.whole():
 			continue
-		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty())
+		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and not s.has_meta("gear"))
 		if hands.is_empty():
 			return
 		hands.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(br.at) < y.pos.distance_to(br.at))
@@ -254,7 +257,7 @@ func _raise_flag(m: Node, b: Battle) -> void:
 	for v: Village in ms.villages:
 		if v.side != Village.NONE or v.ruined() or (v == ms.fort() and ms.level["kind"] == "parley") or b.nearby(v.post, 22.0, Squad.EVIL) > 0 or b.nearby(v.post, 45.0, Squad.GOOD) == 0:
 			continue
-		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and not s.ally and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and not s.has_meta("span") and not s.has_meta("flag") and s.pos.distance_to(v.post) < (400.0 if ms.reclaim else 140.0) and m.terrain.linked(s.pos, v.post))
+		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and not s.ally and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and not s.has_meta("span") and not s.has_meta("flag") and not s.has_meta("gear") and s.pos.distance_to(v.post) < (400.0 if ms.reclaim else 140.0) and m.terrain.linked(s.pos, v.post))
 		if hands.is_empty():
 			continue
 		hands.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(v.post) < y.pos.distance_to(v.post))
@@ -281,7 +284,7 @@ func _core(list: Array, other: Vector2) -> Vector2:
 
 
 func army(b: Battle) -> Array:
-	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "hare", "sileth", "odrun", "rauna"] and not s.has_meta("span") and not s.has_meta("flag"))
+	return b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally and not s.leads() and s.kind not in ["wagon", "herald", "hare", "sileth", "odrun", "rauna"] and not s.has_meta("span") and not s.has_meta("flag") and not s.has_meta("gear") and s.kind != "belfry")
 
 
 ## Entscheidet alle zwei Sekunden fuer die Missionen mit Karte und Doerfern.
@@ -289,6 +292,9 @@ func command(m: Node, trial: int, never: bool) -> void:
 	var ms: Mission = m.mission
 	var b: Battle = m.battle
 	var kind: String = "capture" if ms.reclaim else ms.level["kind"]
+	if siege.is_empty(): # auch nach dem Laden gehoeren die Pioniere wieder zur Armee
+		for s in b.squads:
+			s.remove_meta("gear")
 	if trial < 0:
 		_raise_flag(m, b)
 	var army := army(b)
@@ -313,7 +319,7 @@ func command(m: Node, trial: int, never: bool) -> void:
 				ms.recruit(v, "officer")
 			elif trial < 0 or trained + ms.in_training() < trial or (officer and kind != "capture"):
 				var want: String = _wish(ms)
-				if not b.squads.any(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead) and not v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "engineer"):
+				if not hands_for(b, 11 if ms.reclaim and ms.reclaim.stage == Reclaim.TAKE else 1) and not v.queue.any(func(q: Dictionary) -> bool: return q["kind"] == "engineer"):
 					want = "engineer"
 				if ms.refusal(v, want) != "" and ms.squads_of(Squad.GOOD) + ms.in_training() < ms.most():
 					# Geht das hier nicht, dann eben eine andere Truppe, sonst wartet er ewig
@@ -438,6 +444,9 @@ func command(m: Node, trial: int, never: bool) -> void:
 	# Wacht und Wagen behalten ihre Startbesetzung, nur die neuen Trupps ziehen los
 	if kind == "capture" and trial < 0 and next.main and hop != Vector2.INF:
 		ready = army.size() >= (4 if storming else 7 - home.size())
+		if ms.reclaim:
+			# Gegen den Zaun braucht es mehr. Wer abgeschlagen wurde, sammelt sich erst wieder
+			ready = army.size() >= (6 if storming else 12 - home.size()) or not storming and army.size() >= 7 and ms.in_training() == 0
 		storming = ready
 	if trial > 0 and kind in ["hold", "escort"] and not own.is_empty():
 		home = army.slice(0, 3 if kind == "hold" else 4)
@@ -453,6 +462,8 @@ func command(m: Node, trial: int, never: bool) -> void:
 			goal = v.post
 	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
 		print("  spur %d s: Ziel %s (%s), Mitte %s, Halt %s, bereit %s, Armee %s" % [ms.clock, goal, next.title, mid, hop, ready, army.map(func(s: Squad) -> String: return "%s%d %s %s" % [s.kind, s.men, Vector2i(s.pos), "K" if s.combat_t > 0.0 else ("F" if s.foe else str(s.path.size()))])])
+	if "--spur" in OS.get_cmdline_user_args() and not siege.is_empty() and int(ms.clock) % 10 < 2:
+		print("  lager %d s: %s, Geraet %s, Tore %s, Bruecken %d" % [ms.clock, siege, b.squads.filter(func(q: Squad) -> bool: return q.side == Squad.GOOD and q.kind in ["belfry", "ram", "engineer"]).map(func(q: Squad) -> String: return "%s%d %s->%s %s" % [q.kind, q.men, Vector2i(q.pos), Vector2i(q.home), q.craft.get("what", "")]), m.terrain.rampart.gates.map(func(g: Gate) -> int: return int(g.hp)), m.terrain.rampart.docks.size()])
 	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 60 < 2:
 		print("  feinde: ", b.squads.filter(func(q: Squad) -> bool: return q.side == Squad.EVIL and not q.dead).map(func(q: Squad) -> String: return "%s%d %s->%s%s %s" % [q.kind, q.men, Vector2i(q.pos), Vector2i(q.home), "W" if q.wave else "", q.truce]), " bereit ", ready, " ziel ", Vector2i(goal))
 		print("  fuehrer: ", ms.leaders().map(func(l: Squad) -> String: return "%s %s nach %s in %s" % [l.kind, Vector2i(l.pos), Vector2i(l.home), l.inside.title if l.inside else "-"]), " nah ", b.nearby(next.at, 26.0, Squad.EVIL), " Doerfer ", own.map(func(v: Village) -> String: return "%s %d %d" % [v.title, v.folk, v.queue.size()]), army.map(func(q: Squad) -> String: return "%s %s" % [q.kind, Vector2i(q.pos)]))
@@ -463,7 +474,8 @@ func command(m: Node, trial: int, never: bool) -> void:
 		last.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(mid) - 60.0 * int(x.stats.has("machine")) < y.pos.distance_to(mid) - 60.0 * int(y.stats.has("machine"))) # das Katapult zuerst
 		if not last.is_empty() and not army.any(func(s: Squad) -> bool: return s.fighting):
 			aim = last[0].pos
-	_march(m, army, aim)
+	if not _assault(m, army, next, ready):
+		_march(m, army, aim)
 	# Wer nimmt das Dorf ein? Im ersten und fuer das Gespraech der Hauptmann, sonst der Unterhauptmann
 	var taker := officer
 	if own.is_empty() or trial == 0 or (next == ms.fort() and kind == "parley") or (trial < 0 and officer == null and not fresh and ms.squads_of(Squad.GOOD) >= ms.most()):
@@ -722,6 +734,8 @@ func _march(m: Node, army: Array, goal: Vector2) -> void:
 	var b: Battle = m.battle
 	hop_t -= 2.0
 	if army.any(func(s: Squad) -> bool: return s.foe != null or s.combat_t > 0.0):
+		if m.mission.reclaim:
+			_hush(b, army)
 		for s: Squad in army:
 			if s.foe == null and s.combat_t <= 0.0 and not s.stats.has("shy"):
 				var best: Squad = null
@@ -760,6 +774,184 @@ func _march(m: Node, army: Array, goal: Vector2) -> void:
 	m.chosen.assign(army.filter(func(s: Squad) -> bool: return s.inside == null))
 	m._send(hop)
 	m.chosen.assign(mine)
+
+
+## Drei Trupps mit Schwert und Speer holen sich das Katapult im Hof, sonst trifft es den ganzen Haufen im Tor.
+func _hush(b: Battle, army: Array) -> void:
+	for e in b.squads:
+		if e.kind != "hurler" or e.dead or not e.seen:
+			continue
+		var near := army.filter(func(s: Squad) -> bool: return float(s.stats["range"]) <= 0.0 and not s.stats.has("shy") and not s.stats.has("machine") and s.pos.distance_to(e.pos) < 60.0 and not b._walled(s, e))
+		near.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(e.pos) < y.pos.distance_to(e.pos))
+		for s: Squad in near.slice(0, 3):
+			if s.foe != e:
+				s.attack(e)
+		return
+
+
+## Gibt es noch Pioniere mit so vielen Leuten?
+func hands_for(b: Battle, men: int) -> bool:
+	return b.squads.any(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and s.men >= men)
+
+
+const CAMP := 50.0 # so weit vor dem Zaun baut er, ausser Reichweite des Katapults
+const PATIENCE := 300.0 # danach stuermt er ohne Geraet
+
+
+## Steht die Armee vor dem Zaun der Horde, rennt sie nicht mit Schwertern gegen das Tor: Die Pioniere bauen
+## Belagerungsturm und Rammbock, die Schuetzen geben Deckung. Liefert true, solange hier alles geregelt ist.
+func _assault(m: Node, army: Array, next: Village, ready: bool) -> bool:
+	var ms: Mission = m.mission
+	var b: Battle = m.battle
+	var r: Rampart = m.terrain.rampart
+	# Die Bruecke allein reicht nicht, dort kaeme einer nach dem anderen an. Erst wenn der Rammbock durch ist, stuermen alle zugleich
+	var open := r != null and (r.breached() or not r.docks.is_empty() and not b.squads.any(func(s: Squad) -> bool: return s.kind == "ram" and s.side == Squad.GOOD and not s.dead))
+	if r == null or r.side != Squad.EVIL or not next.main or not ready or army.is_empty() or open:
+		if not siege.is_empty() and (not ready or r == null or r.side != Squad.EVIL or open):
+			_lift_siege(b)
+		return false
+	var mid := _core(army, army[0].pos)
+	if siege.is_empty():
+		var g := r.near(mid)
+		if mid.distance_to(g.at) > CAMP + 24.0:
+			return false
+		siege = _plan_siege(m, mid, g)
+		siege["since"] = ms.clock
+	if ms.clock - float(siege["since"]) > PATIENCE:
+		return false
+	var gate: Gate = r.gates[siege["gate"]]
+	var mine := b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.dead and not s.ally)
+	var towers := mine.filter(func(s: Squad) -> bool: return s.kind == "belfry")
+	var rams := mine.filter(func(s: Squad) -> bool: return s.kind == "ram")
+	var want := ""
+	if towers.is_empty() and siege["berth"] != Vector2.INF:
+		want = "belfry"
+	elif rams.is_empty():
+		want = "ram"
+	if want == "belfry" and not hands_for(b, 6):
+		want = "ram" # fuer den Turm sind es zu wenige
+	# Pioniere: einer baut, erst den Turm, dann den Rammbock
+	var hands := mine.filter(func(s: Squad) -> bool: return s.kind == "engineer" and not s.has_meta("span") and not s.has_meta("flag"))
+	hands.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(siege["yard"]) < y.pos.distance_to(siege["yard"]))
+	var busy := hands.any(func(s: Squad) -> bool: return not s.craft.is_empty())
+	for s: Squad in hands:
+		s.set_meta("gear", true)
+	if want != "" and not busy and not siege.get("off", false):
+		for s: Squad in hands:
+			if s.men >= int(Crafts.LIST[want]["crew"]) and s.combat_t <= 0.0:
+				var spot := _yard(b, siege["yard"])
+				if spot != Vector2.INF and b.crafts.start(s, want, spot):
+					busy = true
+				break
+	for s: Squad in rams:
+		s.set_meta("gear", true)
+	# Los geht es, wenn beides fertig ist oder niemand mehr bauen kann
+	if not siege.get("off", false) and not (towers + rams).is_empty() and not busy and (want == "" or not hands.any(func(s: Squad) -> bool: return s.men >= 5)):
+		siege["off"] = true
+	if siege.get("off", false):
+		if (towers + rams).is_empty():
+			siege["off"] = false # alles verloren, noch einmal bauen
+		for s: Squad in towers:
+			if siege["berth"] != Vector2.INF and s.berth == Vector2.INF:
+				var at := r.berth(siege["berth"])
+				if not at.is_empty():
+					s.moor(at[0], at[1])
+		for s: Squad in rams:
+			if s.breach == null and s.path.is_empty() and s.foe == null:
+				r.aimed = gate
+				s.order(gate.at - gate.out * 14.0)
+				r.aimed = null
+	_cover(m, army, gate, towers)
+	return true
+
+
+## Lager, Bauplatz und die beste Stelle am Zaun neben diesem Tor
+func _plan_siege(m: Node, mid: Vector2, g: Gate) -> Dictionary:
+	var t: Terrain = m.terrain
+	var r := t.rampart
+	var camp := mid
+	var way := PackedVector2Array([mid])
+	way.append_array(t.find_path(mid, g.at + g.out * 10.0, false))
+	for i in range(1, way.size()):
+		for k in 11:
+			var p := way[i - 1].lerp(way[i], k / 10.0)
+			if p.distance_to(g.at) >= CAMP:
+				camp = p
+	if camp.distance_to(g.at) < CAMP - 8.0:
+		camp = g.at + g.out * CAMP
+	camp = t.clearing(camp)
+	var best := Vector2.INF
+	var least := INF
+	for i in range(-14, 15):
+		var at := r.berth(g.at + g.across * i * 3.0)
+		if at.is_empty():
+			continue
+		var road := t.find_path(camp, at[0], false, false, true)
+		if road.is_empty() or road[-1].distance_to(at[0]) > 3.0:
+			continue
+		var long := (at[0] as Vector2).distance_to(g.at)
+		var from := camp
+		for p in road:
+			long += from.distance_to(p)
+			from = p
+		if long < least:
+			least = long
+			best = at[0] + at[1] * Rampart.OFF
+	return {"gate": r.gates.find(g), "camp": camp, "yard": camp, "berth": best}
+
+
+## Freier Bauplatz nahe diesem Ort oder INF
+func _yard(b: Battle, p: Vector2) -> Vector2:
+	for i in 60:
+		var q := p + Vector2.from_angle(i * 2.4) * sqrt(i) * 2.2
+		if b.spot("belfry", q) == "":
+			return q
+	return Vector2.INF
+
+
+## Die Armee wartet am Lager. Faehrt das Geraet los, schiessen die Schuetzen auf den Zaun und die anderen stellen sich bereit.
+func _cover(m: Node, army: Array, gate: Gate, towers: Array) -> void:
+	var b: Battle = m.battle
+	var off: bool = siege.get("off", false)
+	var post: Vector2 = siege["camp"]
+	if off:
+		post = gate.at + gate.out * 30.0
+		if not towers.is_empty() and siege["berth"] != Vector2.INF:
+			post = m.terrain.clearing(siege["berth"] + gate.out * 24.0)
+	var idle: Array = []
+	for s: Squad in army:
+		if s.foe != null or s.stats.has("shy") and s.combat_t > 0.0:
+			continue
+		var shoots := float(s.stats["range"]) > 0.0
+		var prey: Squad = null
+		for e in b.squads:
+			if e.side != Squad.EVIL or e.dead or not e.seen or s.stats.has("shy"):
+				continue
+			if not shoots and b._walled(s, e): # hinter dem Zaun erreicht ihn kein Schwert
+				continue
+			var far := e.pos.distance_to(s.pos)
+			if far < (34.0 if off or not e.within else 22.0) and (prey == null or far < prey.pos.distance_to(s.pos)):
+				prey = e
+		if prey:
+			s.attack(prey)
+		elif s.combat_t <= 0.0:
+			idle.append(s)
+	var late := idle.filter(func(s: Squad) -> bool: return s.path.is_empty() and s.pos.distance_to(post) > 24.0)
+	if siege.get("post", Vector2.INF) != post or not late.is_empty() and late.size() * 3 > idle.size():
+		siege["post"] = post
+		late = idle
+	if late.is_empty():
+		return
+	var mine: Array = m.chosen.duplicate()
+	m.chosen.assign(late.filter(func(s: Squad) -> bool: return s.inside == null))
+	m._send(post)
+	m.chosen.assign(mine)
+
+
+func _lift_siege(b: Battle) -> void:
+	siege = {}
+	for s in b.squads:
+		s.remove_meta("gear")
 
 
 ## Pioniere des Testspielers: erst Tore reparieren, dann bauen.
@@ -845,6 +1037,8 @@ func _reclaim_bot(m: Node, army: Array, c: Squad) -> void:
 	elif c.inside == null and c.home.distance_to(q.keep().at) > 2.0:
 		c.order(q.keep().at)
 	var sore: Array = r.gates.filter(func(g: Gate) -> bool: return g.hp < g.full)
+	if not siege.is_empty():
+		_lift_siege(m.battle)
 	var i := 0
 	for s: Squad in army:
 		if s.foe != null or s.combat_t > 0.0 or s.post != null:
