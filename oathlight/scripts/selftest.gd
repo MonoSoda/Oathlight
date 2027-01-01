@@ -1314,6 +1314,7 @@ func _valley_film(m: Node) -> void:
 				play.call()
 			m.hud.bars.squads = b.squads
 			m.hud.map.squads = b.squads
+			m.hud.fire.visible = q.ready_to_light()
 			at = at.lerp(eye.call(), 0.06)
 			m.cam.look_to(at)
 			m.cam.dist = lerpf(near, far, smoothstep(0.0, 1.0, float(i) / many))
@@ -1322,30 +1323,25 @@ func _valley_film(m: Node) -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg(_dir.path_join("film/%05d.jpg" % _reel), 0.93)
 			_reel += 1
-	var oak: Village = ms.villages[0]
-	await shoot.call(4.0, 1, func() -> Vector2: return m.terrain.start + Vector2(6, -6), 62.0, 74.0, "Kapitel 1: Das Flusstal. Mit fünf Trupps geht es los")
-	until.call(func() -> bool: return oak.progress > 0.2)
-	await shoot.call(4.5, 3, func() -> Vector2: return oak.at.lerp(oak.post, 0.6), 66.0, 58.0, "Eichenhof schließt sich an, hier bildest du Truppen aus")
-	var pals := func(p: Vector2, far: float) -> bool: return b.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.fighting and s.pos.distance_to(p) < far)
-	until.call(func() -> bool: return pals.call(Vector2(33, 36) * Levels.GROW, 32.0))
-	await shoot.call(6.0, 2, func() -> Vector2: return pilot.focus(m), 62.0, 54.0, "An der Furt wartet die Straßensperre")
-	until.call(func() -> bool: return r.gates.any(func(g: Gate) -> bool: return g.harried > 0.0))
-	var hit: Array = r.gates.filter(func(g: Gate) -> bool: return g.harried > 0.0)
-	var g: Gate = hit[0] if not hit.is_empty() else r.gates[1]
-	await shoot.call(6.5, 3, func() -> Vector2: return g.at, 80.0, 60.0, "Die Schartenburg: Angriff auf das " + g.title)
-	until.call(func() -> bool: return pals.call(r.at, 28.0))
-	await shoot.call(6.0, 2, func() -> Vector2: return pilot.focus(m).lerp(r.at, 0.3), 66.0, 58.0, "Der Kampf um den Hof")
-	until.call(func() -> bool: return ms.fort().progress > 0.7)
-	await shoot.call(5.0, 2, func() -> Vector2: return r.gates[0].at + Vector2(0, -4) if q.stage != Reclaim.TAKE else ms.fort().post, 60.0, 58.0, "Erobert! Auf der Flucht reißen die Goblins das Südtor ein")
-	until.call(func() -> bool: return ms.captain() != null and ms.captain().inside == null and ms.captain().pos.distance_to(q.at) < 15.0)
-	await shoot.call(7.0, 1, func() -> Vector2: return q.at + Vector2(0, -2), 46.0, 40.0, "Tarin entzündet Aldwins Feuer, und Aldwin spricht zu ihm")
-	until.call(func() -> bool: return r.gates[0].hp > 60.0 or q.left < 40.0)
-	await shoot.call(4.0, 3, func() -> Vector2: return r.gates[0].at + Vector2(0, -6), 50.0, 46.0, "„Das Tor, Junge! Schick die Pioniere!“")
-	until.call(func() -> bool: return q.left < 8.0)
-	await shoot.call(4.0, 1, func() -> Vector2: return r.nests[0].at, 48.0, 52.0, "Schützen besetzen die Türme im Zaun")
+	var rock: Village = ms.villages.filter(func(v: Village) -> bool: return v.title == "Steinkuppe")[0]
+	var trap := func(k: int) -> Dictionary: return q.lurk.traps[k]
+	var den := func(k: int) -> Vector2:
+		var band := q.lurk.crew(k)
+		return trap.call(k)["at"] if band.is_empty() else band[0].pos
+	until.call(func() -> bool: return trap.call(1)["stage"] != Lurk.STILL)
+	await shoot.call(3.5, 1, func() -> Vector2: return den.call(1), 50.0, 46.0, "Vögel fliegen auf: Im Wald wartet jemand")
+	until.call(func() -> bool: return trap.call(1)["stage"] == Lurk.OUT)
+	await shoot.call(6.0, 1, func() -> Vector2: return den.call(1).lerp(pilot.focus(m), 0.5), 56.0, 62.0, "Hinterhalt! Krötenreiter jagen deine Schützen")
+	until.call(func() -> bool: return b.squads.any(func(s: Squad) -> bool: return s.side == Squad.GOOD and s.fighting and s.pos.distance_to(rock.at) < 45.0))
+	await shoot.call(5.0, 2, func() -> Vector2: return pilot.focus(m).lerp(rock.at, 0.4), 70.0, 62.0, "Steinkuppe wird jetzt verteidigt")
+	until.call(func() -> bool: return trap.call(0)["stage"] == Lurk.OUT)
+	await shoot.call(7.0, 2, func() -> Vector2: return den.call(0).lerp(pilot.focus(m), 0.5), 70.0, 62.0, "An der Furt: Schützen vom Hügel, dann der Überfall aus dem Wald")
+	until.call(func() -> bool: return q.ready_to_light())
+	await shoot.call(5.0, 1, func() -> Vector2: return q.at + Vector2(0, -2), 46.0, 44.0, "Burg erobert: Du entscheidest, wann das Feuer brennt")
+	until.call(func() -> bool: return q.lit)
+	await shoot.call(4.5, 1, func() -> Vector2: return q.at + Vector2(0, -2), 44.0, 40.0, "Das Feuer ruft die Horde")
 	until.call(func() -> bool: return r.gates[0].harried > 0.0 and q.stage == Reclaim.GUARD)
-	await shoot.call(8.0, 2, func() -> Vector2: return r.gates[0].at + Vector2(0, 3), 66.0, 56.0, "Der Gegenangriff kommt von zwei Seiten")
-	await shoot.call(7.0, 2, func() -> Vector2: return r.gates[1].at, 66.0, 58.0, "Auch am Westtor musst du halten")
+	await shoot.call(8.0, 2, func() -> Vector2: return r.gates[0].at + Vector2(0, 3), 68.0, 58.0, "Steinkuppe gehört dir: Der Gegenangriff kommt nur von Süden" if q.allied() else "Der Gegenangriff kommt von zwei Seiten")
 	until.call(func() -> bool: return false)
 	await shoot.call(4.0, 1, func() -> Vector2: return q.at + Vector2(-8, 2), 52.0, 88.0, "Geschafft: Aldwins Feuer brennt wieder")
 	print("FILM Ende ", ms.over, " ", ms.won, " ", ms.clock)

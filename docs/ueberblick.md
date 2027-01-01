@@ -11,7 +11,7 @@ Ein **Armeespiel** mit einer Geschichte, die berührt. Man führt Trupps, nimmt 
 - **Im Spiel (0.38)** steckt noch die alte Geschichte mit neun Kapiteln.
 - **Freigegeben** ist die neue mit zehn Kapiteln: `plan-neue-geschichte.md`. Sie ersetzt die alte. Bei Widerspruch gilt der neue Plan.
 - **Fertig:** Testecke für Zaun, Laufgang, Tore, Türme und Reparatur (Karte 11, im Spiel nicht wählbar). Zaun, Lager und Tor sind freigegeben.
-- **In Arbeit:** Kapitel 1. Karte, Ablauf und Lattendach der Zauntürme sind freigegeben (Karte 12, im Spiel noch nicht wählbar). Belagerungsturm und Goblin-Schleuderer sind freigegeben und in Karte 12 eingebaut. Die Krötenreiter sind drin. Es wartet auf das Urteil nach der Test-APK, erst danach ersetzt es das alte Kapitel 1. Dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
+- **In Arbeit:** Kapitel 1. Karte, Ablauf und Lattendach der Zauntürme sind freigegeben (Karte 12, im Spiel noch nicht wählbar). Belagerungsturm und Goblin-Schleuderer sind freigegeben und in Karte 12 eingebaut. Die Krötenreiter sind drin. Nach der ersten Test-APK schwerer gemacht: verteidigte Steinkuppe, zwei Tore, drei Hinterhalte mit Vögeln als Vorzeichen, Nachschub aus Bachweiler, Knopf „Feuer entzünden“ löst den Gegenangriff aus (ohne Frist). Es wartet auf das Urteil nach der Test-APK, erst danach ersetzt es das alte Kapitel 1. Dann Kapitel 2: `plan-kapitel-1-2.md`. Karte 1 ist freigegeben.
 
 ## Das gibt es im Spiel
 

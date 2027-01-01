@@ -16,23 +16,23 @@ Stand: 27. Dezember 2026. Entwurf zum Freigeben, gebaut ist noch nichts. Alle Me
 
 1. **Eichenhof.** Das freie Dorf liegt gleich am Weg. Hier bildest du deine ersten Truppen aus.
 2. **Die Furt.** Der direkte Weg über den Fluss. Am anderen Ufer steht eine Straßensperre.
-3. **Der Hügel.** Schützen beschießen von dort die Furt. Wer sie zuerst ausschaltet, hat es leichter. Im Wald daneben wartet noch ein Trupp.
+3. **Der Hügel.** Schützen beschießen von dort die Furt. Wer sie zuerst ausschaltet, hat es leichter. Im Wald daneben lauert ein Hinterhalt und greift an, wenn du halb drüben bist. Zwei weitere warten am Weg zur Steinkuppe und an der Straße zum Südtor. Auffliegende Vögel verraten sie, Hasen decken sie auf.
 4. **Das Südtor.** Der offene Weg in die Burg, mit dem Rammbock.
 5. **Das Westtor.** Der Weg führt über die kaputte Brücke, die Pioniere reparieren. Hier passt der Belagerungsturm gut an den Zaun.
-6. **Der Schleichweg.** Er führt in den Rücken der Burg, zu einer schwach bewachten Stelle.
-7. **Aldwins Turm.** Tarin zündet das Feuer an, und Aldwin spricht zum ersten Mal.
+6. **Der Schleichweg.** Er führt in den Rücken der Burg, zu einem Zaunstück, an das der Belagerungsturm passt.
+7. **Aldwins Turm.** Steht Tarin nach der Eroberung am Turm, erscheint der Knopf „Feuer entzünden“. Dann spricht Aldwin zum ersten Mal.
 
 ### Die Wendung
 
-Bei der Flucht reißen die Goblins ein Tor ein, egal auf welchem Weg du hereinkommst. Kurz darauf kommt die Horde von zwei Seiten zurück. Aldwin ruft: „Das Tor, Junge! Schick die Pioniere!“ Du hast eine kurze Pause zum Reparieren. Danach stehst du selbst auf dem Zaun und verteidigst.
+Bei der Flucht reißen die Goblins ein Tor ein, egal auf welchem Weg du hereinkommst. Du hast so viel Zeit zum Reparieren, Ausbilden und Aufstellen, wie du willst. Erst das Feuer ruft die Horde zurück. Dann verteidigst du den Zaun.
 
 ### Wer hilft wem?
 
-- Greifst du die Burg an, solange **Bachweiler** dem Feind gehört, kommen dir von dort Trupps in den Rücken.
+- Greifst du die Burg an, solange **Bachweiler** dem Feind gehört, kommen von dort immer wieder Trupps, und zusätzliche Schützen stehen auf dem Zaun.
 - Nimmst du Bachweiler zuerst, wird die Burg leichter, und du hast ein Dorf mehr.
-- **Steinkuppe** ist freiwillig. Der Weg dorthin ist bewacht, bringt aber mehr Bewohner und Truppen.
+- **Steinkuppe** ist freiwillig. Dorf und Weg sind bewacht. Gehört es dir, kommt der Gegenangriff nur von Süden.
 
-**Gegner:** 18 Trupps. Nur 6 davon stehen direkt an Dorf oder Burg.
+**Gegner:** rund 30 Trupps.
 
 **Verloren ist die Mission,** wenn Tarin fällt oder die Horde nach der Eroberung den Turm zurückholt.
 

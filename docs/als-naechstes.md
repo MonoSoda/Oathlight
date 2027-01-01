@@ -8,12 +8,13 @@
 
 **Stand der Musik:** Der Orchesterstil ist angenommen und gilt vorerst statt der eigenen Stücke je Kapitel. Komponiert in `entwurf/ton/varianten.py` (Titel A und B, Schlacht A) und `stuecke.py` (alles andere). Eingebaut sind Titel, Schlacht, Weltkarte, Prolog, Wellenmodus, Sieg und Niederlage. Alle Stücke sind angenommen. Die drei friedlichen wechseln sich ab, nach jedem Gefecht und nach jedem Durchlauf (`CALM` in `sound.gd`). Vharoth hat ein eigenes Kampfstück (`schlacht_vharoth`, `FINAL` in `sound.gd`), das von seinem Auftritt an läuft. Die 8-Bit-Fassungen spielen dieselben Noten (`acht.py`). Geräusche und Musik der 0.35 sind angenommen. Klänge (in README genannt) aus MuseScore_General (S. Christian Collins, MIT, Teile von FluidR3 von Frank Wen und Michael Cowgill).
 
-## Rückmeldung zur ersten Test-APK (31.12.2026, noch nicht gebaut)
+## Rückmeldung zur ersten Test-APK (31.12.2026, Schritt 1 bis 3 gebaut)
 
 **Entschieden (31.12.2026):**
 - Reihenfolge: 1. Aufstellung, Gegner am Belagerungsturm, Drehen im Stand, Krötenfarbe (Varianten zeigen). 2. Bildrate bei voller Armee messen und beheben. 3. Kapitel 1 schwerer. 4. Automodus lernt Tore und Belagerungsturm, dann neue Test-APK.
 - Schritt 1 ist gebaut (höchstens vier nebeneinander, Horde eilt in ihren Hof zurück, Fahrzeuge stehen still, Kröten rosa).
-- Schritt 2 (Bildrate) ist gebaut, am Handy noch zu bestätigen. Als Nächstes Schritt 3.
+- Schritt 2 (Bildrate) ist gebaut, am Handy noch zu bestätigen.
+- Schritt 3 (Kapitel 1 schwerer) ist gebaut, am Handy noch zu bestätigen. Testspieler gewinnt 3 von 3 in 23 bis 27 Minuten, vorher 19 bis 21. Als Nächstes Schritt 4.
 - Aldwins Feuer: Knopf „Feuer entzünden“, nur nach der Eroberung und wenn Tarin am Turm steht. Er löst den Gegenangriff aus, vorher hat man beliebig viel Zeit. Keine feste Frist mehr.
 - Drei Hinterhalte mit kleinem Vorzeichen (z. B. auffliegende Vögel), Hasen decken sie auf: hinter der Furt aus dem Wald (dazu Hügel mit Schützen nah genug an die Furt), Krötenreiter am Weg zur Steinkuppe, beide Seiten der Straße zum Südtor.
 - Nur Süd- und Westtor. Der Schleichweg endet hinter der Burg an einem Zaunstück, an das der Belagerungsturm passt.
@@ -47,7 +48,10 @@
 
 ## Gesammelt für 0.39
 
-- Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit drei Toren, Bachweiler hilft der Burg, Aldwins Turm und Szene, Reparaturpause, Gegenangriff von zwei Seiten.
+- Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit zwei Toren, Schleichweg hinter die Burg, drei Hinterhalte, Steinkuppe verteidigt, Bachweiler hilft der Burg, Knopf für Aldwins Feuer, Gegenangriff von einer oder zwei Seiten.
+- Hinterhalte (`lurk.gd`): auffliegende Vögel warnen, Späher decken sie auf.
+- Die Horde greift Belagerungsgerät in ihrer Nähe zuerst an, in allen Kapiteln.
+- Sind im Hof der Schartenburg nur noch Schützen auf dem Zaun übrig, springen sie herunter und greifen an.
 - Belagerungsturm der Pioniere und Goblin-Schleuderer mit Steinen, beide im neuen Kapitel 1.
 - Krötenreiter im neuen Kapitel 1, rosa.
 - Erkundende Hasen meiden geschlossene Tore der Horde (vorher griffen sie das Tor der Schartenburg allein an und starben). In der ersten Test-APK noch nicht enthalten.
