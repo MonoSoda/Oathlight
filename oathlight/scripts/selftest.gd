@@ -1295,13 +1295,14 @@ func _valley_film(m: Node) -> void:
 	m.manual = true
 	m.weather.visible = false
 	var beat := [0]
+	var rest := [false] # der Testspieler haelt still, damit man den Knopf sieht
 	var play := func() -> void:
-		if beat[0] % 40 == 0 and not ms.over:
+		if beat[0] % 40 == 0 and not ms.over and not rest[0]:
 			pilot.command(m, -1, false)
 		beat[0] += 1
 		m.advance(0.05)
 	var until := func(ok: Callable) -> void:
-		for i in 20 * 900:
+		for i in 20 * 2000:
 			if ms.over or ok.call():
 				break
 			play.call()
@@ -1336,8 +1337,10 @@ func _valley_film(m: Node) -> void:
 	await shoot.call(5.0, 2, func() -> Vector2: return pilot.focus(m).lerp(rock.at, 0.4), 70.0, 62.0, "Steinkuppe wird jetzt verteidigt")
 	until.call(func() -> bool: return trap.call(0)["stage"] == Lurk.OUT)
 	await shoot.call(7.0, 2, func() -> Vector2: return den.call(0).lerp(pilot.focus(m), 0.5), 70.0, 62.0, "An der Furt: Schützen vom Hügel, dann der Überfall aus dem Wald")
-	until.call(func() -> bool: return q.ready_to_light())
+	until.call(func() -> bool: return q.lit or ms.captain() != null and ms.captain().inside == null and q.stage == Reclaim.LIGHT and ms.captain().pos.distance_to(q.at) < Reclaim.NEAR + 6.0)
+	rest[0] = true
 	await shoot.call(5.0, 1, func() -> Vector2: return q.at + Vector2(0, -2), 46.0, 44.0, "Burg erobert: Du entscheidest, wann das Feuer brennt")
+	rest[0] = false
 	until.call(func() -> bool: return q.lit)
 	await shoot.call(4.5, 1, func() -> Vector2: return q.at + Vector2(0, -2), 44.0, 40.0, "Das Feuer ruft die Horde")
 	until.call(func() -> bool: return r.gates[0].harried > 0.0 and q.stage == Reclaim.GUARD)
