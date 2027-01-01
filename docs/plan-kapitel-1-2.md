@@ -30,7 +30,7 @@ Bei der Flucht reißen die Goblins ein Tor ein, egal auf welchem Weg du hereinko
 
 - Greifst du die Burg an, solange **Bachweiler** dem Feind gehört, kommen von dort immer wieder Trupps, und zusätzliche Schützen stehen auf dem Zaun.
 - Nimmst du Bachweiler zuerst, wird die Burg leichter, und du hast ein Dorf mehr.
-- In der Ecke hinter Bachweiler sind **Zwerge** umzingelt. Befreist du sie, holt Falk sie zu dir.
+- In der Ecke hinter Bachweiler stehen **Zwerge** umzingelt auf einer Felskuppe. Besiegst du die Horde ringsum, holt Falk sie zu dir.
 - **Steinkuppe** ist freiwillig. Dorf und Weg sind bewacht. Gehört es dir, kommt der Gegenangriff nur von Süden.
 
 **Gegner:** rund 30 Trupps.

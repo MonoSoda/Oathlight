@@ -83,7 +83,7 @@ func _look(battle: Battle, mission: Mission) -> void:
 	var eyes: Array[Vector4] = [] # Ort, Reichweite, Hoehe
 	for s in battle.squads:
 		if s.side == Squad.GOOD and not s.dead:
-			eyes.append(Vector4(s.pos.x, s.pos.y, Battle.GLIMPSE if s.vigil else battle.view(s), battle.ground(s)))
+			eyes.append(Vector4(s.pos.x, s.pos.y, Battle.GLIMPSE if s.vigil and not s.has_meta("plight") else battle.view(s), battle.ground(s)))
 	for c in battle.critters:
 		if c.state != Critter.HOME:
 			eyes.append(Vector4(c.pos.x, c.pos.y, battle.eyes(c), INF))

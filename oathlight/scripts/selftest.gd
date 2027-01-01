@@ -208,6 +208,8 @@ func _run() -> void:
 		await _rescue(m)
 	elif "--talfilm" in OS.get_cmdline_user_args():
 		await _valley_film(m)
+	elif "--spar" in OS.get_cmdline_user_args():
+		await _thrift(m)
 	elif "--messen" in OS.get_cmdline_user_args():
 		await _measure(m)
 	elif "--tal" in OS.get_cmdline_user_args():
@@ -892,7 +894,7 @@ func _rescue(m: Node) -> void:
 	_check("Auch dann schliessen sie sich an", q.stage == Plight.DONE and not b.squads.any(func(s: Squad) -> bool: return s.ally and not s.vigil) and b.squads.any(func(s: Squad) -> bool: return s.kind == "engineer" and not s.dead))
 	m.start()
 	SaveGame.apply(m, bytes_to_var(kept))
-	_check("Laden mitten im Kampf", q.stage == Plight.FIGHT and q.left < 4.0 and q.crew("friend").size() == 2 and q.crew("foe").size() == 3 and q.crew("siege").size() == 3)
+	_check("Laden mitten im Kampf", q.stage == Plight.FIGHT and q.left < 4.0 and q.crew("friend").size() == 2 and q.crew("foe").size() == 3 and q.crew("siege").size() == 4)
 	# Gleich losmarschiert
 	m.start()
 	var mine: Array = b.squads.filter(func(s: Squad) -> bool: return s.side == Squad.GOOD and not s.ally)
@@ -922,7 +924,7 @@ func _rescue(m: Node) -> void:
 	_check("Die Pioniere bauen von selbst den Flaggenturm", v.side == Squad.GOOD)
 	# Die Zwerge
 	var dwarf: Squad = q.crew("pinned")[0]
-	_check("Die Zwerge werden belagert, aber niemand greift an", dwarf.men == dwarf._full and q.crew("siege").size() == 3 and not q.woken)
+	_check("Die Zwerge werden belagert, aber niemand greift an", dwarf.men == dwarf._full and q.crew("siege").size() == 4 and not q.woken)
 	_put(ms.bote, dwarf.pos + Vector2(4, 0))
 	_sim(m, 0.5)
 	_check("Umzingelt kommen sie nicht mit", dwarf.vigil)
@@ -937,12 +939,30 @@ func _rescue(m: Node) -> void:
 	_check("Bachweiler erzaehlt von ihnen", q.told and not q.woken and ms.pleas().any(func(p: Dictionary) -> bool: return p["at"].distance_to(dwarf.pos) < 2.0))
 	var band: Array = [_raise_at(m, "guard", dwarf.pos + Vector2(-60, -14)), _raise_at(m, "archer", dwarf.pos + Vector2(-64, -8))]
 	m._choose(band)
+	band.append(_raise_at(m, "spear", dwarf.pos + Vector2(-66, 0)))
+	band.append(_raise_at(m, "hunter", dwarf.pos + Vector2(-70, -14)))
+	_sim(m, 20.0)
+	_check("Die Horde wartet ringsum, tiefer als die Zwerge", q.crew("siege").all(func(s: Squad) -> bool: return s.pos.distance_to(dwarf.pos) > 18.0 and s.pos.distance_to(dwarf.pos) < 40.0 and t.height(dwarf.pos.x, dwarf.pos.y) > t.height(s.pos.x, s.pos.y) + 2.5), str(q.crew("siege").map(func(s: Squad) -> String: return "%s %s %.1f tiefer" % [s.kind, (s.pos - dwarf.pos).round(), t.height(dwarf.pos.x, dwarf.pos.y) - t.height(s.pos.x, s.pos.y)])))
+	if DisplayServer.get_name() != "headless":
+		await _look(m, dwarf.pos, 84.0, "rettung_huegel")
+	m._choose(band)
 	m._send(q.crew("siege")[0].pos)
-	for i in 2400:
+	var most := 0
+	for i in 4800:
 		m.advance(0.05)
+		most = maxi(most, q.crew("siege").filter(func(s: Squad) -> bool: return s.truce == Squad.NONE).size())
+		if i % 200 == 199 and not q.freed:
+			for s: Squad in band:
+				var prey: Squad = q.crew("siege")[0]
+				if not s.dead and s.foe == null and s.path.is_empty():
+					if prey.truce == Squad.NONE:
+						s.attack(prey)
+					else:
+						s.order(prey.pos)
 		if q.freed:
 			break
-	_check("Gemeinsam brechen sie aus", q.freed and not dwarf.dead, "nach %d s, Zwerge %d von %d" % [ms.clock, dwarf.men, dwarf._full])
+	print("  hoechstens %d zugleich wach, uebrig %s" % [most, str(band.map(func(s: Squad) -> int: return 0 if s.dead else s.men))])
+	_check("Sind alle besiegt, sind die Zwerge frei und unverletzt", q.freed and dwarf.men == dwarf._full, "nach %d s, Zwerge %d von %d" % [ms.clock, dwarf.men, dwarf._full])
 	_sim(m, 8.0)
 	_check("Ohne Anfuehrer bleiben sie, wo sie sind", dwarf.vigil)
 	_put(ms.bote, t.clearing(dwarf.pos + Vector2(-30, -4)))
@@ -7093,3 +7113,35 @@ func _clocked(m: Node, what: String, frames: int) -> void:
 		print("TEILE ", what, " ", " ".join(out))
 	b._look_t = 0.0
 	print("MESSEN %-15s ganz %5.2f (%5.1f) | " % [what, all, worst], " ".join(parts.keys().map(func(k: String) -> String: return "%s %.2f (%.1f)" % [k, sum[k], most[k]])))
+
+
+## Sparsam zeichnet deutlich weniger als Mittel und laesst sich sauber zurueckstellen
+func _thrift(m: Node) -> void:
+	m.manual = true
+	m.weather.visible = false
+	var b: Battle = m.battle
+	var o: Vector2 = m.terrain.clearing(Vector2(-20, 58))
+	for i in 12:
+		_raise_at(m, ["hunter", "spear", "guard", "archer"][i % 4], m.terrain.clearing(o + Vector2((i % 6) * 9.0 - 22.0, 8.0 + (i / 6) * 8.0)), PI)
+		_raise_at(m, ["goblin", "orc", "slinger", "toad"][i % 4], m.terrain.clearing(o + Vector2((i % 6) * 9.0 - 22.0, -18.0 - (i / 6) * 8.0)), 0.0)
+	_sim(m, 0.5)
+	var rid: RID = m.pixels.view.get_viewport_rid()
+	var cost := {}
+	for level: int in [1, 0]:
+		Gfx.apply(level, m.terrain, m.pixels)
+		for dist: float in [30.0, 46.0, 70.0]:
+			m.cam.look_to(o)
+			m.cam.dist = dist
+			for k in 4:
+				m.advance(0.03)
+				m._process(0.03)
+				await RenderingServer.frame_post_draw
+			cost[Vector2i(level, int(dist))] = (RenderingServer.viewport_get_render_info(rid, 0, 1) + RenderingServer.viewport_get_render_info(rid, 1, 1)) / 1000
+			get_viewport().get_texture().get_image().save_png(_dir.path_join("spar_%d_%d.png" % [level, dist]))
+	for dist: int in [30, 46, 70]:
+		_check("Sparsam spart bei %d m" % dist, cost[Vector2i(0, dist)] < cost[Vector2i(1, dist)] * 0.66, "%d statt %d Tausend Dreiecke" % [cost[Vector2i(0, dist)], cost[Vector2i(1, dist)]])
+	_check("Jeder Trupp hat Schattenflecken", b.squads.all(func(s: Squad) -> bool: return s.dead or (s._blot != null) != (s.stats.has("machine") or s.kind == "wagon")))
+	Gfx.apply(1, m.terrain, m.pixels)
+	_check("Mittel hat wieder echte Schatten", b.squads.all(func(s: Squad) -> bool: return s.dead or (s._blot == null and s._body.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)))
+	var p := Pace.new()
+	_check("Nur Sparsam darf weiter herunter", p.least == Pace.LEAST and m.pixels.pace.least == Pace.LEAST)

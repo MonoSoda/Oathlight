@@ -11,7 +11,9 @@
 ## Rückmeldung zur zweiten Test-APK (01.01.2027, gebaut)
 
 - **Neuer Anfang in Kapitel 1** (`plight.gd`): Tarin startet mit Falk, Schildträgern und Bogenschützen. Speerträger und Pioniere halten Eichenhof gegen drei Goblin-Trupps, gesteuert vom Computer. Sie halten 60 s allein durch und werden dabei schwächer. Nach der Rettung gehören sie dem Spieler. Zu spät: Eichenhof fällt an die Horde, die Verbündeten weichen zurück und kommen nach dem Sieg über die Goblins dazu. Die Mission ist dadurch nicht verloren.
-- **Umzingelte Zwerge** in der Ecke hinter Bachweiler, freiwillig. Erst die Belagerer vertreiben, dann holt Falk oder ein Anführer sie ab.
+- **Umzingelte Zwerge** auf einer Felskuppe in der Ecke hinter Bachweiler, freiwillig. Vier Trupps der Horde stehen ringsum und warten, jeder wehrt sich erst, wenn der Spieler näher als 36 m kommt. Sind alle besiegt, holt Falk oder ein Anführer die Zwerge ab. Spitzpfähle verworfen („sieht billig aus“).
+- **Stufe Sparsam** für schwache Geräte, Wunsch: Samsung Tab S6 Lite. Einfache Figuren ab 24 m, Schattenflecken statt echter Schatten je Soldat (`blot.gdshader`), grobe Baumschatten, Bildpunkte bis 35 % herunter. Gut 40 bis 60 % weniger Dreiecke (Prüfung `--spar --level 12`). Am Gerät noch nicht gemessen.
+- **iPad** angefragt: geht nur mit Mac (Xcode) und Apple-Konto, Alternative zum Ausprobieren wäre eine Browser-Fassung. Nichts entschieden.
 - **Falk** bleibt in Kapitel 1 dabei.
 - **Unterhauptmann:** Bei Trupps in seiner Nähe (18 m) reicht die Puste doppelt so lange und kommt doppelt so schnell zurück. Gilt in allen Kapiteln.
 - **Fuchs** wird nicht müde, wenn der Hase weggeht. **Kauz** kreist gut zwei Sekunden länger.

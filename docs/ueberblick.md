@@ -42,7 +42,7 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 - Nicht immer ein freies Dorf am Start. Höchstens ein Drittel der Gegner steht direkt an Dorf oder Burg.
 - Abwechslung: Festungen nur in Kapitel 4, 6 und 10, kleine Außenposten in 1, 3 und 9.
 - Ein Außenposten arbeitet genau wie ein Dorf, sieht aber nicht so aus. Keine Extra-Boni.
-- **Anfang von Kapitel 1:** Tarin startet klein mit Falk, Schildträgern und Bogenschützen und rettet die Verbündeten in Eichenhof. Kommt er zu spät, geht es schwerer weiter, verloren ist die Mission nicht. Falk bleibt dabei und kann Verbündete abholen, zum Beispiel die umzingelten Zwerge hinter Bachweiler.
+- **Anfang von Kapitel 1:** Tarin startet klein mit Falk, Schildträgern und Bogenschützen und rettet die Verbündeten in Eichenhof. Kommt er zu spät, geht es schwerer weiter, verloren ist die Mission nicht. Falk bleibt dabei und kann Verbündete abholen, zum Beispiel die Zwerge, die hinter Bachweiler umzingelt auf einer Felskuppe stehen. Die Horde wartet dort ringsum und greift nicht von selbst an.
 - **Unterhauptmann:** Trupps in seiner Nähe rennen doppelt so lange und erholen sich doppelt so schnell.
 - **Kartenrand:** dichte Nebelwand, keine gespiegelte Landschaft.
 - **Zeichen auf der Karte** bleiben unauffällig, der Hammer ohne gelben Kreis. „Alle“ noch einmal tippen hebt die Auswahl auf.

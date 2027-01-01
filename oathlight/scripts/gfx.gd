@@ -64,6 +64,8 @@ static func apply(level: int, terrain: Terrain, pixels: PixelView) -> void:
 	now = clampi(level, 0, LIST.size() - 1)
 	terrain.lean = false
 	Squad.lean = false
+	terrain.thrift = now == 0
+	Squad.scrimp(now == 0, terrain.get_tree())
 	RenderingServer.global_shader_parameter_set("rich", g["rich"])
 	RenderingServer.global_shader_parameter_set("fancy", g["fancy"])
 	if terrain.get_parent().get("daylight"):
@@ -74,6 +76,7 @@ static func apply(level: int, terrain: Terrain, pixels: PixelView) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(g["soft"])
 	pixels.msaa = g["msaa"]
 	pixels.points = g["points"]
+	pixels.pace.least = 0.35 if now == 0 else Pace.LEAST # schwache Tablets duerfen weiter herunter
 	pixels.pace.aim(g["low"], g["high"], mini(g["top"], rate()))
 	pixels.far = -1
 	if terrain.get_parent().get("weather"):

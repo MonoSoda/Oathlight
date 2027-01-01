@@ -2,15 +2,16 @@ class_name Plight
 extends Node3D
 ## Verbuendete in Not. Im Startdorf halten sie sich gegen ein paar Goblins, bis Tarin da ist. Kommt er zu spaet,
 ## faellt das Dorf an die Horde, und sie weichen zurueck. Sind die Goblins besiegt, hoeren sie auf den Spieler.
-## Anderswo hat sich ein Trupp verschanzt und ist umzingelt. Wer die Belagerer vertreibt, kann ihn abholen.
+## Anderswo steht ein Trupp umzingelt auf einem Huegel. Die Belagerer warten nur ringsum und wehren sich erst,
+## wenn der Spieler naeher kommt. Wer alle besiegt, kann den Trupp abholen.
 
 enum {FIGHT, FALLEN, DONE}
 
 const NEAR := 42.0 # so nah gilt Hilfe als eingetroffen
-const WAKE := 40.0 # so nah bemerken die Belagerer den Spieler
+const WAKE := 36.0 # so nah bemerkt ein Belagerer den Spieler, jeder Trupp fuer sich
 const HELD := 0.3 # so viel Kraft bleibt den Verbuendeten am Ende
 const FOES := 0.7 # so viel Kraft haben die Goblins mindestens noch, wenn Tarin kommt
-const CAMP := 9.0 # Umkreis der Spitzpfaehle
+const CAMP := 9.0 # so nah an der Kuppe stehen die Umzingelten
 
 var mission: Mission
 var stage := DONE
@@ -23,8 +24,6 @@ var freed := false
 
 func setup(of: Mission) -> void:
 	mission = of
-	if "pinned" in mission.level:
-		_stakes(mission.level["pinned"]["at"])
 
 
 func start() -> void:
@@ -181,20 +180,15 @@ func _siege() -> void:
 			if v.title == data["teller"] and v.side == Squad.GOOD:
 				told = true
 				if not woken:
-					mission.news.emit(tr("Die Leute von %s erzählen: In der Ecke hinter dem Dorf haben sich Zwerge verschanzt. Goblins haben sie umzingelt!") % tr(v.title))
-	if not woken and ring.any(func(s: Squad) -> bool: return s.combat_t > 0.0 or _help(s.pos, WAKE)):
-		woken = true
-		told = true
-		for s: Squad in ring + crew("pinned"):
+					mission.news.emit(tr("Die Leute von %s erzählen: Auf dem Hügel in der Ecke hinter dem Dorf harren Zwerge aus. Die Horde hat sie umzingelt!") % tr(v.title))
+	for s: Squad in ring:
+		if s.truce == Squad.PEACE and (s.combat_t > 0.0 or _help(s.pos, WAKE)):
 			s.truce = Squad.NONE
-		for s: Squad in ring:
-			var prey := mission.reclaim._closest(s.pos)
-			if prey:
-				s.charge_on(prey.pos)
-		for s: Squad in crew("pinned"):
-			s.floor_hp = s.cap() * HELD
-		Sound.play("horde_ruf", data["at"])
-		mission.news.emit(tr("Da sind die Zwerge! Vertreibt die Goblins, sie brechen mit euch aus."))
+			if not woken:
+				woken = true
+				told = true
+				Sound.play("horde_ruf", s.pos)
+				mission.news.emit(tr("Dort oben stehen die Zwerge! Besiegt die Horde rund um den Hügel, dann kommen sie frei."))
 	if ring.is_empty():
 		freed = true
 		for s: Squad in crew("pinned"):
@@ -222,25 +216,3 @@ func pleas() -> Array[Dictionary]:
 
 func aim() -> String:
 	return tr("Hilf den Verbündeten in %s") % tr(home().title) if stage == FIGHT else tr("Hol %s von den Goblins zurück") % tr(home().title)
-
-
-## Ein Kranz aus Spitzpfaehlen mit zwei Luecken
-func _stakes(at: Vector2) -> void:
-	var t := mission.terrain
-	var kit := MeshKit.new()
-	var pole := CylinderMesh.new()
-	pole.top_radius = 0.03
-	pole.bottom_radius = 0.3
-	pole.height = 3.2
-	pole.radial_segments = 5
-	pole.rings = 0
-	for i in 44:
-		if i % 22 < 4:
-			continue
-		var a := i * TAU / 44.0
-		var q := at + Vector2.from_angle(a) * (CAMP + 0.35 * (i % 2))
-		var lean := Basis(Vector3(sin(a), 0, -cos(a)), -0.6 - 0.1 * (i % 3))
-		kit.add(pole, Transform3D(lean, Vector3(q.x, t.height(q.x, q.y) + 0.9, q.y)), Color("b3854f") if i % 3 else Color("93693c"))
-	var body := MeshInstance3D.new()
-	body.mesh = kit.build(MeshKit.paint_material())
-	add_child(body)

@@ -240,6 +240,7 @@ var _settled := false
 var _swing := 0.0
 var _crouch := 0.0
 var _body := MultiMeshInstance3D.new()
+var _blot: MultiMeshInstance3D # Schattenflecken, nur auf Sparsam
 
 
 func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
@@ -322,6 +323,8 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 		_wave = _aura(true, type == "sileth")
 		_wave.visible = false
 		add_child(_wave)
+	if thrift:
+		_shade()
 	_place(0.0)
 
 
@@ -1066,6 +1069,8 @@ func _place(delta: float) -> void:
 			_disc_buf[o + 10] = wide
 			_disc_buf[o + 11] = p.y - pos.y
 	_mm.buffer = _buf
+	if _blot:
+		_stain()
 	if _plank:
 		_swing_bridge()
 	if _sword:
@@ -1084,6 +1089,63 @@ func _place(delta: float) -> void:
 		_banner.position = Vector3(lead.x - pos.x, 0.0 if post else terrain.foot(lead.x, lead.y) - ground, lead.y - pos.y)
 		_banner.rotation.y = yaw
 	_settled = not busy
+
+
+## Stufe Sparsam: einfache Figuren schon aus der Naehe und ein weicher Fleck statt echter Schatten je Soldat.
+static func scrimp(on: bool, tree: SceneTree) -> void:
+	thrift = on
+	for s: Squad in tree.get_nodes_in_group("squads"):
+		s._shade()
+
+
+func _shade() -> void:
+	var flat := thrift and not stats.has("machine") and kind != "wagon"
+	_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if flat else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if flat == (_blot != null):
+		return
+	if not flat:
+		_blot.queue_free()
+		_blot = null
+		return
+	var wide := 1.9 if mounted() or kind == "toad" else 1.0
+	if wide not in _stains:
+		_stains[wide] = _stain_quad(wide)
+	_blot = MultiMeshInstance3D.new()
+	_blot.multimesh = MultiMesh.new()
+	_blot.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_blot.multimesh.use_colors = true
+	_blot.multimesh.use_custom_data = true
+	_blot.multimesh.mesh = _stains[wide]
+	_blot.custom_aabb = _body.custom_aabb
+	_blot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_blot)
+	_settled = false
+	if not _buf.is_empty() and men > 0:
+		_stain()
+
+
+## Die Flecken stehen genau dort, wo die Soldaten stehen.
+func _stain() -> void:
+	var mm := _blot.multimesh
+	if mm.instance_count != _mm.instance_count:
+		mm.instance_count = _mm.instance_count
+	mm.visible_instance_count = _mm.visible_instance_count
+	mm.buffer = _buf
+
+
+static func _stain_quad(wide: float) -> Mesh:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)])
+	arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)])
+	arr[Mesh.ARRAY_TEX_UV2] = PackedVector2Array([Vector2(wide, 0), Vector2(wide, 0), Vector2(wide, 0), Vector2(wide, 0)])
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/blot.gdshader")
+	mesh.surface_set_material(0, mat)
+	return mesh
 
 
 ## Bruecke des Belagerungsturms: Sie haengt am Turm und klappt mit span_t herunter.
@@ -1180,6 +1242,8 @@ static func see_from(dist: float, tree: SceneTree) -> void:
 			men += s.men
 	_crowded = men > (CROWD - 80 if _crowded else CROWD)
 	var away := AWAY * (0.62 if lean else (0.83 if _crowded else 1.0)) * (0.72 if Looks.now == Looks.WILDS else 1.0) # im Alten Wald schon frueher: klare, ruhige Figuren
+	if thrift:
+		away = 24.0 # Sparsam
 	_distant = dist > (away - 6.0 if _distant else away)
 	_swap(tree)
 
@@ -1209,6 +1273,8 @@ static func _swap(tree: SceneTree) -> void:
 
 static var _classic: bool = KGame.classic
 static var _distant := false
+static var thrift := false # Stufe Sparsam
+static var _stains := {} # Breite -> Fleck
 static var lean := false # Sparstufe: einfache Figuren schon aus der Naehe
 static var _dressed := -1 # welcher Satz Figuren gerade zu sehen ist
 static var _crowded := false

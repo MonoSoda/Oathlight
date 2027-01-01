@@ -1990,8 +1990,7 @@ func wear() -> void:
 		_tops.clear()
 		for l: Array in _lands:
 			l[0].mesh = l[1]
-	for s: Array in _shades:
-		s[0].mesh = _crown(0, s[1])
+	_dim_trees()
 	if _clutter:
 		_clutter.wear()
 	show_trees(_leafage)
@@ -2003,6 +2002,36 @@ func wear() -> void:
 		small[0] = Crowns.painted(tree_material, 6)
 	for i in greens.size():
 		greens[i].mesh = small[_green_kinds[i]]
+
+
+## Form, die den Baumschatten wirft. Auf Sparsam genuegt ein grober Kegel oder Ballen.
+func _dim_trees() -> void:
+	for s: Array in _shades:
+		s[0].mesh = _rough_tree(s[1]) if thrift and Looks.now == Looks.PLAIN else _crown(0, s[1])
+
+
+var thrift := false: # Stufe Sparsam
+	set(value):
+		if thrift != value:
+			thrift = value
+			_dim_trees()
+var _rough := {}
+
+
+func _rough_tree(kind: int) -> Mesh:
+	if kind not in _rough:
+		var kit := MeshKit.new()
+		if kind == 0:
+			kit.cone(Vector3(0, 2.55, 0), 1.25, 0.0, 3.5, 4, Color.WHITE)
+		else:
+			var ball := SphereMesh.new()
+			ball.radius = 1.3
+			ball.height = 2.3 if kind == 1 else 3.2
+			ball.radial_segments = 5
+			ball.rings = 1
+			kit.add(ball, Transform3D(Basis(), Vector3(0, 2.3 if kind == 1 else 3.3, 0)), Color.WHITE)
+		_rough[kind] = kit.build(tree_material)
+	return _rough[kind]
 
 
 ## Anteil von Gras und Blumen. Von weit oben sind Halme kleiner als ein Pixel, dann genuegt die Haelfte.

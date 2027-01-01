@@ -602,7 +602,7 @@ func _look() -> void:
 			if far >= most and not (b.within and b.side == Squad.EVIL):
 				continue
 			if (b.within and b.side == Squad.EVIL and terrain.castle) or far < _sight(a, b):
-				b.faint = a.vigil and far > GLIMPSE # der Posten kaempft, der Spieler sieht nur seinen Lichtkreis
+				b.faint = a.vigil and not a.has_meta("plight") and far > GLIMPSE # der Posten kaempft, der Spieler sieht nur seinen Lichtkreis
 				b.seen = true
 				if b.hidden and _shares_wood(a, b):
 					b.hidden = false # im selben Wald entdeckt

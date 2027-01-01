@@ -14,6 +14,7 @@ var high := 59.0 # darueber ist Luft
 var top := 60 # so viele Bilder sind erlaubt
 var cap := 60 # und so viele gerade das Ziel
 var scale := 1.0 # Anteil der erlaubten Bildpunkte
+var least := LEAST # weniger Bildpunkte gibt es nicht
 var ease := 0 # Sparstufe
 var _origin := 0.0 # Bildrate, bevor gespart wurde
 var _saved := [] # Schaerfe, Sparstufe und Bildrate, solange probeweise wieder alles an ist
@@ -86,13 +87,13 @@ func feed(delta: float, need := 1.0) -> bool:
 		if scale >= 1.0 and ease == 0:
 			_origin = fps
 		var stuck := _tries >= 2 and fps < _first * 1.05
-		if fast and fps < ENOUGH and (stuck or scale <= LEAST):
+		if fast and fps < ENOUGH and (stuck or scale <= least):
 			cap = 60
 			scale = 1.0
 			_again = _wait
 			_wait = mini(_wait * 2, 360)
 			rest()
-		elif not fast and (stuck or scale <= LEAST or need < LEAST) and ease < EASY:
+		elif not fast and (stuck or scale <= least or need < least) and ease < EASY:
 			ease += 1
 			_tries = 0
 			_hold = 2
@@ -105,11 +106,11 @@ func feed(delta: float, need := 1.0) -> bool:
 			else:
 				_hold = 40
 			_tries = 0
-		elif scale > LEAST:
+		elif scale > least:
 			if _tries == 0:
 				_first = fps
 			_tries += 1
-			scale = maxf(LEAST, minf(scale, need) * clampf(fps / floor_, 0.7, 0.93))
+			scale = maxf(least, minf(scale, need) * clampf(fps / floor_, 0.7, 0.93))
 	else:
 		_tries = 0
 		_saved = []

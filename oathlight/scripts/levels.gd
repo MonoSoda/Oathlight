@@ -537,6 +537,7 @@ const LIST: Array[Dictionary] = [
 		"plateaus": [
 			[Vector4(-58, -48, 20, 6.5), [Vector2(0, 1)]],
 			[Vector4(33, 20.5, 9, 6.0), [Vector2(1, 0), Vector2(0, -1)]],
+			[Vector4(101, 84, 9, 7.0), [Vector2(-1, 0), Vector2(0, -1)]], # hier harren die Zwerge aus
 		],
 		"streams": [[Vector2(62, 52), Vector2(48, 66), Vector2(30, 72), Vector2(17, 70)]],
 		"trails": [
@@ -552,7 +553,7 @@ const LIST: Array[Dictionary] = [
 			[Vector2(-58, -10), Vector2(-32, -30), Vector2(-14, -62), Vector2(-3, -75), Vector2(17, -63), Vector2(34, -70), Vector2(51, -69), Vector2(62, -70)],
 		],
 		"groves": [Vector3(-34, 62, 10), Vector3(-37, 18, 10), Vector3(36, 52, 9), Vector3(38, 66, 9), Vector3(35, -40, 11), Vector3(-28, -58, 11), Vector3(96, 0, 12), Vector3(-90, 24, 11), Vector3(-101, -54, 13)],
-		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(104, 90, 22, 7.0), Vector4(-100, -100, 26, 8.0), Vector4(10, -114, 14, 5.0), Vector4(118, 30, 14, 5.0)],
+		"hills": [Vector4(-105, -10, 20, 6.0), Vector4(-20, 96, 24, 5.0), Vector4(-100, -100, 26, 8.0), Vector4(10, -114, 14, 5.0), Vector4(118, 30, 14, 5.0)],
 		"troops": [
 			["captain", Vector2(-98, 92)], ["guard", Vector2(-91, 85)], ["archer", Vector2(-96, 101)], ["herald", Vector2(-94.2, 90.6)],
 			# Strassensperre an der Furt, Huegel und Hinterhalt im Wald
@@ -570,9 +571,9 @@ const LIST: Array[Dictionary] = [
 		# Eichenhof wird angegriffen. Versatz zum Turmplatz in Metern: seitlich und nach vorn
 		"plight": {"place": "Eichenhof", "hold": 60.0, "friends": [["spear", Vector2(0, 5)], ["engineer", Vector2(-9, -2)]],
 			"foes": [["goblin", Vector2(-9, 19)], ["goblin", Vector2(9, 19)], ["orc", Vector2(0, 27)]]},
-		# In der Ecke hinter Bachweiler haben sich Zwerge verschanzt, rundherum warten Goblins
-		"friends": [["dwarf", Vector2(96, 79)]],
-		"pinned": {"at": Vector2(96, 79), "teller": "Bachweiler", "foes": [["goblin", Vector2(-22, -10)], ["orc", Vector2(-4, -24)], ["slinger", Vector2(-20, 14)]]},
+		# In der Ecke hinter Bachweiler stehen Zwerge auf einem Huegel, rundherum lauert die Horde
+		"friends": [["dwarf", Vector2(101, 84)]],
+		"pinned": {"at": Vector2(101, 84), "teller": "Bachweiler", "foes": [["goblin", Vector2(-30, -3)], ["orc", Vector2(3, -30)], ["slinger", Vector2(-14, 25)], ["goblin", Vector2(24, 9)]]},
 		# Hinterhalte: Mitte und Umkreis des Wegs, noetige Trupps, dazu wer im Wald wartet (siehe Lurk)
 		"lurk": [
 			{"at": Vector2(31, 38), "far": 17.0, "need": 3, "troops": [["orc", Vector2(34, 49)], ["toad", Vector2(39, 52)]]},
@@ -692,7 +693,7 @@ static func _grow(raw: Dictionary) -> Dictionary:
 		l["beacon"] += l["rampart"]["at"] # Versatz im Hof, in echten Metern
 	if "pinned" in l:
 		l["pinned"]["at"] *= GROW
-		l["glades"] = [Vector3(l["pinned"]["at"].x, l["pinned"]["at"].y, 24.0)]
+		l["glades"] = [Vector3(l["pinned"]["at"].x, l["pinned"]["at"].y, 33.0)]
 	for t: Array in l["troops"] + l.get("friends", []):
 		t[1] *= GROW
 	for g: Dictionary in l.get("gates", []):
