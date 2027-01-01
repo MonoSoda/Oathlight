@@ -475,7 +475,7 @@ func _recall(b: Battle) -> void:
 	if inmates.is_empty():
 		return
 	for s in b.squads:
-		if s.side != side or s.dead or s.post or s.fighting or s.advance or s.standing() or s.rout_t > 0.0 or s.stats.has("machine") or s.stats.has("shy"):
+		if s.side != side or s.dead or s.post or s.truce == Squad.PEACE or s.fighting or s.advance or s.standing() or s.rout_t > 0.0 or s.stats.has("machine") or s.stats.has("shy"):
 			continue
 		if inside(s.pos) or s.pos.distance_to(at) > RECALL + _far:
 			continue

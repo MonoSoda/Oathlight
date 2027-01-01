@@ -143,7 +143,7 @@ static func scene(id: String, mission: Mission) -> Array:
 			{"from": Vector4(t.x, t.y, 20, 0.3), "to": Vector4(t.x, t.y, 15, 0.05), "who": "tarin", "mood": "erschrickt", "mien": "staunt", "text": "Aldwin? Ich habe dich fallen sehen."},
 			{"from": Vector4(f.x, f.y - 6, 32, -0.15), "to": Vector4(f.x, f.y - 4, 40, 0.1), "secs": 7.0, "who": "aldwin", "text": "Gefallen bin ich, das stimmt. Aber wer hier Wache hielt, bleibt im Feuer, solange es brennt. Neun Türme gibt es, und acht sind dunkel geworden. Diesen hier hast du zurück."},
 			{"from": Vector4(f.x, f.y - 4, 40, 0.1), "to": Vector4(f.x, f.y - 2, 54, 0.25), "secs": 7.0, "who": "aldwin", "text": "Unter ihnen schläft etwas, das nicht aufwachen darf. Darum musst du sie alle wieder anzünden, einen nach dem anderen. Nur deine Flamme kann das."},
-			{"from": Vector4(t.x, t.y, 16, -0.2), "to": Vector4(t.x, t.y, 19, 0.0), "secs": 4.5, "who": "aldwin", "text": "Aber erst einmal hörst du auf mich. Sie kommen zurück, von zwei Seiten. Das Tor, Junge! Schick die Pioniere!"},
+			{"from": Vector4(t.x, t.y, 16, -0.2), "to": Vector4(t.x, t.y, 19, 0.0), "secs": 4.5, "who": "aldwin", "text": "Aber erst einmal hörst du auf mich. Sie haben das Licht gesehen, und sie kommen zurück. An die Tore, Junge! Und die Schützen auf den Zaun!"},
 		]
 	var p := mission.hunt.boss.pos if mission.hunt else (mission.tally.boss.pos if mission.tally else (mission.moor.tower() if mission.moor else (mission.relief.throne() if mission.relief else mission.duel.ring())))
 	var c := mission.captain()
@@ -405,7 +405,7 @@ static func _tale(level: int) -> Array:
 					"cast": [{"kind": "goblin", "at": Vector2(74, 4), "way": [Vector2(74, 20), Vector2(66, 40)]}, {"kind": "orc", "at": Vector2(73, -3), "way": [Vector2(73.5, 14), Vector2(72, 28)]}],
 					"text": "Noch vor dem Morgen kamen die Goblins. Zuerst über die Straße, dann in die Häuser."},
 				{"from": ["Bachweiler", 46.0, 0.35], "to": ["Bachweiler", 52.0, 0.0], "mark": "Bachweiler", "foe": true, "text": "Bachweiler gehört ihnen jetzt. Wer die Burg angreift, bekommt es von dort mit Verstärkung zu tun."},
-				{"from": ["Schartenburg", 58.0, -0.4], "to": ["Schartenburg", 76.0, -0.1], "mark": "Schartenburg", "foe": true, "text": "Mitten in der Schartenburg steht Aldwins Turm. Ein Zaun umgibt sie, mit einem Tor im Süden, einem im Westen und einer schwachen Pforte, von der kaum jemand weiß."},
+				{"from": ["Schartenburg", 58.0, -0.4], "to": ["Schartenburg", 76.0, -0.1], "mark": "Schartenburg", "foe": true, "text": "Mitten in der Schartenburg steht Aldwins Turm. Ein Zaun umgibt sie, mit einem Tor im Süden und einem im Westen. Wer den Schleichweg findet, kommt ungesehen dahinter."},
 				{"from": ["Eichenhof", 50.0, 0.3], "to": ["Eichenhof", 42.0, 0.05], "mark": "Eichenhof", "text": "Eichenhof hat noch keine Seite gewählt. Baut euren Flaggenturm vor dem Dorf, dann stehen seine Leute zu euch."},
 				{"from": ["start", 20.0, 0.3], "to": ["start", 24.0, 0.1], "who": "tarin", "mien": "zorn", "act": 7, "text": "Er hat mir beigebracht, wie man ein Feuer hütet. Dann holen wir es ihm zurück."},
 			]

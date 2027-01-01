@@ -22,6 +22,7 @@ var hop_t := 0.0
 var stem_was := 0 # Stammschleuse in Kapitel 6: wohin sie zuletzt stand und seit wann
 var stem_t := 0.0
 var storming := false
+var _calm_from := -1.0 # Kapitel 1: seit wann er in der eroberten Burg aufruestet
 var taken := {} # Doerfer, die er schon einmal hatte
 var beat := 0.0
 var seen_t := -1.0 # Missionszeit beim letzten Mal
@@ -253,7 +254,7 @@ func _raise_flag(m: Node, b: Battle) -> void:
 	for v: Village in ms.villages:
 		if v.side != Village.NONE or v.ruined() or (v == ms.fort() and ms.level["kind"] == "parley") or b.nearby(v.post, 22.0, Squad.EVIL) > 0 or b.nearby(v.post, 45.0, Squad.GOOD) == 0:
 			continue
-		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and not s.ally and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and not s.has_meta("span") and not s.has_meta("flag") and s.pos.distance_to(v.post) < 140.0 and m.terrain.linked(s.pos, v.post))
+		var hands := b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD and not s.dead and not s.ally and s.foe == null and s.combat_t <= 0.0 and s.craft.is_empty() and not s.has_meta("span") and not s.has_meta("flag") and s.pos.distance_to(v.post) < (400.0 if ms.reclaim else 140.0) and m.terrain.linked(s.pos, v.post))
 		if hands.is_empty():
 			continue
 		hands.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(v.post) < y.pos.distance_to(v.post))
@@ -458,8 +459,8 @@ func command(m: Node, trial: int, never: bool) -> void:
 	var aim := goal
 	if ready and goal == next.post and mid.distance_to(goal) < 40.0:
 		# Wer sich im Dorf noch versteckt haelt, wird aufgesucht. Sonst traut sich niemand hinein
-		var last := b.squads.filter(func(q: Squad) -> bool: return q.side == Squad.EVIL and not q.dead and minf(q.pos.distance_to(next.at), q.pos.distance_to(next.post)) < 27.0 and m.terrain.linked(mid, q.pos))
-		last.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(mid) < y.pos.distance_to(mid))
+		var last := b.squads.filter(func(q: Squad) -> bool: return q.side == Squad.EVIL and not q.dead and minf(q.pos.distance_to(next.at), q.pos.distance_to(next.post)) < (50.0 if q.stats.has("machine") and ms.reclaim else 27.0) and m.terrain.linked(mid, q.pos))
+		last.sort_custom(func(x: Squad, y: Squad) -> bool: return x.pos.distance_to(mid) - 60.0 * int(x.stats.has("machine")) < y.pos.distance_to(mid) - 60.0 * int(y.stats.has("machine"))) # das Katapult zuerst
 		if not last.is_empty() and not army.any(func(s: Squad) -> bool: return s.fighting):
 			aim = last[0].pos
 	_march(m, army, aim)
@@ -828,13 +829,19 @@ func _reclaim_bot(m: Node, army: Array, c: Squad) -> void:
 	var q := ms.reclaim
 	var r: Rampart = m.terrain.rampart
 	if "--spur" in OS.get_cmdline_user_args() and int(ms.clock) % 20 < 2:
-		print("  tal %d s: Stufe %d, Feuer %s, noch %d s, Angreifer %d, Armee %d, Tore %s, Turm %.2f, Tarin %d" % [ms.clock, q.stage, q.lit, q.left, ms._storm_left(), army.size(), r.gates.map(func(g: Gate) -> int: return int(g.hp)), q.keep().damage, c.hp])
+		print("  tal %d s: Stufe %d, Feuer %s, noch %d s, Angreifer %d, Armee %d, Tore %s, Turm %.2f, Tarin %d bei %s, Gegner %s" % [ms.clock, q.stage, q.lit, q.left, ms._storm_left(), army.size(), r.gates.map(func(g: Gate) -> int: return int(g.hp)), q.keep().damage, c.hp, Vector2i(c.pos), m.battle.squads.filter(func(e: Squad) -> bool: return e.side == Squad.EVIL and not e.dead and e.foe == c).map(func(e: Squad) -> String: return "%s%d %s" % [e.kind, e.men, Vector2i(e.pos)])])
 	if not q.lit:
 		if c.inside:
 			ms.leave(c.inside)
 		var to := q.at + Vector2(0, 7)
 		if c.home.distance_to(to) > 3.0:
 			c.order(to)
+		# Erst die Tore flicken und Truppen ausbilden, dann das Feuer
+		if _calm_from < 0.0 or _calm_from > ms.clock:
+			_calm_from = ms.clock
+		if r.gates.all(func(g: Gate) -> bool: return not g.broken and g.hp > g.full * 0.95) and army.size() >= ms.most() - 2 or ms.clock - _calm_from > 200.0:
+			if q.kindle():
+				_calm_from = -1.0
 	elif c.inside == null and c.home.distance_to(q.keep().at) > 2.0:
 		c.order(q.keep().at)
 	var sore: Array = r.gates.filter(func(g: Gate) -> bool: return g.hp < g.full)

@@ -14,7 +14,8 @@ const SKIP := {
 	"Outpost": ["at", "_t"],
 	"Critter": ["kind", "_wings"],
 	"Mission": ["level", "villages", "hunt", "tally", "duel", "thunder", "moor", "relief", "reclaim"],
-	"Reclaim": ["mission", "at", "_grown"],
+	"Reclaim": ["mission", "at", "_grown", "lurk"],
+	"Lurk": ["mission", "_flock"],
 	"Relief": ["mission", "fires", "_shut", "_gate", "_rings", "_flame", "_t"],
 	"Gate": ["at", "out", "across", "title", "_leaves", "_cracks", "_wreck", "_pool", "_flames", "_shake", "rustic"],
 	"Hunt": ["mission", "bowls", "_puff"],
@@ -127,6 +128,7 @@ static func _collect(m: Node) -> Dictionary:
 		"moor": _fields(m.mission.moor, "Moor") if m.mission.moor else {},
 		"relief": _fields(m.mission.relief, "Relief") if m.mission.relief else {},
 		"reclaim": _fields(m.mission.reclaim, "Reclaim") if m.mission.reclaim else {},
+		"lurk": _fields(m.mission.reclaim.lurk, "Lurk") if m.mission.reclaim else {},
 		"cage": _fields(m.mission.tally.cage, "Cage") if m.mission.tally else {},
 		"sluices": m.terrain.lava.sluices.map(func(s: Sluice) -> Dictionary: return _fields(s, "Sluice")) if m.terrain.lava else [],
 		"bowls": battle.fires.map(func(b: Brazier) -> Dictionary: return _fields(b, "Brazier")),
@@ -264,6 +266,7 @@ static func apply(m: Node, body: Dictionary) -> void:
 		mission.relief.restored()
 	if mission.reclaim:
 		_restore(mission.reclaim, body["reclaim"])
+		_restore(mission.reclaim.lurk, body.get("lurk", {}))
 		mission.reclaim.restored()
 	if mission.tally:
 		_restore(mission.tally, body["tally"])

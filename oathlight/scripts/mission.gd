@@ -577,6 +577,8 @@ func _move_in(v: Village) -> void:
 			if s.path[-1].distance_to(v.at) < REACH:
 				return # schon jemand unterwegs
 			continue
+		if reclaim and reclaim.stage == Reclaim.LIGHT and s.pos.distance_to(reclaim.at) < Reclaim.NEAR + 3.0:
+			continue # er wartet am Turm auf den Befehl, das Feuer zu entzuenden
 		if s.hold or s.firm or s.warding() or not s.beat.is_empty() or s.left == v or s.foe or s.combat_t > 0.0 or s.pos.distance_to(v.at) > v.yard + NEAR:
 			continue
 		if best == null or s.pos.distance_to(v.at) < best.pos.distance_to(v.at):
@@ -1309,7 +1311,7 @@ static func horde_kind(i: int, age: int) -> String:
 
 ## Im Flusstal gibt es nur Goblins und Orks, dort schiessen die Schleuderer.
 func _folk(kind: String) -> String:
-	return "slinger" if kind == "darkelf" and level["kind"] == "reclaim" else kind
+	return {"darkelf": "slinger", "undead": "orc", "imp": "toad"}.get(kind, kind) if level["kind"] == "reclaim" else kind
 
 
 func _launch() -> void:

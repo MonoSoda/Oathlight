@@ -146,6 +146,9 @@ func _ready() -> void:
 	hud.forge.begin.connect(func() -> void: _play(Story.WAVES))
 	hud.forge.home.connect(func() -> void: hud.title.open())
 	hud.light.pressed.connect(mission.shine)
+	hud.fire.pressed.connect(func() -> void:
+		if mission.reclaim:
+			mission.reclaim.kindle())
 	hud.choice.home.connect(func() -> void:
 		hud.choice.hide()
 		hud.title.open())
@@ -1565,6 +1568,7 @@ func _process(delta: float) -> void:
 			hud.hint.text = tr(c.told)
 			c.told = ""
 	hud.horn.visible = mission.phase == "build"
+	hud.fire.visible = mission.reclaim != null and not mission.over and mission.reclaim.ready_to_light()
 	hud.light.visible = mission.phase == "fight" and Forge.level("light") > 0
 	hud.light.disabled = not mission.lit
 	hud.map.alarms = mission.gates if mission.phase == "build" else mission.pleas()

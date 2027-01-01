@@ -37,6 +37,7 @@ var lairs: Array[Vector2] = [] # Tuerme der Hordendoerfer, dorthin fliehen ihre 
 var eye := Vector3.INF # Kamera, um verdeckte Trupps anzudeuten
 var chief: Squad # der Hauptmann, auch wenn er in einem Dorf ist
 var roam := Roam.new() # Hasen auf eigene Faust
+const GEAR_AT := 26.0 # so weit sieht sich die Horde nach Rammboecken, Tuermen und Katapulten um
 const HOP_AT := 28.0 # so weit sehen sich Kroetenreiter nach Beute um
 var wits := Wits.new() # Selbsterhaltung der Horde
 var camp := Vector2.INF # Lager, auf das sich Boons beziehen
@@ -664,7 +665,7 @@ func _think(s: Squad, delta: float) -> void:
 	s.shaken_t -= delta
 	s.repath_t -= delta
 	s.snub_t -= delta
-	s.hidden_t = 2.5 if s.hidden else s.hidden_t - delta
+	s.hidden_t = maxf(s.hidden_t, 2.5) if s.hidden else s.hidden_t - delta
 	s.fighting = false
 	_stay_by(s)
 	if s.kind == "wagon" or (s.stats.has("machine") and crafts.drive(s, delta)):
@@ -682,6 +683,9 @@ func _think(s: Squad, delta: float) -> void:
 				continue
 			# Kroetenreiter reiten lieber an den Schilden vorbei zu den Schuetzen
 			var worth := d * 0.4 if s.kind == "toad" and float(b.stats["range"]) > 0.0 and d > CONTACT and d < HOP_AT else d
+			# Belagerungsgeraet in der Naehe ist der Horde das liebste Ziel
+			if s.side == Squad.EVIL and d < GEAR_AT and b.stats.has("machine"):
+				worth = d * 0.3
 			if worth < best and (ranged > 0.0 or not _walled(s, b)):
 				best = worth
 				nd = d
@@ -719,6 +723,8 @@ func _think(s: Squad, delta: float) -> void:
 			reach = ranged
 		if s.kind == "toad" and not s.standing() and not s.hold:
 			reach = maxf(reach, HOP_AT)
+		if s.side == Squad.EVIL and near.stats.has("machine") and ranged <= 0.0 and not s.standing() and not s.hold:
+			reach = maxf(reach, GEAR_AT)
 		if t == null and nd < reach:
 			t = near
 		elif nd < CONTACT:

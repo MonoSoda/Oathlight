@@ -42,6 +42,7 @@ var saves := SaveMenu.new()
 var pause_menu := PauseMenu.new()
 var save_button: Plank
 var horn: Medal
+var fire: Medal # Kapitel 1: Aldwins Feuer
 var pause_button: Medal
 var pace_button: Medal # Tempo im Automodus
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
@@ -300,6 +301,11 @@ func _ready() -> void:
 	horn.size_flags_vertical = Control.SIZE_SHRINK_END
 	horn.visible = false
 	horn.pressed.connect(func() -> void: next_wave.emit())
+	fire = _button(bottom, "flame", "Feuer entzünden")
+	fire.hue = "amber"
+	fire.custom_minimum_size.x = 120
+	fire.size_flags_vertical = Control.SIZE_SHRINK_END
+	fire.visible = false
 	light = _button(bottom, "flame", "Eidlicht")
 	light.hue = "amber"
 	light.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -359,7 +365,7 @@ func _arrange() -> void:
 		b.visible = b in row
 		b.bare = few
 	menu.columns = maxi(row.size(), 1) if few else 4
-	for b: Medal in [menu_button, pause_button, horn, light]:
+	for b: Medal in [menu_button, pause_button, horn, light, fire]:
 		b.bare = slim
 	menu_button.bare = few
 	_trio.visible = not slim or unfolded or multi_button.button_pressed or groups.any(func(g: Medal) -> bool: return g.badge != "")

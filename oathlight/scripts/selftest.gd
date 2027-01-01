@@ -647,8 +647,8 @@ func _valley(m: Node) -> void:
 		v.look()
 	var bach: Village = ms.villages.filter(func(v: Village) -> bool: return v.title == "Bachweiler")[0]
 	_sim(m, 0.1)
-	_check("18 Trupps der Horde", foes.call().size() == 18, str(foes.call().size()))
-	_check("Vier Schuetzen- und Fusstrupps in der Burg", foes.call().filter(func(s: Squad) -> bool: return s.within).size() == 4, str(foes.call().filter(func(s: Squad) -> bool: return s.within).map(func(s: Squad) -> String: return s.kind)))
+	_check("Genug Trupps der Horde", foes.call().size() in range(28, 36), str(foes.call().size()))
+	_check("Die Burg ist gut besetzt", foes.call().filter(func(s: Squad) -> bool: return s.within).size() in range(8, 11), str(foes.call().filter(func(s: Squad) -> bool: return s.within).map(func(s: Squad) -> String: return s.kind)))
 	var holes := 0
 	for i in 720:
 		var way := Vector2.from_angle(i * TAU / 720.0)
@@ -658,12 +658,20 @@ func _valley(m: Node) -> void:
 		if free and not r.gates.any(func(g: Gate) -> bool: return absf(way.angle_to(g.at - r.at)) < 0.35):
 			holes += 1
 	_check("Der Zaun hat keine Luecken", holes == 0, str(holes))
-	_check("Alle Tuerme sind zu erreichen", r.nests.size() == 9 and r.nests.all(func(n: Outpost) -> bool: return _ends(t, r.at, n.foot)), str(r.nests.filter(func(n: Outpost) -> bool: return not _ends(t, r.at, n.foot)).map(func(n: Outpost) -> Vector2: return n.at - r.at)))
+	_check("Alle Tuerme sind zu erreichen", r.nests.size() == 7 and r.nests.all(func(n: Outpost) -> bool: return _ends(t, r.at, n.foot)), str(r.nests.filter(func(n: Outpost) -> bool: return not _ends(t, r.at, n.foot)).map(func(n: Outpost) -> Vector2: return n.at - r.at)))
 	_check("Zu Aldwins Turm fuehrt ein Weg", t.find_path(t.start, q.at + Vector2(0, 7), false)[-1].distance_to(q.at) < 9.0)
 	for g in r.gates:
 		var by := t.find_path(g.at + g.out * 20.0, r.at, false)
 		_check("Weg durch " + g.title, not by.is_empty() and g.crossed(g.at + g.out * 20.0, by))
-	_check("Die Hinterpforte ist schwach", r.gates[2].full < r.gates[0].full * 0.5)
+	_check("Zwei Tore", r.gates.size() == 2)
+	_check("Nur Volk des Flusstals", ["darkelf", "undead", "imp", "goblin", "orc"].all(func(k: String) -> bool: return ms._folk(k) in ["goblin", "orc", "slinger", "toad"]))
+	_check("Eichenhof ist kein Pflichtziel mehr", not ms.goals().any(func(g: Array) -> bool: return "Eichenhof" in g[0]))
+	# Steinkuppe ist verteidigt, die Schuetzen an der Furt treffen wirklich
+	var rock: Village = ms.villages.filter(func(v: Village) -> bool: return v.title == "Steinkuppe")[0]
+	_check("Steinkuppe wird verteidigt", foes.call().filter(func(s: Squad) -> bool: return s.pos.distance_to(rock.at) < 45.0 and not s.has_meta("lurk")).size() == 4)
+	var ford: Vector2 = t.fords[0].at
+	for s: Squad in foes.call().filter(func(s: Squad) -> bool: return s.kind == "slinger" and s.pos.distance_to(ford) < 40.0):
+		_check("Der Huegel beherrscht die Furt", b.ground(s) > t.height(ford.x, ford.y) + Battle.UP and s.pos.distance_to(ford) < b.range_of(s) * b.downhill(s), "%.1f von %.1f m" % [s.pos.distance_to(ford), b.range_of(s) * b.downhill(s)])
 	# Belagerungsturm und Geraet
 	var smiths: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer" and s.side == Squad.GOOD)[0]
 	_check("Belagerungsturm im Angebot", b.crafts.offers(smiths).has("belfry"))
@@ -686,7 +694,7 @@ func _valley(m: Node) -> void:
 		var glade := t.clearing(Vector2.from_angle(i * 2.4) * sqrt(i) * 11.0)
 		if t.pocket(glade) and t.linked(pusher.pos, glade):
 			var stop := t.halt(pusher.pos, glade)
-			_check("Vor einer zugewachsenen Lichtung haelt er", t.roomy(stop) and not t.pocket(stop), "%s %s" % [glade, stop])
+			_check("Vor einer zugewachsenen Lichtung haelt er", t.roomy(stop) and not t.pocket(stop), "%s %s roomy %s pocket %s von %s" % [glade, stop, t.roomy(stop), t.pocket(stop), pusher.pos])
 			break
 	_check("Rammbock meidet Baeume", _brushes(t, pusher) == 0, "%d von 40 Wegen" % _brushes(t, pusher))
 	pusher.hurt(pusher.hp + 1.0)
@@ -694,7 +702,7 @@ func _valley(m: Node) -> void:
 	if DisplayServer.get_name() != "headless":
 		await _look(m, r.at, 105.0, "tal_burg")
 		await _look(m, r.at + Vector2(0, 40), 60.0, "tal_suedtor")
-		await _look(m, r.gates[2].at, 55.0, "tal_pforte")
+		await _look(m, r.at + Vector2(3, -58), 65.0, "tal_schleichweg")
 		await _look(m, q.at, 45.0, "tal_turm_kalt")
 		await _look(m, Vector2(30, 52), 75.0, "tal_furt")
 		await _look(m, Vector2(22, -103), 75.0, "tal_bruecke")
@@ -706,6 +714,29 @@ func _valley(m: Node) -> void:
 	r.gates[0].hit(1.0)
 	_sim(m, 1.0)
 	_check("Nicht zweimal hintereinander", q.helps == 1)
+	q.help_t = 0.0
+	_sim(m, 0.1)
+	_check("Die Hilfe hoert nicht auf, bis drei unterwegs sind", q.helps == 2, str(q.helps))
+	await _lurkers(m)
+	m.start()
+	# Geliehene Schuetzen
+	_sim(m, 6.0)
+	var lent: Array = foes.call().filter(func(s: Squad) -> bool: return s.has_meta("lent"))
+	_check("Drei Schuetzen aus Bachweiler auf den Tuermen", lent.size() == 3 and lent.all(func(s: Squad) -> bool: return s.post != null), str(lent.map(func(s: Squad) -> bool: return s.post != null)))
+	# Der Hof ist leer gekaempft: Wer noch auf einem Turm steht, kommt herunter
+	var lone: Squad = foes.call().filter(func(s: Squad) -> bool: return s.kind == "slinger" and s.within and not s.has_meta("lent"))[0]
+	for s: Squad in foes.call():
+		if s != lone and not s.has_meta("lent") and not s.has_meta("lurk"):
+			s.hurt(1e9)
+	_sim(m, 0.2)
+	_check("Ohne Angreifer bleibt er stehen", lone.path.is_empty() and not lone.has_meta("jumped"))
+	for k in 3:
+		_raise_at(m, "guard", r.at + Vector2(4 * k, 16), 0.0)
+	_sim(m, 0.2)
+	_check("Der letzte Schuetze springt herunter", lone.has_meta("jumped") and lone.post == null and (lone.advance or lone.fighting), "%s %s" % [lone.post, lone.path.size()])
+	claim.call(bach, Squad.GOOD)
+	_sim(m, 30.0)
+	_check("Gehoert Bachweiler dir, ziehen sie ab", not foes.call().any(func(s: Squad) -> bool: return s.has_meta("lent")))
 	m.start()
 	clear.call()
 	claim.call(bach, Squad.GOOD)
@@ -719,22 +750,24 @@ func _valley(m: Node) -> void:
 	for i in 8:
 		_put(lamp, q.at + Vector2(0, 7))
 		_sim(m, 1.0)
-	_check("Vor der Eroberung laesst sich das Feuer nicht anzuenden", not q.lit and q.stage == Reclaim.TAKE and lamp.pos.distance_to(q.at) < Reclaim.NEAR, "%s, %.1f m" % [q.lit, lamp.pos.distance_to(q.at)])
+	_check("Vor der Eroberung laesst sich das Feuer nicht anzuenden", not q.kindle() and not q.lit and q.stage == Reclaim.TAKE and lamp.pos.distance_to(q.at) < Reclaim.NEAR, "%s, %.1f m" % [q.lit, lamp.pos.distance_to(q.at)])
 	claim.call(ms.fort(), Squad.GOOD)
 	var guard := _raise_at(m, "goblin", q.at + Vector2(0, 14))
 	_sim(m, 0.1)
-	_check("Neben Feinden geht es auch danach nicht", not q.lit and q.stage == Reclaim.LIGHT)
+	_check("Neben Feinden geht es auch danach nicht", not q.kindle() and not q.lit and q.stage == Reclaim.LIGHT)
 	guard.hurt(guard.hp + 1.0)
 	_sim(m, 0.5)
-	_check("Burg erobert, Tarin da, kein Feind: Es brennt", q.lit)
+	_sim(m, 130.0)
+	_check("Ohne Knopf bleibt es aus, und niemand greift an", not q.lit and q.stage == Reclaim.LIGHT and ms._storm_left() == 0)
+	_check("Burg erobert, Tarin da, kein Feind: Der Knopf zuendet es an", q.ready_to_light() and q.kindle() and q.lit, "%s innen %s, %.1f m, Feinde %d" % [q.stage, lamp.inside, lamp.pos.distance_to(q.at), b.nearby(q.at, 16.0, Squad.EVIL)])
 	m.start()
 	clear.call()
 	claim.call(bach, Squad.GOOD)
 	# Eroberung: ein Tor ist danach immer kaputt, aber nur eines
-	r.gates[2].hit(INF)
+	r.gates[1].hit(INF)
 	claim.call(ms.fort(), Squad.GOOD)
 	_sim(m, 0.2)
-	_check("Ist schon ein Tor kaputt, bleibt das Suedtor heil", q.stage == Reclaim.LIGHT and not r.gates[0].broken and r.gates[2].broken)
+	_check("Ist schon ein Tor kaputt, bleibt das Suedtor heil", q.stage == Reclaim.LIGHT and not r.gates[0].broken and r.gates[1].broken)
 	m.start()
 	clear.call()
 	claim.call(ms.fort(), Squad.GOOD)
@@ -752,7 +785,12 @@ func _valley(m: Node) -> void:
 	ms.scene.connect(ear)
 	for i in 200:
 		m.advance(0.05)
-		if q.lit:
+		if q.ready_to_light():
+			m._process(0.01)
+			_check("Der Knopf erscheint", m.hud.fire.visible)
+			if DisplayServer.get_name() != "headless":
+				await _look(m, q.at, 45.0, "tal_knopf")
+			m.hud.fire.pressed.emit()
 			break
 	ms.scene.disconnect(ear)
 	_check("Tarin entzuendet das Feuer, Aldwin spricht", q.lit and q._flame.visible and told == ["aldwin"] and q.stage == Reclaim.MEND, str(told))
@@ -784,19 +822,81 @@ func _valley(m: Node) -> void:
 	# Reparieren schafft ein Trupp in der Pause
 	var crew: Squad = b.squads.filter(func(s: Squad) -> bool: return s.kind == "engineer")[0]
 	_put(crew, r.gates[0].bench())
+	q.stage = Reclaim.LIGHT # repariert wird in Ruhe vor dem Feuer
+	_sim(m, 75.0)
+	q.stage = Reclaim.MEND
 	_sim(m, q.left - 1.0)
-	_check("Ein Trupp Pioniere wird rechtzeitig fertig", not r.gates[0].broken and r.gates[0].hp > r.gates[0].full * 0.9, "%.0f von %.0f" % [r.gates[0].hp, r.gates[0].full])
+	_check("Ein Trupp Pioniere repariert das Tor", not r.gates[0].broken and r.gates[0].hp > r.gates[0].full * 0.9, "%.0f von %.0f" % [r.gates[0].hp, r.gates[0].full])
 	_sim(m, 1.5)
-	_check("Der Gegenangriff kommt von zwei Seiten", q.stage == Reclaim.GUARD and ms._storm_left() == ms.level["storm"]["kinds"].size(), str(ms._storm_left()))
+	_check("Der Gegenangriff kommt von zwei Seiten", q.stage == Reclaim.GUARD and ms._storm_left() == ms.level["storm"]["kinds"].size() + ms.level["storm"]["west"].size(), str(ms._storm_left()))
 	_sim(m, 60.0)
 	_check("Beide Tore werden angegriffen", r.gates[0].hp < r.gates[0].full and r.gates[1].hp < r.gates[1].full, str(r.gates.map(func(g: Gate) -> int: return int(g.hp))))
 	kept = var_to_bytes(SaveGame._collect(m))
 	clear.call()
 	_check("Abgewehrt heisst gewonnen", ms.over and ms.won)
+	# Mit der Steinkuppe auf deiner Seite
+	m.start()
+	clear.call()
+	claim.call(ms.fort(), Squad.GOOD)
+	claim.call(rock, Squad.GOOD)
+	_sim(m, 0.2)
+	q.lit = true
+	q.stage = Reclaim.MEND
+	q.left = 0.05
+	_sim(m, 0.2)
+	var south: Vector2 = ms.level["storm"]["from"][0]
+	_check("Steinkuppe haelt den Westen", ms._storm_left() == 10 and foes.call().all(func(s: Squad) -> bool: return s.pos.distance_to(south) < 50.0), str(ms._storm_left()))
 	m.start()
 	SaveGame.apply(m, bytes_to_var(kept))
 	ms._destroy(ms.fort())
 	_check("Faellt die Burg, ist es verloren", ms.over and not ms.won)
+
+
+## Hinterhalte: still, Voegel, Ausbruch, Spaeher, Speichern
+func _lurkers(m: Node) -> void:
+	var b: Battle = m.battle
+	var q: Reclaim = m.mission.reclaim
+	var l := q.lurk
+	for i in 3:
+		m.start()
+		_sim(m, 0.1)
+		var band := l.crew(i)
+		_check("Hinterhalt %d liegt im Wald" % i, band.size() >= 2 and band.all(func(s: Squad) -> bool: return s.hidden and not s.visible), str(band.map(func(s: Squad) -> String: return "%s %s" % [s.pos.round(), s.hidden])))
+		for s: Squad in b.squads:
+			if s.side == Squad.EVIL and not s.has_meta("lurk"):
+				s.hurt(1e9)
+		_sim(m, 0.2)
+		var spot: Vector2 = l.traps[i]["at"]
+		var mine: Array = []
+		var far: Vector2 = spot + (m.terrain.start - spot).normalized() * 30.0
+		mine.append(_raise_at(m, "guard", m.terrain.clearing(spot), 0.0))
+		_sim(m, 0.3)
+		_check("Hinterhalt %d: Voegel, aber noch kein Angriff" % i, l.traps[i]["stage"] == Lurk.WARNED and not l._flock.is_empty() and band.all(func(s: Squad) -> bool: return s.foe == null), str(l.traps[i]))
+		if i == 0:
+			l._flock.map(func(f: Array) -> void: f[1] = maxf(f[1], 0.0))
+			for k in 14:
+				l._fly(0.06)
+			await _look(m, band[0].pos, 42.0, "tal_voegel")
+		mine.append(_raise_at(m, "archer", m.terrain.clearing(spot + Vector2(0, 8)), 0.0))
+		mine.append(_raise_at(m, "spear", m.terrain.clearing(spot + Vector2(0, -8)), 0.0))
+		_sim(m, 0.1)
+		_check("Hinterhalt %d bricht los" % i, l.traps[i]["stage"] == Lurk.OUT and band.all(func(s: Squad) -> bool: return s.truce == Squad.NONE and not s.path.is_empty()), str(l.traps[i]))
+		var bonus := false
+		for k in 120:
+			_sim(m, 0.1)
+			bonus = bonus or band.any(func(s: Squad) -> bool: return is_instance_valid(s) and s.ambush_t > 0.0)
+		_check("Hinterhalt %d ueberrascht sie" % i, bonus)
+	m.start()
+	_sim(m, 0.1)
+	var band := l.crew(0)
+	var hare: Squad = _raise_at(m, "hare", m.terrain.clearing(band[0].pos + (Vector2(l.traps[0]["at"]) - band[0].pos).normalized() * 16.0), 0.0)
+	_sim(m, 0.5)
+	_check("Ein Spaeher deckt sie auf", l.traps[0]["stage"] == Lurk.FOUND and band.all(func(s: Squad) -> bool: return s.truce == Squad.NONE), "%s, %.0f m" % [l.traps[0], hare.pos.distance_to(band[0].pos)])
+	var kept: PackedByteArray = var_to_bytes(SaveGame._collect(m))
+	m.start()
+	SaveGame.apply(m, bytes_to_var(kept))
+	_sim(m, 0.1)
+	_check("Laden kennt die Hinterhalte", l.traps.size() == 3 and l.traps[0]["stage"] == Lurk.FOUND and l.crew(1).size() == 2 and l.crew(1).all(func(s: Squad) -> bool: return s.truce == Squad.PEACE), str(l.traps))
 
 
 ## Belagerungsturm und Schleuderer in der Testecke: bauen, andocken, stuermen, verlieren, laden
@@ -4105,7 +4205,7 @@ func _bot(m: Node) -> void:
 	if kind == "waves":
 		await _castle_bot(m)
 		return
-	while not ms.over and ms.clock < 1800.0:
+	while not ms.over and ms.clock < (2400.0 if ms.reclaim else 1800.0):
 		if ms.phase == "parley":
 			ms.decide({"sileth": "weiter", "merrowin": "weiter", "ysmeth": "frei", "brumdar": "schweigen", "urshka": "heimkehr" if "--heimkehr" in OS.get_cmdline_user_args() else "buendnis"}.get(ms.topic, answer))
 			await get_tree().process_frame
