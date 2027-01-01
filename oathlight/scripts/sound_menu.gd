@@ -2,15 +2,12 @@ class_name SoundMenu
 extends GridContainer
 ## Optionen unter "Sound": drei Lautstaerken, Musikstil und Art der Stimmen. Der Titel spielt gleich weiter vor.
 
-signal closed
-
 const KINDS := {"musik": ["Musik", "Music"], "effekte": ["Effekte", "Effects"], "stimmen": ["Stimmen", "Voices"]}
 const TUNES := {"a": ["Orchester", "Orchestra"], "b": ["8 Bit", "8 bit"]}
 const NAMES := {"laute": ["Laute und Textton", "Sounds and text tone"], "ton": ["nur Textton", "text tone only"]}
 
 var tune := TitleButton.new()
 var voice := TitleButton.new()
-var back := TitleButton.new("Zurück", 20, "grey", "door")
 var _bars := {}
 var _notes := {}
 
@@ -26,7 +23,8 @@ func setup(title: Title) -> void:
 		title._make_slider(box, _notes[kind], _bars[kind], 11, Sound.loud(kind))
 		_bars[kind].value_changed.connect(_louder.bind(kind))
 		_add(box)
-	for b: Plank in [tune, voice, back]:
+	for b: TitleButton in [tune, voice]:
+		b.calm = true
 		_add(b)
 	tune.pressed.connect(func() -> void:
 		Sound.set_tune("a" if Sound.tune() == "b" else "b")
@@ -35,7 +33,6 @@ func setup(title: Title) -> void:
 		Sound.set_style("ton" if Sound.style() == "laute" else "laute")
 		_say()
 		label())
-	back.pressed.connect(func() -> void: closed.emit())
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
 			Sound.hush())
@@ -43,7 +40,7 @@ func setup(title: Title) -> void:
 
 
 func _add(c: Control) -> void:
-	c.custom_minimum_size.x = 340
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(c)
 
 
@@ -64,5 +61,7 @@ func label() -> void:
 	var en := int(Lang.english())
 	for kind: String in KINDS:
 		_notes[kind].text = "%s: %d" % [KINDS[kind][en], Sound.loud(kind)]
-	tune.text = ["Musikstil: %s", "Music style: %s"][en] % TUNES[Sound.tune()][en]
-	voice.text = ["Stimmen: %s", "Voices: %s"][en] % NAMES[Sound.style()][en]
+	tune.text = ["Musikstil", "Music style"][en]
+	tune.value = TUNES[Sound.tune()][en]
+	voice.text = ["Stimmen", "Voices"][en]
+	voice.value = NAMES[Sound.style()][en]

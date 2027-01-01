@@ -92,6 +92,7 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		terrain.rampart.told.connect(func(text: String) -> void: news.emit(text))
 	battle.crafts.told.connect(func(text: String) -> void: news.emit(text))
 	level = Levels.now()
+	Squad.rebirth = level.get("rebirth", false)
 	for title: String in level["places"]:
 		var v := Village.new()
 		add_child(v)
@@ -727,6 +728,8 @@ func refusal(v: Village, kind: String) -> String:
 	if Squad.KINDS[kind].has("limit"):
 		if _have([kind]) >= Squad.KINDS[kind]["limit"]:
 			return tr("Spezialtruppe: Mehr als %d davon kannst du nicht führen.") % Squad.KINDS[kind]["limit"]
+	if kind == "reviver" and Squad.rebirth and _pupil(v) == null:
+		return tr("Ein Heiler muss in der Nähe des Dorfs sein. Er steigt dann zum Erwecker auf.")
 	if v.folk < cost(kind):
 		return tr("Zu wenige Bewohner.")
 	if v.queue.size() >= QUEUE:
@@ -770,8 +773,20 @@ func _spare(kind: String) -> bool:
 	return kind in APART or (kind == "engineer" and _have(["engineer"]) == 0) or (kind in FOOT and _have(FOOT) == 0)
 
 
+const ASCENT := 10 # so viele Bewohner kostet der Aufstieg vom Heiler zum Erwecker
+
+
+## Der naechste eigene Heiler am Dorf, der zum Erwecker aufsteigen kann.
+func _pupil(v: Village) -> Squad:
+	var best: Squad = null
+	for s in battle.squads:
+		if s.kind == "healer" and s.side == Squad.GOOD and not s.ally and not s.dead and s.pos.distance_to(v.at) < v.yard + 25.0 and (best == null or s.pos.distance_to(v.at) < best.pos.distance_to(v.at)):
+			best = s
+	return best
+
+
 func cost(kind: String) -> int:
-	return COST[kind] + 3 * battle.boon("last")
+	return (ASCENT if kind == "reviver" and Squad.rebirth else COST[kind]) + 3 * battle.boon("last")
 
 
 ## Schickt Bewohner in die Ausbildung. Sie laufen nacheinander, hoechstens drei je Dorf.
@@ -780,6 +795,8 @@ func recruit(v: Village, kind: String) -> bool:
 	if why != "":
 		news.emit(why)
 		return false
+	if kind == "reviver" and Squad.rebirth:
+		_pupil(v).dead = true # geht ins Dorf und kommt als Erwecker wieder heraus
 	v.folk -= cost(kind)
 	v.queue.append({"kind": kind, "left": TRAIN[kind], "time": TRAIN[kind]})
 	return true

@@ -212,6 +212,8 @@ func _run() -> void:
 		await _thrift(m)
 	elif "--messen" in OS.get_cmdline_user_args():
 		await _measure(m)
+	elif "--erwecker" in OS.get_cmdline_user_args():
+		await _rebirth(m)
 	elif "--tal" in OS.get_cmdline_user_args():
 		await _valley(m)
 	elif "--erzaehlt" in OS.get_cmdline_user_args():
@@ -3944,6 +3946,23 @@ func _roster(m: Node) -> void:
 		await _wait(0.2)
 		_check("Umstellen blendet nichts aus", is_equal_approx(pm.modulate.a, 1.0) and pm.visible)
 		t.shade.pressed.emit()
+		for i in 4:
+			await _tap(t.tabs[i].get_global_rect().get_center())
+			await _wait(0.2)
+			_check("Reiter %d passt" % i, t.tab == i and pm._pages.get_global_rect().end.y <= size.y - 2.0 and pm._pages.get_global_rect().end.x <= size.x - 2.0 and t._room.size.y <= t._room.custom_minimum_size.y + 1.0, "%s %s" % [pm._pages.get_global_rect(), t._room.size])
+			await _shot("reiter_%d_%d" % [size.x, i])
+		for kind: String in ["goblin", "slinger", "toad"]:
+			Wiki._met[kind] = true
+		t.wiki.turn(1)
+		t.wiki.pick(2)
+		await _wait(0.2)
+		await _shot("wiki_%d" % size.x)
+		for page in 4:
+			t.wiki.turn(page)
+			for row in t.wiki._rows.size():
+				t.wiki.pick(row)
+		await _tap(t.tabs[2].get_global_rect().get_center())
+		await _wait(0.1)
 		_check("Lizenzknopf passt", t.license_button.get_global_rect().end.y <= size.y - 2.0, str(t.license_button.get_global_rect()))
 		await _tap(t.license_button.get_global_rect().get_center())
 		await _wait(0.3)
@@ -3954,13 +3973,10 @@ func _roster(m: Node) -> void:
 		m._back()
 		await _wait(0.1)
 		_check("Zurueck schliesst die Lizenzen", t.page == null and t.options.is_visible_in_tree() and m.paused)
-		await _tap(t.sound_button.get_global_rect().get_center())
+		await _tap(t.tabs[1].get_global_rect().get_center())
 		await _wait(0.2)
 		_check("Sound in der Pause", t.sounds.is_visible_in_tree())
 		await _shot("pause_%d_sound" % size.x)
-		m._back()
-		await _wait(0.1)
-		_check("Zurueck zu den Optionen", t.options.is_visible_in_tree() and m.paused)
 		m._back()
 		await _wait(0.1)
 		_check("Zurueck zur Pause", pm.go_button.is_visible_in_tree() and not t.options.is_visible_in_tree() and m.paused)
@@ -6960,7 +6976,7 @@ func _outfits(m: Node) -> void:
 		print("  %s: Wechsel in %d ms" % [Looks.NAMES[look], Time.get_ticks_msec() - t0])
 		_sim(m, 0.1)
 		m.hud.title._label()
-		_check("%s: Name im Knopf" % Looks.NAMES[look], tr(Looks.NAMES[look]) in m.hud.title.outfit.text)
+		_check("%s: Name im Knopf" % Looks.NAMES[look], tr(Looks.NAMES[look]) in m.hud.title.outfit.value)
 		_check("%s: Regeln unveraendert" % Looks.NAMES[look], t.height(field.x, field.y) == tall and t.find_path(t.start, home.at + Vector2(0, 30)) == way)
 		_check("%s: Shader" % Looks.NAMES[look], (paint.code == plain) == (look == Looks.PLAIN))
 		_check("%s: Stufen im Gelaende" % Looks.NAMES[look], (t._lands[14][0].mesh != ground) == (look == Looks.BLOCKS))
@@ -7138,6 +7154,66 @@ func _clocked(m: Node, what: String, frames: int) -> void:
 		print("TEILE ", what, " ", " ".join(out))
 	b._look_t = 0.0
 	print("MESSEN %-15s ganz %5.2f (%5.1f) | " % [what, all, worst], " ".join(parts.keys().map(func(k: String) -> String: return "%s %.2f (%.1f)" % [k, sum[k], most[k]])))
+
+
+## Neuer Erwecker in der Testecke: Aufstieg im Dorf, heilt einzeln, belebt auf Knopfdruck wieder, haelt weniger aus
+func _rebirth(m: Node) -> void:
+	m.manual = true
+	m.weather.visible = false
+	var b: Battle = m.battle
+	var ms: Mission = m.mission
+	for s: Squad in b.squads:
+		if s.side == Squad.EVIL or s.kind in ["hare", "healer", "spear", "archer"]:
+			s.hurt(99999.0)
+	_sim(m, 0.2)
+	var v: Village = ms.villages[0]
+	v.side = Squad.GOOD
+	v.look()
+	v.folk = 40.0
+	v.leader = b.squads.filter(func(s: Squad) -> bool: return s.kind == "captain")[0]
+	_check("Ohne Heiler kein Aufstieg", "Heiler" in ms.refusal(v, "reviver"), ms.refusal(v, "reviver"))
+	var before := ms._gate(v)
+	var h := _raise_at(m, "healer", m.terrain.clearing(before + Vector2(0, 6)))
+	_sim(m, 0.1)
+	_check("Mit Heiler geht er", ms.refusal(v, "reviver") == "" and ms.cost("reviver") == 10, ms.refusal(v, "reviver"))
+	_check("Aufstieg beginnt", ms.recruit(v, "reviver") and h.dead and absf(v.folk - 30.0) < 0.5, str(v.folk))
+	_sim(m, 40.0)
+	var found := b.squads.filter(func(s: Squad) -> bool: return s.kind == "reviver")
+	_check("Aus dem Heiler ist ein Erwecker geworden", found.size() == 1 and not b.squads.any(func(s: Squad) -> bool: return s.kind == "healer"))
+	var r: Squad = found[0]
+	_check("Er haelt weniger aus als ein Heiler", r.cap() < 65.0, str(r.cap()))
+	var at: Vector2 = m.terrain.clearing(m.terrain.start + Vector2(30, 10))
+	r.pos = at + Vector2(-5, 5)
+	r.home = r.pos
+	r.path.clear()
+	var g := _raise_at(m, "guard", at)
+	var full := g.men
+	g.hurt(g.cap() * 0.86)
+	var left := g.men
+	g.combat_t = 0.0
+	m.chosen.assign([r])
+	r.selected = true
+	_sim(m, 0.1)
+	m._process(0.05)
+	if DisplayServer.get_name() != "headless":
+		await _look(m, at, 30.0, "erwecker_vorher")
+	_check("Knopf ist da", m.hud.skills["reviver"].visible or DisplayServer.get_name() == "headless")
+	_sim(m, 8.0)
+	_check("Von selbst steht niemand auf, geheilt wird trotzdem", g.men == left and g.health() > 0.5, "%d Mann, %.2f" % [g.men, g.health()])
+	g.combat_t = 3.0
+	_check("Nicht mitten im Kampf", not b.use_skill(r))
+	g.combat_t = 0.0
+	m._use_skill("reviver")
+	_check("Ein Drittel steht wieder auf", g.men == mini(full, left + ceili(full / 3.0)), "%d, dann %d von %d" % [left, g.men, full])
+	_check("Danach 90 Sekunden Pause", not b.use_skill(r) and r.skill_wait > 85.0, str(r.skill_wait))
+	_sim(m, 1.0)
+	m._process(0.05)
+	if DisplayServer.get_name() != "headless":
+		await _look(m, at, 30.0, "erwecker_nachher")
+	m.mission.timer = INF # kein Gegenangriff mitten in der Messung
+	var second := g.men
+	_sim(m, 92.0)
+	_check("Dann geht es wieder", b.use_skill(r) and g.men > second, "%d" % g.men)
 
 
 ## Sparsam zeichnet deutlich weniger als Mittel und laesst sich sauber zurueckstellen

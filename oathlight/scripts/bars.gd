@@ -23,7 +23,7 @@ var moor: Moor
 var relief: Relief
 var beacon := Rect2() # Schild mit dem Hilferuf, zum Antippen
 ## Zeichen auf dem Banner je Truppenart
-const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "arrow", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "horse", "pikk": "goblin", "wagon": "wagon", "catapult": "wheel", "ram": "wheel", "belfry": "wheel", "hordram": "wheel", "hurler": "wheel", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "merrowin": "crown", "odrun": "anvil", "rauna": "wolf", "urshka": "crown", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "slinger": "goblin", "toad": "horse", "orc": "orc", "undead": "skull", "imp": "imp"}
+const SIGNS := {"guard": "wall", "spear": "spear", "hunter": "quiver", "dwarf": "axe", "archer": "archer", "rider": "horse", "hare": "hare", "wolf": "wolf", "cat": "cat", "healer": "heal", "reviver": "life", "engineer": "hammer", "captain": "crown", "officer": "star", "herald": "letter", "pikk": "goblin", "wagon": "wagon", "catapult": "catapult", "ram": "ram", "belfry": "belfry", "hordram": "ram", "hurler": "catapult", "ogre": "club", "darkelf": "archer", "ysmeth": "crown", "merrowin": "crown", "odrun": "anvil", "rauna": "wolf", "urshka": "crown", "sileth": "star", "sapper": "hammer", "goblin": "goblin", "slinger": "slinger", "toad": "toad", "orc": "orc", "undead": "skull", "imp": "imp"}
 const CLOTH := Vector2(30, 27)
 var _signs := {} # Bilder festhalten, sonst bleiben sie weiss
 var _tags: Array = [] # [Flaeche, Trupp] der gezeichneten Banner, zum Antippen
@@ -355,7 +355,7 @@ func _draw_health(s: Squad, p: Vector2) -> void:
 		draw_rect(Rect2(p.x - 26, low, 52.0 * s.wind / Squad.WIND, 3), Color("7df0a0") if s.spurred else (Color("ffd45c") if s.running else Color("c9d6f2")))
 	if s.kind == "reviver":
 		draw_rect(Rect2(p.x - 26, p.y + 9, 52, 4), Color("171022"))
-		draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * s.glow / Squad.GLOW, 4), Color("8dffc8"))
+		draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * (1.0 - s.skill_wait / 90.0 if Squad.rebirth else s.glow / Squad.GLOW), 4), Color("8dffc8"))
 
 
 ## Sind Schuetzen ausgewaehlt, zeigt ein Pfeil, in welche Tuerme im Zaun sie steigen koennen.

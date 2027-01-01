@@ -63,8 +63,10 @@
 ## Gesammelt für 0.39
 
 - **Goblin-Streife** im Flusstal: ein Trupp geht zwischen der Waldlichtung und der Straße vor der Furt hin und her (`stroll` in `levels.gd`).
-- **In Arbeit, wartet auf Auswahl:** neue Truppensymbole für Schleuderer, Krötenreiter, Falk, Rammbock, Katapult, Belagerungsturm und Jäger (`entwurf/symbol/truppen.js`).
-- **Vorgeschlagen:** Optionen in vier Reitern (Bild, Ton, Spiel, Wiki). Heiler als Ausgangspunkt für den Erwecker, Wiederbeleben mit Abklingzeit.
+- **Neue Truppensymbole** für Schleuderer, Krötenreiter, Falk, Rammbock, Katapult, Belagerungsturm und Jäger (1C, 2A, 3B, 4B, 5A, 6A, 7C aus `entwurf/symbol/truppen.js`), in allen Kapiteln.
+- **Optionen in vier Reitern:** Bild, Ton, Spiel, Wiki (`title.gd`, `_make_pages`). Name links, Stand golden rechts, ruhiger Runenstein (`TitleButton.calm`).
+- **Wiki** (`wiki.gd`): Truppen, Gegner, Gerät, Gelände. Gegner stehen erst darin, wenn man ihnen begegnet ist. Neue Truppen und Gegner dort eintragen.
+- **Wartet auf Freigabe, nur in der Testecke** (`"rebirth"` in `levels.gd`): Heiler steigt im Dorf für 10 Bewohner zum Erwecker auf. Er heilt einzeln weiter, ohne Lichtkreis, hält 60 statt 90 Lebenspunkte aus und belebt auf Knopfdruck bis zu ein Drittel eines Trupps wieder, danach 90 Sekunden Pause. Prüfung `--erwecker`.
 - Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit zwei Toren, Schleichweg hinter die Burg, drei Hinterhalte, Steinkuppe verteidigt, Bachweiler hilft der Burg, Knopf für Aldwins Feuer, Gegenangriff von einer oder zwei Seiten.
 - Alles aus „Rückmeldung zur zweiten Test-APK“ (Prüfung `--rettung --level 12`).
 - Automodus greift Zäune mit Belagerungsturm und Rammbock an (Prüfung `--sturm --level 12`).

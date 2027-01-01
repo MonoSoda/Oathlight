@@ -118,9 +118,8 @@ func _set_title(to: Title) -> void:
 
 ## Dieselben Optionen wie im Startbildschirm. Das Spiel dahinter wird heller, damit man die Wirkung sieht.
 func _open_options() -> void:
-	for page: Control in [title.options, title.sounds]:
-		_homes[page] = page.get_parent()
-		page.reparent(_pages, false)
+	_homes[title.options] = title.options.get_parent()
+	title.options.reparent(_pages, false)
 	title.unlock.visible = false
 	title._show(true)
 	_split.visible = false

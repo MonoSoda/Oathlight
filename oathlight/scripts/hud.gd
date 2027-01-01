@@ -46,7 +46,7 @@ var fire: Medal # Kapitel 1: Aldwins Feuer
 var pause_button: Medal
 var pace_button: Medal # Tempo im Automodus
 var scouts := {} # Knoepfe fuer Fuchs und Kauz
-const SIGNS := {"guard": "wall", "spear": "wall", "hunter": "volley", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "engineer": "fort", "captain": "banner", "sileth": "spark", "odrun": "flame", "wolf": "claw", "rauna": "claw", "cat": "paw"}
+const SIGNS := {"guard": "wall", "spear": "wall", "hunter": "volley", "dwarf": "anvil", "archer": "volley", "rider": "volley", "healer": "cross", "reviver": "life", "engineer": "fort", "captain": "banner", "sileth": "spark", "odrun": "flame", "wolf": "claw", "rauna": "claw", "cat": "paw"}
 var unfolded := true
 var slim := false # Handy im Querformat: niedriger Bildschirm, nur das Noetigste bleibt stehen
 var goals_open := false # in der Handy-Ansicht die ganze Zielliste, sonst nur eine Zeile
@@ -480,7 +480,7 @@ func show_skills(list: Array[Squad]) -> void:
 	for kind: String in skills:
 		var b: Medal = skills[kind]
 		var able := list.filter(func(s: Squad) -> bool: return s.kind == kind and not s.dead)
-		b.visible = _skills_on() and not able.is_empty()
+		b.visible = _skills_on() and not able.is_empty() and (kind != "reviver" or Squad.rebirth)
 		if able.is_empty():
 			continue
 		var wait := INF

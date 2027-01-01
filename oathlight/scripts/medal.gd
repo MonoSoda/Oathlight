@@ -12,7 +12,7 @@ const SIGNS := {
 	"all": ["all", "blue"], "multi": ["multi", "green"], "captain": ["crown", "amber"], "spark": ["star", "red"],
 	"close": ["arrow", "grey"], "open": ["arrow", "grey"], "pause": ["pause", "grey"], "play": ["play", "grey"], "map": ["map", "green"], "again": ["again", "amber"],
 	"horn": ["horn", "amber"], "fox": ["fox", "red"], "owl": ["owl", "red"], "wall": ["wall", "red"], "anvil": ["anvil", "red"], "volley": ["volley", "red"],
-	"cross": ["heal", "red"], "strike": ["swords", "red"], "firm": ["halt", "blue"], "patrol": ["patrol", "green"], "ward": ["guard", "amber"], "fort": ["fort", "red"], "banner": ["banner", "red"], "claw": ["claw", "red"], "paw": ["paw", "red"],
+	"cross": ["heal", "red"], "life": ["life", "red"], "strike": ["swords", "red"], "firm": ["halt", "blue"], "patrol": ["patrol", "green"], "ward": ["guard", "amber"], "fort": ["fort", "red"], "banner": ["banner", "red"], "claw": ["claw", "red"], "paw": ["paw", "red"],
 }
 
 var symbol := "": set = _set_symbol

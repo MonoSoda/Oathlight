@@ -9,6 +9,7 @@ uniform float off = 0.0;
 uniform float main = 0.0; // 1: der wichtigste Knopf
 uniform float bare = 0.0; // 1: ohne Edelstein
 uniform float seed = 0.0;
+uniform float still = 0.0; // 1: fast ohne Adern und Funken, damit viele Knoepfe nebeneinander ruhig wirken
 
 float r1(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
@@ -64,8 +65,8 @@ void fragment() {
 	vec3 dark = mix(vec3(0.17, 0.10, 0.22), vec3(0.08, 0.04, 0.13), smoothstep(-0.5, 0.5, lift));
 	vec3 f = mix(dark, tone * 0.62, mix(0.34, 0.82, main));
 	f *= 0.86 + 0.26 * nz(p * 0.16 + seed) + 0.10 * nz(p * 0.9);
-	f += tone * (0.75 * exp(d * 0.17) + 0.22 * vein * (0.8 + 0.2 * sin(TIME * 1.3 + p.x * 0.02)));
-	f += vec3(1.0, 0.92, 0.75) * step(0.988, r1(floor(p * 0.9) + seed)) * 0.5 * (0.6 + 0.4 * sin(TIME * 2.0 + p.x));
+	f += tone * (0.75 * exp(d * 0.17) + 0.22 * (1.0 - 0.8 * still) * vein * (0.8 + 0.2 * sin(TIME * 1.3 + p.x * 0.02)));
+	f += vec3(1.0, 0.92, 0.75) * step(0.988, r1(floor(p * 0.9) + seed)) * (0.5 - 0.42 * still) * (0.6 + 0.4 * sin(TIME * 2.0 + p.x));
 	f += 0.10 * smoothstep(-0.05, -0.45, lift);
 	o = over(o, vec3(0.05, 0.02, 0.07), smoothstep(aa, -aa, d - 1.0));
 	o = over(o, f, in_d);

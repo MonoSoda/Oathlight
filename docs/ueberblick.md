@@ -16,6 +16,8 @@ Ein **Armeespiel** mit einer Geschichte, die berührt. Man führt Trupps, nimmt 
 ## Das gibt es im Spiel
 
 - **Truppen:** Schildträger, Speerträger, Jäger, Reiter, Heiler, Pioniere, Elfen-Bogenschützen, Erwecker, Zwerge, Wölfe, Katzen, Hasen-Späher mit Fuchs und Kauz. Jede hat eine Fähigkeit.
+- **Erwecker, neue Regeln (in der Testecke, Freigabe offen):** kommt weiter erst mit Sileth, steigt aus einem Heiler auf, heilt einzeln ohne Lichtkreis, belebt auf Knopfdruck mit 90 Sekunden Pause, hält weniger aus.
+- **Optionen und Wiki:** vier Reiter Bild, Ton, Spiel, Wiki. Gegner erscheinen im Wiki erst nach der ersten Begegnung.
 - **Helden:** Tarin, Sileth, Odrun, Rauna.
 - **Gegner:** Goblins, Goblin-Schanzer, Orks, Dunkelelfen, Untote, Imps, Oger, Rammbock und Katapult der Horde.
 - **Dörfer** mit Bewohnern: Bewohner werden zu Truppen. Das ist die einzige Währung im Feldzug.
@@ -58,7 +60,8 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 
 ## Verworfen, nicht wieder vorschlagen
 
-- Infokarte beim Antippen von Gegnern (macht das Bild unruhig, dafür ist ein Wiki in den Optionen gedacht)
+- Infokarte beim Antippen von Gegnern (macht das Bild unruhig, dafür gibt es das Wiki in den Optionen)
+- Trupps im Dorf auffüllen (Gefallene holt nur der Erwecker zurück)
 - Ein Rat als Schuldiger. „Jeder dachte, ein anderer geht schon.“
 - Zweikämpfe im leeren Kreis, ein Endgegner allein in leerer Burg
 - Feste Bauplätze auf der Karte, Fallen

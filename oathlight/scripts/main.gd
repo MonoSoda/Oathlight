@@ -14,6 +14,7 @@ var sight := Sight.new()
 var daylight := Daylight.new()
 var pixels := PixelView.new()
 const ORDERS := ["strike", "patrol", "ward"]
+var _note_t := 0.0 # naechster Blick, ob ein neuer Gegner ins Wiki gehoert
 var ring := RangeRing.new()
 var _arrow := MeshInstance3D.new() # Blickrichtung beim Halten und Ziehen
 var paused := false: set = _set_paused
@@ -1433,6 +1434,10 @@ func advance(delta: float) -> void:
 	if mission.thunder:
 		daylight.flash = mission.thunder.flash
 	daylight.step(delta)
+	_note_t -= delta
+	if _note_t <= 0.0:
+		_note_t = 1.0
+		Wiki.note(squads)
 	Squad.tell_time(fmod(weather.clock, 3600.0))
 	for s in squads:
 		if not s.dead and s.inside == null:

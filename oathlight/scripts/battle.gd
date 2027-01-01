@@ -127,6 +127,10 @@ func _make_multi(mm: MultiMesh, mesh: Mesh, amount: int) -> void:
 func refusal(s: Squad) -> String:
 	if s.kind == "rauna" and s.secret:
 		return tr("Rauna: „Lasst das meine Sorge sein. Ich kämpfe mit den Klauen, die ihr seht.“")
+	if s.kind == "reviver":
+		if not Squad.rebirth or s.skill_wait > 0.0:
+			return tr("Der Erwecker muss sich noch ausruhen.")
+		return "" if _fallen_near(s) else tr("Hier braucht niemand den Erwecker. Geh mit ihm zu einem Trupp, der Leute verloren hat und nicht kämpft.")
 	if s.kind != "engineer" or s.skill_wait > 0.0:
 		return ""
 	if outposts.size() >= Outpost.MOST:
@@ -138,6 +142,17 @@ func refusal(s: Squad) -> String:
 	if _site(s) == Vector2.INF:
 		return tr("Hier ist kein Platz für einen Schützenturm.")
 	return ""
+
+
+## Der Trupp in Reichweite, dem am meisten Leute fehlen und der gerade nicht kaempft.
+func _fallen_near(s: Squad) -> Squad:
+	var best: Squad = null
+	for b in squads:
+		if b == s or b.side != s.side or b.dead or b.men >= b._full or b.combat_t > 0.0 or b.kind == "wagon" or b.stats.has("machine") or b.pos.distance_to(s.pos) > MEND:
+			continue
+		if best == null or float(b.men) / b._full < float(best.men) / best._full:
+			best = b
+	return best
 
 
 ## Schuetzentuerme stehen abseits der Doerfer.
@@ -261,7 +276,7 @@ func _mend(s: Squad, delta: float) -> void:
 			continue
 		if b.stats.has("machine") or b.hp >= b.cap() - 0.01:
 			continue
-		if s.skill_t > 0.0:
+		if s.skill_t > 0.0 and s.kind == "healer":
 			b.heal(2.2 * delta)
 			b.mend_t = 0.4
 		elif s.combat_t <= 0.0 and (weakest == null or b.health() < weakest.health()):
@@ -295,7 +310,7 @@ func _rouse(s: Squad, delta: float) -> void:
 func _hurts(s: Squad, b: Squad) -> bool:
 	if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.truce == Squad.DUEL or b.stats.has("machine"):
 		return false
-	return b.men < b._full if s.kind == "reviver" else b.health() < 0.95
+	return b.men < b._full if s.kind == "reviver" and not Squad.rebirth else b.health() < 0.95
 
 
 ## Heiler und Erwecker suchen sich in der Naehe selbst Verwundete und weichen Feinden aus.
@@ -320,15 +335,15 @@ func _tend(s: Squad, delta: float) -> void:
 				s.pace = 1.0
 				s.flee_t = 2.0
 				return
-	if s.kind == "reviver" and s.glow < 1.0:
+	if s.kind == "reviver" and not Squad.rebirth and s.glow < 1.0:
 		return
 	var best: Squad = null
 	var score := INF
 	for b in squads:
 		var d := b.pos.distance_to(s.pos)
-		if d > SEEK or (s.warding() and b.pos.distance_to(s.ward_at) > SEEK * 0.5) or not _hurts(s, b) or not _reach(s, b.pos) or (s.kind == "reviver" and b.combat_t > 0.0):
+		if d > SEEK or (s.warding() and b.pos.distance_to(s.ward_at) > SEEK * 0.5) or not _hurts(s, b) or not _reach(s, b.pos) or (s.kind == "reviver" and not Squad.rebirth and b.combat_t > 0.0):
 			continue
-		var rank := (b.strength() if s.kind == "reviver" else b.health()) + d / 60.0 + (0.4 if b.combat_t > 0.0 else 0.0)
+		var rank := (b.strength() if s.kind == "reviver" and not Squad.rebirth else b.health()) + d / 60.0 + (0.4 if b.combat_t > 0.0 else 0.0)
 		if rank < score:
 			score = rank
 			best = b
@@ -526,6 +541,11 @@ func use_skill(s: Squad, at := Vector2.INF) -> bool:
 	if not s.use_skill():
 		return false
 	Sound.play({"captain": "mut", "odrun": "mut", "wolf": "raserei", "rauna": "raserei", "rider": "sturm", "hunter": "mut", "healer": "heilung"}.get(s.kind, "haltung"), s.pos)
+	if s.kind == "reviver":
+		var mate := _fallen_near(s)
+		mate.revive(ceili(mate._full * Squad.RAISED))
+		mate.mend_t = 2.5
+		Sound.play("erwecken", mate.pos)
 	if s.kind == "captain":
 		for b in squads:
 			var d := b.pos.distance_to(s.pos)
@@ -652,7 +672,10 @@ func _think(s: Squad, delta: float) -> void:
 		_mend(s, delta)
 		_tend(s, delta)
 	elif s.kind == "reviver":
-		_rouse(s, delta)
+		if Squad.rebirth:
+			_mend(s, delta)
+		else:
+			_rouse(s, delta)
 		_tend(s, delta)
 	if s.kind == "rauna":
 		_leash(s)

@@ -83,6 +83,7 @@ const SKILLS := {
 	"rauna": {"name": "Wolfsform", "time": 12.0, "wait": 45.0, "text": "Wolfsform: 12 Sekunden lang ist Rauna sehr stark. Ist Tarin oder ein Trupp in der Nähe, hört sie auf Befehle. Allein stürzt sie sich auf den nächsten Feind."},
 	"rider": {"name": "Sturmangriff", "time": 6.0, "wait": 35.0, "text": "Sturmangriff: Die Reiter preschen los. Der erste Aufprall trifft doppelt so hart."},
 	"healer": {"name": "Lichtkreis", "stay": true, "wait": 3.0, "text": "Lichtkreis: Der Heiler bleibt stehen und heilt alle Trupps in der Nähe langsam, auch mitten im Kampf. Ein Marschbefehl löst ihn auf."},
+	"reviver": {"name": "Wiederbeleben", "time": 1.5, "wait": 90.0, "text": "Wiederbeleben: In einem Trupp, der gerade nicht kämpft, steht bis zu ein Drittel der Leute wieder auf. Danach braucht der Erwecker 90 Sekunden Ruhe."},
 	"engineer": {"name": "Schützenturm", "time": 12.0, "wait": 50.0, "text": "Die Pioniere bauen 12 Sekunden lang einen Turm für Bogenschützen. Greift der Feind sie an, brechen sie ab."},
 	"wolf": {"name": "Raserei", "time": 10.0, "wait": 45.0, "text": "Die Berserker verwandeln sich und stürzen sich auf den nächsten Feind. Befehle hören sie erst danach wieder."},
 	"cat": {"name": "Schattenpfote", "stay": true, "roam": true, "wait": 12.0, "text": "Die Schleicher sind auch ohne Wald versteckt, bis sie angreifen. Sie bewegen sich dabei langsamer."},
@@ -240,6 +241,10 @@ var _settled := false
 var _swing := 0.0
 var _crouch := 0.0
 var _body := MultiMeshInstance3D.new()
+# Neuer Erwecker, bisher nur in der Testecke: Ein Heiler steigt im Dorf auf, heilt weiter einzeln und belebt auf Knopfdruck wieder
+static var rebirth := false
+const FRAIL := 60.0 # Lebenspunkte des neuen Erweckers, der Heiler hat 90
+const RAISED := 1.0 / 3.0 # so viel eines Trupps steht hoechstens wieder auf
 var _blot: MultiMeshInstance3D # Schattenflecken, nur auf Sparsam
 
 
@@ -247,6 +252,9 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	terrain = t
 	kind = type
 	stats = KINDS[type]
+	if kind == "reviver" and rebirth:
+		stats = stats.duplicate()
+		stats["hp"] = FRAIL
 	side = stats["side"]
 	men = stats["men"]
 	hp = men * stats["hp"]

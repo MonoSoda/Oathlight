@@ -32,14 +32,19 @@ var unlock := TitleButton.new()
 var meter := TitleButton.new() # Bildrate in der Schlacht anzeigen
 var pace := TitleButton.new() # Textgeschwindigkeit
 var robot := TitleButton.new() # der Computer spielt, nur fuer Testfassungen
-var _blanks: Array[Control] = [Control.new(), Control.new()] # halten Zurueck und Sound in der letzten Reihe
-var sound_button := TitleButton.new("Sound", 20, "violet", "horn")
-var license_button := TitleButton.new("Lizenzen", 20, "blue", "book")
+const TABS := [["Bild", "eye"], ["Ton", "horn"], ["Spiel", "gear"], ["Wiki", "book"]]
+var tabs: Array[TitleButton] = [] # Reiter der Optionen
+var tab := 0
+var wiki := Wiki.new()
+var _pictures := GridContainer.new()
+var _plays := GridContainer.new()
+var _room := MarginContainer.new() # darin liegen die Seiten, immer gleich hoch
+var license_button := TitleButton.new("Lizenzen", 20, "blue")
 var page: LicensePage = null
 var sounds := SoundMenu.new()
 var grade := HSlider.new() # wie fein die Pixel sind
 var quality := HSlider.new() # Grafikstufe
-var options := GridContainer.new()
+var options := VBoxContainer.new()
 var _grade_box := PanelContainer.new()
 var _grade_note := Label.new()
 var _quality_box := PanelContainer.new()
@@ -111,7 +116,8 @@ func _ready() -> void:
 	var fold := func() -> void:
 		gap.visible = size.x < size.y * 1.8
 		var low := size.y < 430.0 # zugeklappt: drei Spalten, sonst ragt das Menue unten hinaus
-		options.columns = 3 if low else 2
+		options.custom_minimum_size.x = minf(size.x - 88.0, 850.0)
+		_room.custom_minimum_size.y = 296.0 if low else 340.0
 		# Kampagne und Wellenmodus gross untereinander, darunter vier kleine: immer ein Viereck
 		for b: Control in [start_button, wave_button]:
 			b.custom_minimum_size.y = 50 if low else 62
@@ -119,21 +125,17 @@ func _ready() -> void:
 			b.custom_minimum_size.y = 44 if low else 52
 		for box: Container in [_main, _rest]:
 			box.add_theme_constant_override("v_separation" if box is GridContainer else "separation", 5 if low else 7)
-		for b: Control in options.get_children():
-			b.custom_minimum_size.x = 272 if low else 340
 		_name.visible = not (low and options.visible) # flach brauchen die Optionen den ganzen Platz
 	resized.connect(fold)
 	options.visibility_changed.connect(fold)
 	fold.call_deferred()
-	options.columns = 2
-	for side: String in ["h", "v"]:
-		options.add_theme_constant_override(side + "_separation", 7)
+	options.add_theme_constant_override("separation", 10)
 	_main.add_theme_constant_override("separation", 7)
 	_rest.columns = 2
 	for side: String in ["h", "v"]:
 		_rest.add_theme_constant_override(side + "_separation", 7)
 	sounds.setup(self)
-	for box: Container in [_main, options, sounds]:
+	for box: Container in [_main, options]:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(box)
@@ -161,9 +163,7 @@ func _ready() -> void:
 		fine = int(value)
 		finer.emit(int(value))
 		_label())
-	for b: Control in [_quality_box, outfit, _grade_box, look, shade, models, speed, tongue, pace, unlock, meter, robot, _blanks[0], _blanks[1], back_button, sound_button, license_button]:
-		b.custom_minimum_size.x = 340
-		options.add_child(b)
+	_make_pages()
 	Hud.style(_note, 13)
 	_note.text = "Version " + str(ProjectSettings.get_setting("application/config/version", ""))
 	_note.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -175,11 +175,6 @@ func _ready() -> void:
 	load_button.pressed.connect(func() -> void: fetch.emit())
 	options_button.pressed.connect(_show.bind(true))
 	back_button.pressed.connect(_show.bind(false))
-	sounds.closed.connect(_show.bind(true))
-	sound_button.pressed.connect(func() -> void:
-		options.visible = false
-		sounds.label()
-		sounds.visible = true)
 	license_button.pressed.connect(func() -> void:
 		if page == null:
 			page = LicensePage.new()
@@ -234,13 +229,58 @@ func _ready() -> void:
 		Lang._store("automodus", Autoplay.on)
 		_label())
 	Autoplay.on = Lang.read("automodus", false)
-	for b in _blanks:
-		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Hud.metered = Lang.read("fps", true)
 	_shadow_on = Lang.read("schatten", true)
 	_pixel_on = Lang.read("pixel", true)
 	fine = Lang.read("feinheit", 2)
 	visible = false
+
+
+## Optionen: oben Zurueck und vier Reiter, darunter die gewaehlte Seite.
+func _make_pages() -> void:
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 7)
+	options.add_child(top)
+	for i in TABS.size():
+		var b := TitleButton.new(TABS[i][0], 20, "blue", TABS[i][1])
+		b.pressed.connect(turn.bind(i))
+		tabs.append(b)
+	for b: TitleButton in [back_button] + tabs:
+		b.custom_minimum_size = Vector2(0, 46)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(b)
+	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	options.add_child(_room)
+	for grid: GridContainer in [_pictures, _plays, sounds]:
+		grid.columns = 2
+		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		for side: String in ["h", "v"]:
+			grid.add_theme_constant_override(side + "_separation", 8)
+	for page: Control in [_pictures, sounds, _plays, wiki]:
+		_room.add_child(page)
+	for b: Control in [_quality_box, _grade_box, outfit, look, shade, models, speed, meter]:
+		_pictures.add_child(b)
+	for b: Control in [tongue, pace, robot, unlock, license_button]:
+		_plays.add_child(b)
+	for b: Control in _pictures.get_children() + _plays.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if b is TitleButton:
+			b.calm = true
+
+
+func turn(to: int) -> void:
+	tab = to
+	for i in tabs.size():
+		tabs[i].hue = "amber" if i == to else "blue"
+		tabs[i].star = i == to
+	var pages: Array[Control] = [_pictures, sounds, _plays, wiki]
+	for i in pages.size():
+		pages[i].visible = i == to
+	if to == 1:
+		sounds.label()
+	elif to == 3:
+		wiki.turn(wiki.chapter)
 
 
 func _make_slider(box: PanelContainer, note: Label, bar: HSlider, steps: int, now: int) -> void:
@@ -249,7 +289,9 @@ func _make_slider(box: PanelContainer, note: Label, bar: HSlider, steps: int, no
 	room.set_content_margin(SIDE_LEFT, 18)
 	room.set_content_margin(SIDE_RIGHT, 18)
 	box.add_theme_stylebox_override("panel", room)
-	TitleButton.stone(box, note.text).set_shader_parameter("bare", 1.0)
+	var stone := TitleButton.stone(box, note.text)
+	stone.set_shader_parameter("bare", 1.0)
+	stone.set_shader_parameter("still", 1.0)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
@@ -454,9 +496,6 @@ func back() -> bool:
 	if page:
 		page.close()
 		return true
-	if sounds.visible:
-		_show(true)
-		return true
 	if not options.visible:
 		return false
 	_show(false)
@@ -465,7 +504,8 @@ func back() -> bool:
 
 func _show(more: bool) -> void:
 	options.visible = more
-	sounds.visible = false
+	if more:
+		turn(0)
 	_main.visible = not more
 	load_button.disabled = not SaveGame.any()
 	_label()
@@ -474,24 +514,23 @@ func _show(more: bool) -> void:
 
 
 func _label() -> void:
-	tongue.text = tr("Sprache: %s") % ("English" if Lang.english() else "Deutsch")
-	shade.text = tr("Schatten: %s") % (tr("an") if _shadow_on else tr("aus"))
-	models.text = tr("Figuren: %s") % (tr("klassisch") if KGame.classic else tr("neu"))
-	speed.text = tr("Bildrate: %s") % (tr("bis 120") if Gfx.rate() == 120 else "60")
+	_fill(tongue, "Sprache: %s", ("English" if Lang.english() else "Deutsch"))
+	_fill(shade, "Schatten: %s", (tr("an") if _shadow_on else tr("aus")))
+	_fill(models, "Figuren: %s", (tr("klassisch") if KGame.classic else tr("neu")))
+	_fill(speed, "Bildrate: %s", (tr("bis 120") if Gfx.rate() == 120 else "60"))
 	_quality_note.text = tr("Grafik: %s") % tr(Gfx.NAMES[int(quality.value)])
-	outfit.text = tr("Aussehen: %s") % tr(Looks.NAMES[Looks.now])
-	look.text = tr("Stil: %s") % (tr("Pixel") if _pixel_on else tr("glatt"))
+	_fill(outfit, "Aussehen: %s", tr(Looks.NAMES[Looks.now]))
+	_fill(look, "Stil: %s", (tr("Pixel") if _pixel_on else tr("glatt")))
 	_grade_note.text = tr("Pixel fein: %d") % (int(grade.value) + 1)
 	_grade_box.modulate.a = 1.0 if _pixel_on else 0.45
 	grade.editable = _pixel_on
-	meter.text = tr("FPS-Anzeige: %s") % (tr("an") if Hud.metered else tr("aus"))
-	pace.text = tr("Text: %s") % tr(Sound.SPEED_NAMES[Sound.speed_step()])
-	robot.text = tr("Automodus: %s") % (tr("an") if Autoplay.on else tr("aus"))
-	var n := 0
-	for b in options.get_children():
-		if b == _blanks[0]:
-			break
-		n += int(b.visible)
-	for i in 2:
-		_blanks[i].visible = posmod(-n, options.columns) > i and not (options.columns == 3 and n % 3 == 1) # flach: beide Knoepfe passen noch in die Reihe
-	unlock.text = tr("Alle Kapitel offen: %s") % (tr("an") if Lang.read("alles_offen", false) else tr("aus"))
+	_fill(meter, "FPS-Anzeige: %s", (tr("an") if Hud.metered else tr("aus")))
+	_fill(pace, "Text: %s", tr(Sound.SPEED_NAMES[Sound.speed_step()]))
+	_fill(robot, "Automodus: %s", (tr("an") if Autoplay.on else tr("aus")))
+	_fill(unlock, "Alle Kapitel offen: %s", (tr("an") if Lang.read("alles_offen", false) else tr("aus")))
+
+
+## Links der Name, rechts golden der jetzige Stand.
+func _fill(b: TitleButton, text: String, now: String) -> void:
+	b.text = tr(text).get_slice(":", 0)
+	b.value = now

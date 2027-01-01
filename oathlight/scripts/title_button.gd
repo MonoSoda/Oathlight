@@ -6,6 +6,15 @@ const HUES := {"red": Color("f29a34"), "amber": Color("f29a34"), "stop": Color("
 const PAD := 8.0
 
 var star := false: set = _set_star # der wichtigste Knopf
+var calm := false: # ruhiger Stein fuer volle Seiten
+	set(to):
+		calm = to
+		_mat.set_shader_parameter("still", float(to))
+var value := "": # steht golden am rechten Rand
+	set(to):
+		value = to
+		alignment = HORIZONTAL_ALIGNMENT_LEFT
+		queue_redraw()
 var _mat: ShaderMaterial
 
 
@@ -62,6 +71,12 @@ func _draw() -> void:
 	_mat.set_shader_parameter("down", float(on))
 	_mat.set_shader_parameter("off", float(disabled))
 	_mat.set_shader_parameter("bare", float(symbol == ""))
+	if value != "":
+		var font := get_theme_font("font")
+		var px := get_theme_font_size("font_size")
+		var at := Vector2(size.x - 16.0 - font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, (size.y + font.get_ascent(px) - font.get_descent(px)) / 2.0 - 0.5 + (1.5 if on else 0.0))
+		draw_string_outline(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Medal.DARK)
+		draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Medal.SHINE)
 	if symbol == "":
 		return
 	var r := Vector2.ONE * size.y * 0.29
