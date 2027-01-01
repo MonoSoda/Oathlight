@@ -4256,7 +4256,7 @@ func _touching(m: Node) -> void:
 	var pilot_button: Button = m.hud.pause_menu.robot_button
 	var was := Autoplay.on
 	await _tap(pilot_button.get_global_rect().get_center())
-	_check("Pause: Automodus laesst sich direkt schalten", Autoplay.on != was and pilot_button.text == m.hud.title.robot.text and m.paused, pilot_button.text)
+	_check("Pause: Automodus laesst sich direkt schalten", Autoplay.on != was and pilot_button.text == "%s: %s" % [m.hud.title.robot.text, m.hud.title.robot.value] and m.paused, pilot_button.text)
 	await _tap(pilot_button.get_global_rect().get_center())
 	_check("Pause: Automodus wieder wie vorher", Autoplay.on == was)
 	_check("Pausenmenue fuellt den Bildschirm", m.hud.pause_menu.visible and m.hud.pause_menu.get_global_rect().size.is_equal_approx(m.hud.pause_menu.get_viewport_rect().size))
