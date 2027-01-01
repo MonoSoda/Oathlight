@@ -580,6 +580,8 @@ const LIST: Array[Dictionary] = [
 			{"at": Vector2(-61, -10), "far": 18.0, "need": 2, "troops": [["toad", Vector2(-79, -12)], ["toad", Vector2(-79, -20)]]},
 			{"at": Vector2(74, -20), "far": 17.0, "need": 3, "troops": [["goblin", Vector2(58, -12)], ["orc", Vector2(58, -20)], ["toad", Vector2(92, -14)]]},
 		],
+		# Streife: geht zwischen der Waldlichtung und der Strasse vor der Furt hin und her
+		"stroll": {"kind": "goblin", "from": Vector2(-28, -6), "to": Vector2(-2, 34)},
 		"lent": 3, # Schuetzen aus Bachweiler auf den Tuermen des Zauns
 		"ally": "Steinkuppe", # gehoert es dem Spieler, kommt der Gegenangriff nur von Sueden
 		"pause": 25.0,
@@ -628,6 +630,9 @@ static func _grow(raw: Dictionary) -> Dictionary:
 			if (place["at"] as Vector2).distance_to(Vector2(v.x, v.y) * GROW) < 4.0:
 				r = (Village.FENCE_FORT if place.get("fort", false) else Village.FENCE) + place.get("ledge", LEDGE)
 		p[0] = Vector4(v.x * GROW, v.y * GROW, r, v.w)
+	if "stroll" in l:
+		l["stroll"]["from"] *= GROW
+		l["stroll"]["to"] *= GROW
 	for trap: Dictionary in l.get("lurk", []):
 		trap["at"] *= GROW
 		for g: Array in trap["troops"]:

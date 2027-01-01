@@ -62,6 +62,9 @@
 
 ## Gesammelt für 0.39
 
+- **Goblin-Streife** im Flusstal: ein Trupp geht zwischen der Waldlichtung und der Straße vor der Furt hin und her (`stroll` in `levels.gd`).
+- **In Arbeit, wartet auf Auswahl:** neue Truppensymbole für Schleuderer, Krötenreiter, Falk, Rammbock, Katapult, Belagerungsturm und Jäger (`entwurf/symbol/truppen.js`).
+- **Vorgeschlagen:** Optionen in vier Reitern (Bild, Ton, Spiel, Wiki). Heiler als Ausgangspunkt für den Erwecker, Wiederbeleben mit Abklingzeit.
 - Kapitel 1 „Das Flusstal“ (im Spiel noch nicht wählbar): Schartenburg hinter dem Zaun mit zwei Toren, Schleichweg hinter die Burg, drei Hinterhalte, Steinkuppe verteidigt, Bachweiler hilft der Burg, Knopf für Aldwins Feuer, Gegenangriff von einer oder zwei Seiten.
 - Alles aus „Rückmeldung zur zweiten Test-APK“ (Prüfung `--rettung --level 12`).
 - Automodus greift Zäune mit Belagerungsturm und Rammbock an (Prüfung `--sturm --level 12`).

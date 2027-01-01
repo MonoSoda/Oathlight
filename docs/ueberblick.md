@@ -44,6 +44,7 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 - Ein Außenposten arbeitet genau wie ein Dorf, sieht aber nicht so aus. Keine Extra-Boni.
 - **Anfang von Kapitel 1:** Tarin startet klein mit Falk, Schildträgern und Bogenschützen und rettet die Verbündeten in Eichenhof. Kommt er zu spät, geht es schwerer weiter, verloren ist die Mission nicht. Falk bleibt dabei und kann Verbündete abholen, zum Beispiel die Zwerge, die hinter Bachweiler umzingelt auf einer Felskuppe stehen. Die Horde wartet dort ringsum und greift nicht von selbst an.
 - **Unterhauptmann:** Trupps in seiner Nähe rennen doppelt so lange und erholen sich doppelt so schnell.
+- **Streife im Flusstal:** Ein Goblin-Trupp pendelt zwischen Waldlichtung und Straße vor der Furt.
 - **Kartenrand:** dichte Nebelwand, keine gespiegelte Landschaft.
 - **Zeichen auf der Karte** bleiben unauffällig, der Hammer ohne gelben Kreis. „Alle“ noch einmal tippen hebt die Auswahl auf.
 - **Belagerungsturm** (Kapitel 1 und Testecke): geschlossener Bretterturm mit blauem Dach. Sechs Pioniere bauen ihn und schieben ihn an ein gerades Stück Zaun. Dort klappt die Brücke herunter, und eigene Fußtruppen kommen ohne Tor auf den Laufgang. Reiter und Geräte nicht, die Horde auch nicht. Langsam und zerstörbar, wird nur auf freiem Feld gebaut. Fällt er, ist der Weg wieder zu.
@@ -57,6 +58,7 @@ Bekannter alter Fehler: In Kapitel 2 heißt es „Die Vorräte der Goblins gehö
 
 ## Verworfen, nicht wieder vorschlagen
 
+- Infokarte beim Antippen von Gegnern (macht das Bild unruhig, dafür ist ein Wiki in den Optionen gedacht)
 - Ein Rat als Schuldiger. „Jeder dachte, ein anderer geht schon.“
 - Zweikämpfe im leeren Kreis, ein Endgegner allein in leerer Burg
 - Feste Bauplätze auf der Karte, Fallen

@@ -657,6 +657,31 @@ func _valley(m: Node) -> void:
 	var bach: Village = ms.villages.filter(func(v: Village) -> bool: return v.title == "Bachweiler")[0]
 	_sim(m, 0.1)
 	_check("Genug Trupps der Horde", foes.call().size() in range(34, 43), str(foes.call().size()))
+	# Die Streife geht zwischen Lichtung und Strasse hin und her und greift an, wer ihr begegnet
+	var round_trip: Array = foes.call().filter(func(s: Squad) -> bool: return s.has_meta("stroll"))
+	_check("Eine Streife ist unterwegs", round_trip.size() == 1 and round_trip[0].beat.size() == 2)
+	if round_trip.size() == 1:
+		var watch: Squad = round_trip[0]
+		var ends := watch.beat.duplicate()
+		var seen := [false, false, false] # an der Strasse, wieder an der Lichtung, wieder an der Strasse
+		var took := 0.0
+		while took < 150.0 and not seen[2]:
+			_sim(m, 0.5)
+			took += 0.5
+			if watch.pos.distance_to(ends[1]) < 5.0:
+				seen[2 if seen[1] else 0] = true
+			elif watch.pos.distance_to(ends[0]) < 5.0 and seen[0]:
+				seen[1] = true
+		_check("Die Streife pendelt", seen[2], "%s nach %.0f s, Weg %.0f m, %d Mann" % [seen, took, ends[0].distance_to(ends[1]), watch.men])
+		var prey: Squad = _raise_at(m, "guard", t.clearing(ends[1] + Vector2(-16, 0)), 0.0)
+		for i in 60:
+			_sim(m, 0.5)
+			if watch.combat_t > 0.0 and prey.combat_t > 0.0:
+				break
+		_check("Die Streife greift an", watch.combat_t > 0.0 and prey.combat_t > 0.0, "%.1f m" % watch.pos.distance_to(prey.pos))
+		await _look(m, prey.pos, 46.0, "streife")
+		prey.dead = true
+		_sim(m, 0.1)
 	_check("Die Burg ist gut besetzt", foes.call().filter(func(s: Squad) -> bool: return s.within).size() in range(8, 11), str(foes.call().filter(func(s: Squad) -> bool: return s.within).map(func(s: Squad) -> String: return s.kind)))
 	var holes := 0
 	for i in 720:
@@ -718,7 +743,7 @@ func _valley(m: Node) -> void:
 	# Hilfe aus Bachweiler
 	r.gates[0].hit(1.0)
 	_sim(m, 0.1)
-	var sent: Array = foes.call().filter(func(s: Squad) -> bool: return s.advance and not s.has_meta("plight"))
+	var sent: Array = foes.call().filter(func(s: Squad) -> bool: return s.advance and not s.has_meta("stroll") and not s.has_meta("plight"))
 	_check("Bachweiler schickt Hilfe", q.helps == 1 and sent.size() == 2, "%d, %d" % [q.helps, sent.size()])
 	r.gates[0].hit(1.0)
 	_sim(m, 1.0)

@@ -83,6 +83,13 @@ func start() -> void:
 	gone = false
 	lurk.start()
 	plight.start()
+	var stroll: Dictionary = mission.level.get("stroll", {})
+	if not stroll.is_empty():
+		var t := mission.terrain
+		var ends := PackedVector2Array([t.clearing(stroll["from"]), t.clearing(stroll["to"])])
+		var guard: Squad = mission.spawn.call(stroll["kind"], ends[0], 0.0)
+		guard.set_meta("stroll", true)
+		guard.charge_on(ends[1], ends)
 	# Schuetzen aus Bachweiler auf freien Zauntuermen, am liebsten ueber den Toren
 	var r := mission.terrain.rampart
 	var free := r.nests.filter(func(n: Outpost) -> bool: return n.crew == null and not mission.battle.squads.any(func(s: Squad) -> bool: return s.pos.distance_to(n.at) < 9.0))

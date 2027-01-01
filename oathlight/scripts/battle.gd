@@ -729,7 +729,7 @@ func _think(s: Squad, delta: float) -> void:
 		elif s.firm:
 			reach = 5.5 if s.hold else maxf(ranged, CONTACT)
 		elif s.advance and not s.stats.has("shy"):
-			reach = CONTACT if s.snub_t > 0.0 else maxf(ranged, 14.0)
+			reach = CONTACT if s.snub_t > 0.0 else maxf(ranged, 22.0 if s.side == Squad.EVIL and not s.beat.is_empty() else 14.0) # Streifen der Horde passen auf wie alle anderen
 		elif s.marching and s.side == Squad.GOOD:
 			reach = CONTACT
 		elif s.stats.has("shy"):
