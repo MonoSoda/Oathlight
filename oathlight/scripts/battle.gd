@@ -572,10 +572,13 @@ func _look() -> void:
 		s.misty = terrain.in_fog(s.pos)
 		s.faint = false
 	for a in squads:
+		var most := maxf(view(a), SPOT_HIDDEN)
 		for b in squads:
 			if a.side == b.side or (b.seen and not b.faint):
 				continue
 			var far := a.pos.distance_to(b.pos)
+			if far >= most and not (b.within and b.side == Squad.EVIL):
+				continue
 			if (b.within and b.side == Squad.EVIL and terrain.castle) or far < _sight(a, b):
 				b.faint = a.vigil and far > GLIMPSE # der Posten kaempft, der Spieler sieht nur seinen Lichtkreis
 				b.seen = true

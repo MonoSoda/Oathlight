@@ -941,7 +941,11 @@ func step(delta: float) -> void:
 		toil_t -= delta
 		_settled = false
 	if not _settled:
-		_place(delta)
+		# Wen der Spieler nicht sieht, der rueckt nur zehnmal in der Sekunde nach
+		_late += delta
+		if visible or _late >= 0.1 or star() >= 0:
+			_place(_late)
+			_late = 0.0
 
 
 ## Nummer der Hauptfigur oder -1
@@ -976,6 +980,7 @@ func _gesture(delta: float) -> void:
 
 
 var _hop := 0.0 # Takt der Kroeten
+var _late := 0.0 # Zeit seit dem letzten Nachruecken
 
 
 func _place(delta: float) -> void:
@@ -997,6 +1002,7 @@ func _place(delta: float) -> void:
 		_gesture(delta)
 		busy = busy or _act != _act_next or _act_far != _act_goal or _act_left < INF
 	var tight := terrain.near_cliff(pos) and post == null and (terrain.rampart == null or terrain.rampart.lane(pos).is_empty()) and kind != "belfry"
+	var plain := terrain.plain(pos, 16.0)
 	var perch := _perch() if tight else PackedVector2Array()
 	var mixed: bool = _full > 1 and KGame.varied(stats.get("mesh", kind))
 	for i in men:
@@ -1024,7 +1030,7 @@ func _place(delta: float) -> void:
 		_walk[i] = move_toward(_walk[i], speed, 5.0 * delta)
 		if d > 0.03 or _walk[i] > 0.0 or absf(angle_difference(_yaws[i], rest)) > 0.01:
 			busy = true
-		var h := 0.0 if post or kind == "belfry" else terrain.foot(p.x, p.y) - ground
+		var h := 0.0 if post or kind == "belfry" else (terrain.sole(p.x, p.y) if plain else terrain.foot(p.x, p.y)) - ground
 		if kind == "toad": # jede huepft in ihrem eigenen Takt
 			h += absf(sin(_hop + _phase[i] * 7.0)) * 0.75 * minf(_walk[i], 1.0)
 		var s := sin(_yaws[i])
@@ -1039,8 +1045,10 @@ func _place(delta: float) -> void:
 		_buf[o + 8] = -s * tall
 		_buf[o + 10] = c * tall
 		_buf[o + 11] = p.y - pos.y
-		for k in 4:
-			_buf[o + 12 + k] = 1.0
+		_buf[o + 12] = 1.0
+		_buf[o + 13] = 1.0
+		_buf[o + 14] = 1.0
+		_buf[o + 15] = 1.0
 		_buf[o + 16] = (_phase[i] if not wheeled else -1.0 - _phase[i]) if role < 0 else 8.0 + _act + 0.96 * _act_far
 		_buf[o + 17] = _walk[i] if role < 0 else 2.0 * role + _walk[i]
 		_buf[o + 18] = rage
@@ -1162,7 +1170,12 @@ static func adorn(on: bool, tree: SceneTree) -> void:
 
 ## Von weit oben genuegt ein Drittel der Dreiecke. Etwas Spielraum, damit es an der Grenze nicht hin und her springt.
 static func see_from(dist: float, tree: SceneTree) -> void:
-	var away := AWAY * (0.62 if lean else 1.0) * (0.72 if Looks.now == Looks.WILDS else 1.0) # im Alten Wald schon frueher: klare, ruhige Figuren
+	var men := 0
+	for s: Squad in tree.get_nodes_in_group("squads"):
+		if s.visible:
+			men += s.men
+	_crowded = men > (CROWD - 80 if _crowded else CROWD)
+	var away := AWAY * (0.62 if lean else (0.83 if _crowded else 1.0)) * (0.72 if Looks.now == Looks.WILDS else 1.0) # im Alten Wald schon frueher: klare, ruhige Figuren
 	_distant = dist > (away - 6.0 if _distant else away)
 	_swap(tree)
 
@@ -1194,6 +1207,8 @@ static var _classic: bool = KGame.classic
 static var _distant := false
 static var lean := false # Sparstufe: einfache Figuren schon aus der Naehe
 static var _dressed := -1 # welcher Satz Figuren gerade zu sehen ist
+static var _crowded := false
+const CROWD := 380 # ab so vielen sichtbaren Soldaten kommt die einfache Fassung frueher
 const AWAY := 52.0 # ab dieser Entfernung der Kamera die einfache Fassung
 
 
@@ -1202,9 +1217,17 @@ static func _set_of() -> int:
 
 
 static func _make_meshes() -> void:
+	if _distant and not _sets.has(_set_of() - 4):
+		# Die Fernfassung baut auf der nahen auf. Fehlt die noch, etwa nach dem Umstellen der Grafik, entsteht sie zuerst.
+		var far := _meshes
+		_distant = false
+		_meshes = {}
+		_make_meshes()
+		_distant = true
+		_meshes = far
 	_sets[_set_of()] = _meshes
 	_dressed = _set_of()
-	if _distant and _sets.has(_dressed - 4):
+	if _distant:
 		# Fernfassung: nur die Trupps sind einfacher, alles andere ist dasselbe Netz
 		_meshes.merge(_sets[_dressed - 4])
 		if not _classic:

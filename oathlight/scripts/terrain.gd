@@ -1948,6 +1948,26 @@ func foot(x: float, z: float) -> float:
 	return y if absf(y - h) < 1.2 else h # auf Bruecken bleibt es dabei
 
 
+## Kein Steg und kein Belagerungsturm in der Naehe: Dann genuegt sole statt foot.
+func plain(p: Vector2, r: float) -> bool:
+	if rampart and not rampart.docks.is_empty():
+		return false
+	for b in bridges:
+		if b.at.distance_to(p) < r + Bridge.LONG + Bridge.WIDE:
+			return false
+	return true
+
+
+## Wie foot, nur ohne nach Stegen und Belagerungstuermen zu sehen
+func sole(x: float, z: float) -> float:
+	var h := soil(x, z)
+	if _tops.is_empty():
+		return h
+	var c := cell_of(Vector2(x, z))
+	var y := _tops[c.y * N + c.x]
+	return y if absf(y - h) < 1.2 else h
+
+
 ## Boden, Baeume und Bewuchs im gewaehlten Aussehen
 func wear() -> void:
 	var blocky := Looks.now == Looks.BLOCKS

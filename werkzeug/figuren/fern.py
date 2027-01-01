@@ -90,6 +90,19 @@ def simplify(d, goal):
         for k in range(3):
             o = corner[t][k]; m = np.array(d['n'][o]) * 0.5 + n * 0.5; m = m / max(np.linalg.norm(m), 1e-9)
             out['v'].append([round(float(x), 4) for x in pos[tri[k]]]); out['n'].append([round(float(x), 4) for x in m]); out['c'].append(d['c'][o]); out['u'].append(d['u'][o])
+    # Ecken mit gleichem Ort, gleicher Farbe und aehnlichem Licht teilen sich eine Richtung: Dann speichert Godot sie nur einmal
+    same = {}
+    for i in range(len(out['v'])): same.setdefault((*out['v'][i], *out['c'][i], *out['u'][i]), []).append(i)
+    for spots in same.values():
+        heaps = []
+        for i in spots:
+            n = np.array(out['n'][i])
+            for h in heaps:
+                if n @ h[0] > 0.55 * np.linalg.norm(h[0]): h[0] = h[0] + n; h[1].append(i); break
+            else: heaps.append([n, [i]])
+        for n, who in heaps:
+            n = [round(float(x), 4) for x in n / max(np.linalg.norm(n), 1e-9)]
+            for i in who: out['n'][i] = n
     return out, sum(1 for t in I), count
 
 for f in sorted(glob.glob(folder + '/*.json')):

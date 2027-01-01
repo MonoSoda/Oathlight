@@ -13,6 +13,7 @@
 **Entschieden (31.12.2026):**
 - Reihenfolge: 1. Aufstellung, Gegner am Belagerungsturm, Drehen im Stand, Krötenfarbe (Varianten zeigen). 2. Bildrate bei voller Armee messen und beheben. 3. Kapitel 1 schwerer. 4. Automodus lernt Tore und Belagerungsturm, dann neue Test-APK.
 - Schritt 1 ist gebaut (höchstens vier nebeneinander, Horde eilt in ihren Hof zurück, Fahrzeuge stehen still, Kröten rosa).
+- Schritt 2 (Bildrate) ist gebaut, am Handy noch zu bestätigen. Als Nächstes Schritt 3.
 - Aldwins Feuer: Knopf „Feuer entzünden“, nur nach der Eroberung und wenn Tarin am Turm steht. Er löst den Gegenangriff aus, vorher hat man beliebig viel Zeit. Keine feste Frist mehr.
 - Drei Hinterhalte mit kleinem Vorzeichen (z. B. auffliegende Vögel), Hasen decken sie auf: hinter der Furt aus dem Wald (dazu Hügel mit Schützen nah genug an die Furt), Krötenreiter am Weg zur Steinkuppe, beide Seiten der Straße zum Südtor.
 - Nur Süd- und Westtor. Der Schleichweg endet hinter der Burg an einem Zaunstück, an das der Belagerungsturm passt.
@@ -57,6 +58,7 @@
 - Aufstellung: höchstens vier Trupps nebeneinander, weitere dahinter, gilt in allen Kapiteln.
 - Ist jemand im Hof der Horde, eilen ihre Trupps von draußen durch die eigenen Tore zurück.
 - Rammbock, Katapult, Belagerungsturm und Wagen drehen sich im Stand nicht mehr.
+- Bildrate bei voller Armee: Reichweitenlinie, Sichtprüfung und Nachrücken rechnen viel weniger (Rechenzeit fast halbiert). Fehler behoben: Auf Ultra blieben die feinen Figuren auch von weit weg, wenn man die Stufe bei weiter Kamera umstellte. Ab 380 sichtbaren Soldaten kommt die einfache Fassung früher, und sie hat nur noch halb so viele Ecken. Nachmessen: `pruefen.sh 'mess h --messen --level 12'`. Am Handy noch zu bestätigen.
 
 ## Fertig in 0.38
 

@@ -202,6 +202,8 @@ func _run() -> void:
 		await _belfry(m)
 	elif "--talfilm" in OS.get_cmdline_user_args():
 		await _valley_film(m)
+	elif "--messen" in OS.get_cmdline_user_args():
+		await _measure(m)
 	elif "--tal" in OS.get_cmdline_user_args():
 		await _valley(m)
 	elif "--erzaehlt" in OS.get_cmdline_user_args():
@@ -2433,6 +2435,15 @@ func _ledge(m: Node) -> void:
 	Squad.see_from(Squad.AWAY - 3.0, get_tree())
 	var held: bool = tris.call() == plain
 	Squad.see_from(20.0, get_tree())
+	# Grafik umstellen, waehrend die Kamera weit weg ist
+	Squad._sets.clear()
+	Squad._dressed = -1
+	Squad.see_from(Squad.AWAY + 30.0, get_tree())
+	var size_of := func() -> Array: return [Squad.figure("goblin").surface_get_array_index_len(0) / 3, Squad.figure("goblin").surface_get_array_len(0)]
+	var thin: Array = size_of.call()
+	Squad.see_from(20.0, get_tree())
+	var thick: Array = size_of.call()
+	_check("Auch frisch gebaut ist die Fernfassung einfacher", thin[0] < thick[0] and thin[1] < thick[1], "Dreiecke und Ecken %s statt %s" % [thin, thick])
 	_check("Von weit oben einfachere Figuren", held and plain * 1.6 < tris.call(), "%d statt %d" % [plain, tris.call()])
 	for q in list:
 		q.hurt(1e9)
@@ -6585,3 +6596,106 @@ func _outfits(m: Node) -> void:
 		TranslationServer.set_locale("en")
 		_check("Uebersetzt: " + word, word == "Original" or tr(word) != word)
 	TranslationServer.set_locale("de")
+
+
+## Rechenzeit bei grosser Armee, nach Teilen des Spiels: --messen --level 12. Zeiten in Millisekunden je Bild, dahinter das laengste
+func _measure(m: Node) -> void:
+	m.manual = true
+	var b: Battle = m.battle
+	for size: int in [6, 12, 18]:
+		m.start()
+		for s: Squad in b.squads.duplicate():
+			if s.kind != "captain":
+				s.hurt(s.hp + 1.0)
+		_sim(m, 0.2)
+		var o: Vector2 = m.terrain.clearing(Vector2(-20, 58))
+		var mine: Array[Squad] = []
+		var foes: Array[Squad] = []
+		for i in size:
+			mine.append(_raise_at(m, ["hunter", "spear", "guard", "hunter", "dwarf", "archer"][i % 6], m.terrain.clearing(o + Vector2((i % 6) * 9.0 - 22.0, 25.0 + (i / 6) * 8.0)), PI))
+			foes.append(_raise_at(m, ["goblin", "orc", "slinger", "toad"][i % 4], m.terrain.clearing(o + Vector2((i % 6) * 9.0 - 22.0, -70.0 - (i / 6) * 8.0)), 0.0))
+		_sim(m, 1.0)
+		m._choose(mine)
+		_clocked(m, "%2d stehen" % size, 90)
+		m._send(o + Vector2(0, -5))
+		_clocked(m, "%2d marschieren" % size, 90)
+		for s in foes:
+			if not s.dead:
+				s.charge_on(o)
+		_sim(m, 7.0)
+		_clocked(m, "%2d kaempfen" % size, 240)
+	get_tree().quit()
+	await _wait(1.0)
+
+
+func _clocked(m: Node, what: String, frames: int) -> void:
+	var b: Battle = m.battle
+	var d := 1.0 / 30.0
+	var parts := {
+		"denken": func() -> void:
+			b._look_t = INF
+			b.step(d),
+		"sehen": func() -> void: b._look(),
+		"mission": func() -> void: m.mission.step(d),
+		"ton": func() -> void: Sound.field(d, b, m.mission),
+		"wetter": func() -> void: m.weather.step(d, m.squads),
+		"nebel": func() -> void: m.sight.step(d, b, m.mission),
+		"figuren": func() -> void:
+			for s: Squad in m.squads:
+				if not s.dead and s.inside == null:
+					s.step(d),
+		"anzeige": func() -> void: m._process(d),
+	}
+	var sum := {}
+	var most := {}
+	var worst := 0.0
+	var all := 0.0
+	for i in frames:
+		var whole := 0.0
+		for k: String in parts:
+			if k == "sehen" and i % 6:
+				continue
+			var t := Time.get_ticks_usec()
+			parts[k].call()
+			var ms := (Time.get_ticks_usec() - t) / 1000.0
+			sum[k] = sum.get(k, 0.0) + ms / frames
+			most[k] = maxf(most.get(k, 0.0), ms)
+			whole += ms
+		all += whole / frames
+		worst = maxf(worst, whole)
+		m.advance(0.0) # Gefallene wegraeumen
+	if OS.get_environment("TEILE") != "":
+		var bits := {
+			"pilot": func() -> void: m.pilot.tick(m, d, true),
+			"listen": func() -> void: m._listen(true),
+			"see_from": func() -> void:
+				m.terrain.see_from(m.cam.dist)
+				Squad.see_from(m.cam.dist, m.get_tree()),
+			"crowns": func() -> void:
+				var spots: Array[Vector2] = []
+				for s: Squad in m.squads:
+					if not s.dead:
+						spots.append(s.pos)
+				m.terrain.thin_crowns(spots),
+			"daylight": func() -> void: m.daylight.follow(m.cam.target, true, true),
+			"hud.tick": func() -> void: m.hud.tick(d, m.mission.squads_of(Squad.GOOD), 100),
+			"skills": func() -> void: m.hud.show_skills(m.chosen),
+			"ring": func() -> void: m.ring.show_for(m.chosen, d),
+			"builder": func() -> void: m.builder.tick(),
+			"goals": func() -> void: m.hud.show_goals(m.mission, false),
+			"orders": func() -> void: m.hud.show_orders(m.chosen, m.aiming),
+			"groups": func() -> void: m.hud.show_groups(m.groups, m.chosen),
+			"scouts": func() -> void: m.hud.show_scouts(m.chosen, b, m.aiming),
+			"fit": func() -> void: m.hud.fit_skills(),
+			"can_save": func() -> void: m._can_save(),
+			"pleas": func() -> void: m.mission.pleas(),
+		}
+		var out := []
+		for k: String in bits:
+			var t := Time.get_ticks_usec()
+			for i in 30:
+				bits[k].call()
+			out.append("%s %.2f" % [k, (Time.get_ticks_usec() - t) / 30000.0])
+		print("TEILE ", what, " ", " ".join(out))
+	b._look_t = 0.0
+	print("MESSEN %-15s ganz %5.2f (%5.1f) | " % [what, all, worst], " ".join(parts.keys().map(func(k: String) -> String: return "%s %.2f (%.1f)" % [k, sum[k], most[k]])))
