@@ -490,7 +490,7 @@ const LIST: Array[Dictionary] = [
 	},
 	{
 		# Testecke fuer Pfahlzaun, Laufgang, Tor und Reparatur. Steht auf keiner Weltkarte, zu starten mit "--level 11"
-		"kind": "outpost", "symbol": "guard", "seed": 41, "title": "Der Außenposten", "belfry": true, "rebirth": true, "goal": "Erobere den Außenposten und halte ihn",
+		"kind": "outpost", "symbol": "guard", "seed": 41, "title": "Der Außenposten", "belfry": true, "goal": "Erobere den Außenposten und halte ihn",
 		"brief": "", "hint": "", "start": Vector2(0, 62), "river": Vector3(999, 0, 0),
 		"places": {"Wallhof": {"at": Vector2(0, -34), "side": G, "folk": 50.0, "main": true, "camp": true}},
 		"rampart": {

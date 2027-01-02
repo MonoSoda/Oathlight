@@ -28,7 +28,7 @@ func _init(label := "", px := 20, color := "blue", sign := "") -> void:
 
 
 ## Legt den Stein hinter ein Bedienfeld, auch hinter die Tafeln der Schieberegler.
-static func stone(host: Control, name: String) -> ShaderMaterial:
+static func stone(host: Control, name: String, grow := 0.0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/title_button.gdshader")
 	mat.set_shader_parameter("pad", PAD)
@@ -39,12 +39,12 @@ static func stone(host: Control, name: String) -> ShaderMaterial:
 	var back := ColorRect.new()
 	back.material = mat
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	back.position = Vector2(-PAD, -PAD)
+	back.position = -Vector2.ONE * (PAD + grow)
 	under.add_child(back)
 	host.add_child(under)
 	host.resized.connect(func() -> void:
-		back.size = host.size + Vector2(PAD, PAD) * 2.0
-		mat.set_shader_parameter("room", host.size))
+		back.size = host.size + Vector2.ONE * (PAD + grow) * 2.0
+		mat.set_shader_parameter("room", host.size + Vector2.ONE * grow * 2.0))
 	return mat
 
 
@@ -74,7 +74,7 @@ func _draw() -> void:
 	if value != "":
 		var font := get_theme_font("font")
 		var px := get_theme_font_size("font_size")
-		var at := Vector2(size.x - 16.0 - font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, (size.y + font.get_ascent(px) - font.get_descent(px)) / 2.0 - 0.5 + (1.5 if on else 0.0))
+		var at := Vector2(size.x - (24.0 if Looks.now == Looks.WILDS else 16.0) - font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, (size.y + font.get_ascent(px) - font.get_descent(px)) / 2.0 - 0.5 + (1.5 if on else 0.0))
 		draw_string_outline(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Medal.DARK)
 		draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Medal.SHINE)
 	if symbol == "":

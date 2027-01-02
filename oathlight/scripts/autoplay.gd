@@ -218,6 +218,10 @@ func _skills(m: Node) -> void:
 			continue
 		if s.fighting and s.kind in ["wolf", "captain", "rider", "odrun", "sileth"] or s.kind == "hunter" and s.foe != null:
 			m.battle.use_skill(s)
+		if s.kind == "reviver" and s.skill_wait <= 0.0:
+			var mate: Squad = m.battle._fallen_near(s)
+			if mate and mate.men <= mate._full * 0.75:
+				m.battle.use_skill(s)
 
 
 ## Was der einfache Spieler als Naechstes ausbildet: reihum aus seiner Auswahl

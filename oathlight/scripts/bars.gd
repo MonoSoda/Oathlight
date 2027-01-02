@@ -355,7 +355,7 @@ func _draw_health(s: Squad, p: Vector2) -> void:
 		draw_rect(Rect2(p.x - 26, low, 52.0 * s.wind / Squad.WIND, 3), Color("7df0a0") if s.spurred else (Color("ffd45c") if s.running else Color("c9d6f2")))
 	if s.kind == "reviver":
 		draw_rect(Rect2(p.x - 26, p.y + 9, 52, 4), Color("171022"))
-		draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * (1.0 - s.skill_wait / 90.0 if Squad.rebirth else s.glow / Squad.GLOW), 4), Color("8dffc8"))
+		draw_rect(Rect2(p.x - 26, p.y + 9, 52.0 * (1.0 - s.skill_wait / Squad.SKILLS["reviver"]["wait"]), 4), Color("8dffc8"))
 
 
 ## Sind Schuetzen ausgewaehlt, zeigt ein Pfeil, in welche Tuerme im Zaun sie steigen koennen.

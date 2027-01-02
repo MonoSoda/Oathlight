@@ -18,7 +18,7 @@ const KINDS := {
 	"archer": {"name": "Elfen-Bogenschützen", "side": GOOD, "men": 16, "cols": 8, "hp": 6.0, "atk": 0.2, "speed": 4.6, "range": 24.0, "shot": 0.42},
 	"rider": {"name": "Menschen-Reiter", "side": GOOD, "men": 12, "cols": 4, "hp": 26.0, "atk": 1.5, "speed": 8.4, "range": 0.0, "shot": 0.0, "gap": 1.9, "limit": 2},
 	"healer": {"name": "Menschen-Heiler", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
-	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 90.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
+	"reviver": {"name": "Elfen-Erwecker", "side": GOOD, "men": 1, "cols": 1, "size": 1.3, "hp": 60.0, "atk": 1.0, "speed": 5.4, "range": 0.0, "shot": 0.0, "shy": true, "limit": 2},
 	"engineer": {"name": "Menschen-Pioniere", "side": GOOD, "men": 16, "cols": 6, "hp": 8.0, "atk": 0.3, "speed": 4.8, "range": 0.0, "shot": 0.0, "shy": true},
 	"pikk": {"name": "Pikks Goblins", "side": GOOD, "men": 22, "cols": 8, "hp": 11.0, "atk": 0.65, "speed": 4.8, "range": 0.0, "shot": 0.0, "mesh": "goblin"},
 	# Nur zum Zeigen: Dorfaeltester und die Figuren der Schlussszene, sie kaempfen nie
@@ -57,7 +57,6 @@ const KINDS := {
 
 const RED := 0.4 # erst unter diesem Anteil der Lebenspunkte fallen Leute
 const YELLOW := 0.7
-const GLOW := 20.0 # so viele Gefallene holt ein Erwecker zurueck, bevor er Kraft sammeln muss
 
 const BULK := 1.18 # Truppen etwas groesser als ihre Modelle, damit man sie gut sieht
 const WIND := 9.0 # so viele Sekunden kann ein Trupp am Stueck rennen
@@ -142,7 +141,6 @@ var faint := false # nur Verbuendete auf fernem Posten sehen ihn, der Spieler no
 var mend_t := 0.0 # wird gerade geheilt
 var tending := false # Heiler ist von selbst zu einem Verwundeten unterwegs
 var tend_t := 0.0
-var glow := GLOW # Kraft des Erweckers
 var spotted_t := 0.0 # hat geschossen und ist dadurch zu sehen
 # Selbsterhaltung der Horde
 var rout_t := 0.0 # geht aus der Schussbahn
@@ -241,10 +239,7 @@ var _settled := false
 var _swing := 0.0
 var _crouch := 0.0
 var _body := MultiMeshInstance3D.new()
-# Neuer Erwecker, bisher nur in der Testecke: Ein Heiler steigt im Dorf auf, heilt weiter einzeln und belebt auf Knopfdruck wieder
-static var rebirth := false
-const FRAIL := 60.0 # Lebenspunkte des neuen Erweckers, der Heiler hat 90
-const RAISED := 1.0 / 3.0 # so viel eines Trupps steht hoechstens wieder auf
+const RAISED := 1.0 / 3.0 # so viel eines Trupps steht beim Erwecker hoechstens wieder auf
 var _blot: MultiMeshInstance3D # Schattenflecken, nur auf Sparsam
 
 
@@ -252,9 +247,6 @@ func setup(t: Terrain, type: String, at: Vector2, facing: float) -> void:
 	terrain = t
 	kind = type
 	stats = KINDS[type]
-	if kind == "reviver" and rebirth:
-		stats = stats.duplicate()
-		stats["hp"] = FRAIL
 	side = stats["side"]
 	men = stats["men"]
 	hp = men * stats["hp"]

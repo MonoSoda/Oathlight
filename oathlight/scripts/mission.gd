@@ -14,7 +14,7 @@ signal reward(ids: Array[String]) # Welle geschafft, Spieler waehlt
 const REACH := 9.0 # so nah muss der Hauptmann am Dorfplatz stehen
 const GUARD := 8.0 # Feinde so nah am Zaun verhindern die Einnahme, Angreifer beschaedigen das Dorf
 # Jeder Soldat ist ein Bewohner weniger. Der Hauptmann bringt sein Gefolge mit.
-const COST := {"guard": 24, "spear": 20, "hunter": 14, "dwarf": 20, "archer": 16, "rider": 20, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "reviver": 14, "engineer": 16, "officer": 12}
+const COST := {"guard": 24, "spear": 20, "hunter": 14, "dwarf": 20, "archer": 16, "rider": 20, "hare": 4, "wolf": 18, "cat": 16, "healer": 10, "reviver": 10, "engineer": 16, "officer": 12}
 const TRAIN := {"guard": 11.0, "spear": 10.0, "hunter": 10.0, "dwarf": 12.0, "archer": 11.0, "rider": 20.0, "hare": 8.0, "wolf": 14.0, "cat": 10.0, "healer": 14.0, "reviver": 18.0, "engineer": 10.0, "officer": 14.0} # Sekunden
 const QUEUE := 3
 const MAX_OWN := 9 # so viele Trupps fuehrt man ohne Dorf
@@ -92,7 +92,6 @@ func setup(t: Terrain, b: Battle, make: Callable) -> void:
 		terrain.rampart.told.connect(func(text: String) -> void: news.emit(text))
 	battle.crafts.told.connect(func(text: String) -> void: news.emit(text))
 	level = Levels.now()
-	Squad.rebirth = level.get("rebirth", false)
 	for title: String in level["places"]:
 		var v := Village.new()
 		add_child(v)
@@ -728,7 +727,7 @@ func refusal(v: Village, kind: String) -> String:
 	if Squad.KINDS[kind].has("limit"):
 		if _have([kind]) >= Squad.KINDS[kind]["limit"]:
 			return tr("Spezialtruppe: Mehr als %d davon kannst du nicht führen.") % Squad.KINDS[kind]["limit"]
-	if kind == "reviver" and Squad.rebirth and _pupil(v) == null:
+	if kind == "reviver" and _pupil(v) == null:
 		return tr("Ein Heiler muss in der Nähe des Dorfs sein. Er steigt dann zum Erwecker auf.")
 	if v.folk < cost(kind):
 		return tr("Zu wenige Bewohner.")
@@ -773,9 +772,6 @@ func _spare(kind: String) -> bool:
 	return kind in APART or (kind == "engineer" and _have(["engineer"]) == 0) or (kind in FOOT and _have(FOOT) == 0)
 
 
-const ASCENT := 10 # so viele Bewohner kostet der Aufstieg vom Heiler zum Erwecker
-
-
 ## Der naechste eigene Heiler am Dorf, der zum Erwecker aufsteigen kann.
 func _pupil(v: Village) -> Squad:
 	var best: Squad = null
@@ -786,7 +782,7 @@ func _pupil(v: Village) -> Squad:
 
 
 func cost(kind: String) -> int:
-	return (ASCENT if kind == "reviver" and Squad.rebirth else COST[kind]) + 3 * battle.boon("last")
+	return COST[kind] + 3 * battle.boon("last")
 
 
 ## Schickt Bewohner in die Ausbildung. Sie laufen nacheinander, hoechstens drei je Dorf.
@@ -795,7 +791,7 @@ func recruit(v: Village, kind: String) -> bool:
 	if why != "":
 		news.emit(why)
 		return false
-	if kind == "reviver" and Squad.rebirth:
+	if kind == "reviver":
 		_pupil(v).dead = true # geht ins Dorf und kommt als Erwecker wieder heraus
 	v.folk -= cost(kind)
 	v.queue.append({"kind": kind, "left": TRAIN[kind], "time": TRAIN[kind]})

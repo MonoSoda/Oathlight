@@ -173,8 +173,8 @@ func pick(n: int) -> void:
 	match chapter:
 		0:
 			var kind := TROOPS[n]
-			_say("", "Versorgt Verletzte einzeln und belebt Gefallene wieder. Hält wenig aus, also gut beschützen." if kind == "reviver" and Squad.rebirth else Roster.TEXT[kind] if kind in Roster.TEXT else MORE[kind])
-			if kind in Squad.SKILLS and (kind != "reviver" or Squad.rebirth):
+			_say("", Roster.TEXT[kind] if kind in Roster.TEXT else MORE[kind])
+			if kind in Squad.SKILLS:
 				_say("Fähigkeit", Squad.SKILLS[kind]["text"])
 		1:
 			var foe: Array = FOES.values()[n]

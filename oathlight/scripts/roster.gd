@@ -22,7 +22,7 @@ const TEXT := {
 	"rider": "Die schnellste Truppe, höchstens zwei Trupps. Der Sturmangriff trifft doppelt so hart. In den Wald können sie nicht.",
 	"hunter": "Schnelle Schützen mit kurzer Reichweite. Ihre Brandpfeile setzen Feinde in Flammen.",
 	"archer": "Schießen am weitesten, im Knien noch weiter. Im Nahkampf sind sie schwach.",
-	"reviver": "Holt Gefallene zurück in ihren Trupp. Höchstens zwei, zählt nicht zur Truppengrenze.",
+	"reviver": "Heilt einzeln und belebt auf Knopfdruck Gefallene wieder. Hält wenig aus. In Dörfern steigen Heiler zum Erwecker auf.",
 }
 
 static var on := _usual() # die Selbsttests spielen ohne Auswahl

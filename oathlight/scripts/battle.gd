@@ -128,7 +128,7 @@ func refusal(s: Squad) -> String:
 	if s.kind == "rauna" and s.secret:
 		return tr("Rauna: „Lasst das meine Sorge sein. Ich kämpfe mit den Klauen, die ihr seht.“")
 	if s.kind == "reviver":
-		if not Squad.rebirth or s.skill_wait > 0.0:
+		if s.skill_wait > 0.0:
 			return tr("Der Erwecker muss sich noch ausruhen.")
 		return "" if _fallen_near(s) else tr("Hier braucht niemand den Erwecker. Geh mit ihm zu einem Trupp, der Leute verloren hat und nicht kämpft.")
 	if s.kind != "engineer" or s.skill_wait > 0.0:
@@ -286,31 +286,11 @@ func _mend(s: Squad, delta: float) -> void:
 		weakest.mend_t = 0.4
 
 
-## Der Erwecker holt Gefallene zurueck, solange der Trupp nicht kaempft und seine Kraft reicht.
-func _rouse(s: Squad, delta: float) -> void:
-	var mate: Squad = null
-	if s.combat_t <= 0.0 and s.path.is_empty() and s.glow >= 1.0:
-		for b in squads:
-			if _hurts(s, b) and b.pos.distance_to(s.pos) < MEND and b.combat_t <= 0.0 and (mate == null or b.strength() < mate.strength()):
-				mate = b
-	if mate == null:
-		s.glow = minf(s.glow + delta * (0.6 if posts.any(func(p: Vector2) -> bool: return p.distance_to(s.pos) < 40.0) else 0.2), Squad.GLOW)
-		s.volley_t = 1.5
-		return
-	mate.mend_t = 0.4
-	s.volley_t -= delta
-	if s.volley_t <= 0.0:
-		s.volley_t = 1.5
-		s.glow -= 1.0
-		mate.revive(1)
-		Sound.play("erwecken", mate.pos, 0.5)
-
-
 ## Braucht b die Hilfe dieses Heilers oder Erweckers?
 func _hurts(s: Squad, b: Squad) -> bool:
 	if b == s or b.side != s.side or b.dead or b.kind == "wagon" or b.truce == Squad.DUEL or b.stats.has("machine"):
 		return false
-	return b.men < b._full if s.kind == "reviver" and not Squad.rebirth else b.health() < 0.95
+	return b.health() < 0.95
 
 
 ## Heiler und Erwecker suchen sich in der Naehe selbst Verwundete und weichen Feinden aus.
@@ -335,15 +315,13 @@ func _tend(s: Squad, delta: float) -> void:
 				s.pace = 1.0
 				s.flee_t = 2.0
 				return
-	if s.kind == "reviver" and not Squad.rebirth and s.glow < 1.0:
-		return
 	var best: Squad = null
 	var score := INF
 	for b in squads:
 		var d := b.pos.distance_to(s.pos)
-		if d > SEEK or (s.warding() and b.pos.distance_to(s.ward_at) > SEEK * 0.5) or not _hurts(s, b) or not _reach(s, b.pos) or (s.kind == "reviver" and not Squad.rebirth and b.combat_t > 0.0):
+		if d > SEEK or (s.warding() and b.pos.distance_to(s.ward_at) > SEEK * 0.5) or not _hurts(s, b) or not _reach(s, b.pos):
 			continue
-		var rank := (b.strength() if s.kind == "reviver" and not Squad.rebirth else b.health()) + d / 60.0 + (0.4 if b.combat_t > 0.0 else 0.0)
+		var rank := b.health() + d / 60.0 + (0.4 if b.combat_t > 0.0 else 0.0)
 		if rank < score:
 			score = rank
 			best = b
@@ -668,14 +646,8 @@ func _think(s: Squad, delta: float) -> void:
 			s.ring = s.get_meta("site")
 		if s.skill_t <= 0.0:
 			_raise(s)
-	if s.kind == "healer":
+	if s.kind in ["healer", "reviver"]:
 		_mend(s, delta)
-		_tend(s, delta)
-	elif s.kind == "reviver":
-		if Squad.rebirth:
-			_mend(s, delta)
-		else:
-			_rouse(s, delta)
 		_tend(s, delta)
 	if s.kind == "rauna":
 		_leash(s)

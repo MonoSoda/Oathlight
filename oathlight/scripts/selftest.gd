@@ -3667,8 +3667,9 @@ func _fresh(m: Node) -> void:
 	_check("Heilen bringt Gefallene nicht zurueck", g.men <= left and is_equal_approx(g.hp, g.cap()))
 	# Erwecker
 	var r: Squad = ms.spawn.call("reviver", at + Vector2(6, 0), 0.0)
-	_sim(m, 40.0)
-	_check("Erwecker fuellt den Trupp auf", g.men == full and r.glow < Squad.GLOW and r.men == 1, "%d von %d, Kraft %.1f" % [g.men, full, r.glow])
+	_sim(m, 8.0)
+	_check("Erwecker belebt nur auf Knopfdruck", g.men == left and m.battle.use_skill(r) and g.men == mini(full, left + ceili(full / 3.0)) and r.men == 1, "%d, dann %d von %d" % [left, g.men, full])
+	g.revive(full)
 	r.hurt(9999.0)
 	# Heiler geht von selbst hin, aber nicht beim Lauern
 	g.hurt(g.cap() * 0.5)
@@ -3703,7 +3704,12 @@ func _fresh(m: Node) -> void:
 	_check("Zweiter Heiler erlaubt", ms.recruit(v, "healer"), ms.refusal(v, "healer"))
 	_check("Dritter Heiler nicht", not ms.recruit(v, "healer"), ms.refusal(v, "healer"))
 	v.queue.clear()
+	for i in 3:
+		ms.spawn.call("healer", ms._gate(v) + Vector2(i, 4), 0.0)
 	_check("Zwei Erwecker, kein dritter", ms.recruit(v, "reviver") and ms.recruit(v, "reviver") and not ms.recruit(v, "reviver"))
+	for s: Squad in m.battle.squads:
+		if s.kind == "healer" and s != h and not s.dead:
+			s.hurt(9999.0)
 	# Dorf allein ausgewaehlt
 	m._choose([g])
 	m._tap_village(v)
@@ -3949,7 +3955,7 @@ func _roster(m: Node) -> void:
 		for i in 4:
 			await _tap(t.tabs[i].get_global_rect().get_center())
 			await _wait(0.2)
-			_check("Reiter %d passt" % i, t.tab == i and pm._pages.get_global_rect().end.y <= size.y - 2.0 and pm._pages.get_global_rect().end.x <= size.x - 2.0 and t._room.size.y <= t._room.custom_minimum_size.y + 1.0, "%s %s" % [pm._pages.get_global_rect(), t._room.size])
+			_check("Reiter %d passt" % i, t.tab == i and t.options.get_global_rect().grow(Title.BOARD - 1.0).end.y <= size.y and t.options.get_global_rect().position.y >= Title.BOARD - 1.0 and pm._pages.get_global_rect().end.y <= size.y - 2.0 and pm._pages.get_global_rect().end.x <= size.x - 2.0 and t._room.size.y <= t._room.custom_minimum_size.y + 1.0, "%s %s" % [pm._pages.get_global_rect(), t._room.size])
 			await _shot("reiter_%d_%d" % [size.x, i])
 		for kind: String in ["goblin", "slinger", "toad"]:
 			Wiki._met[kind] = true
@@ -3957,6 +3963,19 @@ func _roster(m: Node) -> void:
 		t.wiki.pick(2)
 		await _wait(0.2)
 		await _shot("wiki_%d" % size.x)
+		if size.x == 930:
+			t.outfit.pressed.emit()
+			await _wait(0.5)
+			t.turn(0)
+			await _shot("reiter_wald_0")
+			t.turn(3)
+			t.wiki.turn(1)
+			t.wiki.pick(2)
+			await _wait(0.2)
+			await _shot("reiter_wald_3")
+			while Looks.now != Looks.PLAIN:
+				t.outfit.pressed.emit()
+				await _wait(0.3)
 		for page in 4:
 			t.wiki.turn(page)
 			for row in t.wiki._rows.size():
@@ -6149,7 +6168,7 @@ func _limits(m: Node, v: Village) -> void:
 		ms.spawn.call("archer", v.at + Vector2(30, 30), 0.0)
 	v.folk = 500.0
 	_check("Voll: keine Schuetzen mehr", ms.refusal(v, "archer") != "")
-	_check("Voll: Unterhauptmann, Heiler und Erwecker gehen noch", ["officer", "healer", "reviver", "hare"].all(func(k: String) -> bool: return ms.refusal(v, k) == ""))
+	_check("Voll: Unterhauptmann, Heiler und Spaeher gehen noch", ["officer", "healer", "hare"].all(func(k: String) -> bool: return ms.refusal(v, k) == ""))
 	_check("Voll: ein Fusstrupp und Pioniere gehen, wenn sie fehlen", ms.refusal(v, "guard") == "" and ms.refusal(v, "engineer") == "")
 	ms.recruit(v, "guard")
 	_check("Der zweite Fusstrupp braucht Platz", ms.refusal(v, "dwarf") != "" and ms.refusal(v, "engineer") == "")
@@ -7156,7 +7175,7 @@ func _clocked(m: Node, what: String, frames: int) -> void:
 	print("MESSEN %-15s ganz %5.2f (%5.1f) | " % [what, all, worst], " ".join(parts.keys().map(func(k: String) -> String: return "%s %.2f (%.1f)" % [k, sum[k], most[k]])))
 
 
-## Neuer Erwecker in der Testecke: Aufstieg im Dorf, heilt einzeln, belebt auf Knopfdruck wieder, haelt weniger aus
+## Erwecker: Aufstieg im Dorf, heilt einzeln, belebt auf Knopfdruck wieder, haelt weniger aus
 func _rebirth(m: Node) -> void:
 	m.manual = true
 	m.weather.visible = false

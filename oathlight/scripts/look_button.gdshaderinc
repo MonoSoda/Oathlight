@@ -112,5 +112,6 @@ void fragment() {
 		o = over(o, tone * (0.30 + 0.40 * smoothstep(0.5, -0.4, lift)), smoothstep(aa, -aa, c + 3.0));
 	}
 #endif
+	o.a *= pane(p, 10.0);
 	COLOR = vec4(o.rgb, o.a * mix(1.0, 0.92, off) * COLOR.a);
 }

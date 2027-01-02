@@ -117,7 +117,7 @@ func _ready() -> void:
 		gap.visible = size.x < size.y * 1.8
 		var low := size.y < 430.0 # zugeklappt: drei Spalten, sonst ragt das Menue unten hinaus
 		options.custom_minimum_size.x = minf(size.x - 88.0, 850.0)
-		_room.custom_minimum_size.y = 296.0 if low else 340.0
+		_room.custom_minimum_size.y = 276.0 if low else 326.0
 		# Kampagne und Wellenmodus gross untereinander, darunter vier kleine: immer ein Viereck
 		for b: Control in [start_button, wave_button]:
 			b.custom_minimum_size.y = 50 if low else 62
@@ -125,6 +125,7 @@ func _ready() -> void:
 			b.custom_minimum_size.y = 44 if low else 52
 		for box: Container in [_main, _rest]:
 			box.add_theme_constant_override("v_separation" if box is GridContainer else "separation", 5 if low else 7)
+		_note.visible = not options.visible # laege auf dem Rand der Tafel
 		_name.visible = not (low and options.visible) # flach brauchen die Optionen den ganzen Platz
 	resized.connect(fold)
 	options.visibility_changed.connect(fold)
@@ -236,8 +237,14 @@ func _ready() -> void:
 	visible = false
 
 
-## Optionen: oben Zurueck und vier Reiter, darunter die gewaehlte Seite.
+const BOARD := 16.0 # so weit steht die Tafel hinter den Optionen ueber
+
+
+## Optionen: oben Zurueck und vier Reiter, darunter die gewaehlte Seite, alles auf einer durchscheinenden Tafel.
 func _make_pages() -> void:
+	var board := TitleButton.stone(options, "Optionen", BOARD)
+	for what: Array in [["bare", 1.0], ["still", 1.0], ["glass", 0.30], ["cut", 24.0], ["hue", Vector3(0.24, 0.17, 0.42)]]:
+		board.set_shader_parameter(what[0], what[1])
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 7)
 	options.add_child(top)

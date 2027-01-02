@@ -10,6 +10,8 @@ uniform float main = 0.0; // 1: der wichtigste Knopf
 uniform float bare = 0.0; // 1: ohne Edelstein
 uniform float seed = 0.0;
 uniform float still = 0.0; // 1: fast ohne Adern und Funken, damit viele Knoepfe nebeneinander ruhig wirken
+uniform float glass = 0.0; // so durchsichtig ist die Flaeche innerhalb des Rands, fuer grosse Tafeln
+uniform float cut = 13.0; // abgeschraegte Ecken
 
 float r1(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
@@ -24,7 +26,7 @@ float nz(vec2 p) {
 // Umriss in Punkten, innen negativ. p von der Mitte aus.
 float body(vec2 p) {
 	vec2 q = abs(p) - room * 0.5 + 1.0;
-	return max(max(q.x, q.y), (q.x + q.y + 13.0) * 0.7071);
+	return max(max(q.x, q.y), (q.x + q.y + cut) * 0.7071);
 }
 float crest(vec2 p) {
 	vec2 q = abs(p - vec2((room.y - room.x) * 0.5 + 4.0, 0.0));
@@ -35,6 +37,11 @@ vec3 gold(float t) {
 	vec3 c = mix(vec3(0.42, 0.22, 0.05), vec3(0.93, 0.64, 0.20), smoothstep(-0.9, 0.0, t));
 	c = mix(c, vec3(1.0, 0.93, 0.62), smoothstep(0.05, 0.75, t));
 	return mix(c, vec3(0.86, 0.56, 0.18), smoothstep(0.85, 1.0, t) * 0.5);
+}
+// Durchsichtige Mitte einer Tafel
+float pane(vec2 p, float rim) {
+	vec2 q = abs(p) - room * 0.5 + 1.0;
+	return 1.0 - glass * smoothstep(-rim + 1.0, -rim - 1.0, max(max(q.x, q.y), (q.x + q.y + cut) * 0.7071));
 }
 vec4 over(vec4 a, vec3 c, float k) {
 	return vec4(mix(a.rgb, c, k), max(a.a, k));
@@ -79,6 +86,15 @@ void fragment() {
 	float facet = abs(q.x) > abs(q.y) ? (q.x < 0.0 ? 0.95 : 0.55) : (q.y < 0.0 ? 1.25 : 0.42);
 	vec3 gem = mix(tone * facet * 0.9 + 0.05, tone * 0.62, smoothstep(aa, -aa, abs(q.x) + abs(q.y) - room.y * 0.31));
 	o = over(o, gem, smoothstep(aa, -aa, c + 2.6) * in_d);
+	if (glass > 0.0) {
+		o.a *= pane(p, 7.5);
+		// Eine Goldraute mitten auf dem Rand oben und unten
+		vec2 k = abs(vec2(p.x * 0.55, abs(p.y) - room.y * 0.5 + 4.0));
+		float r = (k.x + k.y - 8.0) * 0.7071;
+		o = over(o, vec3(0.05, 0.02, 0.07), smoothstep(aa, -aa, r - 1.2));
+		o = over(o, gold(0.75 - 0.9 * step(0.0, p.x) + 0.1), smoothstep(aa, -aa, r));
+		o = over(o, tone * 1.5 + 0.12, smoothstep(aa, -aa, r + 2.6));
+	}
 	COLOR = vec4(o.rgb, o.a * mix(1.0, 0.92, off) * COLOR.a);
 }
 #endif

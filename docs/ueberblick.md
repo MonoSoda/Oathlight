@@ -16,7 +16,7 @@ Ein **Armeespiel** mit einer Geschichte, die berührt. Man führt Trupps, nimmt 
 ## Das gibt es im Spiel
 
 - **Truppen:** Schildträger, Speerträger, Jäger, Reiter, Heiler, Pioniere, Elfen-Bogenschützen, Erwecker, Zwerge, Wölfe, Katzen, Hasen-Späher mit Fuchs und Kauz. Jede hat eine Fähigkeit.
-- **Erwecker, neue Regeln (in der Testecke, Freigabe offen):** kommt weiter erst mit Sileth, steigt aus einem Heiler auf, heilt einzeln ohne Lichtkreis, belebt auf Knopfdruck mit 90 Sekunden Pause, hält weniger aus.
+- **Erwecker:** kommt erst mit Sileth ins Spiel, steigt aus einem Heiler auf, heilt einzeln ohne Lichtkreis, belebt auf Knopfdruck mit 90 Sekunden Pause, hält weniger aus.
 - **Optionen und Wiki:** vier Reiter Bild, Ton, Spiel, Wiki. Gegner erscheinen im Wiki erst nach der ersten Begegnung.
 - **Helden:** Tarin, Sileth, Odrun, Rauna.
 - **Gegner:** Goblins, Goblin-Schanzer, Orks, Dunkelelfen, Untote, Imps, Oger, Rammbock und Katapult der Horde.

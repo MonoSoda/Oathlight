@@ -480,7 +480,7 @@ func show_skills(list: Array[Squad]) -> void:
 	for kind: String in skills:
 		var b: Medal = skills[kind]
 		var able := list.filter(func(s: Squad) -> bool: return s.kind == kind and not s.dead)
-		b.visible = _skills_on() and not able.is_empty() and (kind != "reviver" or Squad.rebirth)
+		b.visible = _skills_on() and not able.is_empty()
 		if able.is_empty():
 			continue
 		var wait := INF
